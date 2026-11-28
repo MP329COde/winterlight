@@ -74,6 +74,12 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent-pri
 select { display: block; width: 100%; margin-top: 8px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border-control); border-radius: 8px; padding: 10px; }
 input[type=range] { display: block; width: 100%; margin: 12px 0 0; accent-color: var(--accent-primary); }
 .hint { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.tree-gallery { margin: 0 0 16px; }
+.tree-gallery summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.tree-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; margin-top: 12px; }
+.tree-swatch { color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border-control); border-radius: 8px; padding: 5px; font-size: 11px; }
+.tree-swatch[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--surface-selected); }
+.tree-swatch span { display: block; width: 66px; height: 66px; margin: auto auto 4px; background: #e4e6dc url('./assets/conifers.webp') no-repeat; border-radius: 4px; }
 .appearance { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 25px; }
 .audio-panel { margin-top: 16px; }
 .render-panel { margin-top: 16px; }

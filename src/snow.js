@@ -7,9 +7,22 @@ export function snowSurfaceHeight(x, z, trees = []) {
   for (const tree of trees) {
     const dx = x-tree.x, dz = z-tree.z;
     const distanceSquared = dx*dx + dz*dz;
-    const maxRadius = 1.05*tree.scale;
+    const maxRadius = tree.maxRadius ?? (tree.profile ? Math.max(...tree.profile) * tree.height : 1.05 * tree.scale);
     if (distanceSquared > maxRadius*maxRadius) continue;
     const distance = Math.sqrt(distanceSquared);
+    if (tree.profile) {
+      // Intersection la plus haute avec le profil de révolution, au repos.
+      // Les rayons mesurés peuvent croître puis décroître entre deux étages.
+      const r = distance / tree.height, last = tree.profile.length - 1;
+      for (let row = last; row >= 0; row--) {
+        const radius = tree.profile[row];
+        if (radius < r) continue;
+        const fraction = row === last ? 0 : (radius - r) / (radius - tree.profile[row + 1]);
+        height = Math.max(height, tree.y + tree.height * (row + fraction) / last);
+        break;
+      }
+      continue;
+    }
     for (let layer = 0; layer < 4; layer++) {
       const radius = (1.05-layer*.17)*tree.scale;
       const center = (1.05+layer*.61)*tree.scale;

@@ -119,7 +119,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   rug.position.y = .01; rug.receiveShadow = true; scene.add(rug);
 
   const decorated = createDecoratedTree({
-    textures, quality: initialQuality, height: 3.6, radius: 1.25,
+    textures, quality: initialQuality, height: 3.6, modelName: settings?.treeModel,
     palette: settings?.ornamentPalette, lightColor: settings?.lightColor
   });
   decorated.root.position.y = .32;
@@ -127,10 +127,10 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   // Pied : caisse en bois cerclée.
   const crateSet = textures.pbr('planks', { tone: [.45, .3, .18], planks: 4, seed: 9 });
   const crate = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, .4, 24), new THREE.MeshStandardMaterial({ ...crateSet, roughness: .85 }));
-  crate.position.y = .2; crate.castShadow = crate.receiveShadow = true; scene.add(crate);
+  crate.position.y = .2 - decorated.root.position.y; crate.castShadow = crate.receiveShadow = true; decorated.root.add(crate);
   for (const y of [.08, .32]) {
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(.41 - y * .1, .012, 8, 48), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 1, roughness: .45 }));
-    hoop.rotation.x = Math.PI/2; hoop.position.y = y; scene.add(hoop);
+    hoop.rotation.x = Math.PI/2; hoop.position.y = y - .2; crate.add(hoop);
   }
 
   const gifts = createGifts(textures, [
@@ -140,8 +140,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   scene.add(gifts);
 
   return {
-    keyLight, lights: decorated.lights, ornaments: decorated.ornaments, snowBranches: decorated.snowBranches, gifts,
-    setQuality: decorated.setQuality, decorated, view: room.view,
+    keyLight, gifts, decorated, view: room.view,
     dispose() { room.view?.dispose(); },
     get branchCount() { return decorated.branchCount; },
     get branchMatrixBytes() { return decorated.branchMatrixBytes; },

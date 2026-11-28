@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { snowGroundHeight } from './snow.js';
 import { createSky, skyMoods } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
-import { createCardGeometry, createConiferForest, createConiferMaterials } from './conifer.js';
+import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
 
 // Aurore : rideaux à rayons verticaux, bord inférieur net, émission HDR (vert de l'oxygène
@@ -58,8 +58,6 @@ const starFragment = `
   }
 `;
 
-const treeBudgets = { low: 70, medium: 130, high: 210 };
-
 // Hauteur visuelle du sol (coordonnées monde) : relief de collision + ondulations + collines lointaines.
 export function forestGroundHeight(x, z) {
   const far = Math.max(0, -z - 18) * .06;
@@ -100,19 +98,14 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
 
   // Arbres : premier plan (collisions de neige) puis plusieurs rangées d'arrière-plan.
-  const materials = createConiferMaterials(textures);
-  const cardGeometry = createCardGeometry();
-  const snowObstacles = [];
   const trees = [];
   for (let i = 0; i < 32; i++) {
     const side = i%2 ? 1 : -1;
     const x = side*((night ? 5 : 2.5)+(i%8)*.72+.35*Math.sin(i*3.1));
     const z = (night ? -6 : -2.5)-Math.floor(i/8)*4.2-(i%3)*.65;
     const scale = .8+(i%5)*.11;
-    snowObstacles.push({ x, z, scale });
     trees.push({ x, z, y: forestGroundHeight(x, z) - .05, scale, rotation: i*.7, seed: i + 1 });
   }
-  const near = createConiferForest({ trees, cardsPerTree: treeBudgets[quality], materials, cardGeometry });
   const backTrees = [];
   for (let i = 0; i < 90; i++) {
     const row = Math.floor(i / 30);
@@ -121,10 +114,11 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     if (Math.abs(x) < 3 && row === 0 && night) continue;
     backTrees.push({ x, z, y: forestGroundHeight(x, z) - .1, scale: 1.1 + Math.abs(Math.sin(i * 1.9)) * .9, rotation: i, seed: 100 + i });
   }
-  const back = createConiferForest({ trees: backTrees, cardsPerTree: Math.round(treeBudgets[quality] * .45), materials, cardGeometry, snowFraction: .4 });
-  back.meshes.forEach(mesh => { mesh.castShadow = false; });
-  // Le premier InstancedMesh ajouté à la scène est animé par le vent.
-  scene.add(...near.meshes, ground, ...back.meshes);
+  const forest = createConiferForest({ textures, stands: [
+    { trees, quality, foreground: true },
+    { trees: backTrees, quality: quality === 'high' ? 'medium' : 'low' }
+  ] });
+  scene.add(...forest.meshes, ground);
 
   // Rochers à demi enfouis, enneigés sur le dessus.
   const stoneSet = textures.pbr('stone', { tone: [.36, .35, .34], cells: 3, seed: 13 }, [1, 1]);
@@ -148,31 +142,6 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     });
   rocks.castShadow = rocks.receiveShadow = true;
   scene.add(rocks);
-  const treeMeshes = [...near.meshes];
-  let restingMatrices = null;
-  let treesMoving = false;
-  function animateTrees(time, wind) {
-    if (!wind && !treesMoving) return;
-    if (!restingMatrices) restingMatrices = treeMeshes.map(mesh => mesh.instanceMatrix.array.slice());
-    treeMeshes.forEach((mesh, meshIndex) => {
-      const base = restingMatrices[meshIndex], matrices = mesh.instanceMatrix.array;
-      if (!wind) matrices.set(base);
-      else {
-        for (let i=0; i<base.length; i+=16) {
-          const x = base[i+12], y = base[i+13], z = base[i+14];
-          const phase = x*.3+z*.18;
-          const gust = Math.sin(time*.7+phase) + .25*Math.sin(time*1.13+phase*1.7) + .12*Math.sin(time*2.9+y*2.1+phase);
-          const sway = wind*.09*Math.min(1, Math.max(0, y/3.2))*gust;
-          matrices[i+12] = x + sway;
-          matrices[i+14] = z + sway*.25;
-        }
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-    });
-    treesMoving = !!wind;
-    if (!treesMoving) restingMatrices = null;
-  }
-
   // Étoiles brillantes au premier plan du dôme ; le champ stellaire fin est dans le ciel.
   const count = 260;
   const positions = new Float32Array(count*3), phases = new Float32Array(count), magnitudes = new Float32Array(count);
@@ -219,7 +188,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   }
 
   return {
-    moonlight, aurora, auroraMaterial, stars, starMaterial, snowObstacles, fog, animateTrees, sky, applySettings,
-    dispose() { near.dispose(); back.dispose(); }
+    moonlight, aurora, auroraMaterial, stars, starMaterial, fog, sky, applySettings,
+    snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees, setTreesVisible: forest.setTreesVisible,
+    dispose: forest.dispose
   };
 }

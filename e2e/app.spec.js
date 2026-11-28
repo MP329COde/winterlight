@@ -745,6 +745,7 @@ test('le détail du sapin réduit et libère effectivement ses instances', async
       if (object.isInstancedMesh && object.count === highCount)
         object.addEventListener('dispose', () => { highDisposed = true; });
     });
+
     engine.apply({ ...settings, treeQuality: 'low' });
     const lowCount = engine.treeScene.branchCount, lowBytes = engine.treeScene.branchMatrixBytes, lowReported = reported.treeBytes;
     let geometryDisposed = false;
@@ -767,6 +768,46 @@ test('le détail du sapin réduit et libère effectivement ses instances', async
   expect(result.restoredSnowBytes).toBeGreaterThan(0);
   expect(result.geometryDisposed).toBe(true);
   expect(result.released).toBe(true);
+});
+
+test('les silhouettes se comparent sans imposer de sapin ni de décorations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('winterlight.settings.v1')) {
+      localStorage.setItem('winterlight.settings.v1', JSON.stringify({
+        scene: 'tree', textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false,
+        treeOrnaments: false, treeSnow: false, treeGifts: true, lights: false
+      }));
+    }
+  });
+  await page.goto('/');
+  await page.locator('.tree-gallery summary').click();
+  const swatch = page.locator('.tree-swatch').nth(1);
+  const id = await swatch.getAttribute('data-model');
+  const before = await page.locator('#scene').screenshot();
+  await swatch.click();
+  await expect(swatch).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#treeModel')).toHaveValue(id);
+  const after = await page.locator('#scene').screenshot();
+  expect(after.equals(before)).toBe(false);
+  await page.locator('#treeModel').selectOption('none');
+  expect((await page.locator('#scene').screenshot()).equals(after)).toBe(false);
+  await expect(page.locator('#treeSnow')).toBeHidden();
+  await expect(page.locator('#treeGifts')).toBeChecked();
+  await page.locator('#landscapeTrees').uncheck();
+  await page.reload();
+  await expect(page.locator('#treeModel')).toHaveValue('none');
+  await expect(page.locator('#landscapeTrees')).not.toBeChecked();
+  await page.locator('[data-scene="cabin"]').click();
+  await expect(page.locator('#treeModel')).toHaveValue('none');
+  await expect(page.locator('#lights')).toBeVisible();
+  await page.locator('#treeModel').selectOption(id);
+  await expect(page.locator('#treeOrnaments')).not.toBeChecked();
+  await page.locator('[data-scene="photo"]').click();
+  await expect(page.locator('#treeModel')).toBeHidden();
+  await expect(page.locator('#landscapeTrees')).toBeHidden();
+  await expect(page.locator('#photoIndex')).toBeVisible();
+  await expect(page.locator('#error')).toBeHidden();
 });
 
 test('la nuit hivernale conserve ses effets et se synchronise avec le bureau', async ({ page, context }) => {

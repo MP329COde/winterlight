@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaults, looks, profiles, validateSettings, importSettings, exportSettings } from '../src/settings.js';
+import { defaults, looks, profiles, validateSettings, importSettings, exportSettings, interiorModels } from '../src/settings.js';
 import { buildPbr, generators, tileNoise, fbm, textureCacheBytes, TextureLibrary } from '../src/textures.js';
 import { coniferCards } from '../src/conifer.js';
+import { createDecoratedTree } from '../src/christmas-tree.js';
 
 test('les réglages photoréalistes ont des valeurs par défaut valides et sont bornés', () => {
   const v = validateSettings({});
@@ -34,9 +35,37 @@ test('une ancienne sauvegarde sans réglages photoréalistes reste importable', 
   const restored = importSettings(old);
   assert.equal(restored.scene, 'night');
   assert.equal(restored.exposure, defaults.exposure);
+  assert.equal(restored.treeModel, 'nordmann');
+  assert.equal(restored.landscapeTrees, true);
   const roundTrip = importSettings(exportSettings({ ...defaults, look: 'vintage', ...looks.vintage }));
   assert.equal(roundTrip.look, 'vintage');
   assert.equal(roundTrip.grain, looks.vintage.grain);
+});
+
+test('le choix de silhouette et la présence du paysage se sauvegardent indépendamment', () => {
+  for (const treeModel of ['none', ...interiorModels.map(m => m.id)]) {
+    const restored = importSettings(exportSettings({ ...defaults, treeModel, landscapeTrees: false, treeGifts: true }));
+    assert.equal(restored.treeModel, treeModel);
+    assert.equal(restored.landscapeTrees, false);
+    assert.equal(restored.treeGifts, true);
+  }
+  assert.equal(validateSettings({ treeModel: 'inconnu' }).treeModel, defaults.treeModel);
+});
+
+test('un intérieur vide peut recevoir puis retirer un sapin sans laisser ses lumières ou son étoile', () => {
+  const textures = { pbr: () => ({}), needles: () => null, conifers: () => null };
+  const tree = createDecoratedTree({ modelName: 'none', textures });
+  assert.equal(tree.root.visible, false);
+  assert.equal(tree.branchCount, 0);
+  const settings = { ...defaults, treeQuality: 'low', treeModel: interiorModels[1].id, treeOrnaments: false };
+  tree.apply(settings);
+  assert.ok(tree.branchCount > 0);
+  const visible = [];
+  tree.root.traverseVisible(o => visible.push(o));
+  assert.ok(visible.includes(tree.lights));
+  assert.ok(!visible.includes(tree.star));
+  tree.apply({ ...settings, treeModel: 'none' });
+  tree.root.traverseVisible(() => assert.fail('Le sapin masqué contient un élément encore visible.'));
 });
 
 test('le bruit procédural est déterministe et raccordable', () => {

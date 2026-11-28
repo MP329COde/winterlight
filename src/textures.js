@@ -311,9 +311,11 @@ const NEUTRAL = .8;
 const canvases = new Map();
 
 export class TextureLibrary {
-  constructor(quality = 'medium') {
+  constructor(quality = 'medium', { onLoad, onError } = {}) {
     this.size = textureSizes[quality] || 512;
     this.items = new Set();
+    this.onLoad = onLoad;
+    this.onError = onError;
   }
   track(texture) { this.items.add(texture); return texture; }
   // La teinte (`tone`) n'est pas cuite dans la texture : elle est rendue par `color`,
@@ -335,6 +337,19 @@ export class TextureLibrary {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
     return this.track(texture);
+  }
+  conifers() {
+    if (!this.coniferMap) {
+      const url = new URL('./assets/conifers.webp', import.meta.url).href;
+      const map = new THREE.TextureLoader().load(url, () => {
+        if (this.items.has(map)) this.onLoad?.();
+      }, undefined, () => {
+        if (this.items.has(map)) this.onError?.('Impossible de charger les modèles de sapins.');
+      });
+      map.colorSpace = THREE.SRGBColorSpace;
+      this.coniferMap = this.track(map);
+    }
+    return this.coniferMap;
   }
   moon() { return this.track(moonTexture(Math.min(512, this.size))); }
   dispose() { this.items.forEach(texture => texture.dispose()); this.items.clear(); }

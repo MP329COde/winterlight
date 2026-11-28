@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createSky } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
-import { createCardGeometry, createConiferForest, createConiferMaterials } from './conifer.js';
+import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
 
 const LOG = .34; // diamètre des rondins
@@ -120,14 +120,12 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     const z = -7.5 - ((i * 13) % 61) / 61 * 22;
     trees.push({ x, z, y: heightAt(x, z) - .1, scale: .8 + (i % 5) * .15 + Math.max(0, -z - 15) * .03, rotation: i * .7, seed: 200 + i });
   }
-  const materials = createConiferMaterials(textures);
-  const forest = createConiferForest({ trees, cardsPerTree: { low: 60, medium: 110, high: 180 }[quality], materials, cardGeometry: createCardGeometry() });
-  forest.meshes.forEach(mesh => { mesh.castShadow = false; });
+  const forest = createConiferForest({ textures, stands: [{ trees, quality }], throughWindow: true });
   scene.add(...forest.meshes);
   scene.fog = new THREE.FogExp2(0x101a26, .018);
 
   return {
-    interiorLight, sky, outside,
+    interiorLight, sky, outside, setTreesVisible: forest.setTreesVisible,
     applySettings(settings) {
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
       sky.material.uniforms.starsOn.value = settings.skyMood === 'dusk' ? 0 : 1;
@@ -140,6 +138,6 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       glintUniforms.glintDirection.value.set(-.3, .5, -1).normalize();
       glintUniforms.glintStrength.value = settings.moonLight;
     },
-    dispose() { forest.dispose(); }
+    dispose: forest.dispose
   };
 }

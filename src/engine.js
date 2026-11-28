@@ -107,7 +107,13 @@ export class Engine {
   }
 
   buildSelectedScene(settings) {
-    this.textures = new TextureLibrary(settings.textureQuality);
+    this.textures = new TextureLibrary(settings.textureQuality, {
+      onLoad: () => {
+        this.renderer.shadowMap.needsUpdate = true;
+        if (!this.running && this.visible) this.render();
+      },
+      onError: this.onError
+    });
     this.builtKey = this.buildKey(settings);
     const options = { textures: this.textures, quality: settings.treeQuality, settings };
     if (this.sceneId === 'forest') {
@@ -183,10 +189,12 @@ export class Engine {
       this.applyFireplace(settings);
       const cabin = this.sceneId === 'cabin';
       if (cabin) this.cabin.applySettings(settings);
+      (this.cabin || this.fireplace.view)?.setTreesVisible(settings.landscapeTrees);
       const a = (cabin ? 0 : Math.atan2(6.6, 9.5)) + angle;
       const radius = cabin ? 10.5 : 9.5;
       this.setCamera(Math.sin(a) * radius, 3.6, -2.1 + Math.cos(a) * radius, 0, 1.9, -2.1);
     } else if (this.forest) {
+      this.forest.setTreesVisible(settings.landscapeTrees);
       this.forest.applySettings(settings);
       this.forest.aurora.visible = settings.aurora;
       this.forest.stars.visible = settings.stars;
@@ -196,12 +204,8 @@ export class Engine {
       this.forest.animateTrees(this.time, settings.treeMotion ? settings.wind : 0);
       this.setCamera(Math.sin(angle)*8, 2.6, Math.cos(angle)*8, 0, 2.9, -8);
     } else if (this.treeScene) {
-      this.treeScene.setQuality(settings.treeQuality);
-      this.treeScene.decorated.setPalette(settings.ornamentPalette);
-      this.treeScene.decorated.setLightColor(settings.lightColor);
-      this.treeScene.lights.visible = settings.lights;
-      this.treeScene.ornaments.visible = settings.treeOrnaments;
-      this.treeScene.snowBranches.visible = settings.treeSnow;
+      this.treeScene.decorated.apply(settings);
+      this.treeScene.view?.setTreesVisible(settings.landscapeTrees);
       this.treeScene.gifts.visible = settings.treeGifts;
       this.treeScene.animate(this.time, settings.lightAnimation, 1);
       this.setCamera(Math.sin(angle)*7.2, 2.6, Math.cos(angle)*7.2 + .3, 0, 1.9, 0);
@@ -214,7 +218,7 @@ export class Engine {
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
     // d'ombre ne sont recalculées qu'après un changement de réglage.
-    this.renderer.shadowMap.autoUpdate = !!this.forest && settings.treeMotion && settings.wind !== 0;
+    this.renderer.shadowMap.autoUpdate = !!this.forest && settings.landscapeTrees && settings.treeMotion && settings.wind !== 0;
     this.renderer.shadowMap.needsUpdate = true;
     this.snow.material.uniforms.sizeScale.value = settings.snowSize;
     this.snow.visible = this.fallingSnowEnabled();
@@ -276,10 +280,8 @@ export class Engine {
     const details = this.roomDetails;
     details.candles.visible = settings.candles;
     details.garland.visible = settings.lights;
-    this.fireplace.tree.lights.visible = settings.lights;
-    this.fireplace.tree.setQuality(settings.treeQuality);
-    this.fireplace.tree.setPalette(settings.ornamentPalette);
-    this.fireplace.tree.setLightColor(settings.lightColor);
+    this.fireplace.tree.apply(settings);
+    this.fireplace.gifts.visible = settings.treeGifts;
     this.fireplace.animateDecorations(this.time, settings.lightAnimation, settings.lights ? 1 : 0);
     this.updateFireLighting();
   }
