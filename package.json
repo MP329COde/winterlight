@@ -1,0 +1,25 @@
+{
+  "name": "winterlight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "test:native": "node test/native-smoke.mjs",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@tauri-apps/cli": "^2.9.0",
+    "vite": "^7.1.0"
+  }
+}

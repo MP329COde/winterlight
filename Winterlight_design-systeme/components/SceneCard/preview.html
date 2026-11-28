@@ -1,0 +1,14 @@
+<!-- @dsCard group="Scène" height=260 subtitle="Carte de bibliothèque de scènes" -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}body{padding:20px;background:var(--bg-window);color:var(--text-primary);font-family:var(--font-sans)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px;max-width:320px}
+.stage{position:relative;height:0px;background:var(--bg-canvas);border-radius:14px;overflow:hidden;border:1px solid var(--border-subtle)}
+.cap{font:500 12px/16px var(--font-sans);color:var(--text-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var W=window.Winterlight,h=React.createElement,useState=React.useState;
+var Row=function(p){return h('div',{className:'row'},p.children)};
+function App(){var st=useState('b'),v=st[0],set=st[1];return h(Row,null,
+ [['a','Salon enneigé','Neige · cheminée',true,false],['b','Forêt de sapins','Neige · guirlandes · aurore',false,true],['c','Veillée','Cheminée · bougies',false,false]].map(function(s){
+ return h(W.SceneCard,{key:s[0],title:s[1],subtitle:s[2],active:s[3],favorite:s[4],selected:v===s[0],onSelect:function(){set(s[0])}})}))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

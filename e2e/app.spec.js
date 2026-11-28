@@ -1,0 +1,996 @@
+import { test, expect } from '@playwright/test';
+
+test('les profils réduisent le rendu et les choix persistent', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#error')).toBeHidden();
+  await page.locator('#profile').selectOption('high');
+  const high = await page.locator('#scene').evaluate(canvas => canvas.width);
+  await page.locator('#profile').selectOption('economy');
+  await expect(page.locator('#fps-value')).toHaveText('15 i/s');
+  await expect(page.locator('#particles-value')).toHaveText('40');
+  await expect(page.locator('#fireQuality')).toHaveValue('low');
+  const economy = await page.locator('#scene').evaluate(canvas => canvas.width);
+  expect(economy).toBeLessThan(high);
+  await page.locator('#fps').fill('20');
+  await expect(page.locator('#profile')).toHaveValue('custom');
+  await page.locator('#snow').uncheck();
+  await page.locator('#candles').uncheck();
+  await page.locator('#lights').uncheck();
+  await page.locator('#cameraAngle').fill('15');
+  await page.locator('#fireStrength').fill('0.5');
+  await page.locator('#automatic').check();
+  await page.locator('#theme').selectOption('snowlight');
+  await page.locator('#pause').click();
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+  await page.reload();
+  await expect(page.locator('#fps')).toHaveValue('20');
+  await expect(page.locator('#snow')).not.toBeChecked();
+  await expect(page.locator('#candles')).not.toBeChecked();
+  await expect(page.locator('#lights')).not.toBeChecked();
+  await expect(page.locator('#cameraAngle')).toHaveValue('15');
+  await expect(page.locator('#fireStrength')).toHaveValue('0.5');
+  await expect(page.locator('#automatic')).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'snowlight');
+  expect(errors).toEqual([]);
+});
+
+test('la réduction des animations démarre le rendu en pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+  await expect(page.locator('#error')).toBeHidden();
+  const withFire = await page.locator('#scene').screenshot();
+  await page.locator('#fire').uncheck();
+  expect(withFire.equals(await page.locator('#scene').screenshot())).toBe(false);
+  const beforeCamera = await page.locator('#scene').screenshot();
+  await page.locator('#cameraAngle').fill('15');
+  expect(beforeCamera.equals(await page.locator('#scene').screenshot())).toBe(false);
+  const withCandles = await page.locator('#scene').screenshot();
+  await page.locator('#candles').uncheck();
+  expect(withCandles.equals(await page.locator('#scene').screenshot())).toBe(false);
+});
+
+test('le feu volumétrique est rendu et peut être désactivé', async ({ page }) => {
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/');
+  await page.waitForTimeout(500);
+  await page.locator('#pause').click();
+  const fire = await page.locator('#scene').screenshot();
+  await page.locator('#fire').uncheck();
+  const noFire = await page.locator('#scene').screenshot();
+  expect(fire.equals(noFire)).toBe(false);
+  await page.locator('#fireQuality').selectOption('low');
+  await expect(page.locator('#profile')).toHaveValue('custom');
+  expect(errors).toEqual([]);
+});
+
+test('le budget de flocons réduit les tampons du moteur', async ({ page }) => {
+  await page.goto('/');
+  const sizes = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, { ...defaults, particles: 400 }, () => {});
+    const full = engine.snowGeometry.attributes.position.array.byteLength;
+    let disposed = false;
+    engine.snowGeometry.addEventListener('dispose', () => { disposed = true; });
+    engine.apply({ ...defaults, particles: 40 });
+    const reduced = engine.snowGeometry.attributes.position.array.byteLength;
+    engine.apply({ ...defaults, particles: 40, snow: false });
+    const disabled = engine.snowGeometry.attributes.position.array.byteLength;
+    let instanceCount = 0, instanceDisposals = 0;
+    engine.scene.traverse(object => {
+      if (object.isInstancedMesh) {
+        instanceCount++;
+        object.addEventListener('dispose', () => { instanceDisposals++; });
+      }
+    });
+    engine.dispose();
+    canvas.remove();
+    return { full, reduced, disabled, disposed, instanceCount, instanceDisposals };
+  });
+
+  expect(sizes.reduced).toBe(sizes.full / 10);
+  expect(sizes.disabled).toBe(0);
+  expect(sizes.disposed).toBe(true);
+  expect(sizes.instanceCount).toBeGreaterThan(0);
+  expect(sizes.instanceDisposals).toBe(sizes.instanceCount);
+});
+
+test('la neige dans la forêt a des tailles et profondeurs variables et se désactive', async ({ page }) => {
+    const errors = [];
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('[data-scene="forest"]').click();
+    const withSnow = await page.locator('#scene').screenshot();
+    await page.locator('#snow').uncheck();
+    expect((await page.locator('#scene').screenshot()).equals(withSnow)).toBe(false);
+    const result = await page.evaluate(async () => {
+      const { Engine } = await import('/src/engine.js');
+      const { defaults } = await import('/src/settings.js');
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'width:100px;height:100px';
+      document.body.append(canvas);
+      const engine = new Engine(canvas, { ...defaults, scene: 'forest' }, () => {});
+      engine.setRunning(false);
+      const sizes = engine.snowGeometry.attributes.flakeSize.array;
+      const positions = engine.snowGeometry.attributes.position.array;
+      const distinctSizes = new Set(sizes).size;
+      const depthRange = Math.max(...positions.filter((_, i) => i%3 === 2)) - Math.min(...positions.filter((_, i) => i%3 === 2));
+      const viewportHeight = engine.snow.material.uniforms.viewportHeight.value;
+      engine.apply({ ...defaults, scene: 'forest', snow: false });
+      const bytes = engine.snowGeometry.attributes.flakeSize.array.byteLength;
+      engine.dispose();
+      canvas.remove();
+      return { distinctSizes, depthRange, viewportHeight, bytes };
+    });
+    expect(result.distinctSizes).toBeGreaterThan(1);
+    expect(result.depthRange).toBeGreaterThan(10);
+    expect(result.viewportHeight).toBeGreaterThan(1);
+    expect(result.bytes).toBe(0);
+    expect(errors).toEqual([]);
+});
+
+test('le champ GPU du feu évolue, change de résolution et est libéré', async ({ page }) => {
+    const errors = [];
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await page.goto('/');
+    const result = await page.evaluate(async () => {
+      const { Engine } = await import('/src/engine.js');
+      const { defaults } = await import('/src/settings.js');
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'width:100px;height:100px';
+      document.body.append(canvas);
+      const engine = new Engine(canvas, { ...defaults, fireQuality: 'low' }, () => {});
+      engine.setRunning(false);
+      const simulation = engine.fireSimulation;
+      const size = simulation.targets[simulation.index].width;
+      const before = new Uint8Array(size*size*4);
+      engine.renderer.readRenderTargetPixels(simulation.targets[simulation.index], 0, 0, size, size, before);
+      for (let i=0; i<10; i++) simulation.step(.05, i*.05, 1);
+      const after = new Uint8Array(size*size*4);
+      engine.renderer.readRenderTargetPixels(simulation.targets[simulation.index], 0, 0, size, size, after);
+      const changed = before.some((value, i) => value !== after[i]);
+      let disposed = false;
+      simulation.targets[0].addEventListener('dispose', () => { disposed = true; });
+      engine.apply({ ...defaults, fireQuality: 'high' });
+      const high = simulation.targets[0].width;
+      engine.apply({ ...defaults, fire: false });
+      const released = engine.fireSimulation === null;
+      const embersReleased = engine.embers === null;
+      engine.dispose();
+      canvas.remove();
+      return { size, high, changed, disposed, released, embersReleased };
+    });
+    expect(result.changed).toBe(true);
+    expect(result.high).toBeGreaterThan(result.size);
+    expect(result.disposed).toBe(true);
+    expect(result.released).toBe(true);
+    expect(result.embersReleased).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('les braises montent, refroidissent et libèrent leurs ressources', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { EmberSystem } = await import('/src/embers.js');
+    const embers = new EmberSystem('low');
+    embers.life[0] = 1;
+    embers.maxLife[0] = 1;
+    embers.velocity[1] = .5;
+    embers.update(.2, 0, 0);
+    let disposed = false;
+    embers.geometry.addEventListener('dispose', () => { disposed = true; });
+    const y = embers.positions[1], heat = embers.heat[0];
+    embers.dispose();
+    return { y, heat, disposed };
+  });
+
+  expect(result.y).toBeGreaterThan(0);
+  expect(result.heat).toBeLessThan(1);
+  expect(result.heat).toBeGreaterThan(0);
+  expect(result.disposed).toBe(true);
+});
+
+test('l’audio ne démarre pas seul et les trois canaux restent indépendants', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#audio-fire-enabled')).not.toBeChecked();
+    await expect(page.locator('#audio-wind-enabled')).not.toBeChecked();
+    await expect(page.locator('#audio-forest-enabled')).not.toBeChecked();
+    await page.locator('#audioMaster').fill('0.25');
+    await page.locator('#audio-fire-enabled').check();
+    await expect(page.locator('#audio-fire-enabled')).toBeEnabled();
+    await expect(page.locator('#audio-fire-enabled')).toBeChecked();
+    await expect(page.locator('#audio-status')).not.toContainText('Impossible');
+    await page.locator('#audio-wind-enabled').check();
+    await expect(page.locator('#audio-wind-enabled')).toBeEnabled();
+    await expect(page.locator('#audio-wind-enabled')).toBeChecked();
+    await page.locator('#audioForest').fill('0.3');
+    await page.locator('#audio-forest-enabled').check();
+    await expect(page.locator('#audio-forest-enabled')).toBeChecked();
+    await page.locator('#audio-fire-enabled').uncheck();
+    await expect(page.locator('#audio-wind-enabled')).toBeChecked();
+    await expect(page.locator('#audio-forest-enabled')).toBeChecked();
+    await page.reload();
+    await expect(page.locator('#audioMaster')).toHaveValue('0.25');
+    await expect(page.locator('#audioForest')).toHaveValue('0.3');
+    await expect(page.locator('#audio-fire-enabled')).not.toBeChecked();
+    await expect(page.locator('#audio-wind-enabled')).not.toBeChecked();
+    await expect(page.locator('#audio-forest-enabled')).not.toBeChecked();
+});
+
+test('un changement de préférence de mouvement suspend le rendu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('#pause')).toHaveText('Mettre l’aperçu en pause');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+});
+
+test('les scènes et leurs effets restent modifiables et persistants', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const fireplace = await page.locator('#scene').screenshot();
+  await page.locator('[data-scene="forest"]').click();
+  await expect(page.locator('#summary-scene')).toHaveText('Forêt enchantée');
+  await expect(page.locator('#fire')).toBeHidden();
+  await expect(page.locator('#aurora')).toBeVisible();
+  const forest = await page.locator('#scene').screenshot();
+  expect(forest.equals(fireplace)).toBe(false);
+  await page.locator('#aurora').uncheck();
+  const withoutAurora = await page.locator('#scene').screenshot();
+  expect(withoutAurora.equals(forest)).toBe(false);
+  await page.locator('#stars').uncheck();
+  expect((await page.locator('#scene').screenshot()).equals(withoutAurora)).toBe(false);
+  await page.locator('#previous-scene').click();
+  await expect(page.locator('#fire')).toBeVisible();
+  await expect(page.locator('#aurora')).toBeHidden();
+  await page.locator('#previous-scene').click();
+  await expect(page.locator('#aurora')).not.toBeChecked();
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Forêt enchantée');
+  await expect(page.locator('#aurora')).not.toBeChecked();
+  await expect(page.locator('#stars')).not.toBeChecked();
+  await expect(page.locator('#error')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('le changement de scène libère les ressources et reste stable', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, defaults, () => {});
+    engine.setRunning(false);
+    const simulation = engine.fireSimulation;
+    let targetDisposed = false, geometryDisposed = false, materialDisposed = false;
+    simulation.targets[0].addEventListener('dispose', () => { targetDisposed = true; });
+    engine.fire.geometry.addEventListener('dispose', () => { geometryDisposed = true; });
+    engine.fireMaterial.addEventListener('dispose', () => { materialDisposed = true; });
+    const counts = [];
+    for (let i = 0; i < 4; i++) {
+      engine.apply({ ...defaults, scene: 'forest' });
+      engine.render();
+      counts.push(engine.renderer.info.memory.geometries);
+      if (engine.fire !== null || engine.roomDetails !== null || engine.fireSimulation !== null) throw new Error('Ressources de la cheminée conservées');
+      engine.apply(defaults);
+      engine.render();
+    }
+    engine.dispose();
+    canvas.remove();
+    return { targetDisposed, geometryDisposed, materialDisposed, counts };
+  });
+  expect(result.targetDisposed).toBe(true);
+  expect(result.geometryDisposed).toBe(true);
+  expect(result.materialDisposed).toBe(true);
+  expect(new Set(result.counts).size).toBe(1);
+});
+
+test('les changements de scène sont transmis à la fenêtre de bureau', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const wallpaper = await context.newPage();
+  await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
+  await wallpaper.goto('/?wallpaper');
+  await expect(wallpaper.locator('canvas')).toBeVisible();
+  const before = await wallpaper.locator('canvas').screenshot();
+  await page.bringToFront();
+  await page.locator('[data-scene="forest"]').click();
+  await wallpaper.bringToFront();
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'forest');
+  await expect.poll(async () => (await wallpaper.locator('canvas').screenshot()).equals(before)).toBe(false);
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
+});
+
+test('les favoris se filtrent, se retirent et persistent sans changer la scène', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#filter-favorites').click();
+  await expect(page.locator('#favorites-empty')).toBeVisible();
+  await page.locator('#filter-favorites').click();
+  await page.locator('[data-favorite="forest"]').click();
+  await expect(page.locator('[data-favorite="forest"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#summary-scene')).toHaveText('Cheminée d’hiver');
+  await page.reload();
+  await expect(page.locator('[data-favorite="forest"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#filter-favorites').click();
+  await expect(page.locator('[data-scene-card="fireplace"]')).toBeHidden();
+  await expect(page.locator('[data-scene-card="forest"]')).toBeVisible();
+  await page.locator('[data-favorite="forest"]').click();
+  await expect(page.locator('#favorites-empty')).toBeVisible();
+  await expect(page.locator('#filter-favorites')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('[data-favorite="forest"]')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('l’adaptation réduit puis rétablit le rendu sans changer les préférences', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const settings = { ...defaults, scene: 'forest', automatic: true };
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:200px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, settings, () => {});
+    engine.setRunning(false);
+    engine.running = true;
+    engine.schedule = () => {};
+    let now = 10000;
+    const sample = frames => {
+      now += 6000;
+      engine.sampleStart = now-5000;
+      engine.sampleFrames = frames-1;
+      engine.last = now-100;
+      engine.lastRendered = now-100;
+      engine.tick(now);
+    };
+    const originalWidth = canvas.width;
+    sample(50); sample(50);
+    const reducedWidth = canvas.width;
+    const reducedScale = engine.adaptive.scale;
+    for (let i=0; i<12; i++) sample(150);
+    const restoredWidth = canvas.width;
+    const restoredScale = engine.adaptive.scale;
+    const savedScale = engine.settings.scale;
+    engine.dispose();
+    canvas.remove();
+    return { originalWidth, reducedWidth, reducedScale, restoredWidth, restoredScale, savedScale };
+  });
+  expect(result.reducedWidth).toBeLessThan(result.originalWidth);
+  expect(result.reducedScale).toBeLessThan(result.savedScale);
+  expect(result.restoredScale).toBe(result.savedScale);
+  expect(result.restoredWidth).toBe(result.originalWidth);
+});
+
+test('exporter et restaurer les réglages refuse les fichiers invalides sans modifier la scène', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('[data-scene="forest"]').click();
+  await page.locator('[data-favorite="forest"]').click();
+  await page.locator('#scale').fill('0.5');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#export-settings').click()
+  ]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const backup = Buffer.concat(chunks);
+  expect(JSON.parse(backup.toString()).settings.scene).toBe('forest');
+  await page.locator('[data-scene="fireplace"]').click();
+  await page.locator('#scale').fill('1');
+  await page.locator('#import-settings').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await expect(page.locator('#backup-status')).toContainText('invalide');
+  await expect(page.locator('#summary-scene')).toHaveText('Cheminée d’hiver');
+  await page.locator('#import-settings').setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.alloc(65537) });
+  await expect(page.locator('#backup-status')).toContainText('64 Ko');
+  await page.locator('#import-settings').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+  await expect(page.locator('#backup-status')).toHaveText('Réglages restaurés.');
+  await expect(page.locator('#summary-scene')).toHaveText('Forêt enchantée');
+  await expect(page.locator('#scale')).toHaveValue('0.5');
+  await expect(page.locator('[data-favorite="forest"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Forêt enchantée');
+  await expect(page.locator('#scale')).toHaveValue('0.5');
+});
+
+test('la neige de la forêt rencontre les sapins dans le moteur', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const { snowSurfaceHeight } = await import('/src/snow.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, { ...defaults, scene: 'forest' }, () => {});
+    engine.setRunning(false);
+    const tree = engine.forest.snowObstacles[0];
+    const surface = snowSurfaceHeight(tree.x, tree.z, engine.forest.snowObstacles);
+    engine.snowPositions.set([tree.x, surface + .01, tree.z], 0);
+    engine.snowSpeeds[0] = .5;
+    engine.snowPhases[0] = 0;
+    engine.running = true;
+    engine.schedule = () => {};
+    engine.last = 100;
+    engine.lastRendered = 100;
+    engine.tick(200);
+    const height = engine.snowPositions[1];
+    engine.dispose();
+    canvas.remove();
+    return height;
+  });
+  expect(result).toBeCloseTo(7.4, 3);
+});
+
+test('les fissures des bûches suivent le feu et leurs ressources sont libérées', async ({ page }) => {
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, defaults, () => {});
+    engine.setRunning(false);
+    const logs = engine.burningLogs;
+    const strong = logs.glow.emissiveIntensity;
+    engine.apply({ ...defaults, fireStrength: .4 });
+    const weak = logs.glow.emissiveIntensity;
+    engine.apply({ ...defaults, fire: false });
+    const off = logs.glow.emissiveIntensity;
+    let geometryDisposed = false, glowDisposed = false;
+    logs.root.children[0].children[0].geometry.addEventListener('dispose', () => { geometryDisposed = true; });
+    logs.glow.addEventListener('dispose', () => { glowDisposed = true; });
+    engine.apply({ ...defaults, scene: 'forest' });
+    const released = engine.burningLogs === null;
+    engine.dispose();
+    canvas.remove();
+    return { strong, weak, off, geometryDisposed, glowDisposed, released };
+  });
+  expect(result.strong).toBeGreaterThan(result.weak);
+  expect(result.weak).toBeGreaterThan(0);
+  expect(result.off).toBe(0);
+  expect(result.geometryDisposed).toBe(true);
+  expect(result.glowDisposed).toBe(true);
+  expect(result.released).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('le vent déforme le feu et agit sur le champ de combustion', async ({ page }) => {
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const neutral = await page.locator('#scene').screenshot();
+  await page.locator('#wind').fill('1');
+  expect((await page.locator('#scene').screenshot()).equals(neutral)).toBe(false);
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { FireSimulation } = await import('/src/fire-simulation.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, defaults, () => {});
+    engine.setRunning(false);
+    const left = new FireSimulation(engine.renderer, 'low');
+    const right = new FireSimulation(engine.renderer, 'low');
+    for (let i=0; i<20; i++) {
+      left.step(.05, i*.05, 1, -1);
+      right.step(.05, i*.05, 1, 1);
+    }
+    const size = left.targets[0].width;
+    const a = new Uint8Array(size*size*4), b = new Uint8Array(size*size*4);
+    engine.renderer.readRenderTargetPixels(left.targets[left.index], 0, 0, size, size, a);
+    engine.renderer.readRenderTargetPixels(right.targets[right.index], 0, 0, size, size, b);
+    let leftVelocity = 0, rightVelocity = 0;
+    for (let i=0; i<a.length; i+=4) { leftVelocity += a[i]; rightVelocity += b[i]; }
+    left.dispose(); right.dispose(); engine.dispose(); canvas.remove();
+    return { leftVelocity, rightVelocity };
+  });
+  expect(result.rightVelocity).toBeGreaterThan(result.leftVelocity);
+  expect(errors).toEqual([]);
+});
+
+test('le brouillard de la forêt est réglable, désactivable et conservé', async ({ page }) => {
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('#fog')).toBeHidden();
+  await page.locator('[data-scene="forest"]').click();
+  await page.locator('#fogDensity').fill('0.08');
+  const dense = await page.locator('#scene').screenshot();
+  await page.locator('#fog').uncheck();
+  await expect(page.locator('#fogDensity')).toBeDisabled();
+  expect((await page.locator('#scene').screenshot()).equals(dense)).toBe(false);
+  await page.reload();
+  await expect(page.locator('#fog')).not.toBeChecked();
+  await expect(page.locator('#fogDensity')).toHaveValue('0.08');
+  await page.locator('#fog').check();
+  await expect(page.locator('#fogDensity')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('les sapins bougent avec le vent et reviennent au repos si l’animation est coupée', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('[data-scene="forest"]').click();
+  await page.locator('#wind').fill('1');
+  await page.locator('#treeMotion').uncheck();
+  await page.reload();
+  await expect(page.locator('#treeMotion')).not.toBeChecked();
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const settings = { ...defaults, scene: 'forest' };
+    const engine = new Engine(canvas, settings, () => {});
+    engine.setRunning(false);
+    const mesh = engine.scene.children.find(object => object.isInstancedMesh);
+    const base = mesh.instanceMatrix.array.slice();
+    engine.apply({ ...settings, wind: 1 });
+    const moved = mesh.instanceMatrix.array.some((value, i) => value !== base[i]);
+    engine.apply({ ...settings, wind: 1, treeMotion: false });
+    const restored = mesh.instanceMatrix.array.every((value, i) => value === base[i]);
+    const version = mesh.instanceMatrix.version;
+    engine.running = true;
+    engine.schedule = () => {};
+    engine.last = 100;
+    engine.lastRendered = 100;
+    engine.tick(200);
+    const stationary = mesh.instanceMatrix.version === version;
+    engine.dispose();
+    canvas.remove();
+    return { moved, restored, stationary };
+  });
+  expect(result).toEqual({ moved: true, restored: true, stationary: true });
+});
+
+test('les budgets de neige et de feu affichés correspondent aux ressources du moteur', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#resource-stats')).toContainText('Tableaux CPU de neige');
+  await expect(page.locator('#resource-stats')).toContainText('budget théorique');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    let stats;
+    const settings = { ...defaults, particles: 120, fireQuality: 'high' };
+    const engine = new Engine(canvas, settings, () => {}, value => { stats = value; });
+    engine.setRunning(false);
+    const high = { ...stats };
+    engine.apply({ ...settings, particles: 40, fireQuality: 'low' });
+    const low = { ...stats };
+    engine.apply({ ...settings, snow: false, fire: false });
+    const off = { ...stats };
+    engine.dispose();
+    canvas.remove();
+    return { high, low, off };
+  });
+  expect(result.high.snowBytes).toBe(120*24);
+  expect(result.low.snowBytes).toBe(40*24);
+  expect(result.high.firePixelBytes).toBe(160*160*4*2);
+  expect(result.low.firePixelBytes).toBe(48*48*4*2);
+  expect(result.off.snowBytes).toBe(0);
+  expect(result.off.firePixelBytes).toBe(0);
+});
+
+test('le fond de bureau se suspend indépendamment et respecte le mouvement réduit', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const wallpaper = await context.newPage();
+  await wallpaper.emulateMedia({ reducedMotion: 'no-preference' });
+  await wallpaper.goto('/?wallpaper');
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true');
+  const setPause = async value => page.evaluate(paused => {
+    const key = 'winterlight.settings.v1';
+    const settings = JSON.parse(localStorage.getItem(key) || '{}');
+    localStorage.setItem(key, JSON.stringify({ ...settings, wallpaperPaused: paused }));
+  }, value);
+  await setPause(true);
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'false');
+  const pausedFrame = await wallpaper.locator('canvas').screenshot();
+  await wallpaper.waitForTimeout(500);
+  expect((await wallpaper.locator('canvas').screenshot()).equals(pausedFrame)).toBe(true);
+  await setPause(false);
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true');
+  await wallpaper.waitForTimeout(500);
+  expect((await wallpaper.locator('canvas').screenshot()).equals(pausedFrame)).toBe(false);
+  await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'false');
+  await setPause(true);
+  await wallpaper.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'false');
+  await setPause(false);
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true');
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
+});
+
+test('le journal local se télécharge et peut être effacé', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-scene="forest"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#export-diagnostics').click()
+  ]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const journal = JSON.parse(Buffer.concat(chunks).toString());
+  expect(journal.format).toBe('winterlight-diagnostics');
+  expect(journal.events.map(event => event.code)).toContain('scene-changed');
+  expect(journal.events.every(event => Object.keys(event).sort().join() === 'code,level,time')).toBe(true);
+  await page.locator('#clear-diagnostics').click();
+  await expect(page.locator('#diagnostics-status')).toHaveText('Journal local effacé.');
+  expect(await page.evaluate(() => localStorage.getItem('winterlight.diagnostics.v1'))).toBeNull();
+});
+
+test('le volume du feu présente plusieurs langues distinctes', async ({ page }) => {
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:256px;height:256px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, { ...defaults, fireQuality: 'high', snow: false }, () => {});
+    engine.setRunning(false);
+    engine.renderer.setClearColor(0);
+    engine.scene.traverse(object => {
+      if ((object.isMesh || object.isPoints) && object !== engine.fire) object.visible = false;
+    });
+    engine.camera.position.set(0, 1.25, 4);
+    engine.camera.lookAt(0, 1.25, -2.05);
+    for (let i=0; i<50; i++) engine.fireSimulation.step(.05, i*.05, 1);
+    engine.fireMaterial.uniforms.time.value = 2.5;
+    engine.fireMaterial.uniforms.fluid.value = engine.fireSimulation.texture;
+    const target = engine.fireSimulation.targets[1-engine.fireSimulation.index];
+    engine.renderer.setRenderTarget(target);
+    engine.render();
+    const pixels = new Uint8Array(160*160*4);
+    engine.renderer.readRenderTargetPixels(target, 0, 0, 160, 160, pixels);
+    let separated = false;
+    for (let y=65; y<100; y++) {
+      let run = 0, segments = 0;
+      for (let x=50; x<=110; x++) {
+        if (pixels[(y*160+x)*4] > 40) run++;
+        else { if (run >= 2) segments++; run = 0; }
+      }
+      if (run >= 2) segments++;
+      if (segments >= 2) { separated = true; break; }
+    }
+    engine.renderer.setRenderTarget(null);
+    engine.dispose();
+    canvas.remove();
+    return separated;
+  });
+  expect(result).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('la scène sapin possède ses propres décorations et se conserve', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('[data-scene="tree"]').click();
+  await expect(page.locator('#summary-scene')).toHaveText('Sapin de Noël');
+  await expect(page.locator('#fire')).toBeHidden();
+  await expect(page.locator('#lights')).toBeVisible();
+  for (const id of ['snow', 'snowSpeed', 'wind', 'particles']) {
+    await expect(page.locator(`#${id}`)).toBeHidden();
+  }
+  let image = await page.locator('#scene').screenshot();
+  for (const id of ['treeOrnaments', 'treeSnow', 'treeGifts', 'lights']) {
+    await page.locator(`#${id}`).uncheck();
+    const next = await page.locator('#scene').screenshot();
+    expect(next.equals(image), id).toBe(false);
+    image = next;
+  }
+  await page.locator('#treeQuality').selectOption('low');
+  await expect(page.locator('#profile')).toHaveValue('custom');
+  await page.locator('[data-favorite="tree"]').click();
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Sapin de Noël');
+  await expect(page.locator('#treeQuality')).toHaveValue('low');
+  await expect(page.locator('#treeOrnaments')).not.toBeChecked();
+  await expect(page.locator('[data-favorite="tree"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-scene="forest"]').click();
+  for (const id of ['snow', 'snowSpeed', 'wind', 'particles']) {
+    await expect(page.locator(`#${id}`)).toBeVisible();
+  }
+  await expect(page.locator('#error')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('le détail du sapin réduit et libère effectivement ses instances', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const settings = { ...defaults, scene: 'tree', treeQuality: 'high' };
+    let reported;
+    const engine = new Engine(canvas, settings, () => {}, stats => { reported = stats; });
+    engine.setRunning(false);
+    const highCount = engine.treeScene.branchCount, highBytes = engine.treeScene.branchMatrixBytes, highReported = reported.treeBytes;
+    const fallingSnowBytes = engine.snowPositions.byteLength;
+    let highDisposed = false;
+    engine.scene.traverse(object => {
+      if (object.isInstancedMesh && object.count === highCount)
+        object.addEventListener('dispose', () => { highDisposed = true; });
+    });
+    engine.apply({ ...settings, treeQuality: 'low' });
+    const lowCount = engine.treeScene.branchCount, lowBytes = engine.treeScene.branchMatrixBytes, lowReported = reported.treeBytes;
+    let geometryDisposed = false;
+    engine.scene.traverse(object => {
+      if (object.isInstancedMesh && object.count === lowCount)
+        object.geometry.addEventListener('dispose', () => { geometryDisposed = true; });
+    });
+    engine.apply({ ...settings, scene: 'forest' });
+    const released = engine.treeScene === null;
+    const restoredSnowBytes = engine.snowPositions.byteLength;
+    engine.dispose(); canvas.remove();
+    return { highCount, highBytes, lowCount, lowBytes, highReported, lowReported, highDisposed, geometryDisposed, released, fallingSnowBytes, restoredSnowBytes };
+  });
+  expect(result.highCount).toBeGreaterThan(result.lowCount);
+  expect(result.highBytes).toBeGreaterThan(result.lowBytes);
+  expect(result.highReported).toBe(result.highBytes);
+  expect(result.lowReported).toBe(result.lowBytes);
+  expect(result.highDisposed).toBe(true);
+  expect(result.fallingSnowBytes).toBe(0);
+  expect(result.restoredSnowBytes).toBeGreaterThan(0);
+  expect(result.geometryDisposed).toBe(true);
+  expect(result.released).toBe(true);
+});
+
+test('la nuit hivernale conserve ses effets et se synchronise avec le bureau', async ({ page, context }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const wallpaper = await context.newPage();
+  await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
+  await wallpaper.goto('/?wallpaper');
+  await page.bringToFront();
+  await page.locator('[data-scene="night"]').click();
+  await expect(page.locator('#summary-scene')).toHaveText('Nuit d’hiver');
+  await expect(page.locator('#clouds')).toBeVisible();
+  await expect(page.locator('#aurora')).toBeVisible();
+  await expect(page.locator('#lights')).toBeHidden();
+  const cloudy = await page.locator('#scene').screenshot();
+  await page.locator('#clouds').uncheck();
+  expect((await page.locator('#scene').screenshot()).equals(cloudy)).toBe(false);
+  await page.locator('[data-favorite="night"]').click();
+  await wallpaper.bringToFront();
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'night');
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Nuit d’hiver');
+  await expect(page.locator('#clouds')).not.toBeChecked();
+  await expect(page.locator('[data-favorite="night"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('la nuit anime les nuages et libère ses ressources en changeant de scène', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const settings = { ...defaults, scene: 'night', wind: 1 };
+    const engine = new Engine(canvas, settings, () => {});
+    engine.setRunning(false);
+    const cloud = engine.forest.clouds;
+    let geometryDisposed = false, materialDisposed = false;
+    cloud.geometry.addEventListener('dispose', () => { geometryDisposed = true; });
+    cloud.material.addEventListener('dispose', () => { materialDisposed = true; });
+    engine.running = true;
+    engine.last = 100;
+    engine.tick(200);
+    engine.setRunning(false);
+    const animated = cloud.material.uniforms.time.value > 0;
+    const snowBytes = engine.snowPositions.byteLength;
+    engine.apply({ ...settings, scene: 'tree' });
+    const released = engine.forest === null;
+    engine.dispose();
+    canvas.remove();
+    return { animated, snowBytes, released, geometryDisposed, materialDisposed };
+  });
+  expect(result.animated).toBe(true);
+  expect(result.snowBytes).toBeGreaterThan(0);
+  expect(result.released).toBe(true);
+  expect(result.geometryDisposed).toBe(true);
+  expect(result.materialDisposed).toBe(true);
+});
+
+test('la collection affiche les seize images fixes et conserve la sélection', async ({ page, context }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const firstResponse = page.waitForResponse(response => response.url().includes('.jpeg') && response.status() === 200);
+  await page.locator('[data-scene="photo"]').click();
+  await expect(page.locator('#photoIndex option')).toHaveCount(16);
+  await expect(page.locator('#snow')).toBeHidden();
+  const first = await firstResponse;
+  expect(first.ok()).toBe(true);
+  for (let i = 1; i < 16; i++) {
+    const response = page.waitForResponse(response => response.url().includes('.jpeg') && response.status() === 200);
+    await page.locator('#photoIndex').selectOption(String(i));
+    await response;
+  }
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Images d’hiver');
+  await expect(page.locator('#photoIndex')).toHaveValue('15');
+  const wallpaper = await context.newPage();
+  await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
+  await wallpaper.goto('/?wallpaper');
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'photo');
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
+  expect(errors).toEqual([]);
+});
+
+test('les images sont chargées à la demande et libérées lors du changement de scène', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, { ...defaults, scene: 'photo' }, () => {});
+    const wait = async predicate => {
+      const end = Date.now() + 10000;
+      while (!predicate() && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 20));
+      if (!predicate()) throw new Error('Image non chargée');
+    };
+    await wait(() => !!engine.photoTexture);
+    const first = engine.photoTexture;
+    let firstDisposed = false, secondDisposed = false;
+    first.addEventListener('dispose', () => { firstDisposed = true; });
+    engine.apply({ ...defaults, scene: 'photo', photoIndex: 15 });
+    await wait(() => engine.photoTexture !== first);
+    const second = engine.photoTexture;
+    second.addEventListener('dispose', () => { secondDisposed = true; });
+    const noLoop = !engine.frame && !engine.timer;
+    const snowBytes = engine.snowPositions.byteLength;
+    engine.apply(defaults);
+    engine.dispose();
+    canvas.remove();
+    return { firstDisposed, secondDisposed, noLoop, snowBytes };
+  });
+  expect(result).toEqual({ firstDisposed: true, secondDisposed: true, noLoop: true, snowBytes: 0 });
+});
+
+test('le chalet possède un feu réglable et se synchronise avec le bureau', async ({ page, context }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const fireplace = await page.locator('#scene').screenshot();
+  await page.locator('[data-scene="cabin"]').click();
+  await expect(page.locator('#summary-scene')).toHaveText('Chalet d’hiver');
+  await expect(page.locator('#fire')).toBeVisible();
+  await expect(page.locator('#snow')).toBeVisible();
+  const cabin = await page.locator('#scene').screenshot();
+  expect(cabin.equals(fireplace)).toBe(false);
+  await page.locator('#cabinLight').fill('0');
+  expect((await page.locator('#scene').screenshot()).equals(cabin)).toBe(false);
+  await page.locator('#fire').uncheck();
+  expect((await page.locator('#scene').screenshot()).equals(cabin)).toBe(false);
+  await page.locator('[data-favorite="cabin"]').click();
+  const wallpaper = await context.newPage();
+  await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
+  await wallpaper.goto('/?wallpaper');
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'cabin');
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
+  await page.reload();
+  await expect(page.locator('#summary-scene')).toHaveText('Chalet d’hiver');
+  await expect(page.locator('#fire')).not.toBeChecked();
+  await expect(page.locator('#cabinLight')).toHaveValue('0');
+  await expect(page.locator('[data-favorite="cabin"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('le chalet libère ses textures et garde la neige à l’extérieur', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { Engine } = await import('/src/engine.js');
+    const { defaults } = await import('/src/settings.js');
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:100px;height:100px';
+    document.body.append(canvas);
+    const engine = new Engine(canvas, { ...defaults, scene: 'cabin' }, () => {});
+    engine.setRunning(false);
+    const texture = engine.roomDetails.planks.material.map;
+    let disposed = false;
+    texture.addEventListener('dispose', () => { disposed = true; });
+    const outside = Array.from(engine.snowSpeeds).every((_, i) => engine.snowPositions[i*3+2] < -4);
+    engine.apply({ ...defaults, scene: 'forest' });
+    const released = engine.cabin === null;
+    engine.dispose();
+    canvas.remove();
+    return { outside, released, disposed };
+  });
+  expect(result).toEqual({ outside: true, released: true, disposed: true });
+});
+
+for (const [platform, backend, reason] of [
+  ['windows', 'windows', 'Le fond animé Windows'],
+  ['linux', 'wayland', 'Le fond animé Wayland'],
+  ['linux', 'x11', 'Le fond animé X11']
+]) {
+  test(`la plateforme ${backend} signale honnêtement son intégration indisponible`, async ({ page }) => {
+    await page.addInitScript(({ platform, backend, reason }) => {
+      window.__TAURI_INTERNALS__ = {
+        invoke: async command => {
+          if (command === 'get_desktop_capabilities') return {
+            platform, backend, wallpaperSupported: false, wallpaperActive: false, reason
+          };
+          if (command === 'begin_wallpaper_sync') return 1;
+          if (command === 'sync_wallpaper_settings') return null;
+          throw new Error(`Unexpected command: ${command}`);
+        }
+      };
+    }, { platform, backend, reason });
+    await page.goto('/');
+    await expect(page.locator('#wallpaper')).toBeHidden();
+    await expect(page.locator('#wallpaper-status')).toHaveText(`Non disponible · ${backend}`);
+    await expect(page.locator('#platform-note')).toContainText(reason);
+  });
+}
+
+test('la fenêtre principale retrouve un bureau macOS déjà actif après son rechargement', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' });
+    window.__TAURI_INTERNALS__ = {
+      invoke: async (command, args) => {
+        if (command === 'get_desktop_capabilities') return {
+          platform: 'macos', backend: 'appkit', wallpaperSupported: true,
+          wallpaperActive: true, reason: 'Intégration macOS expérimentale.'
+        };
+        if (command === 'begin_wallpaper_sync') return 1;
+        if (command === 'sync_wallpaper_settings') return null;
+        if (command === 'set_wallpaper') return args.enabled;
+        throw new Error(`Unexpected command: ${command}`);
+      }
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#wallpaper')).toHaveText('Désactiver le bureau');
+  await expect(page.locator('#wallpaper-status')).toContainText('Actif');
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+  await page.reload();
+  await expect(page.locator('#wallpaper')).toHaveText('Désactiver le bureau');
+  await expect(page.locator('#wallpaper-status')).toContainText('Actif');
+});

@@ -1,0 +1,222 @@
+{
+  "manifestVersion": 3,
+  "name": "Winterlight",
+  "namespace": "Winterlight",
+  "files": [
+    "assets/Logos/README.md",
+    "components/Button/README.md",
+    "components/Checkbox/README.md",
+    "components/ColorPicker/README.md",
+    "components/ContextMenu/README.md",
+    "components/Dialog/README.md",
+    "components/DisplayCard/README.md",
+    "components/EmptyState/README.md",
+    "components/ErrorState/README.md",
+    "components/IconButton/README.md",
+    "components/LayerRow/README.md",
+    "components/Menu/README.md",
+    "components/NumberField/README.md",
+    "components/PerformanceMeter/README.md",
+    "components/ProfileSwitcher/README.md",
+    "components/Progress/README.md",
+    "components/PropertyInspector/README.md",
+    "components/Radio/README.md",
+    "components/SceneCard/README.md",
+    "components/Select/README.md",
+    "components/Sheet/README.md",
+    "components/Slider/README.md",
+    "components/Tabs/README.md",
+    "components/Toast/README.md",
+    "components/Toggle/README.md",
+    "components/Tooltip/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "components/index.d.ts",
+    "fonts/cormorant-garamond-latin-500-italic.woff2",
+    "fonts/cormorant-garamond-latin-500-normal.woff2",
+    "fonts/cormorant-garamond-latin-600-normal.woff2",
+    "fonts/inter-latin-400-normal.woff2",
+    "fonts/inter-latin-500-normal.woff2",
+    "fonts/inter-latin-600-normal.woff2",
+    "fonts/jetbrains-mono-latin-400-normal.woff2",
+    "fonts/jetbrains-mono-latin-500-normal.woff2",
+    "palette.md",
+    "tokens.css"
+  ],
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18",
+      "global": "React"
+    },
+    {
+      "name": "react-dom",
+      "version": "18",
+      "global": "ReactDOM"
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Bouton d'action textuel."
+    },
+    {
+      "name": "IconButton",
+      "group": "Actions",
+      "summary": "Bouton carré portant une icône seule, avec label obligatoire (devient aria-label et infobulle native)."
+    },
+    {
+      "name": "Toggle",
+      "group": "Formulaires",
+      "summary": "Interrupteur à effet immédiat (role=\"switch\") : l'état s'applique sans bouton de validation."
+    },
+    {
+      "name": "Checkbox",
+      "group": "Formulaires",
+      "summary": "Case à cocher pour un choix à valider avec le formulaire ou une sélection multiple."
+    },
+    {
+      "name": "Radio",
+      "group": "Formulaires",
+      "summary": "Option exclusive d'un groupe de 2 à 5 choix visibles (ex. thème Midnight Pine / Snowlight / Système)."
+    },
+    {
+      "name": "Select",
+      "group": "Formulaires",
+      "summary": "Choix unique parmi 5 options ou plus, basé sur un natif pour conserver le comportement du système et du clavier."
+    },
+    {
+      "name": "Slider",
+      "group": "Formulaires",
+      "summary": "Réglage continu d'un paramètre d'effet (intensité, vitesse, densité)."
+    },
+    {
+      "name": "NumberField",
+      "group": "Formulaires",
+      "summary": "Saisie d'une valeur numérique précise (position, échelle, rotation) avec boutons − / +."
+    },
+    {
+      "name": "ColorPicker",
+      "group": "Formulaires",
+      "summary": "Choix d'une couleur de lumière (guirlande, bougie, éclairage) : pastilles prédéfinies issues des glow-* et champ hexadécimal."
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Bascule entre vues d'un même panneau (Objets / Effets / Animation)."
+    },
+    {
+      "name": "Tooltip",
+      "group": "Superpositions",
+      "summary": "Précise le nom ou le raccourci d'une commande."
+    },
+    {
+      "name": "Menu",
+      "group": "Navigation",
+      "summary": "Liste d'actions déclenchée depuis un bouton (barre d'état, menu « Plus »). Éléments role=\"menuitem\", séparateurs, raccourcis en caption."
+    },
+    {
+      "name": "ContextMenu",
+      "group": "Navigation",
+      "summary": "Même liste que Menu, ouverte à la position du pointeur sur le contenu enveloppé."
+    },
+    {
+      "name": "Dialog",
+      "group": "Superpositions",
+      "summary": "Confirmation ou saisie courte qui bloque le reste de l'interface."
+    },
+    {
+      "name": "Sheet",
+      "group": "Superpositions",
+      "summary": "Panneau ancré à droite pour un contenu secondaire qui ne justifie pas une page (profils, paramètres rapides)."
+    },
+    {
+      "name": "Toast",
+      "group": "Superpositions",
+      "summary": "Retour bref après une action ou un événement système."
+    },
+    {
+      "name": "EmptyState",
+      "group": "États",
+      "summary": "État vide d'une liste ou d'une vue : pictogramme sur cool-subtle, titre, une phrase, une action principale."
+    },
+    {
+      "name": "ErrorState",
+      "group": "États",
+      "summary": "Erreur qui empêche d'afficher une vue."
+    },
+    {
+      "name": "Progress",
+      "group": "États",
+      "summary": "Avancement d'une opération."
+    },
+    {
+      "name": "SceneCard",
+      "group": "Scène",
+      "summary": "Carte d'une scène dans la bibliothèque : vignette, titre, détail des éléments, pastilles « Active » et « Favori »."
+    },
+    {
+      "name": "LayerRow",
+      "group": "Scène",
+      "summary": "Ligne d'un calque dans l'éditeur : icône de type, nom, verrou, visibilité."
+    },
+    {
+      "name": "PropertyInspector",
+      "group": "Scène",
+      "summary": "Panneau de propriétés de l'objet sélectionné, composé de sections repliables (aria-expanded) qui accueillent NumberField, Slider, Toggle, ColorPicker, Select."
+    },
+    {
+      "name": "PerformanceMeter",
+      "group": "Scène",
+      "summary": "Indicateur de ressource du tableau de bord Performances."
+    },
+    {
+      "name": "DisplayCard",
+      "group": "Scène",
+      "summary": "Représente un écran physique : aperçu 16/9 avec la scène assignée, nom, badge « Principal », résolution et fréquence en data-sm, bascule d'activation. Écran dé…"
+    },
+    {
+      "name": "ProfileSwitcher",
+      "group": "Navigation",
+      "summary": "Bouton déroulant qui montre le profil actif et permet d'en changer (liste role=\"listbox\", option cochée)."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "winterlight-tree.png",
+        "winterlight-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/winterlight-tree.png",
+          "id": "3f1ffc9bd6795ba0b15b77e074baf005"
+        },
+        {
+          "path": "assets/Logos/winterlight-mark.svg",
+          "id": "0a99ec79929f7fd291bbcdff62c44583"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/winterlight-mark.svg": {
+        "store": "blob",
+        "id": "0a99ec79929f7fd291bbcdff62c44583",
+        "bytes": 1072,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/winterlight-tree.png": {
+        "store": "blob",
+        "id": "3f1ffc9bd6795ba0b15b77e074baf005",
+        "bytes": 475791,
+        "type": "image/png"
+      }
+    },
+    "blobBytesUsed": 476863
+  }
+}

@@ -1,0 +1,15 @@
+<!-- @dsCard group="Scène" height=230 subtitle="Ligne de la liste des couches" -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}body{padding:20px;background:var(--bg-window);color:var(--text-primary);font-family:var(--font-sans)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px;max-width:320px}
+.stage{position:relative;height:0px;background:var(--bg-canvas);border-radius:14px;overflow:hidden;border:1px solid var(--border-subtle)}
+.cap{font:500 12px/16px var(--font-sans);color:var(--text-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var W=window.Winterlight,h=React.createElement,useState=React.useState;
+var Row=function(p){return h('div',{className:'row'},p.children)};
+function App(){var st=useState('t'),v=st[0],set=st[1];var vs=useState(true),vis=vs[0],setVis=vs[1];var ls=useState(false),lk=ls[0],setLk=ls[1];
+ return h('div',{className:'col',role:'listbox','aria-label':'Calques',style:{maxWidth:340,gap:2}},
+ [['s','Neige','snow',0],['t','Sapin principal','tree',0],['g','Guirlande','star',1],['c','Cheminée','flame',0]].map(function(r){
+  return h(W.LayerRow,{key:r[0],name:r[1],icon:r[2],depth:r[3],selected:v===r[0],onSelect:function(){set(r[0])},visible:r[0]==='c'?vis:true,onVisibleChange:setVis,locked:r[0]==='g'?lk:false,onLockChange:setLk})}))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

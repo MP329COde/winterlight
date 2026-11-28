@@ -1,0 +1,14 @@
+<!-- @dsCard group="Actions" height=130 subtitle="Principal, secondaire, discret, destructif" -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}body{padding:20px;background:var(--bg-window);color:var(--text-primary);font-family:var(--font-sans)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px;max-width:320px}
+.stage{position:relative;height:0px;background:var(--bg-canvas);border-radius:14px;overflow:hidden;border:1px solid var(--border-subtle)}
+.cap{font:500 12px/16px var(--font-sans);color:var(--text-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var W=window.Winterlight,h=React.createElement,useState=React.useState;
+var Row=function(p){return h('div',{className:'row'},p.children)};
+function App(){return h('div',{className:'col',style:{maxWidth:'none'}},
+ h(Row,null,h(W.Button,null,'Enregistrer le profil'),h(W.Button,{variant:'secondary'},'Dupliquer'),h(W.Button,{variant:'quiet'},'Annuler'),h(W.Button,{variant:'destructive',icon:'trash'},'Supprimer la scène')),
+ h(Row,null,h(W.Button,{loading:true},'Enregistrement'),h(W.Button,{disabled:true},'Mettre en pause'),h(W.Button,{variant:'secondary',disabled:true},'Désactivé'),h(W.Button,{size:'sm',variant:'secondary',icon:'plus'},'Ajouter')))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

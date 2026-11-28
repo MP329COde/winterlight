@@ -1,0 +1,15 @@
+<!-- @dsCard group="Actions" height=90 subtitle="Commande à icône seule, avec état pressé" -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}body{padding:20px;background:var(--bg-window);color:var(--text-primary);font-family:var(--font-sans)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px;max-width:320px}
+.stage{position:relative;height:0px;background:var(--bg-canvas);border-radius:14px;overflow:hidden;border:1px solid var(--border-subtle)}
+.cap{font:500 12px/16px var(--font-sans);color:var(--text-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var W=window.Winterlight,h=React.createElement,useState=React.useState;
+var Row=function(p){return h('div',{className:'row'},p.children)};
+function App(){var st=useState(true),p=st[0],set=st[1];return h(Row,null,
+ h(W.IconButton,{icon:'play',label:'Lire',variant:'primary'}),h(W.IconButton,{icon:'pause',label:'Mettre en pause',variant:'secondary'}),
+ h(W.IconButton,{icon:'eye',label:'Afficher le calque',pressed:p,onClick:function(){set(!p)}}),h(W.IconButton,{icon:'copy',label:'Dupliquer'}),
+ h(W.IconButton,{icon:'dots',label:'Plus d\'actions',size:'sm'}),h(W.IconButton,{icon:'trash',label:'Supprimer',disabled:true}))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

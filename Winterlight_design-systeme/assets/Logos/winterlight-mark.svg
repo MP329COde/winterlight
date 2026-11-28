@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Christmas desktop — evergreen star mark</title>
+<desc id="desc">Minimal evergreen tree with a four-point star and a curved snow base.</desc>
+<defs>
+ <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#34765E"></stop><stop offset="1" stop-color="#0B3027"></stop>
+ </linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#F5DFA2"></stop><stop offset="1" stop-color="#B78A42"></stop>
+ </linearGradient>
+</defs>
+<path d="M256 38 278 105 345 127 278 149 256 216 234 149 167 127 234 105Z" fill="url(#gold)"></path>
+<path d="M256 153 174 259h43L131 354h76L105 431h302l-102-77h76l-86-95h43Z" fill="url(#pine)"></path>
+<path d="M256 164v259M191 274q65 32 130 0M158 366q98 44 196 0" fill="none" stroke="#D8B66F" stroke-width="9" stroke-linecap="round"></path>
+<path d="M91 431q165 48 330 0" fill="none" stroke="#F4F1E8" stroke-width="19" stroke-linecap="round"></path>
+</svg>

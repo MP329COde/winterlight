@@ -1,0 +1,30 @@
+<!-- @dsCard height=300 -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:var(--bg-canvas)}svg{display:block;width:960px;height:300px}
+.pine{fill:var(--pine-500)}.gold{fill:var(--gold-400)}.frost{fill:var(--frost-200)}.berry{fill:var(--berry-500)}.ember{fill:var(--ember-400)}
+.big{rx:var(--radius-dialog)}.small{rx:var(--radius-card)}
+.bough-g{fill:none;stroke:var(--gold-200);stroke-width:3;stroke-linecap:round}.bough-p{fill:none;stroke:var(--pine-700);stroke-width:3;stroke-linecap:round}
+.name{font:500 72px/1 var(--font-display);fill:var(--text-primary)}.tag{font:400 13px/1 var(--font-sans);fill:var(--text-muted)}
+</style></head><body>
+<svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Winterlight">
+<!-- Derivation
+blocks: pine-500 slab 144x264 (radius-dialog), gold-400 144x144, frost-200 144x168 bleeding right, berry-500 144x120 bleeding bottom, ember-400 72x72 (radius-card).
+arrangement: a tall pine slab bleeding off the top, gold and berry stacked beside it, a frost slab bleeding off the right edge, one small ember tile; all right of x=480.
+pattern: three curved bough rules (arcs), the shape of the tree's tiers and the gold line in the mark; gold-200 over the pine slab, pine-700 over the frost slab.
+steps and radii: 24 and 72 px multiples, radius-dialog 24px, radius-card 14px; 3px rules.
+-->
+<g>
+<rect class="pine big" x="504" y="-24" width="144" height="264"/>
+<rect class="gold big" x="672" y="48" width="144" height="144"/>
+<rect class="frost big" x="840" y="-24" width="144" height="168"/>
+<rect class="berry big" x="672" y="216" width="144" height="120"/>
+<rect class="ember small" x="840" y="168" width="72" height="72"/>
+<path class="bough-g" d="M516 72 Q576 112 636 72"/>
+<path class="bough-g" d="M516 124 Q576 164 636 124"/>
+<path class="bough-g" d="M516 176 Q576 216 636 176"/>
+<path class="bough-p" d="M852 36 Q912 76 972 36"/>
+<path class="bough-p" d="M852 88 Q912 128 972 88"/>
+</g>
+<text class="name" x="32" y="236">Winterlight</text>
+<text class="tag" x="34" y="270">Une ambiance de Noël vivante, sur votre bureau.</text>
+</svg></body></html>

@@ -1,0 +1,352 @@
+/* Winterlight — generated from tokens.json */
+:root, [data-theme="midnight"] {
+  --bg-canvas: #071713; /* Fond le plus profond de l'application, derrière la fenêtre et la zone de prévisualisation de la scène. */
+  --bg-window: #0b211c; /* Fond de la fenêtre principale ; sol des panneaux latéraux et de la barre de titre. */
+  --surface-1: #102b24; /* Panneaux (barre latérale, inspecteur). Texte : text-primary, text-secondary, text-muted. */
+  --surface-2: #16372e; /* Cartes (SceneCard, DisplayCard) et champs posés sur surface-1. */
+  --surface-3: #1d4438; /* Survol et élévation d'une carte ou d'une ligne. Texte jusqu'à text-muted compris. */
+  --surface-selected: #244f40; /* Élément sélectionné (LayerRow, SceneCard, onglet actif). Y mettre text-primary ou text-secondary, jamais text-muted. */
+  --border-subtle: #29483d; /* Séparateurs décoratifs entre panneaux et lignes. Ne porte aucune information : 1,1 à 1,8:1 par construction. */
+  --border-strong: #45675a; /* Contour de carte active et séparateur appuyé. Décoratif ; pour le contour d'un contrôle utiliser border-control. */
+  --border-control: #7fa092; /* Contour des champs, cases, radios, pistes de curseur et boutons secondaires : au moins 3:1 sur bg-canvas, bg-window, surface-1, surface-2 et surface-3. */
+  --text-primary: #f4f3ea; /* Texte principal et titres sur bg-canvas, bg-window, surface-1, surface-2, surface-3 et surface-selected. */
+  --text-secondary: #c2cec5; /* Texte secondaire, descriptions, libellés de champ. Sur bg-canvas, bg-window, surface-1, surface-2, surface-3 et surface-selected. */
+  --text-muted: #a2b5ab; /* Texte discret (aides, métadonnées). Sur bg-canvas, bg-window, surface-1, surface-2, surface-3 ; pas sur surface-selected en thème Midnight Pine. */
+  --text-disabled: #687a70; /* Texte et icônes désactivés. Exempté de contraste : toujours doublé de l'attribut disabled. */
+  --accent-primary: #d9b66e; /* Or doux, accent de marque : bouton principal (fond), liens, valeur de curseur, indicateur de sélection. En texte sur bg-canvas à surface-2. */
+  --accent-hover: #e8ca8a; /* Survol de accent-primary. */
+  --accent-pressed: #b28a45; /* État pressé de accent-primary. */
+  --text-on-accent: #071713; /* Texte et icône posés sur un fond accent-primary ou accent-hover. Jamais sur accent-pressed en Midnight Pine. */
+  --accent-cool: #8dbcc5; /* Accent froid : givre, informations secondaires, état « actif » discret. Texte sur bg-canvas à surface-2. */
+  --festive-red: #a84b50; /* Rouge festif ponctuel : pastille, ruban, badge « favori », remplissage. Pas de texte ni d'icône seuls en Midnight Pine (2,7:1 sur surface-1) : utiliser festive-red-fg. */
+  --festive-red-fg: #e8959a; /* Texte et icône rouge festif sur bg-canvas, bg-window, surface-1, surface-2, surface-3. Identique à festive-red en Snowlight. */
+  --ember: #e88b4d; /* Braise : cheminée, activité, charge élevée non critique. Texte sur bg-canvas à surface-2. */
+  --success: #75c69a; /* Réussite : texte et icône sur bg-canvas, bg-window, surface-1, surface-2, surface-3. Toujours accompagné d'un mot ou d'une icône. */
+  --warning: #f0c46c; /* Avertissement : texte et icône sur bg-canvas, bg-window, surface-1, surface-2, surface-3. Toujours accompagné d'un mot ou d'une icône. */
+  --danger: #f08a8a; /* Erreur et action destructive : texte et icône sur bg-canvas à surface-2 ; fond du bouton destructeur avec text-on-danger. */
+  --text-on-danger: #071713; /* Texte posé sur un fond danger (bouton destructeur). */
+  --info: #8bc8d4; /* Information : texte et icône sur bg-canvas, bg-window, surface-1, surface-2, surface-3. Toujours accompagné d'un mot ou d'une icône. */
+  --accent-subtle: #3a3b28; /* Fond teinté or (badge, sélection douce) posé sur surface-1 ; texte accent-primary dessus. */
+  --cool-subtle: #24423e; /* Fond teinté givre posé sur surface-1 ; texte accent-cool dessus. */
+  --success-subtle: #1f4636; /* Fond du Toast ou du badge de réussite sur surface-1 ; texte success dessus. */
+  --warning-subtle: #3b3e27; /* Fond du Toast ou du badge d'avertissement sur surface-1 ; texte warning dessus. */
+  --danger-subtle: #3e2e30; /* Fond du Toast ou du badge d'erreur sur surface-1 ; texte danger dessus. */
+  --info-subtle: #244440; /* Fond du Toast ou du badge d'information sur surface-1 ; texte info dessus. */
+  --focus: #f1d28d; /* Anneau de focus clavier (2 px, décalage 2 px) : au moins 3:1 sur toutes les surfaces des deux thèmes. */
+  --scrim: #030b09b3; /* Voile derrière Dialog et Sheet. */
+  --logo-pine-light: #34765e; /* Départ du dégradé du sapin dans le symbole vectoriel. Ne pas utiliser pour l'interface. */
+  --logo-pine-deep: #0b3027; /* Fin du dégradé du sapin dans le symbole vectoriel. Ne pas utiliser pour l'interface. */
+  --logo-gold-light: #f5dfa2; /* Départ du dégradé or de l'étoile du symbole vectoriel. */
+  --logo-gold-deep: #b78a42; /* Fin du dégradé or de l'étoile et trait or du symbole vectoriel. */
+  --logo-snow: #f4f1e8; /* Ligne de neige du symbole vectoriel. */
+  --pine-50: #f1f6f2; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 50 : fonds clairs et teintes. */
+  --pine-100: #dce8df; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 100 : fonds clairs et teintes. */
+  --pine-200: #b9cfc3; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --pine-300: #8fae9f; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --pine-400: #66877a; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --pine-500: #45675a; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --pine-600: #244f40; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --pine-700: #1d4438; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --pine-800: #16372e; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 800 : fonds sombres et ombres. */
+  --pine-900: #0b211c; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 900 : fonds sombres et ombres. */
+  --pine-950: #071713; /* Pin : vert sapin du logo et des surfaces Midnight Pine. Échelon 950 : fonds sombres et ombres. */
+  --gold-50: #fbf6e8; /* Or : étoile et filets du logo, accent de marque. Échelon 50 : fonds clairs et teintes. */
+  --gold-100: #f5ebcf; /* Or : étoile et filets du logo, accent de marque. Échelon 100 : fonds clairs et teintes. */
+  --gold-200: #eedcab; /* Or : étoile et filets du logo, accent de marque. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --gold-300: #e8ca8a; /* Or : étoile et filets du logo, accent de marque. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --gold-400: #d9b66e; /* Or : étoile et filets du logo, accent de marque. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --gold-500: #b28a45; /* Or : étoile et filets du logo, accent de marque. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --gold-600: #87652c; /* Or : étoile et filets du logo, accent de marque. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --gold-700: #6f5124; /* Or : étoile et filets du logo, accent de marque. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --gold-800: #573f1c; /* Or : étoile et filets du logo, accent de marque. Échelon 800 : fonds sombres et ombres. */
+  --gold-900: #3b2a12; /* Or : étoile et filets du logo, accent de marque. Échelon 900 : fonds sombres et ombres. */
+  --gold-950: #231809; /* Or : étoile et filets du logo, accent de marque. Échelon 950 : fonds sombres et ombres. */
+  --frost-50: #eef6f8; /* Givre : accent froid, ciel d'hiver, glace. Échelon 50 : fonds clairs et teintes. */
+  --frost-100: #d8eaee; /* Givre : accent froid, ciel d'hiver, glace. Échelon 100 : fonds clairs et teintes. */
+  --frost-200: #b5d7de; /* Givre : accent froid, ciel d'hiver, glace. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --frost-300: #8dbcc5; /* Givre : accent froid, ciel d'hiver, glace. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --frost-400: #6aa3af; /* Givre : accent froid, ciel d'hiver, glace. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --frost-500: #4c8996; /* Givre : accent froid, ciel d'hiver, glace. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --frost-600: #39727d; /* Givre : accent froid, ciel d'hiver, glace. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --frost-700: #2a5a64; /* Givre : accent froid, ciel d'hiver, glace. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --frost-800: #1d434b; /* Givre : accent froid, ciel d'hiver, glace. Échelon 800 : fonds sombres et ombres. */
+  --frost-900: #112c32; /* Givre : accent froid, ciel d'hiver, glace. Échelon 900 : fonds sombres et ombres. */
+  --frost-950: #0a1b1f; /* Givre : accent froid, ciel d'hiver, glace. Échelon 950 : fonds sombres et ombres. */
+  --berry-50: #fbeeee; /* Baie : rouge festif, rubans et baies. Échelon 50 : fonds clairs et teintes. */
+  --berry-100: #f5d8da; /* Baie : rouge festif, rubans et baies. Échelon 100 : fonds clairs et teintes. */
+  --berry-200: #ebb5b8; /* Baie : rouge festif, rubans et baies. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --berry-300: #e8959a; /* Baie : rouge festif, rubans et baies. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --berry-400: #c96870; /* Baie : rouge festif, rubans et baies. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --berry-500: #a84b50; /* Baie : rouge festif, rubans et baies. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --berry-600: #963c43; /* Baie : rouge festif, rubans et baies. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --berry-700: #7c2f36; /* Baie : rouge festif, rubans et baies. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --berry-800: #5e242a; /* Baie : rouge festif, rubans et baies. Échelon 800 : fonds sombres et ombres. */
+  --berry-900: #3f171c; /* Baie : rouge festif, rubans et baies. Échelon 900 : fonds sombres et ombres. */
+  --berry-950: #260c10; /* Baie : rouge festif, rubans et baies. Échelon 950 : fonds sombres et ombres. */
+  --ember-50: #fcefe3; /* Braise : feu de cheminée, chaleur. Échelon 50 : fonds clairs et teintes. */
+  --ember-100: #f8dcc3; /* Braise : feu de cheminée, chaleur. Échelon 100 : fonds clairs et teintes. */
+  --ember-200: #f3c49c; /* Braise : feu de cheminée, chaleur. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --ember-300: #eea574; /* Braise : feu de cheminée, chaleur. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --ember-400: #e88b4d; /* Braise : feu de cheminée, chaleur. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --ember-500: #cc6e31; /* Braise : feu de cheminée, chaleur. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --ember-600: #a94e20; /* Braise : feu de cheminée, chaleur. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --ember-700: #863b18; /* Braise : feu de cheminée, chaleur. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --ember-800: #632b12; /* Braise : feu de cheminée, chaleur. Échelon 800 : fonds sombres et ombres. */
+  --ember-900: #411c0c; /* Braise : feu de cheminée, chaleur. Échelon 900 : fonds sombres et ombres. */
+  --ember-950: #281008; /* Braise : feu de cheminée, chaleur. Échelon 950 : fonds sombres et ombres. */
+  --sage-50: #fafaf6; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 50 : fonds clairs et teintes. */
+  --sage-100: #f3f4ef; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 100 : fonds clairs et teintes. */
+  --sage-200: #e6eae2; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 200 : bordures claires, texte sur fonds sombres. */
+  --sage-300: #d8ded6; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 300 : bordures claires, texte sur fonds sombres. */
+  --sage-400: #c2cec5; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 400 : milieu d'échelle, illustrations et états. */
+  --sage-500: #aebbb0; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 500 : milieu d'échelle, illustrations et états. */
+  --sage-600: #91a49a; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 600 : texte sur fonds clairs, remplissages soutenus. */
+  --sage-700: #66776c; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 700 : texte sur fonds clairs, remplissages soutenus. */
+  --sage-800: #43564b; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 800 : fonds sombres et ombres. */
+  --sage-900: #17251f; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 900 : fonds sombres et ombres. */
+  --sage-950: #0e1612; /* Sauge : neutres verts-gris des textes et fonds clairs. Échelon 950 : fonds sombres et ombres. */
+  --glow-warm: #ffd9a0; /* Blanc chaud des guirlandes fixes. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --glow-amber: #f5a94a; /* Ambre des guirlandes et bougies. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --glow-gold: #f0c06c; /* Or lumineux de l'étoile et des reflets. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --glow-ice: #bfe6f2; /* Blanc glacé des guirlandes froides. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --glow-ruby: #d9575f; /* Rouge rubis des guirlandes. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --glow-emerald: #4fbf8a; /* Vert émeraude des guirlandes. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --snow-white: #f4f8fb; /* Flocons et neige accumulée. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --snow-shade: #b9c9d6; /* Ombre bleutée de la neige. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --fire-core: #ffc857; /* Cœur de flamme. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --fire-mid: #f28a3b; /* Corps de flamme. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --fire-edge: #c2442b; /* Bord de flamme et braises. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --aurora-green: #5ed6a0; /* Aurore boréale, bande verte. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --aurora-teal: #4fb5c2; /* Aurore boréale, bande turquoise. Couleur de scène uniquement : jamais pour le texte, ni pour un contrôle de l'interface. */
+  --shadow-sm: 0 1px 2px 0 #00000066; /* Carte au repos. */
+  --shadow-md: 0 6px 16px -4px #00000099; /* Menu, Tooltip, Toast. */
+  --shadow-lg: 0 18px 40px -12px #000000b3; /* Dialog et Sheet. */
+  --shadow-glow: 0 0 24px 0 #d9b66e33; /* Halo doux autour de la scène active en Midnight Pine ; absent en Snowlight. */
+}
+[data-theme="snowlight"] {
+  --bg-canvas: #f3f4ef;
+  --bg-window: #fafaf6;
+  --surface-1: #ffffff;
+  --surface-2: #f0f2ec;
+  --surface-3: #e6eae2;
+  --surface-selected: #dce8df;
+  --border-subtle: #d8ded6;
+  --border-strong: #aebbb0;
+  --border-control: #6e7f74;
+  --text-primary: #17251f;
+  --text-secondary: #43564b;
+  --text-muted: #586a5f;
+  --text-disabled: #9aa69d;
+  --accent-primary: #87652c;
+  --accent-hover: #6f5124;
+  --accent-pressed: #573f1c;
+  --text-on-accent: #fafaf6;
+  --accent-cool: #39727d;
+  --festive-red: #963c43;
+  --festive-red-fg: #963c43;
+  --ember: #a94e20;
+  --success: #23764a;
+  --warning: #875a12;
+  --danger: #a52e36;
+  --text-on-danger: #ffffff;
+  --info: #286a78;
+  --accent-subtle: #f1ede6;
+  --cool-subtle: #e7eeef;
+  --success-subtle: #e5efe9;
+  --warning-subtle: #f1ebe3;
+  --danger-subtle: #f4e6e7;
+  --info-subtle: #e5edef;
+  --focus: #76551e;
+  --scrim: #0e1a1573;
+  --shadow-sm: 0 1px 2px 0 #17251f14;
+  --shadow-md: 0 6px 16px -4px #17251f1f;
+  --shadow-lg: 0 18px 40px -12px #17251f33;
+  --shadow-glow: none;
+}
+:root {
+  --space-1: 4px; /* Écart minimal entre icône et texte. */
+  --space-2: 8px; /* Écart entre éléments liés ; padding vertical d'une ligne dense. */
+  --space-3: 12px; /* Padding de champ et de ligne de liste. */
+  --space-4: 16px; /* Padding de carte et écart entre champs. */
+  --space-5: 20px; /* Padding de panneau. */
+  --space-6: 24px; /* Écart entre sections. */
+  --space-8: 32px; /* Marge de page et padding de Dialog. */
+  --space-10: 40px; /* Hauteur d'une zone de commandes ; grands vides. */
+  --space-12: 48px; /* Hauteur de barre de titre. */
+  --space-16: 64px; /* Grands intervalles et états vides. */
+  --radius-control: 6px; /* Petits contrôles : case à cocher, bouton compact, jauge. */
+  --radius-field: 10px; /* Champs, boutons, menus, Select. */
+  --radius-card: 14px; /* Cartes : SceneCard, DisplayCard, Toast. */
+  --radius-panel: 18px; /* Panneaux et Sheet. */
+  --radius-dialog: 24px; /* Dialog et grandes surfaces. */
+  --radius-pill: 999px; /* Interrupteur, pastilles et badges. */
+  --duration-control: 150ms; /* Survol, pression, bascule d'un contrôle (120–180 ms). */
+  --duration-panel: 220ms; /* Ouverture de Sheet, Menu, Dialog (180–240 ms). */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* Courbe de toutes les transitions de l'interface. */
+  --sidebar-width: 240px; /* Barre latérale (plage 224–248 px). */
+  --inspector-width: 320px; /* Inspecteur (plage 280–340 px). */
+  --target-min: 32px; /* Hauteur minimale d'une cible cliquable dense. */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --text-display-lg: 500 56px/60px var(--font-display); /* Nom de scène en plein écran et écran d'accueil. Parcimonieux : une fois par écran. */
+  --text-display-md: 500 40px/46px var(--font-display); /* Titre d'onboarding et d'état vide. */
+  --text-display-sm: 600 28px/34px var(--font-display); /* Titre de scène dans l'éditeur et les dialogues. */
+  --text-title-lg: 600 28px/36px var(--font-sans); /* Titre de page. */
+  --text-title-md: 600 24px/32px var(--font-sans); /* Titre de section ou de panneau large. */
+  --text-title-sm: 600 20px/28px var(--font-sans); /* Titre de carte, de Dialog et de Sheet. */
+  --text-body: 400 16px/24px var(--font-sans); /* Corps de texte et descriptions longues. */
+  --text-ui: 400 14px/20px var(--font-sans); /* Interface dense : boutons, champs, lignes de liste. */
+  --text-ui-strong: 600 14px/20px var(--font-sans); /* Libellé de bouton, onglet actif, valeur mise en avant. */
+  --text-label: 500 13px/18px var(--font-sans); /* Libellé de champ et titre de groupe de l'inspecteur. */
+  --text-caption: 500 12px/16px var(--font-sans); /* Métadonnées, légendes, raccourcis clavier. */
+  --text-data: 400 13px/20px var(--font-mono); /* Valeurs techniques : RAM, FPS, résolution, hexadécimal. */
+  --text-data-sm: 400 12px/16px var(--font-mono); /* Valeurs dans PerformanceMeter et détails d'erreur. */
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.display-sm {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-lg {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-md {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-sm {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ui {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ui-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.data {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.data-sm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
