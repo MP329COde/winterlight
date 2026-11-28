@@ -17,6 +17,7 @@ const cloudFragment = `
   uniform float time;
   uniform vec3 moonUv;
   uniform vec3 litColor, shadeColor;
+  uniform int cloudStyle;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -26,8 +27,11 @@ const cloudFragment = `
   float fbm(vec2 p) { float s = 0.0, a = .5; for (int i = 0; i < 6; i++) { s += a*noise(p); p = p*2.03 + vec2(1.7, 9.2); a *= .5; } return s; }
   float density(vec2 uv) {
     vec2 p = uv * vec2(7.0, 2.6) + vec2(time*.010, 0.0);
+    if (cloudStyle == 1) p = vec2(p.x*.62 + p.y*.9, p.y*3.4);
+    if (cloudStyle == 2) p = vec2(p.x*1.55, p.y*1.4 + .25*sin(p.x*3.0));
     vec2 warp = vec2(fbm(p + time*.004), fbm(p + 5.2));
-    return smoothstep(.42, .78, fbm(p + warp*.9));
+    float d = smoothstep(.42, .78, fbm(p + warp*.9));
+    return cloudStyle == 1 ? .57*d : d;
   }
   void main() {
     float fade = smoothstep(0., .25, uv0.y) * (1.-smoothstep(.7, 1., uv0.y)) *
@@ -47,6 +51,7 @@ function mountainGeometry(width, depth, peak, seed) {
   const geometry = new THREE.PlaneGeometry(width, depth, 220, 90);
   geometry.rotateX(-Math.PI/2);
   const p = geometry.attributes.position;
+  const hills = p.clone(), spires = p.clone();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const u = x / width + .5, v = z / depth + .5;
@@ -60,8 +65,19 @@ function mountainGeometry(width, depth, peak, seed) {
     }
     const mask = Math.sin(Math.PI * Math.min(1, Math.max(0, v))) * (1 - Math.pow(Math.abs(u - .5) * 2, 4));
     p.setY(i, Math.max(0, h * peak * mask - 1));
+    const roll = .68 + .23*Math.cos(u*14 + seed) + .09*Math.sin(u*29 + v*3);
+    hills.setY(i, (.16*h + roll) * peak * mask * .72);
+    const fault = fbm(u*8 + seed, v*5, [20, 20], 3, seed);
+    const outcrops = Math.max(0, 1 - 2.6*Math.abs(Math.sin(u*19 + v*2 + seed + fault*2)));
+    spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask);
   }
   geometry.computeVertexNormals();
+  geometry.morphAttributes.position = [hills, spires];
+  geometry.morphAttributes.normal = [hills, spires].map(position => {
+    const surface = new THREE.BufferGeometry();
+    surface.setIndex(geometry.index); surface.setAttribute('position', position); surface.computeVertexNormals();
+    return surface.attributes.normal;
+  });
   return geometry;
 }
 
@@ -83,7 +99,7 @@ export function createWinterNightScene(scene, options = {}) {
 
   const cloudMaterial = new THREE.ShaderMaterial({
     uniforms: {
-      time: { value: 0 }, moonUv: { value: new THREE.Vector3(.3, .6, 0) },
+      time: { value: 0 }, moonUv: { value: new THREE.Vector3(.3, .6, 0) }, cloudStyle: { value: 0 },
       litColor: { value: new THREE.Color(.34, .4, .52) }, shadeColor: { value: new THREE.Color(.035, .045, .07) }
     },
     vertexShader: cloudVertex, fragmentShader: cloudFragment,
@@ -99,6 +115,12 @@ export function createWinterNightScene(scene, options = {}) {
     ...landscape, clouds, cloudMaterial, ranges,
     applySettings(settings) {
       baseApply(settings);
+      cloudMaterial.uniforms.cloudStyle.value = { bank: 0, cirrus: 1, billows: 2 }[settings.cloudModel];
+      ranges.visible = settings.ridgeModel !== 'none';
+      for (const range of ranges.children) {
+        range.morphTargetInfluences[0] = Number(settings.ridgeModel === 'foothills');
+        range.morphTargetInfluences[1] = Number(settings.ridgeModel === 'needles');
+      }
       const mood = settings.skyMood;
       const lit = mood === 'dusk' ? [.9, .5, .35] : mood === 'blueHour' ? [.45, .52, .7] : [.3, .36, .48];
       cloudMaterial.uniforms.litColor.value.setRGB(...lit).multiplyScalar(.6 + .4 * settings.moonLight);

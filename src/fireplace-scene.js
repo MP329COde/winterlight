@@ -5,6 +5,8 @@ import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
+import { createHearthFacing } from './hearth.js';
+import { selectVariant } from './decor-models.js';
 
 // Flamme de bougie : goutte en révolution, base bleutée, cœur jaune-blanc, émission HDR.
 const candleFlameVertex = `
@@ -78,31 +80,23 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   }
 
   // Cheminée en pierres maçonnées, foyer en briques réfractaires noircies, âtre en ardoise.
-  const stoneSet = textures.pbr('stone', { tone: [.56, .52, .46], cells: 5 }, [1, 1]);
-  stoneSet.map.repeat.set(1, 1);
-  const stone = new THREE.MeshStandardMaterial({ ...stoneSet, roughness: 1, normalScale: new THREE.Vector2(1.4, 1.4) });
+  const hearth = new THREE.Group();
+  root.add(hearth);
+  const setFacing = createHearthFacing(hearth, textures);
   const sootSet = textures.pbr('stone', { tone: [.09, .07, .06], cells: 9, seed: 17 });
   const soot = new THREE.MeshStandardMaterial({ ...sootSet, roughness: 1 });
+  soot.color.multiplyScalar(.26);
   const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });
   const slate = new THREE.MeshStandardMaterial({ ...slateSet, roughness: .55, metalness: .05 });
-  const texel = 1.6;
-  addMesh(root, scaledBox(1.15, 3.4, 1.15, texel), stone, -1.375, 1.7, -3.1);
-  addMesh(root, scaledBox(1.15, 3.4, 1.15, texel), stone, 1.375, 1.7, -3.1);
-  addMesh(root, scaledBox(1.6, 1.15, 1.15, texel), stone, 0, 2.825, -3.1);
-  addMesh(root, scaledBox(3.2, 3.7, .8, texel), stone, 0, 5.15, -3.3);
-  addMesh(root, scaledBox(1.6, 2.25, .1, .7), soot, 0, 1.125, -3.55);
-  addMesh(root, scaledBox(.08, 2.25, 1, .7), soot, -.76, 1.125, -3.1);
-  addMesh(root, scaledBox(.08, 2.25, 1, .7), soot, .76, 1.125, -3.1);
-  addMesh(root, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55);
-  // Manteau : poutre de chêne massive.
-  const beamSet = textures.pbr('planks', { tone: [.28, .17, .1], planks: 1, seed: 8 }, [1, 1]);
-  const beam = new THREE.MeshStandardMaterial({ ...beamSet, roughness: .75 });
-  addMesh(root, scaledBox(4.4, .3, .55, 4.4), beam, 0, 3.55, -2.45);
+  addMesh(hearth, scaledBox(2.1, 2.7, .1, .7), soot, 0, 1.35, -3.55);
+  addMesh(hearth, scaledBox(.08, 2.7, 1, .7), soot, -1.02, 1.35, -3.1);
+  addMesh(hearth, scaledBox(.08, 2.7, 1, .7), soot, 1.02, 1.35, -3.1);
+  addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55);
   // Chenets en fonte.
   const iron = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: .9, roughness: .55 });
   for (const x of [-.55, .55]) {
-    addMesh(root, new THREE.BoxGeometry(.05, .05, .7), iron, x, .3, -2.65);
-    addMesh(root, new THREE.CylinderGeometry(.025, .025, .3, 8), iron, x, .3, -2.32);
+    addMesh(hearth, new THREE.BoxGeometry(.05, .05, .7), iron, x, .3, -2.65);
+    addMesh(hearth, new THREE.CylinderGeometry(.025, .025, .3, 8), iron, x, .3, -2.32);
   }
 
   // Lit de braises : morceaux de charbon dont la lueur suit l'intensité du feu.
@@ -118,29 +112,46 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     t.scale.setScalar(.6 + Math.random() * .9); t.updateMatrix();
     coals.setMatrixAt(i, t.matrix);
   }
-  root.add(coals);
+  hearth.add(coals);
 
   const burningLogs = createBurningLogs(textures);
   burningLogs.root.position.set(0, -.08, -.55);
-  root.add(burningLogs.root);
+  hearth.add(burningLogs.root);
 
   const fireMaterial = createFireMaterial();
   const fire = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fireMaterial);
   fire.scale.set(1.45, 1.8, .7);
   fire.position.set(0, 1.25, -2.85);
   fire.userData.noAO = true;
-  root.add(fire);
+  hearth.add(fire);
   const fireLight = new THREE.PointLight(0xff7a2a, 15, 12, 2);
   fireLight.position.set(0, 1.0, -2.3);
   fireLight.castShadow = true;
   fireLight.shadow.mapSize.set(512, 512);
   fireLight.shadow.bias = -.002; fireLight.shadow.radius = 6;
   fireLight.shadow.camera.near = .2;
-  root.add(fireLight);
+  hearth.add(fireLight);
 
   // Panier de bûches à côté de l'âtre.
-  const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wool', { colors: [[.35, .24, .13], [.28, .19, .1], [.22, .15, .08]], seed: 37 }), roughness: 1 });
-  addMesh(root, new THREE.CylinderGeometry(.42, .36, .45, 28, 1, true), wicker, -2.6, .225, -2.2).material.side = THREE.DoubleSide;
+  const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [3,1]), roughness: .88 });
+  const crateWood = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.5,.32,.18], planks: 1 }), roughness: .86 });
+  const baskets = new THREE.Group();
+  baskets.position.set(-2.6, 0, -2.2); root.add(baskets);
+  const basket = addMesh(baskets, new THREE.CylinderGeometry(.42, .36, .45, 28, 1, true), wicker, 0, .225, 0);
+  basket.name = 'wicker'; wicker.side = THREE.DoubleSide;
+  const rack = new THREE.Group(), basketCrate = new THREE.Group();
+  rack.name = 'iron'; basketCrate.name = 'crate'; baskets.add(rack, basketCrate);
+  const hoop = new THREE.TorusGeometry(.42, .024, 10, 48, Math.PI);
+  const batten = new THREE.BoxGeometry(.94, .09, .04);
+  for (const z of [-.24, .24]) {
+    const m = addMesh(rack, hoop, iron, 0, .45, z);
+    m.rotation.z = Math.PI;
+    for (const y of [.05,.19,.33]) addMesh(basketCrate, batten, crateWood, 0, y, z);
+  }
+  for (const x of [-.44,.44]) {
+    addMesh(rack, new THREE.BoxGeometry(.045,.045,.58), iron, x, .45, 0);
+    addMesh(basketCrate, new THREE.BoxGeometry(.05,.4,.52), crateWood, x, .2, 0);
+  }
   const spare = createBurningLogs(textures, { count: 3, burning: false });
   spare.root.scale.setScalar(.45);
   spare.root.position.set(-2.6, .12, -1.25);
@@ -153,6 +164,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const flameMaterial = new THREE.ShaderMaterial({ vertexShader: candleFlameVertex, fragmentShader: candleFlameFragment, fog: false });
   const flameGeo = flameGeometry();
   const candleFlames = [], candleLights = [];
+  const candleBodies = [];
+  const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
+  const amber = new THREE.MeshPhysicalMaterial({ color: 0xda9a59, transparent: true, opacity: .48, roughness: .13, side: THREE.DoubleSide, depthWrite: false });
   [[-1.55, .34], [-1.3, .46], [-1.06, .26], [1.4, .38]].forEach(([x, height]) => {
     const candle = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(.06, .065, height, 24), wax);
@@ -166,8 +180,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
     light.position.set(x, 3.7 + height + .1, -2.35);
     candleLights.push(light); candles.add(light);
+    const foot = addMesh(candle, new THREE.CylinderGeometry(.052,.09,.08,24), brass, 0,.04,0);
+    const cup = addMesh(candle, new THREE.CylinderGeometry(.11,.085,.19,32,1,true), amber, 0,.095,0);
+    candleBodies.push({ body, thread, flame, foot, cup, light, height });
   });
-  root.add(candles);
+  hearth.add(candles);
 
   // Guirlande de sapin sur le manteau, avec ampoules.
   const garland = new THREE.Group();
@@ -197,7 +214,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   }
   garlandBulbs.userData.noAO = true;
   garland.add(garlandBulbs);
-  root.add(garland);
+  const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.032, 12, 8),
+    new THREE.MeshPhysicalMaterial({ color: 0xa12725, clearcoat: .8, roughness: .38 }), 75);
+  for (let i=0; i<berries.count; i++) {
+    t.position.copy(curve.getPoint((Math.floor(i/3)+.5)/25));
+    t.position.x += .048*Math.cos(i*2.1); t.position.y += .035*Math.sin(i*2.1); t.position.z += .11;
+    t.updateMatrix(); berries.setMatrixAt(i, t.matrix);
+  }
+  const wire = new THREE.Mesh(new THREE.TubeGeometry(curve,64,.012,6,false), brass);
+  garland.add(berries, wire); hearth.add(garland);
 
   const tree = createDecoratedTree({
     textures, quality, height: 3.1, bulbs: 120, modelName: settings.treeModel,
@@ -216,8 +241,30 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   return {
     fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
     roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs },
+    applyDecor(s) {
+      hearth.visible = s.hearthModel !== 'none';
+      setFacing(s.hearthModel);
+      burningLogs.setModel(s.logModel);
+      selectVariant(baskets, s.basketModel); spare.root.visible = s.basketModel !== 'none';
+      gifts.setModel(s.giftModel);
+      candles.visible = s.candles;
+      for (const { body, thread, flame, foot, cup, light, height } of candleBodies) {
+        const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
+        const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
+        foot.visible = taper; cup.visible = votive;
+        body.scale.set(radius, sy, radius);
+        body.position.y = height*sy/2 + (taper ? .06 : 0);
+        const top = body.position.y + height*sy/2;
+        thread.position.y = top+.02; flame.position.y = top+.025;
+        light.position.y = 3.7+top+.1;
+      }
+      garland.visible = s.lights && s.garlandModel !== 'none';
+      cards.visible = s.garlandModel !== 'wire'; berries.visible = s.garlandModel === 'berries';
+      wire.visible = s.garlandModel === 'wire';
+    },
     animateDecorations(time, mode, strength) {
       tree.animate(time, mode, strength);
+      if (!hearth.visible || !garland.visible) return;
       const colors = lightPalettes[settings.lightColor] || lightPalettes.warm;
       for (let i = 0; i < 26; i++) {
         let level = 1;

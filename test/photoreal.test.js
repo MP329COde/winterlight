@@ -4,6 +4,40 @@ import { defaults, looks, profiles, validateSettings, importSettings, exportSett
 import { buildPbr, generators, tileNoise, fbm, textureCacheBytes, TextureLibrary } from '../src/textures.js';
 import { coniferCards } from '../src/conifer.js';
 import { createDecoratedTree } from '../src/christmas-tree.js';
+import { createFireplaceScene } from '../src/fireplace-scene.js';
+import { decorModels } from '../src/decor-models.js';
+import { Scene, Texture } from 'three';
+
+test('les choix de décor survivent aux sauvegardes ; les anciennes gardent les modèles par défaut', () => {
+  const choices = { hearthModel: 'none', treeModel: 'none', basketModel: 'iron', seatModel: 'bench', ridgeModel: 'foothills', auroraModel: 'arc' };
+  const restored = importSettings(exportSettings({ ...defaults, ...choices }));
+  for (const [k,v] of Object.entries(choices)) assert.equal(restored[k], v);
+  for (const key of Object.keys(decorModels)) {
+    assert.equal(validateSettings({})[key], defaults[key]);
+    assert.equal(validateSettings({ [key]: 'inconnu' })[key], defaults[key]);
+  }
+});
+
+test('retirer la cheminée enlève les accessoires du manteau, mais ni les cadeaux ni la réserve de bois', () => {
+  const atlas = new Texture();
+  const textures = { hearths: () => atlas, pbr: () => ({ map: null }), needles: () => null, conifers: () => null, moon: () => null };
+  const scene = new Scene();
+  const room = createFireplaceScene(scene, { settings: defaults, quality: 'low', textures });
+  const visible = () => { const items = []; scene.traverseVisible(o => items.push(o)); return items; };
+  room.applyDecor({ ...defaults, hearthModel: 'iron', candleModel: 'votives', basketModel: 'iron', giftModel: 'hatbox' });
+  assert.ok(visible().includes(room.roomDetails.candleLights[0]));
+  assert.ok(visible().some(m => m.material?.map === atlas));
+  room.applyDecor({ ...defaults, hearthModel: 'none', basketModel: 'iron', giftModel: 'hatbox' });
+  const items = visible();
+  assert.ok(items.some(m => m.name === 'iron'));
+  assert.ok(items.some(m => m.name === 'hatbox'));
+  assert.ok(!items.includes(room.fire) && !items.includes(room.fireLight) && !items.includes(room.roomDetails.candleLights[0]));
+  assert.ok(!items.some(m => m.material?.map === atlas));
+  room.applyDecor({ ...defaults, garlandModel: 'none', logModel: 'none' });
+  assert.ok(visible().includes(room.fire));
+  assert.ok(!visible().includes(room.burningLogs.root) && !visible().includes(room.roomDetails.garland));
+  room.dispose();
+});
 
 test('les réglages photoréalistes ont des valeurs par défaut valides et sont bornés', () => {
   const v = validateSettings({});

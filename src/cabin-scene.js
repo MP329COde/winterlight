@@ -4,6 +4,8 @@ import { createSky } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
+import { createRug } from './textile-decor.js';
+import { selectVariant } from './decor-models.js';
 
 const LOG = .34; // diamètre des rondins
 
@@ -76,12 +78,27 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const shade = new THREE.Mesh(new THREE.SphereGeometry(.32, 32, 16, 0, Math.PI*2, 0, Math.PI*.55),
     new THREE.MeshPhysicalMaterial({ color: 0xf5e6cc, roughness: .6, transparent: true, opacity: .55, side: THREE.DoubleSide, emissive: 0xffb070, emissiveIntensity: .8 }));
   shade.position.set(-1, 5.25, 1); shade.userData.noAO = true; scene.add(shade);
+  const lamp = new THREE.Group();
+  scene.add(lamp); lamp.add(interiorLight, cord, bulb, shade);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xad8248, roughness: .34, metalness: .78 });
+  const bell = new THREE.Mesh(new THREE.ConeGeometry(.43, .44, 48, 1, true), brass);
+  brass.side = THREE.DoubleSide;
+  bell.position.set(-1, 5.43, 1); lamp.add(bell);
+  const cage = new THREE.Group();
+  cage.position.set(-1, 5.3, 1); lamp.add(cage);
+  const post = new THREE.BoxGeometry(.02, .54, .02);
+  for (const x of [-.18,.18]) for (const z of [-.18,.18]) {
+    const bar = new THREE.Mesh(post, brass); bar.position.set(x, 0, z); cage.add(bar);
+  }
+  const plate = new THREE.BoxGeometry(.4, .035, .4);
+  for (const y of [-.28,.28]) { const cap = new THREE.Mesh(plate, brass); cap.position.y = y; cage.add(cap); }
 
   // Canapé capitonné et tapis de laine.
   const fabric = new THREE.MeshStandardMaterial({ ...textures.pbr('wool', { colors: [[.3, .12, .08], [.27, .11, .07], [.24, .1, .06]], seed: 52 }, [3, 3]), roughness: 1 });
+  const sofa = new THREE.Group();
   const cushion = (w, h, d, x, y, z, ry = 0) => {
     const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, .08), fabric);
-    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; sofa.add(m);
   };
   cushion(2.1, .42, .95, -4, .4, .9, .25);
   cushion(2.1, .8, .28, -4.12, .85, .47, .25);
@@ -89,7 +106,25 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   cushion(.28, .62, .95, -2.98, .62, 1.17, .25);
   cushion(.92, .2, .8, -4.5, .7, .8, .25);
   cushion(.92, .2, .8, -3.55, .7, 1.04, .25);
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(4.4, .02, 3), new THREE.MeshStandardMaterial({ ...textures.pbr("wool", {}), roughness: 1 }));
+  const seats = new THREE.Group();
+  sofa.name = 'sofa'; seats.add(sofa);
+  const chair = new THREE.Group(), bench = new THREE.Group();
+  chair.name = 'armchair'; bench.name = 'bench'; seats.add(chair, bench); scene.add(seats);
+  const velvet = new THREE.MeshPhysicalMaterial({ color: 0x42645b, roughness: .84, sheen: 1, sheenColor: 0xa3b1a3 });
+  for (const group of [chair, bench]) {
+    group.position.set(-4,.02,.9); group.rotation.y = .3;
+    const isChair = group === chair, w = isChair ? 1 : 2;
+    const part = (width,h,d,x,y,z,mat) => {
+      const m = new THREE.Mesh(new RoundedBoxGeometry(width,h,d,2,Math.min(.07,h/3)), mat);
+      m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; group.add(m); return m;
+    };
+    for (const x of [-1,1]) for (const z of [-1,1]) part(.09,.43,.09,x*w*.42,.215,z*.29,beamMaterial);
+    part(w,isChair ? .24 : .13,.78,0,.49,0,isChair ? velvet : beamMaterial);
+    part(w, isChair ? .79 : .24,.13,0,.89,-.34,isChair ? velvet : beamMaterial).rotation.x = -.09;
+    if (isChair) for (const x of [-.49,.49]) part(.14,.28,.7,x,.69,0,velvet);
+    else for (const x of [-.82,.82]) part(.07,.53,.07,x,.69,-.38,beamMaterial);
+  }
+  const rug = createRug(textures, 4.4, 3);
   rug.rotation.y = .08; rug.position.set(-.6, .012, 1.2); rug.receiveShadow = true; scene.add(rug);
 
   // Extérieur : ciel, sol enneigé scintillant et forêt.
@@ -127,12 +162,18 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   return {
     interiorLight, sky, outside, setTreesVisible: forest.setTreesVisible,
     applySettings(settings) {
+      selectVariant(rug, settings.rugModel);
+      selectVariant(seats, settings.seatModel);
+      lamp.visible = settings.lampModel !== 'none';
+      shade.visible = settings.lampModel === 'frosted';
+      cage.visible = settings.lampModel === 'lantern';
+      bell.visible = settings.lampModel === 'brass';
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
       sky.material.uniforms.starsOn.value = settings.skyMood === 'dusk' ? 0 : 1;
       scene.fog.color.setHex(mood.fog);
       outside.color.setHex(mood.moonLight);
       outside.intensity = 1.2 * settings.moonLight;
-      interiorLight.intensity = 7 * settings.cabinLight;
+      interiorLight.intensity = lamp.visible ? 7 * settings.cabinLight : 0;
       bulbMaterial.color.setRGB(1, .75, .45).multiplyScalar(12 * Math.max(.02, settings.cabinLight));
       shade.material.emissiveIntensity = .8 * settings.cabinLight;
       glintUniforms.glintDirection.value.set(-.3, .5, -1).normalize();

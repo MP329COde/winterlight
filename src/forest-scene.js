@@ -18,6 +18,7 @@ const auroraFragment = `
   varying vec2 uv0;
   uniform float time;
   uniform float intensity;
+  uniform int style;
   float hash(float n) { return fract(sin(n) * 43758.5453); }
   float noise(float x) { float i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(hash(i), hash(i+1.0), f); }
   float curtain(vec2 uv, float offset, float speed) {
@@ -29,11 +30,18 @@ const auroraFragment = `
     return edge * rays;
   }
   void main() {
-    float a = curtain(uv0, 0.0, .11) + .7*curtain(uv0, 2.7, .08) + .45*curtain(uv0, 5.1, .13);
+    vec2 uv = uv0;
+    if (style == 2) uv = vec2(uv.x*1.4, uv.y + .06*sin(uv.x*27.0+time*.09));
+    float a = curtain(uv, 0.0, .11) + .7*curtain(uv, 2.7, .08) + .45*curtain(uv, 5.1, .13);
+    if (style == 1) {
+      float arc = uv.y - .38 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(time*.12);
+      a = .83*exp(-abs(arc)*15.0) * (.8+.2*noise(uv.x*66.0+time*.1));
+    }
     float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.75, 1.0, uv0.y));
     vec3 green = vec3(.12, 1.0, .45);
     vec3 violet = vec3(.55, .12, .65);
     vec3 color = mix(green, violet, smoothstep(.35, .8, uv0.y));
+    if (style == 2) color = mix(vec3(.69,.12,.48),vec3(.22,.15,.65),uv0.y);
     gl_FragColor = vec4(color * a * fade * .55 * intensity, 1.0);
   }
 `;
@@ -142,6 +150,28 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     });
   rocks.castShadow = rocks.receiveShadow = true;
   scene.add(rocks);
+  const graniteMatrices = rocks.instanceMatrix.array.slice();
+  const baseMatrix = new THREE.Matrix4();
+  let rockStyle = 'granite';
+  function setRocks(id) {
+    if (rockStyle === id) return;
+    rocks.visible = id !== 'none';
+    if (rocks.visible) {
+      for (let i=0; i<rocks.count; i++) {
+        baseMatrix.fromArray(graniteMatrices, i*16).decompose(t.position, t.quaternion, t.scale);
+        if (id === 'slate') {
+          t.scale.multiply(new THREE.Vector3(1.7,.45,.92)); t.rotation.z = .08*Math.sin(i+1);
+        } else if (id === 'moraine') {
+          t.scale.multiply(new THREE.Vector3(.84,1.3,1.14)); t.rotation.y += i*.45;
+        }
+        t.updateMatrix(); rocks.setMatrixAt(i, t.matrix);
+      }
+      rocks.instanceMatrix.needsUpdate = true; rocks.computeBoundingSphere();
+      rockMaterial.color.setHex({ granite: 0xffffff, slate: 0x7d8c99, moraine: 0xcfbfa2 }[id]);
+      rockMaterial.roughness = id === 'moraine' ? .69 : .95;
+    }
+    rockStyle = id;
+  }
   // Étoiles brillantes au premier plan du dôme ; le champ stellaire fin est dans le ciel.
   const count = 260;
   const positions = new Float32Array(count*3), phases = new Float32Array(count), magnitudes = new Float32Array(count);
@@ -167,7 +197,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(stars);
 
   const auroraMaterial = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, intensity: { value: 1 } }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
+    uniforms: { time: { value: 0 }, intensity: { value: 1 }, style: { value: 0 } }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
   });
   const aurora = new THREE.Mesh(new THREE.PlaneGeometry(110, 30, 1, 1), auroraMaterial);
@@ -176,6 +206,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(aurora);
 
   function applySettings(settings) {
+    setRocks(settings.rockModel);
+    auroraMaterial.uniforms.style.value = { curtains: 0, arc: 1, ribbons: 2 }[settings.auroraModel];
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
     sky.material.uniforms.starsOn.value = settings.stars && settings.skyMood !== 'dusk' ? 1 : 0;
     fog.color.setHex(mood.fog);

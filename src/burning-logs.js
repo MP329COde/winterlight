@@ -73,5 +73,17 @@ export function createBurningLogs(textures, { count = 3, burning = true } = {}) 
     log.position.set((i-1)*.17, .42+i*.12, -2.2+i*.13);
     root.add(log);
   }
-  return { root, glow };
+  let model;
+  function setModel(id) {
+    if (model === id) return;
+    root.visible = id !== 'none';
+    root.children.forEach((log, i) => {
+      log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : 0, Math.PI/2 + (i-1)*.13);
+      log.scale.setScalar(1);
+      if (id === 'kindling') log.scale.set(.5,.75,.48);
+      log.position.y = id === 'kindling' ? .34 + i*.075 : .42 + i*.12;
+    });
+    model = id;
+  }
+  return { root, glow, setModel };
 }

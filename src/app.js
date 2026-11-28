@@ -2,12 +2,15 @@ import './style.css';
 import { Engine } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels } from './settings.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
+import { decorModels } from './decor-models.js';
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 
 const app = document.querySelector('#app');
+const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
+  `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
 const treeSwatches = interiorModels.map(model => {
   const i = treeCatalog.models.indexOf(model);
   const x = (i % treeCatalog.columns) / (treeCatalog.columns - 1) * 100;
@@ -61,6 +64,13 @@ app.innerHTML = `
       <div class="columns">
         <section id="personnalisation" class="panel">
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
+          <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
+            <details class="tree-gallery" data-fire-only><summary>Comparer les huit cheminées</summary>
+              <p class="hint">Les vignettes montrent les références du dépôt. Dans la scène, le feu et les accessoires se règlent séparément.</p>
+              <div class="tree-swatches" role="group" aria-label="Références des cheminées">${hearthSwatches}</div>
+            </details>
+            ${Object.entries(decorModels).map(([key, spec]) => `<label class="field" data-decor="${key}">${spec.label}<select id="${key}">${Object.entries(spec.choices).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>`).join('')}
+          </details>
           <div data-interior-scenes>
             <label class="field">Sapin d’intérieur<select id="treeModel"><option value="none">Sans sapin</option>${interiorModels.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select></label>
             <details class="tree-gallery"><summary>Comparer les ${interiorModels.length} silhouettes</summary><div class="tree-swatches" role="group" aria-label="Modèles de sapins">${treeSwatches}</div></details>
@@ -194,7 +204,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = ['treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
+const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
 const percent = value => `${Math.round(value * 100)} %`;
 const signed = (value, warm, cold) => Math.abs(value) < .001 ? 'neutre' : `${value > 0 ? '+' : '−'}${Math.round(Math.abs(value) * 100)} % ${value > 0 ? warm : cold}`;
 const formats = {
@@ -267,6 +277,17 @@ function update(save = true) {
   document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = settings.scene !== 'night'; });
   const interior = ['fireplace', 'tree', 'cabin'].includes(settings.scene);
   const hasTree = interior && settings.treeModel !== 'none';
+  const hearthAbsent = settings.hearthModel === 'none';
+  document.querySelectorAll('[data-hearth]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.hearth === settings.hearthModel)));
+  for (const [key, spec] of Object.entries(decorModels)) $(key).closest('label').hidden = !spec.scenes.includes(settings.scene);
+  for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
+  $('candleModel').disabled = hearthAbsent || !settings.candles;
+  $('flameModel').disabled = hearthAbsent || !settings.fire;
+  $('flakeModel').disabled = !settings.snow;
+  $('cloudModel').disabled = !settings.clouds;
+  $('auroraModel').disabled = !settings.aurora;
+  $('giftModel').disabled = !settings.treeGifts;
+  $('cabinLight').disabled = settings.lampModel === 'none';
   document.querySelectorAll('[data-interior-scenes]').forEach(element => { element.hidden = !interior; });
   document.querySelectorAll('[data-interior-tree]').forEach(element => { element.hidden = !hasTree; });
   document.querySelectorAll('[data-model]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.model === settings.treeModel)));
@@ -334,6 +355,9 @@ function selectScene(scene) {
 document.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => selectScene(button.dataset.scene)));
 document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click', () => {
   settings = { ...settings, treeModel: button.dataset.model }; update();
+}));
+document.querySelectorAll('[data-hearth]').forEach(button => button.addEventListener('click', () => {
+  settings = { ...settings, hearthModel: button.dataset.hearth }; update();
 }));
 document.querySelectorAll('[data-favorite]').forEach(button => button.addEventListener('click', () => {
   const scene = button.dataset.favorite;
