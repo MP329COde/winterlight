@@ -5,6 +5,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PLAYWR
 
 export default defineConfig({
   testDir: './e2e',
+  // Le rendu photoréaliste (PBR, IBL, post-traitement) est émulé sur CPU par SwiftShader :
+  // la compilation des shaders et les premières images sont nettement plus lentes que sur GPU.
+  timeout: 120000,
+  expect: { timeout: 20000 },
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: 'chromium',

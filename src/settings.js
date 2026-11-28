@@ -1,15 +1,81 @@
+export const SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
+
+// Chaque profil règle aussi la chaîne de rendu photoréaliste : post-traitement,
+// occlusion ambiante, anticrénelage et résolution des ombres.
 export const profiles = {
-  economy: { fps: 15, scale: 0.5, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low' },
-  balanced: { fps: 30, scale: 0.75, particles: 120, shadows: false, fireQuality: 'medium', treeQuality: 'medium' },
-  high: { fps: 60, scale: 1, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high' },
-  ultra: { fps: 60, scale: 1.5, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high' }
+  economy: { fps: 15, scale: 0.5, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
+    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
+  balanced: { fps: 30, scale: 0.75, particles: 120, shadows: false, fireQuality: 'medium', treeQuality: 'medium',
+    bloom: true, ao: false, antialias: 'fxaa', shadowQuality: 'medium', textureQuality: 'medium' },
+  high: { fps: 60, scale: 1, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
+    bloom: true, ao: true, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'high' },
+  ultra: { fps: 60, scale: 1.5, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high',
+    bloom: true, ao: true, antialias: 'msaa', shadowQuality: 'high', textureQuality: 'high' }
+};
+
+// Ambiances d'étalonnage prêtes à l'emploi ; toute retouche manuelle bascule en « custom ».
+export const looks = {
+  natural: { toneMapping: 'agx', exposure: 1, saturation: 1, contrast: 1, colorTemperature: 0, vignette: .25, grain: .08, chromaticAberration: 0, bloomStrength: .55 },
+  cinematic: { toneMapping: 'aces', exposure: 1.05, saturation: .92, contrast: 1.12, colorTemperature: .08, vignette: .45, grain: .18, chromaticAberration: .25, bloomStrength: .7 },
+  cozy: { toneMapping: 'agx', exposure: 1.15, saturation: 1.08, contrast: 1.04, colorTemperature: .35, vignette: .35, grain: .1, chromaticAberration: 0, bloomStrength: .8 },
+  frost: { toneMapping: 'neutral', exposure: .95, saturation: .85, contrast: 1.06, colorTemperature: -.35, vignette: .3, grain: .06, chromaticAberration: 0, bloomStrength: .5 },
+  vintage: { toneMapping: 'filmic', exposure: 1.05, saturation: .78, contrast: .92, colorTemperature: .25, vignette: .6, grain: .4, chromaticAberration: .35, bloomStrength: .6 }
+};
+
+const bool = { type: 'bool' };
+const range = (min, max, round = false) => ({ type: 'number', min, max, round });
+const choice = (...values) => ({ type: 'enum', values });
+
+const schema = {
+  scene: choice(...SCENES),
+  photoIndex: range(0, 15, true),
+  profile: choice('economy', 'balanced', 'high', 'ultra', 'custom'),
+  fps: range(10, 60, true),
+  scale: range(0.5, 1.5),
+  particles: range(0, 400, true),
+  shadows: bool, snow: bool, fire: bool, smoke: bool, embers: bool, candles: bool, lights: bool,
+  aurora: bool, stars: bool, clouds: bool, fog: bool,
+  fogDensity: range(0, .08),
+  treeMotion: bool, treeOrnaments: bool, treeSnow: bool, treeGifts: bool,
+  fireStrength: range(0, 2), wind: range(-1, 1), snowSpeed: range(0, 2),
+  cameraAngle: range(-20, 20), cabinLight: range(0, 2),
+  audioMaster: range(0, 1), audioFire: range(0, 1), audioWind: range(0, 1), audioForest: range(0, 1),
+  fireQuality: choice('low', 'medium', 'high'), treeQuality: choice('low', 'medium', 'high'),
+  automatic: bool, wallpaperPaused: bool,
+  theme: choice('midnight', 'snowlight', 'system'),
+  // Rendu photoréaliste
+  look: choice('natural', 'cinematic', 'cozy', 'frost', 'vintage', 'custom'),
+  toneMapping: choice('agx', 'aces', 'neutral', 'filmic'),
+  exposure: range(.3, 2.5),
+  bloom: bool, bloomStrength: range(0, 2),
+  ao: bool,
+  dof: bool, dofAperture: range(0, 1),
+  antialias: choice('off', 'fxaa', 'smaa', 'msaa'),
+  shadowQuality: choice('low', 'medium', 'high'),
+  textureQuality: choice('low', 'medium', 'high'),
+  envIntensity: range(0, 2),
+  // Étalonnage
+  saturation: range(0, 2), contrast: range(.5, 1.5), colorTemperature: range(-1, 1),
+  vignette: range(0, 1), grain: range(0, 1), chromaticAberration: range(0, 1),
+  // Ambiance des scènes
+  lightColor: choice('warm', 'gold', 'cold', 'multicolor'),
+  lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase'),
+  ornamentPalette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
+  skyMood: choice('night', 'blueHour', 'dusk'),
+  moonLight: range(0, 2),
+  snowSize: range(.5, 2),
+  fireColor: range(-1, 1)
 };
 
 export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, theme: 'midnight'
+  automatic: false, wallpaperPaused: false, theme: 'midnight',
+  look: 'natural', ...looks.natural,
+  dof: false, dofAperture: .35, envIntensity: 1,
+  lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night',
+  moonLight: 1, snowSize: 1, fireColor: 0
 };
 
 const number = (value, min, max, fallback) =>
@@ -18,51 +84,23 @@ const number = (value, min, max, fallback) =>
 
 export function validateSettings(value) {
   const input = value && typeof value === 'object' ? value : {};
-  return {
-    version: 1,
-    scene: ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'].includes(input.scene) ? input.scene : defaults.scene,
-    photoIndex: Math.round(number(input.photoIndex, 0, 15, defaults.photoIndex)),
-    favorites: Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'].includes(scene)))] : [],
-    profile: ['economy', 'balanced', 'high', 'ultra', 'custom'].includes(input.profile) ? input.profile : defaults.profile,
-    fps: Math.round(number(input.fps, 10, 60, defaults.fps)),
-    scale: number(input.scale, 0.5, 1.5, defaults.scale),
-    particles: Math.round(number(input.particles, 0, 400, defaults.particles)),
-    shadows: typeof input.shadows === 'boolean' ? input.shadows : defaults.shadows,
-    snow: typeof input.snow === 'boolean' ? input.snow : defaults.snow,
-    fire: typeof input.fire === 'boolean' ? input.fire : defaults.fire,
-    smoke: typeof input.smoke === 'boolean' ? input.smoke : defaults.smoke,
-    embers: typeof input.embers === 'boolean' ? input.embers : defaults.embers,
-    candles: typeof input.candles === 'boolean' ? input.candles : defaults.candles,
-    lights: typeof input.lights === 'boolean' ? input.lights : defaults.lights,
-    aurora: typeof input.aurora === 'boolean' ? input.aurora : defaults.aurora,
-    stars: typeof input.stars === 'boolean' ? input.stars : defaults.stars,
-    clouds: typeof input.clouds === 'boolean' ? input.clouds : defaults.clouds,
-    fog: typeof input.fog === 'boolean' ? input.fog : defaults.fog,
-    fogDensity: number(input.fogDensity, 0, .08, defaults.fogDensity),
-    treeMotion: typeof input.treeMotion === 'boolean' ? input.treeMotion : defaults.treeMotion,
-    treeOrnaments: typeof input.treeOrnaments === 'boolean' ? input.treeOrnaments : defaults.treeOrnaments,
-    treeSnow: typeof input.treeSnow === 'boolean' ? input.treeSnow : defaults.treeSnow,
-    treeGifts: typeof input.treeGifts === 'boolean' ? input.treeGifts : defaults.treeGifts,
-    fireStrength: number(input.fireStrength, 0, 2, defaults.fireStrength),
-    wind: number(input.wind, -1, 1, defaults.wind),
-    snowSpeed: number(input.snowSpeed, 0, 2, defaults.snowSpeed),
-    cameraAngle: number(input.cameraAngle, -20, 20, defaults.cameraAngle),
-    cabinLight: number(input.cabinLight, 0, 2, defaults.cabinLight),
-    audioMaster: number(input.audioMaster, 0, 1, defaults.audioMaster),
-    audioFire: number(input.audioFire, 0, 1, defaults.audioFire),
-    audioWind: number(input.audioWind, 0, 1, defaults.audioWind),
-    audioForest: number(input.audioForest, 0, 1, defaults.audioForest),
-    fireQuality: ['low', 'medium', 'high'].includes(input.fireQuality) ? input.fireQuality : defaults.fireQuality,
-    treeQuality: ['low', 'medium', 'high'].includes(input.treeQuality) ? input.treeQuality : defaults.treeQuality,
-    automatic: typeof input.automatic === 'boolean' ? input.automatic : defaults.automatic,
-    wallpaperPaused: typeof input.wallpaperPaused === 'boolean' ? input.wallpaperPaused : defaults.wallpaperPaused,
-    theme: ['midnight', 'snowlight', 'system'].includes(input.theme) ? input.theme : defaults.theme
-  };
+  const result = { version: 1 };
+  for (const [key, rule] of Object.entries(schema)) {
+    const fallback = defaults[key];
+    if (rule.type === 'bool') result[key] = typeof input[key] === 'boolean' ? input[key] : fallback;
+    else if (rule.type === 'enum') result[key] = rule.values.includes(input[key]) ? input[key] : fallback;
+    else {
+      const n = number(input[key], rule.min, rule.max, fallback);
+      result[key] = rule.round ? Math.round(n) : n;
+    }
+  }
+  result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
+  return result;
 }
 
 export function loadSettings(storage) {
   try { return validateSettings(JSON.parse(storage.getItem('winterlight.settings.v1'))); }
-  catch { return { ...defaults }; }
+  catch { return validateSettings(defaults); }
 }
 
 export function saveSettings(storage, settings) {

@@ -76,10 +76,15 @@ input[type=range] { display: block; width: 100%; margin: 12px 0 0; accent-color:
 .hint { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .appearance { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 25px; }
 .audio-panel { margin-top: 16px; }
+.render-panel { margin-top: 16px; }
+.render-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.render-grid h3 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 4px; font-weight: 600; }
+.render-grid .button { margin-top: 12px; }
+input[type=range]:disabled { opacity: .4; }
 .backup-panel { margin-top: 16px; }
 .backup-panel input[type=file] { display: block; max-width: 100%; margin-top: 8px; color: var(--text-secondary); font-weight: 400; }
 .appearance .intro { margin-bottom: 0; }.appearance .field { min-width: 200px; }
 footer { color: var(--text-muted); font-size: 11px; padding: 35px 0 0; display: flex; justify-content: space-between; gap: 10px; }
-@media (max-width: 850px) { .sidebar { width: 70px; flex-basis: 70px; padding: 24px 10px; } .brand span,.side-label,nav span,.sidebar-note { display: none; } nav { margin-top: 40px; } nav a { justify-content: center; } .columns { grid-template-columns: 1fr; } }
+@media (max-width: 850px) { .sidebar { width: 70px; flex-basis: 70px; padding: 24px 10px; } .brand span,.side-label,nav span,.sidebar-note { display: none; } nav { margin-top: 40px; } nav a { justify-content: center; } .columns, .render-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .content { padding: 25px 16px; } .heading { display: block; }.heading .button { margin-top: 18px; }.summary { grid-template-columns: 1fr 1fr; }.summary div:nth-child(2) { border-right: 0; }.summary div:nth-child(-n+2) { border-bottom: 1px solid var(--border-subtle); }.hero-bottom { display: block; }.hero-bottom .button { margin-top: 14px; }.scene-choices { grid-template-columns: 1fr; }.appearance { display: block; } footer { display: block; } footer span { display: block; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -15,7 +15,7 @@ const fragmentShader = `
   void main() {
     float falloff = 1.0-smoothstep(.15,.5,length(gl_PointCoord-.5));
     vec3 color = mix(vec3(.8,.08,.005),vec3(1.0,.76,.22),vHeat);
-    gl_FragColor = vec4(color,falloff*vHeat*.8);
+    gl_FragColor = vec4(color*(1.0+5.0*vHeat),falloff*vHeat*.8);
   }
 `;
 
@@ -47,7 +47,7 @@ export class EmberSystem {
       if (i !== -1) {
         this.positions[i*3] = (Math.random()-.5)*1.1;
         this.positions[i*3+1] = .45;
-        this.positions[i*3+2] = -2.08+(Math.random()-.5)*.24;
+        this.positions[i*3+2] = -2.85+(Math.random()-.5)*.24;
         this.velocity[i*3] = (Math.random()-.5)*.18;
         this.velocity[i*3+1] = .35+Math.random()*.38;
         this.velocity[i*3+2] = (Math.random()-.5)*.1;

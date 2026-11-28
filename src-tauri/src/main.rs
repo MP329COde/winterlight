@@ -1,7 +1,73 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::Mutex;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
+
+const TRAY_ID: &str = "winterlight-tray";
+
+fn tray_action(app: &tauri::AppHandle, action: &str) -> Result<(), String> {
+    match action {
+        "winterlight-show" => {
+            let window = app
+                .get_webview_window("main")
+                .ok_or("Fenêtre principale indisponible.")?;
+            window.show().map_err(|error| error.to_string())?;
+            window.unminimize().map_err(|error| error.to_string())?;
+            window.set_focus().map_err(|error| error.to_string())?;
+        }
+        "winterlight-hide" => {
+            app.get_webview_window("main")
+                .ok_or("Fenêtre principale indisponible.")?
+                .hide()
+                .map_err(|error| error.to_string())?;
+        }
+        "winterlight-quit" => app.exit(0),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn setup_tray(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let show = MenuItem::with_id(
+        app,
+        "winterlight-show",
+        "Afficher Winterlight",
+        true,
+        None::<&str>,
+    )?;
+    let hide = MenuItem::with_id(
+        app,
+        "winterlight-hide",
+        "Masquer la fenêtre",
+        true,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(
+        app,
+        "winterlight-quit",
+        "Quitter Winterlight",
+        true,
+        None::<&str>,
+    )?;
+    let menu = Menu::with_items(app, &[&show, &hide, &quit])?;
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .ok_or("Icône de l'application indisponible.")?;
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(icon)
+        .tooltip("Winterlight")
+        .menu(&menu)
+        .on_menu_event(|app, event| {
+            if let Err(error) = tray_action(app, event.id().as_ref()) {
+                eprintln!("Action de la zone d'état impossible : {error}");
+            }
+        })
+        .build(app)?;
+    Ok(())
+}
 
 #[derive(Default)]
 struct SyncState {
@@ -488,6 +554,36 @@ fn smoke_paused(
 }
 
 #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
+fn check_tray(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let app = window.app_handle();
+    if window.label() != "main" || app.tray_by_id(TRAY_ID).is_none() {
+        return Err("Icône de la zone d'état absente.".into());
+    }
+    tray_action(app, "winterlight-hide")?;
+    if window.is_visible().map_err(|error| error.to_string())? {
+        return Err("La fenêtre est encore visible.".into());
+    }
+    tray_action(app, "winterlight-show")?;
+    if !window.is_visible().map_err(|error| error.to_string())? {
+        return Err("La fenêtre n'a pas été réaffichée.".into());
+    }
+    Ok(())
+}
+
+#[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
+#[tauri::command]
+fn smoke_tray(window: tauri::WebviewWindow) {
+    let app = window.app_handle();
+    if let Err(error) = check_tray(&window) {
+        eprintln!("NATIVE_SMOKE_FAILED: menu de zone d'état : {error}");
+        app.exit(1);
+        return;
+    }
+    println!("NATIVE_TRAY_OK: masquer, afficher et quitter");
+    let _ = tray_action(app, "winterlight-quit");
+}
+
+#[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
 #[tauri::command]
 fn smoke_finish(window: tauri::WebviewWindow, status: String) {
     if window.label() == "main"
@@ -497,8 +593,14 @@ fn smoke_finish(window: tauri::WebviewWindow, status: String) {
             .get_webview_window("wallpaper")
             .is_none()
     {
-        println!("NATIVE_SMOKE_OK: activation, rendu, synchronisation, pause et désactivation");
-        window.app_handle().exit(0);
+        let app = window.app_handle();
+        if let Err(error) = check_tray(&window) {
+            eprintln!("NATIVE_SMOKE_FAILED: menu de zone d'état : {error}");
+            app.exit(1);
+            return;
+        }
+        println!("NATIVE_SMOKE_OK: activation, synchronisation, pause et menu de zone d'état");
+        let _ = tray_action(app, "winterlight-quit");
     } else {
         eprintln!("NATIVE_SMOKE_FAILED: disable status {status}");
         window.app_handle().exit(1);
@@ -508,6 +610,12 @@ fn smoke_finish(window: tauri::WebviewWindow, status: String) {
 fn main() {
     let builder = tauri::Builder::default()
         .manage(WallpaperSettings::default())
+        .setup(|app| {
+            if let Err(error) = setup_tray(app) {
+                eprintln!("Zone d'état indisponible : {error}");
+            }
+            Ok(())
+        })
         .on_window_event(|window, event| {
             if window.label() == "main"
                 && matches!(event, tauri::WindowEvent::CloseRequested { .. })
@@ -519,10 +627,14 @@ fn main() {
         });
     #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
     let builder = builder
-        .invoke_handler(tauri::generate_handler![set_wallpaper, get_desktop_capabilities, begin_wallpaper_sync, sync_wallpaper_settings, get_wallpaper_settings, smoke_result, smoke_render, smoke_sync, smoke_synced, smoke_pause_begin, smoke_paused, smoke_finish])
+        .invoke_handler(tauri::generate_handler![set_wallpaper, get_desktop_capabilities, begin_wallpaper_sync, sync_wallpaper_settings, get_wallpaper_settings, smoke_result, smoke_render, smoke_sync, smoke_synced, smoke_pause_begin, smoke_paused, smoke_finish, smoke_tray])
         .on_page_load(|webview, payload| {
             if webview.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Finished {
-                let script = "setTimeout(() => { const button = document.getElementById('wallpaper'); if (button && !button.hidden) button.click(); setTimeout(() => window.__TAURI_INTERNALS__.invoke('smoke_result', {status: document.getElementById('wallpaper-status')?.textContent || 'missing'}), 2500); }, 1500)";
+                let script = if std::env::var_os("WINTERLIGHT_TRAY_SMOKE").is_some() {
+                    "setTimeout(() => window.__TAURI_INTERNALS__.invoke('smoke_tray'), 1500)"
+                } else {
+                    "setTimeout(() => { const button = document.getElementById('wallpaper'); if (button && !button.hidden) button.click(); setTimeout(() => window.__TAURI_INTERNALS__.invoke('smoke_result', {status: document.getElementById('wallpaper-status')?.textContent || 'missing'}), 2500); }, 1500)"
+                };
                 let _ = webview.eval(script);
             }
         });
@@ -535,6 +647,14 @@ fn main() {
         get_wallpaper_settings
     ]);
     builder
-        .run(tauri::generate_context!())
-        .expect("Impossible de démarrer Winterlight");
+        .build(tauri::generate_context!())
+        .expect("Impossible de démarrer Winterlight")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if matches!(_event, tauri::RunEvent::Reopen { .. }) {
+                if let Err(error) = tray_action(_app, "winterlight-show") {
+                    eprintln!("Réouverture depuis le Dock impossible : {error}");
+                }
+            }
+        });
 }

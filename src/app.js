@@ -1,6 +1,6 @@
 import './style.css';
 import { Engine } from './engine.js';
-import { profiles, loadSettings, saveSettings, validateSettings, exportSettings, importSettings } from './settings.js';
+import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings } from './settings.js';
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
@@ -15,6 +15,7 @@ app.innerHTML = `
       <a href="#accueil" aria-label="Vue d’ensemble">◈ <span>Vue d’ensemble</span></a>
       <a href="#scenes" aria-label="Scènes">▦ <span>Scènes</span></a>
       <a href="#personnalisation" aria-label="Personnalisation">✧ <span>Personnalisation</span></a>
+      <a href="#rendu" aria-label="Rendu photoréaliste">◉ <span>Rendu photoréaliste</span></a>
       <a href="#performances" aria-label="Performances">◷ <span>Performances</span></a>
       <a href="#audio" aria-label="Audio">♫ <span>Audio</span></a>
       <a href="#apparence" aria-label="Apparence">◐ <span>Apparence</span></a>
@@ -72,6 +73,13 @@ app.innerHTML = `
           <label class="field" data-cabin-only hidden>Éclairage du chalet <output id="cabinLight-value"></output><input id="cabinLight" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Vitesse de la neige <output id="snowSpeed-value"></output><input id="snowSpeed" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Vent <output id="wind-value"></output><input id="wind" type="range" min="-1" max="1" step="0.1" /></label>
+          <label class="field" data-fire-only>Couleur des flammes <output id="fireColor-value"></output><input id="fireColor" type="range" min="-1" max="1" step="0.1" /><span class="hint">Du rouge profond des braises au jaune vif d’un feu sec.</span></label>
+          <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option></select></label>
+          <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
+          <label class="field" data-light-scenes>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
+          <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
+          <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
+          <label class="field" data-falling-snow-scenes>Taille des flocons <output id="snowSize-value"></output><input id="snowSize" type="range" min="0.5" max="2" step="0.1" /></label>
           <label class="field" data-camera-scenes>Angle de la caméra <output id="cameraAngle-value"></output><input id="cameraAngle" type="range" min="-20" max="20" step="1" /></label>
         </section>
         <section id="performances" class="panel">
@@ -89,6 +97,40 @@ app.innerHTML = `
           <p class="hint">La mémoire et la consommation dépendent du matériel et ne sont pas mesurées ici. Le rendu se suspend lorsque la page est masquée.</p>
         </section>
       </div>
+      <section id="rendu" class="panel render-panel">
+        <p class="eyebrow">IMAGE PHOTORÉALISTE</p><h2>Rendu photoréaliste</h2>
+        <p class="intro">Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.</p>
+        <div class="render-grid">
+          <div>
+            <h3>Optique et lumière</h3>
+            <label class="field">Ambiance d’image<select id="look"><option value="natural">Naturelle</option><option value="cinematic">Cinéma</option><option value="cozy">Chaleureuse</option><option value="frost">Givrée</option><option value="vintage">Pellicule ancienne</option><option value="custom">Personnalisée</option></select></label>
+            <label class="field">Rendu des tons<select id="toneMapping"><option value="agx">AgX (naturel)</option><option value="aces">ACES (cinéma)</option><option value="neutral">Neutre Khronos</option><option value="filmic">Pellicule</option></select></label>
+            <label class="field">Exposition <output id="exposure-value"></output><input id="exposure" type="range" min="0.3" max="2.5" step="0.05" /></label>
+            <label class="field">Reflets de l’environnement <output id="envIntensity-value"></output><input id="envIntensity" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="setting-row"><span><strong>Halo lumineux</strong><small>Diffusion des sources intenses dans l’optique (bloom).</small></span><input id="bloom" type="checkbox" role="switch" /></label>
+            <label class="field">Intensité du halo <output id="bloomStrength-value"></output><input id="bloomStrength" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="setting-row"><span><strong>Occlusion ambiante</strong><small>Ombres de contact dans les recoins (GTAO). Coûteux.</small></span><input id="ao" type="checkbox" role="switch" /></label>
+            <label class="setting-row"><span><strong>Profondeur de champ</strong><small>Flou optique hors du plan de mise au point.</small></span><input id="dof" type="checkbox" role="switch" /></label>
+            <label class="field">Ouverture <output id="dofAperture-value"></output><input id="dofAperture" type="range" min="0" max="1" step="0.05" /></label>
+          </div>
+          <div>
+            <h3>Étalonnage</h3>
+            <label class="field">Température de couleur <output id="colorTemperature-value"></output><input id="colorTemperature" type="range" min="-1" max="1" step="0.05" /></label>
+            <label class="field">Saturation <output id="saturation-value"></output><input id="saturation" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="field">Contraste <output id="contrast-value"></output><input id="contrast" type="range" min="0.5" max="1.5" step="0.02" /></label>
+            <label class="field">Vignettage <output id="vignette-value"></output><input id="vignette" type="range" min="0" max="1" step="0.05" /></label>
+            <label class="field">Grain argentique <output id="grain-value"></output><input id="grain" type="range" min="0" max="1" step="0.02" /></label>
+            <label class="field">Aberration chromatique <output id="chromaticAberration-value"></output><input id="chromaticAberration" type="range" min="0" max="1" step="0.05" /></label>
+          </div>
+          <div>
+            <h3>Qualité</h3>
+            <label class="field">Anticrénelage<select id="antialias"><option value="off">Désactivé</option><option value="fxaa">FXAA (léger)</option><option value="smaa">SMAA (net)</option><option value="msaa">MSAA ×4 (précis)</option></select></label>
+            <label class="field">Finesse des ombres<select id="shadowQuality"><option value="low">Économie</option><option value="medium">Équilibrée</option><option value="high">Élevée</option></select></label>
+            <label class="field">Résolution des textures<select id="textureQuality"><option value="low">256 px</option><option value="medium">512 px</option><option value="high">1024 px</option></select><span class="hint">Textures PBR générées sur l’appareil (couleur, relief, rugosité).</span></label>
+            <button id="reset-render" type="button" class="button secondary">Rétablir l’ambiance naturelle</button>
+          </div>
+        </div>
+      </section>
       <section id="audio" class="panel audio-panel">
         <p class="eyebrow">AMBIANCE SONORE</p><h2>Une atmosphère à écouter</h2>
         <p class="intro">Sons synthétiques facultatifs. Aucun son ne démarre sans votre action.</p>
@@ -137,6 +179,18 @@ let syncRevision = 0;
 const syncSession = window.__TAURI_INTERNALS__ ? invoke('begin_wallpaper_sync') : null;
 const media = matchMedia('(prefers-color-scheme: light)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const lookKeys = Object.keys(looks.natural);
+const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
+const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
+const newSelects = ['lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
+const percent = value => `${Math.round(value * 100)} %`;
+const signed = (value, warm, cold) => Math.abs(value) < .001 ? 'neutre' : `${value > 0 ? '+' : '−'}${Math.round(Math.abs(value) * 100)} % ${value > 0 ? warm : cold}`;
+const formats = {
+  fireColor: v => signed(v, 'vif', 'profond'), moonLight: percent, snowSize: percent,
+  exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
+  colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
+  vignette: percent, grain: percent, chromaticAberration: percent
+};
 const labels = { economy: 'Économie', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
 const scenes = {
   fireplace: { name: 'Cheminée d’hiver', title: 'Au coin du feu', description: 'Un intérieur chaleureux, inspiré de vos ressources.' },
@@ -157,8 +211,11 @@ function updateTheme() {
 function update(save = true) {
   let success = true;
   settings = validateSettings(settings);
-  for (const key of ['profile', 'fps', 'scale', 'particles', 'theme', 'fireQuality', 'treeQuality', 'photoIndex', 'fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).value = settings[key];
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic']) $(key).checked = settings[key];
+  for (const key of ['profile', 'fps', 'scale', 'particles', 'theme', 'fireQuality', 'treeQuality', 'photoIndex', 'fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', ...newRanges, ...newSelects]) $(key).value = settings[key];
+  for (const key of newRanges) $(`${key}-value`).textContent = formats[key](settings[key]);
+  $('bloomStrength').disabled = !settings.bloom;
+  $('dofAperture').disabled = !settings.dof;
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof']) $(key).checked = settings[key];
   $('fps-value').textContent = `${settings.fps} i/s`;
   $('scale-value').textContent = `${Math.round(settings.scale*100)} %`;
   $('particles-value').textContent = settings.particles;
@@ -196,6 +253,7 @@ function update(save = true) {
   document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = settings.scene !== 'forest' && settings.scene !== 'night'; });
   document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = settings.scene !== 'night'; });
   document.querySelectorAll('[data-tree-only]').forEach(element => { element.hidden = settings.scene !== 'tree'; });
+  document.querySelectorAll('[data-sky-scenes]').forEach(element => { element.hidden = !['forest', 'night', 'cabin'].includes(settings.scene); });
   document.querySelectorAll('[data-cabin-only]').forEach(element => { element.hidden = settings.scene !== 'cabin'; });
   document.querySelectorAll('[data-photo-only]').forEach(element => { element.hidden = settings.scene !== 'photo'; });
   document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = settings.scene === 'photo'; });
@@ -273,6 +331,24 @@ for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'auro
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });
+for (const key of newRanges) $(key).addEventListener('input', event => {
+  settings = { ...settings, [key]: Number(event.target.value), ...(lookKeys.includes(key) ? { look: 'custom' } : {}) }; update();
+});
+for (const key of newSelects.filter(key => key !== 'look')) $(key).addEventListener('change', event => {
+  settings = { ...settings, [key]: event.target.value,
+    ...(lookKeys.includes(key) ? { look: 'custom' } : {}), ...(renderProfileKeys.includes(key) ? { profile: 'custom' } : {}) };
+  update();
+});
+for (const key of ['bloom', 'ao', 'dof']) $(key).addEventListener('change', event => {
+  settings = { ...settings, [key]: event.target.checked, ...(renderProfileKeys.includes(key) ? { profile: 'custom' } : {}) }; update();
+});
+$('look').addEventListener('change', event => {
+  const look = event.target.value;
+  settings = { ...settings, look, ...(looks[look] || {}) }; update();
+});
+$('reset-render').addEventListener('click', () => {
+  settings = { ...settings, look: 'natural', ...looks.natural, dof: false, envIntensity: 1 }; update();
+});
 function downloadJson(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = document.createElement('a');

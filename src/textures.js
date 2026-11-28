@@ -1,0 +1,341 @@
+import * as THREE from 'three';
+
+// Textures PBR procédurales : albédo, normales et rugosité générées à partir d'un champ
+// de hauteur raccordable. Aucune ressource externe n'est nécessaire et tout est libéré
+// avec la bibliothèque de la scène.
+
+export const textureSizes = { low: 256, medium: 512, high: 1024 };
+
+function hash2(x, y, seed) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+// Bruit de valeur périodique (période en cellules) pour des textures sans couture.
+export function tileNoise(x, y, period, seed = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
+  const px = period[0], py = period[1];
+  const x0 = ((xi % px) + px) % px, y0 = ((yi % py) + py) % py;
+  const x1 = (x0 + 1) % px, y1 = (y0 + 1) % py;
+  const a = hash2(x0, y0, seed), b = hash2(x1, y0, seed), c = hash2(x0, y1, seed), d = hash2(x1, y1, seed);
+  return a + (b-a)*u + (c-a)*v + (a-b-c+d)*u*v;
+}
+
+export function fbm(x, y, period, octaves = 5, seed = 0) {
+  let sum = 0, amp = .5, norm = 0, f = 1;
+  for (let o = 0; o < octaves; o++) {
+    sum += amp * tileNoise(x*f, y*f, [period[0]*f, period[1]*f], seed + o*17);
+    norm += amp; amp *= .5; f *= 2;
+  }
+  return sum / norm;
+}
+
+// Cellules de Voronoï périodiques : distance au bord (f2-f1) et identifiant de cellule.
+function voronoi(x, y, period, seed) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let f1 = 9, f2 = 9, id = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const cx = xi + i, cy = yi + j;
+    const wx = ((cx % period[0]) + period[0]) % period[0], wy = ((cy % period[1]) + period[1]) % period[1];
+    const px = cx + .15 + .7*hash2(wx, wy, seed), py = cy + .15 + .7*hash2(wx, wy, seed + 9);
+    const d = Math.hypot(px - x, py - y);
+    if (d < f1) { f2 = f1; f1 = d; id = hash2(wx, wy, seed + 3); }
+    else if (d < f2) f2 = d;
+  }
+  return { edge: f2 - f1, id };
+}
+
+function makeTexture(data, size, srgb, repeat) {
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) texture.repeat.set(repeat[0], repeat[1]);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// sample(u, v) -> [r, g, b, height, roughness] avec u, v dans [0, 1[.
+export function buildPbr(size, sample, { normalStrength = 2, repeat } = {}) {
+  const albedo = new Uint8Array(size*size*4);
+  const rough = new Uint8Array(size*size*4);
+  const normal = new Uint8Array(size*size*4);
+  const height = new Float32Array(size*size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const s = sample(x/size, y/size);
+    const i = y*size + x;
+    albedo[i*4] = Math.max(0, Math.min(255, s[0]*255));
+    albedo[i*4+1] = Math.max(0, Math.min(255, s[1]*255));
+    albedo[i*4+2] = Math.max(0, Math.min(255, s[2]*255));
+    albedo[i*4+3] = 255;
+    height[i] = s[3];
+    const r = Math.max(0, Math.min(255, s[4]*255));
+    rough[i*4] = rough[i*4+1] = rough[i*4+2] = r; rough[i*4+3] = 255;
+  }
+  const k = normalStrength * size / 256;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const h = (xx, yy) => height[((yy+size)%size)*size + ((xx+size)%size)];
+    const dx = (h(x+1, y) - h(x-1, y)) * k, dy = (h(x, y+1) - h(x, y-1)) * k;
+    const len = Math.hypot(dx, dy, 1);
+    const i = (y*size + x)*4;
+    normal[i] = (-dx/len*.5+.5)*255;
+    normal[i+1] = (dy/len*.5+.5)*255;
+    normal[i+2] = (1/len*.5+.5)*255;
+    normal[i+3] = 255;
+  }
+  return { albedo, normal, rough, size, repeat };
+}
+
+export function wrapPbr(data) {
+  return {
+    map: makeTexture(data.albedo, data.size, true, data.repeat),
+    normalMap: makeTexture(data.normal, data.size, false, data.repeat),
+    roughnessMap: makeTexture(data.rough, data.size, false, data.repeat)
+  };
+}
+
+// Cache LRU des pixels générés : évite de recalculer les textures à chaque changement
+// de scène, dans la limite de 32 Mio de mémoire CPU.
+const cache = new Map();
+const CACHE_LIMIT = 32 * 1024 * 1024;
+let cacheBytes = 0;
+function cached(key, build) {
+  if (cache.has(key)) {
+    const value = cache.get(key);
+    cache.delete(key); cache.set(key, value);
+    return value;
+  }
+  const value = build();
+  const bytes = value.albedo.byteLength * 3;
+  cache.set(key, value); cacheBytes += bytes;
+  for (const [oldKey, old] of cache) {
+    if (cacheBytes <= CACHE_LIMIT || oldKey === key) break;
+    cache.delete(oldKey); cacheBytes -= old.albedo.byteLength * 3;
+  }
+  return value;
+}
+export function textureCacheBytes() { return cacheBytes; }
+
+const mix = (a, b, t) => a + (b - a)*t;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
+
+export const generators = {
+  // Parquet ou lambris : planches de largeur fixe, fil du bois, cernes et nœuds.
+  planks(size, { tone = [.42, .27, .16], planks = 4, seed = 1 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const row = Math.floor(v*planks);
+      const local = v*planks - row;
+      const offset = hash2(row, 0, seed);
+      const pu = (u + offset) % 1;
+      const plankId = hash2(row, Math.floor(pu*2), seed + 5);
+      const grain = fbm(pu*4, local*1.5 + row*7.3, [4, 64], 4, seed + row);
+      const rings = Math.sin((local*14 + grain*9 + plankId*20) * Math.PI)*.5 + .5;
+      const fine = tileNoise(pu*160, local*6 + row*13, [160, 6*64], seed + 2);
+      const knotDist = Math.hypot((pu*2 % 1) - .5 - (plankId-.5)*.6, (local - .5)*3);
+      const knot = smooth(.18, 0, knotDist) * (plankId > .55 ? 1 : 0);
+      const along = (pu*2) % 1;
+      const seam = smooth(0, .035, local) * smooth(1, .965, local) * smooth(0, .008, along) * smooth(1, .992, along);
+      const shade = (.72 + .32*plankId) * (.85 + .15*rings) * (.92 + .08*fine) * (1 - .45*knot);
+      const c = [tone[0]*shade, tone[1]*shade, tone[2]*shade].map(x => x * mix(.25, 1, seam));
+      return [...c, seam*.6 + rings*.05 + fine*.03 - knot*.1, .55 + .25*(1-rings)*.5 + (1-seam)*.3];
+    }, { normalStrength: 3 });
+  },
+  // Maçonnerie de pierres naturelles et joints de mortier creusés.
+  stone(size, { seed = 3, cells = 6, tone = [.52, .48, .43] } = {}) {
+    return buildPbr(size, (u, v) => {
+      const cell = voronoi(u*cells, v*cells*1.4, [cells, Math.round(cells*1.4)], seed);
+      const n = fbm(u*8, v*8, [8, 8], 5, seed + 1);
+      const detail = fbm(u*48, v*48, [48, 48], 3, seed + 4);
+      const mortar = smooth(.04, .12, cell.edge);
+      const hue = cell.id;
+      const base = [tone[0]*(.75+.45*hue), tone[1]*(.75+.4*hue), tone[2]*(.72+.38*hue)];
+      const dirt = .7 + .3*n;
+      const stoneColor = base.map(x => x*dirt*(.9+.15*detail));
+      const mortarColor = [.33, .31, .28].map(x => x*(.85+.2*detail));
+      const c = stoneColor.map((x, i) => mix(mortarColor[i], x, mortar));
+      const height = mortar*(.55 + .35*n) + detail*.12 + Math.min(cell.edge, .4)*.4;
+      return [...c, height, mix(.95, .72 + .2*detail, mortar)];
+    }, { normalStrength: 6 });
+  },
+  // Enduit chaulé légèrement irrégulier.
+  plaster(size, { tone = [.74, .69, .61], seed = 7 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u*6, v*6, [6, 6], 5, seed);
+      const trowel = fbm(u*3 + n, v*2, [3, 2], 3, seed + 2);
+      const s = .88 + .12*n - .05*trowel;
+      return [tone[0]*s, tone[1]*s, tone[2]*s, n*.3 + trowel*.2, .82 + .1*n];
+    }, { normalStrength: 1.4 });
+  },
+  // Écorce de résineux : sillons verticaux et plaques.
+  bark(size, { seed = 11, tone = [.27, .19, .14] } = {}) {
+    return buildPbr(size, (u, v) => {
+      const warp = fbm(u*4, v*2, [4, 2], 3, seed)*1.5;
+      const ridges = Math.abs(Math.sin((u*10 + warp)*Math.PI));
+      const plates = voronoi(u*8 + warp*.3, v*3, [8, 3], seed + 1);
+      const detail = fbm(u*32, v*32, [32, 32], 3, seed + 3);
+      const h = Math.pow(ridges, .6)*.6 + smooth(0, .25, plates.edge)*.3 + detail*.15;
+      const s = .45 + .7*h;
+      const lichen = smooth(.62, .8, fbm(u*5, v*5, [5, 5], 4, seed + 8)) * .35;
+      return [tone[0]*s + lichen*.12, tone[1]*s + lichen*.16, tone[2]*s + lichen*.08, h, .85 + .12*(1-h)];
+    }, { normalStrength: 5 });
+  },
+  // Neige compacte avec micro-relief ; les paillettes sont ajoutées en shader.
+  snow(size, { seed = 21 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u*6, v*6, [6, 6], 5, seed);
+      const grains = tileNoise(u*128, v*128, [128, 128], seed + 4);
+      const s = .9 + .1*n;
+      return [.86*s, .9*s, .96*s, n*.8 + grains*.08, .6 + .25*n];
+    }, { normalStrength: 1.2 });
+  },
+  // Tapis de laine tissée à motifs.
+  wool(size, { colors = [[.38, .07, .06], [.62, .48, .26], [.12, .17, .14]], seed = 31 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const weave = (Math.sin(u*Math.PI*2*size/4)*.5 + .5) * (Math.sin(v*Math.PI*2*size/4)*.5 + .5);
+      const fibres = fbm(u*64, v*64, [64, 64], 3, seed);
+      const ru = Math.abs(u - .5)*2, rv = Math.abs(v - .5)*2;
+      const band = Math.max(ru, rv);
+      // Médaillon central en losange, bordures multiples et semis de petits motifs.
+      const diamond = ru + rv;
+      const field = Math.sin(u*Math.PI*28)*Math.sin(v*Math.PI*28);
+      const medallion = Math.sin(diamond*Math.PI*6)*.5 + .5;
+      let c = colors[0];
+      if (band > .9) c = colors[2];
+      else if (band > .86) c = colors[1];
+      else if (band > .74) c = (Math.sin((ru > rv ? v : u)*Math.PI*40) > .3) ? colors[1] : colors[2];
+      else if (band > .71) c = colors[1];
+      else if (diamond < .55) c = medallion > .55 ? colors[1] : (diamond < .18 ? colors[2] : colors[0]);
+      else if (field > .72) c = colors[2];
+      const abrash = .9 + .2*fbm(u*2, v*12, [2, 12], 3, seed + 4);
+      const wear = 1 - .12*smooth(.55, .8, fbm(u*3, v*3, [3, 3], 4, seed + 9));
+      const s = (.78 + .18*fibres + .08*weave) * abrash * wear;
+      return [c[0]*s, c[1]*s, c[2]*s, weave*.4 + fibres*.3, .95];
+    }, { normalStrength: 1.5 });
+  },
+  // Papier cadeau mat à motif.
+  paper(size, { color = [.5, .08, .07], accent = [.85, .7, .4], seed = 41 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const cx = (u*8) % 1 - .5, cy = (v*8) % 1 - .5;
+      const dot = smooth(.16, .12, Math.hypot(cx, cy));
+      const fibre = tileNoise(u*200, v*200, [200, 200], seed);
+      const c = color.map((x, i) => mix(x, accent[i], dot)*(.92 + .08*fibre));
+      return [...c, fibre*.05 - dot*.05, mix(.6, .35, dot)];
+    }, { normalStrength: 1 });
+  }
+};
+
+// Branche de sapin vue de dessus, avec aiguilles : texture alpha pour les cartes de feuillage.
+export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const rand = (() => { let s = seed*9301 + 49297; return () => ((s = (s*9301 + 49297) % 233280) / 233280); })();
+  const s = size/256;
+  const drawBranch = (x0, y0, angle, length, width, depth) => {
+    const x1 = x0 + Math.cos(angle)*length, y1 = y0 + Math.sin(angle)*length;
+    ctx.strokeStyle = '#3b2a1c'; ctx.lineWidth = width*s;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    const needles = Math.floor(length/((fir ? 1.25 : 2.2)*s));
+    for (let i = 0; i < needles; i++) {
+      const t = i/needles, px = x0 + (x1-x0)*t, py = y0 + (y1-y0)*t;
+      for (const side of [-1, 1]) {
+        const a = angle + side*(fir ? 1.05 + rand()*.3 : .75 + rand()*.35) - .25*side*t;
+        const l = (fir ? 7 + rand()*4 : 9 + rand()*6)*s*(1 - t*.35);
+        let r, g, b;
+        if (fir) {
+          // Sapin de Nordmann : vert profond lustré, pousses de l'année plus claires en bout.
+          const fresh = Math.max(0, (t - .7)/.3) * (depth === 0 ? 1 : .5);
+          const shade = rand();
+          r = 14 + shade*16 + fresh*30; g = 48 + shade*38 + fresh*55; b = 30 + shade*20 + fresh*18;
+          if (rand() < .12) { r += 40; g += 50; b += 45; } // revers argenté entrevu
+        } else { g = 70 + rand()*55; r = 22 + rand()*25; b = 30 + rand()*30; }
+        ctx.strokeStyle = `rgb(${r|0},${g|0},${b|0})`; ctx.lineWidth = (fir ? 1.6 : 1.3)*s;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*l, py + Math.sin(a)*l); ctx.stroke();
+      }
+    }
+    const forks = fir ? 7 : 5;
+    if (depth > 0) for (let i = 1; i < forks; i++) {
+      const t = i/forks, px = x0 + (x1-x0)*t, py = y0 + (y1-y0)*t;
+      for (const side of [-1, 1]) drawBranch(px, py, angle + side*(.55 + rand()*.25), length*(.42 - t*.22), width*.6, depth - 1);
+    }
+  };
+  ctx.lineCap = 'round';
+  drawBranch(size*.5, size*.98, -Math.PI/2, size*.92, 3, 2);
+  if (snow) {
+    // Mode neige seule : la neige est découpée par la silhouette des aiguilles puis
+    // superposée à une carte de feuillage, pour un dépôt posé sur le dessus des branches.
+    ctx.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 260; i++) {
+      const x = rand()*size, y = rand()*size*.9;
+      const r = (2 + rand()*7)*s;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(245,250,255,.95)'); g.addColorStop(1, 'rgba(235,242,250,0)');
+      ctx.fillStyle = g; ctx.fillRect(x-r, y-r, r*2, r*2);
+    }
+    if (snowOnly) {
+      // Conserver uniquement les pixels enneigés (luminance élevée).
+      const image = ctx.getImageData(0, 0, size, size);
+      const d = image.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const l = (d[i] + d[i+1] + d[i+2]) / 3;
+        d[i+3] = d[i+3] * Math.max(0, Math.min(1, (l - 120) / 80));
+      }
+      ctx.putImageData(image, 0, 0);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// Disque lunaire : mers sombres et cratères.
+export function moonTexture(size) {
+  return wrapPbr(cached('moon' + size, () => buildPbr(size, (u, v) => {
+    const maria = smooth(.48, .62, fbm(u*3, v*3, [3, 3], 5, 77));
+    let crater = 0;
+    const cell = voronoi(u*9, v*9, [9, 9], 78);
+    crater += smooth(.18, .02, cell.edge)*.25;
+    const s = .82 - .28*maria + .1*fbm(u*24, v*24, [24, 24], 3, 79) - crater*.4;
+    return [s, s*.99, s*.96, s, 1];
+  }))).map;
+}
+
+const NEUTRAL = .8;
+const canvases = new Map();
+
+export class TextureLibrary {
+  constructor(quality = 'medium') {
+    this.size = textureSizes[quality] || 512;
+    this.items = new Set();
+  }
+  track(texture) { this.items.add(texture); return texture; }
+  // La teinte (`tone`) n'est pas cuite dans la texture : elle est rendue par `color`,
+  // ce qui permet de partager une seule texture neutre entre toutes les variantes.
+  pbr(kind, options = {}, repeat = [1, 1]) {
+    const size = options.size || this.size;
+    const { tone, ...shape } = options;
+    const neutral = tone ? { ...shape, tone: [NEUTRAL, NEUTRAL, NEUTRAL] } : shape;
+    const set = wrapPbr(cached(JSON.stringify([kind, size, neutral]), () => generators[kind](size, neutral)));
+    for (const texture of Object.values(set)) { texture.repeat.set(repeat[0], repeat[1]); this.track(texture); }
+    if (tone) set.color = new THREE.Color().setRGB(...tone.map(v => Math.min(1, v / NEUTRAL)), THREE.SRGBColorSpace);
+    return set;
+  }
+  needles(options = {}) {
+    const size = Math.min(512, this.size);
+    const key = JSON.stringify([size, options]);
+    if (!canvases.has(key)) canvases.set(key, needleSpray(size, options).image);
+    const texture = new THREE.CanvasTexture(canvases.get(key));
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return this.track(texture);
+  }
+  moon() { return this.track(moonTexture(Math.min(512, this.size))); }
+  dispose() { this.items.forEach(texture => texture.dispose()); this.items.clear(); }
+}

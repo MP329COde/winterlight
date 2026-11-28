@@ -23,7 +23,11 @@ if (!ready) {
   console.error('Serveur du test natif indisponible.');
   process.exit(1);
 }
-const child = spawn('src-tauri/target/debug/winterlight', [], { stdio: ['ignore', 'pipe', 'pipe'] });
+const trayOnly = process.argv.includes('--tray-only');
+const child = spawn('src-tauri/target/debug/winterlight', [], {
+  stdio: ['ignore', 'pipe', 'pipe'],
+  env: trayOnly ? { ...process.env, WINTERLIGHT_TRAY_SMOKE: '1' } : process.env
+});
 let output = '';
 child.stdout.on('data', data => { output += data; process.stdout.write(data); });
 child.stderr.on('data', data => { output += data; process.stderr.write(data); });
@@ -31,5 +35,5 @@ const timeout = setTimeout(() => { console.error('Délai du test natif dépassé
 child.on('close', code => {
   clearTimeout(timeout);
   server.kill('SIGTERM');
-  process.exit(code === 0 && output.includes('NATIVE_SMOKE_OK') ? 0 : 1);
+  process.exit(code === 0 && output.includes(trayOnly ? 'NATIVE_TRAY_OK' : 'NATIVE_SMOKE_OK') ? 0 : 1);
 });

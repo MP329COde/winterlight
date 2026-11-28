@@ -22,8 +22,8 @@ function logGeometry(seed) {
     const end = Math.abs(normals.getY(i)) > .5;
     const variation = .5 + .5*Math.sin(angle*11 + y*9 + seed)*Math.sin(y*17 + seed);
     const char = Math.max(0, 1-Math.abs(y)*1.5) * (.35+.65*variation);
-    if (end) color.setRGB(.16, .085, .035).multiplyScalar(.7+variation*.35);
-    else color.setRGB(.15, .068, .025).multiplyScalar(1-char*.65+variation*.25);
+    if (end) color.setRGB(.55, .4, .28).multiplyScalar(.7+variation*.35);
+    else color.setRGB(.62, .5, .42).multiplyScalar(1-char*.85+variation*.25);
     colors[i*3] = color.r; colors[i*3+1] = color.g; colors[i*3+2] = color.b;
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -53,18 +53,22 @@ function crackGeometry(seed) {
   return geometry;
 }
 
-export function createBurningLogs() {
+export function createBurningLogs(textures, { count = 3, burning = true } = {}) {
   const root = new THREE.Group();
-  const bark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  // L'écorce texturée est assombrie par les couleurs de sommet (carbonisation au centre).
+  const barkSet = textures ? textures.pbr('bark', { tone: [.5, .36, .26], seed: 61 }, [1, 2]) : {};
+  const bark = new THREE.MeshStandardMaterial({ ...barkSet, vertexColors: burning, roughness: 1 });
+  if (!burning) bark.color.multiplyScalar(.75);
   const glow = new THREE.MeshStandardMaterial({
-    color: 0x2d0b03, emissive: 0xff4306, emissiveIntensity: 0,
+    color: 0x1a0602, emissive: 0xff5a10, emissiveIntensity: 0,
     roughness: 1, side: THREE.DoubleSide
   });
-  for (let i=0; i<3; i++) {
+  for (let i=0; i<count; i++) {
     const log = new THREE.Group();
     const barkMesh = new THREE.Mesh(logGeometry(i*1.7), bark);
     barkMesh.castShadow = true; barkMesh.receiveShadow = true;
-    log.add(barkMesh, new THREE.Mesh(crackGeometry(i*1.7), glow));
+    log.add(barkMesh);
+    if (burning) log.add(new THREE.Mesh(crackGeometry(i*1.7), glow));
     log.rotation.z = Math.PI/2 + (i-1)*.13;
     log.position.set((i-1)*.17, .42+i*.12, -2.2+i*.13);
     root.add(log);

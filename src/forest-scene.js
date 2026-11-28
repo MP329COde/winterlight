@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { snowGroundHeight } from './snow.js';
+import { createSky, skyMoods } from './sky.js';
+import { enhanceMaterial, glintUniforms } from './materials.js';
+import { createCardGeometry, createConiferForest, createConiferMaterials } from './conifer.js';
+import { fbm } from './textures.js';
 
+// Aurore : rideaux à rayons verticaux, bord inférieur net, émission HDR (vert de l'oxygène
+// à 557,7 nm en bas, rouge-violet de l'azote en altitude).
 const auroraVertex = `
   varying vec2 uv0;
   void main() {
@@ -11,101 +17,138 @@ const auroraVertex = `
 const auroraFragment = `
   varying vec2 uv0;
   uniform float time;
+  uniform float intensity;
+  float hash(float n) { return fract(sin(n) * 43758.5453); }
+  float noise(float x) { float i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(hash(i), hash(i+1.0), f); }
+  float curtain(vec2 uv, float offset, float speed) {
+    float x = uv.x * 3.0 + offset;
+    float base = .22 + .14*sin(x*1.7 + time*speed) + .07*sin(x*4.3 - time*speed*1.6) + .04*noise(x*9.0 + time*.2);
+    float y = uv.y - base;
+    float edge = smoothstep(-.015, .02, y) * exp(-max(y, 0.0) * 3.2);
+    float rays = .45 + .55*noise(uv.x*180.0 + offset*30.0 + time*.6) * noise(uv.x*47.0 - time*.3);
+    return edge * rays;
+  }
   void main() {
-    float wave = .48 + .11*sin(uv0.x*6.0+time*.10) + .05*sin(uv0.x*13.0-time*.07);
-    float band = exp(-abs(uv0.y-wave)*10.0);
-    float curtains = .7+.3*sin(uv0.x*52.0+sin(uv0.x*8.0+time*.13)*4.0);
-    float fade = smoothstep(0.0,.12,uv0.x)*(1.0-smoothstep(.88,1.0,uv0.x));
-    vec3 color = mix(vec3(.16,.68,.48),vec3(.23,.48,.68),uv0.y);
-    gl_FragColor = vec4(color,band*curtains*fade*.32);
+    float a = curtain(uv0, 0.0, .11) + .7*curtain(uv0, 2.7, .08) + .45*curtain(uv0, 5.1, .13);
+    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.75, 1.0, uv0.y));
+    vec3 green = vec3(.12, 1.0, .45);
+    vec3 violet = vec3(.55, .12, .65);
+    vec3 color = mix(green, violet, smoothstep(.35, .8, uv0.y));
+    gl_FragColor = vec4(color * a * fade * .55 * intensity, 1.0);
   }
 `;
 
 const starVertex = `
   attribute float phase;
+  attribute float magnitude;
   varying float brightness;
   uniform float time;
   void main() {
-    brightness = .72 + .28*sin(time*.45+phase);
+    brightness = magnitude * (.7 + .3*sin(time*(1.1 + fract(phase)*2.0) + phase));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-    gl_PointSize = 2.0;
+    gl_PointSize = 1.5 + magnitude * 1.8;
   }
 `;
 const starFragment = `
   varying float brightness;
   void main() {
-    float shape = 1.0-smoothstep(.1,.5,length(gl_PointCoord-.5));
-    gl_FragColor = vec4(vec3(.82,.92,1.0),shape*brightness);
+    float d = length(gl_PointCoord - .5);
+    float core = exp(-d*d*40.0);
+    gl_FragColor = vec4(vec3(.85,.92,1.0) * brightness * 3.0 * core, core);
   }
 `;
 
-export function createForestScene(scene, { night = false } = {}) {
-  scene.background = new THREE.Color(night ? 0x091627 : 0x0b1c29);
-  const fog = new THREE.FogExp2(night ? 0x1d3043 : 0x263e48,.025);
+const treeBudgets = { low: 70, medium: 130, high: 210 };
+
+// Hauteur visuelle du sol (coordonnées monde) : relief de collision + ondulations + collines lointaines.
+export function forestGroundHeight(x, z) {
+  const far = Math.max(0, -z - 18) * .06;
+  const ripples = (fbm(x * .18 + 50, -z * .18 + 50, [100, 100], 4, 3) - .5) * .25;
+  return snowGroundHeight(x, z) + ripples * Math.min(1, Math.abs(z) * .1) + far * fbm(x*.05+10, -z*.05+10, [40, 40], 3, 9) * 6;
+}
+
+export function createForestScene(scene, { night = false, textures, quality = 'medium' } = {}) {
+  const fog = new THREE.FogExp2(skyMoods.night.fog, .025);
   scene.fog = fog;
-  scene.add(new THREE.HemisphereLight(0x9ebdd0,0x26353c,1.1));
-  const moonlight = new THREE.DirectionalLight(0xc0d9ef,1.7);
-  moonlight.position.set(-7,12,4); moonlight.castShadow = true;
-  moonlight.shadow.mapSize.set(512,512);
-  moonlight.shadow.camera.left=-15; moonlight.shadow.camera.right=15;
-  moonlight.shadow.camera.top=15; moonlight.shadow.camera.bottom=-15;
+  const hemisphere = new THREE.HemisphereLight(0x8fa8c8, 0x1a2230, .35);
+  scene.add(hemisphere);
+  const moonlight = new THREE.DirectionalLight(0xb8cdf0, 1.6);
+  moonlight.position.set(-7, 12, 4); moonlight.castShadow = true;
+  moonlight.shadow.mapSize.set(1024, 1024);
+  moonlight.shadow.camera.left = -16; moonlight.shadow.camera.right = 16;
+  moonlight.shadow.camera.top = 16; moonlight.shadow.camera.bottom = -16;
+  moonlight.shadow.camera.far = 40;
+  moonlight.shadow.bias = -.0004; moonlight.shadow.normalBias = .03;
+  moonlight.shadow.radius = 3;
   scene.add(moonlight);
 
-  const snowMaterial = new THREE.MeshStandardMaterial({color:0xbacdd7,roughness:.9});
-  const groundGeometry = new THREE.PlaneGeometry(60,60,36,36);
+  const sky = createSky(scene, textures.moon());
+  sky.material.uniforms.moonDirection.value.set(-.32, .3, -1).normalize();
+
+  // Sol de neige : relief doux, congères au pied des arbres et micro-relief texturé.
+  const snowSet = textures.pbr('snow', {}, [30, 30]);
+  const snowMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({
+    ...snowSet, color: 0xdfe8f2, roughness: .9, normalScale: new THREE.Vector2(1.2, 1.2)
+  }), { glints: 1 });
+  const groundGeometry = new THREE.PlaneGeometry(90, 90, 180, 180);
   const vertices = groundGeometry.attributes.position;
-  for (let i=0;i<vertices.count;i++) {
-    const x=vertices.getX(i), y=vertices.getY(i);
-    vertices.setZ(i,snowGroundHeight(x,y));
+  for (let i = 0; i < vertices.count; i++) {
+    vertices.setZ(i, forestGroundHeight(vertices.getX(i), -vertices.getY(i)));
   }
   groundGeometry.computeVertexNormals();
-  const ground = new THREE.Mesh(groundGeometry,snowMaterial);
-  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  const ground = new THREE.Mesh(groundGeometry, snowMaterial);
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
 
-  const pineMaterial = new THREE.MeshStandardMaterial({color:0x23473d,roughness:.95});
-  const barkMaterial = new THREE.MeshStandardMaterial({color:0x483a32,roughness:1});
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.2,1.3,7),barkMaterial,32);
-  const trees = new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,10),pineMaterial,128);
-  const caps = new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,10),snowMaterial,128);
-  const branches = new THREE.InstancedMesh(new THREE.ConeGeometry(.22,.6,6),pineMaterial,768);
-  const branchSnow = new THREE.InstancedMesh(new THREE.ConeGeometry(.14,.22,6),snowMaterial,384);
-  const transform = new THREE.Object3D();
+  // Arbres : premier plan (collisions de neige) puis plusieurs rangées d'arrière-plan.
+  const materials = createConiferMaterials(textures);
+  const cardGeometry = createCardGeometry();
   const snowObstacles = [];
-  for (let i=0;i<32;i++) {
+  const trees = [];
+  for (let i = 0; i < 32; i++) {
     const side = i%2 ? 1 : -1;
     const x = side*((night ? 5 : 2.5)+(i%8)*.72+.35*Math.sin(i*3.1));
     const z = (night ? -6 : -2.5)-Math.floor(i/8)*4.2-(i%3)*.65;
     const scale = .8+(i%5)*.11;
     snowObstacles.push({ x, z, scale });
-    transform.position.set(x,.65,z); transform.rotation.set(0,i*.7,0);
-    transform.scale.set(scale,scale,scale); transform.updateMatrix(); trunks.setMatrixAt(i,transform.matrix);
-    for (let layer=0;layer<4;layer++) {
-      const radius = (1.05-layer*.17)*scale;
-      transform.position.set(x,(1.05+layer*.61)*scale,z);
-      transform.scale.set(radius,1.35*scale,radius); transform.updateMatrix();
-      trees.setMatrixAt(i*4+layer,transform.matrix);
-      transform.position.y += .44*scale;
-      transform.scale.set(radius*.55,.47*scale,radius*.55); transform.updateMatrix();
-      caps.setMatrixAt(i*4+layer,transform.matrix);
-    }
-    for (let branch=0;branch<24;branch++) {
-      const layer = Math.floor(branch/8);
-      const angle = branch*2.399+i*.7;
-      const radius = (.82-layer*.15)*scale;
-      const y = (.82+layer*.55)*scale;
-      transform.position.set(x+Math.cos(angle)*radius,y,z+Math.sin(angle)*radius);
-      transform.rotation.set(Math.sin(angle)*.3,0,-Math.cos(angle)*.3);
-      transform.scale.setScalar(scale*(1-layer*.12)); transform.updateMatrix();
-      branches.setMatrixAt(i*24+branch,transform.matrix);
-      if (branch%2 === 0) {
-        transform.position.y += .22*scale;
-        transform.updateMatrix(); branchSnow.setMatrixAt(i*12+branch/2,transform.matrix);
-      }
-    }
+    trees.push({ x, z, y: forestGroundHeight(x, z) - .05, scale, rotation: i*.7, seed: i + 1 });
   }
-  trunks.castShadow=true; trees.castShadow=true; caps.castShadow=true; branches.castShadow=true;
-  scene.add(trunks,trees,caps,branches,branchSnow);
-  const treeMeshes = [trunks, trees, caps, branches, branchSnow];
+  const near = createConiferForest({ trees, cardsPerTree: treeBudgets[quality], materials, cardGeometry });
+  const backTrees = [];
+  for (let i = 0; i < 90; i++) {
+    const row = Math.floor(i / 30);
+    const x = -32 + (i % 30) * 2.2 + Math.sin(i * 7.1) * .9;
+    const z = -22 - row * 5 - Math.abs(Math.sin(i * 3.3)) * 3;
+    if (Math.abs(x) < 3 && row === 0 && night) continue;
+    backTrees.push({ x, z, y: forestGroundHeight(x, z) - .1, scale: 1.1 + Math.abs(Math.sin(i * 1.9)) * .9, rotation: i, seed: 100 + i });
+  }
+  const back = createConiferForest({ trees: backTrees, cardsPerTree: Math.round(treeBudgets[quality] * .45), materials, cardGeometry, snowFraction: .4 });
+  back.meshes.forEach(mesh => { mesh.castShadow = false; });
+  // Le premier InstancedMesh ajouté à la scène est animé par le vent.
+  scene.add(...near.meshes, ground, ...back.meshes);
+
+  // Rochers à demi enfouis, enneigés sur le dessus.
+  const stoneSet = textures.pbr('stone', { tone: [.36, .35, .34], cells: 3, seed: 13 }, [1, 1]);
+  const rockMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...stoneSet, roughness: .95 }), { snowCover: 1 });
+  const rockGeometry = new THREE.IcosahedronGeometry(1, 4);
+  const rp = rockGeometry.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(rp, i);
+    const n = fbm(v.x * 1.3 + 5, v.z * 1.3 + v.y * .7 + 5, [40, 40], 4, 21);
+    v.multiplyScalar(.75 + n * .55); v.y *= .62;
+    rp.setXYZ(i, v.x, v.y, v.z);
+  }
+  rockGeometry.computeVertexNormals();
+  const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, 9);
+  const t = new THREE.Object3D();
+  [[-1.6, -4.5, .45], [2.2, -7.5, .35], [-3.8, -10, .7], [4.6, -3.2, .3], [.8, -12, .55], [-6.5, -6, .6], [6.5, -12.5, .8], [-1, -15, .5], [3.3, -1.5, .22]]
+    .forEach(([x, z, s], i) => {
+      t.position.set(x, forestGroundHeight(x, z) - s * .15, z);
+      t.rotation.set(0, i * 1.3, 0); t.scale.set(s * 1.3, s, s);
+      t.updateMatrix(); rocks.setMatrixAt(i, t.matrix);
+    });
+  rocks.castShadow = rocks.receiveShadow = true;
+  scene.add(rocks);
+  const treeMeshes = [...near.meshes];
   let restingMatrices = null;
   let treesMoving = false;
   function animateTrees(time, wind) {
@@ -118,8 +161,10 @@ export function createForestScene(scene, { night = false } = {}) {
         for (let i=0; i<base.length; i+=16) {
           const x = base[i+12], y = base[i+13], z = base[i+14];
           const phase = x*.3+z*.18;
-          const gust = Math.sin(time*.7+phase) + .25*Math.sin(time*1.13+phase*1.7);
-          matrices[i+12] = x + wind*.09*Math.min(1, Math.max(0, y/3.2))*gust;
+          const gust = Math.sin(time*.7+phase) + .25*Math.sin(time*1.13+phase*1.7) + .12*Math.sin(time*2.9+y*2.1+phase);
+          const sway = wind*.09*Math.min(1, Math.max(0, y/3.2))*gust;
+          matrices[i+12] = x + sway;
+          matrices[i+14] = z + sway*.25;
         }
       }
       mesh.instanceMatrix.needsUpdate = true;
@@ -128,31 +173,53 @@ export function createForestScene(scene, { night = false } = {}) {
     if (!treesMoving) restingMatrices = null;
   }
 
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(.8,20,16),
-    new THREE.MeshStandardMaterial({color:0xd9e8ea,emissive:0x8caeb7,emissiveIntensity:.65,roughness:1})
-  );
-  moon.position.set(-5.4,8,-18); scene.add(moon);
-  const positions = new Float32Array(150*3), phases = new Float32Array(150);
-  for (let i=0;i<150;i++) {
-    positions[i*3] = -15+30*((i*73%151)/150);
-    positions[i*3+1] = 4+9*((i*47%149)/149);
-    positions[i*3+2] = -22;
+  // Étoiles brillantes au premier plan du dôme ; le champ stellaire fin est dans le ciel.
+  const count = 260;
+  const positions = new Float32Array(count*3), phases = new Float32Array(count), magnitudes = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const azimuth = ((i*73) % 360) * Math.PI/180 + i*.013;
+    const elevation = .12 + Math.pow(((i*47) % 149)/149, .8) * 1.3;
+    positions[i*3] = Math.cos(azimuth)*Math.cos(elevation)*60;
+    positions[i*3+1] = Math.sin(elevation)*60;
+    positions[i*3+2] = Math.sin(azimuth)*Math.cos(elevation)*60;
     phases[i] = i*1.73;
+    magnitudes[i] = .25 + Math.pow(((i*31) % 97)/97, 4) * 1.4;
   }
   const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-  starGeometry.setAttribute('phase',new THREE.BufferAttribute(phases,1));
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeometry.setAttribute('phase', new THREE.BufferAttribute(phases, 1));
+  starGeometry.setAttribute('magnitude', new THREE.BufferAttribute(magnitudes, 1));
   const starMaterial = new THREE.ShaderMaterial({
-    uniforms:{time:{value:0}},vertexShader:starVertex,fragmentShader:starFragment,
-    transparent:true,depthWrite:false
+    uniforms: { time: { value: 0 } }, vertexShader: starVertex, fragmentShader: starFragment,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
   });
-  const stars = new THREE.Points(starGeometry,starMaterial); scene.add(stars);
+  const stars = new THREE.Points(starGeometry, starMaterial);
+  stars.frustumCulled = false; stars.renderOrder = -9;
+  scene.add(stars);
+
   const auroraMaterial = new THREE.ShaderMaterial({
-    uniforms:{time:{value:0}},vertexShader:auroraVertex,fragmentShader:auroraFragment,
-    transparent:true,depthWrite:false,side:THREE.DoubleSide
+    uniforms: { time: { value: 0 }, intensity: { value: 1 } }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
   });
-  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(30,8),auroraMaterial);
-  aurora.position.set(0,8,-19); scene.add(aurora);
-  return { moonlight, aurora, auroraMaterial, stars, starMaterial, snowObstacles, fog, animateTrees };
+  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(110, 30, 1, 1), auroraMaterial);
+  aurora.position.set(4, 16, -55); aurora.rotation.x = .25;
+  aurora.renderOrder = -8; aurora.userData.noAO = true;
+  scene.add(aurora);
+
+  function applySettings(settings) {
+    const mood = sky.setMood(settings.skyMood, settings.moonLight);
+    sky.material.uniforms.starsOn.value = settings.stars && settings.skyMood !== 'dusk' ? 1 : 0;
+    fog.color.setHex(mood.fog);
+    auroraMaterial.uniforms.intensity.value = { night: 1, blueHour: .45, dusk: .2 }[settings.skyMood] ?? 1;
+    moonlight.color.setHex(mood.moonLight);
+    moonlight.intensity = 1.6 * settings.moonLight * (settings.skyMood === 'night' ? 1 : .8);
+    hemisphere.intensity = .12 + .3 * mood.ambient;
+    glintUniforms.glintDirection.value.copy(moonlight.position).normalize();
+    glintUniforms.glintStrength.value = settings.moonLight;
+  }
+
+  return {
+    moonlight, aurora, auroraMaterial, stars, starMaterial, snowObstacles, fog, animateTrees, sky, applySettings,
+    dispose() { near.dispose(); back.dispose(); }
+  };
 }
