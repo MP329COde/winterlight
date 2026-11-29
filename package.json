@@ -12,7 +12,9 @@
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
     "preview": "vite preview --host 127.0.0.1",
-    "bake": "node tools/bake.mjs"
+    "bake": "node tools/bake.mjs",
+    "editor": "node tools/editor.mjs",
+    "new-scene": "node tools/new-scene.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

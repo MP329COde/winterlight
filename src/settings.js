@@ -1,8 +1,10 @@
 import { TREE_MODELS } from './tree-models.js';
 import { decorModels } from './decor-models.js';
+import { SCENES } from './scene-registry.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
-export const SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
+// Scènes procédurales, puis fonds décrits dans content/scenes/ (liste vivante : l'éditeur peut en ajouter).
+export { SCENES };
 export const interiorModels = TREE_MODELS.filter(model => model.interior);
 
 // Chaque profil règle aussi la chaîne de rendu photoréaliste : post-traitement,
@@ -37,7 +39,7 @@ const choice = (...values) => ({ type: 'enum', values });
 
 const schema = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, choice(...Object.keys(spec.choices))])),
-  scene: choice(...SCENES),
+  scene: { type: 'enum', values: SCENES },
   photoIndex: range(0, 15, true),
   profile: choice('minimal', 'economy', 'balanced', 'high', 'ultra', 'custom'),
   fps: range(5, 144, true),

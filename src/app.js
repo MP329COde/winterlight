@@ -13,6 +13,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
+import { customScenes, sceneLabel } from './scene-registry.js';
 
 const app = document.querySelector('#app');
 let storage;
@@ -22,6 +23,11 @@ diagnostics.record('startup');
 let settings = loadSettings(storage);
 await ensureLanguage(resolveLanguage(settings.language));
 setLanguage(resolveLanguage(settings.language));
+// Fonds créés avec l'éditeur (content/scenes) : ajoutés à la galerie et au sélecteur rapide.
+const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sceneLanguage = resolveLanguage(settings.language);
+const customSceneCards = customScenes().map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong>${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small>${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || 'Fond personnalisé')}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
+const customSceneOptions = customScenes().length ? `<optgroup label="Fonds personnalisés">${customScenes().map(data => `<option value="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
 const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
   `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
 const treeSwatches = interiorModels.map(model => {
@@ -64,7 +70,7 @@ app.innerHTML = `
             <optgroup label="Ambiances principales">
               <option value="fireplace">Cheminée d’hiver</option><option value="forest">Forêt enchantée</option><option value="tree">Sapin de Noël</option><option value="night">Nuit d’hiver</option><option value="cabin">Chalet d’hiver</option>
             </optgroup>
-            <optgroup label="Décors de référence · 3D">${referenceScenes.map((recipe, i) => `<option value="photo:${i}">${recipe.name}</option>`).join('')}</optgroup>
+            <optgroup label="Décors de référence · 3D">${referenceScenes.map((recipe, i) => `<option value="photo:${i}">${recipe.name}</option>`).join('')}</optgroup>${customSceneOptions}
           </select></label>
           <label class="field">Ambiance d’image<select id="quick-look" aria-label="Choisir l’ambiance d’image"></select></label>
           <label class="field">Qualité graphique<select id="quick-profile" aria-label="Choisir la qualité graphique"></select></label>
@@ -82,7 +88,7 @@ app.innerHTML = `
           <div class="scene-card" data-scene-card="tree"><button type="button" class="scene-choice" data-scene="tree" aria-pressed="false"><strong>Sapin de Noël</strong><small>Décorations, neige et cadeaux</small></button><button type="button" class="favorite" data-favorite="tree" aria-pressed="false">Ajouter aux favoris</button></div>
           <div class="scene-card" data-scene-card="night"><button type="button" class="scene-choice" data-scene="night" aria-pressed="false"><strong>Nuit d’hiver</strong><small>Montagnes, lune et nuages</small></button><button type="button" class="favorite" data-favorite="night" aria-pressed="false">Ajouter aux favoris</button></div>
           <div class="scene-card" data-scene-card="cabin"><button type="button" class="scene-choice" data-scene="cabin" aria-pressed="false"><strong>Chalet d’hiver</strong><small>Feu et vue sur la forêt enneigée</small></button><button type="button" class="favorite" data-favorite="cabin" aria-pressed="false">Ajouter aux favoris</button></div>
-          <div class="scene-card" data-scene-card="photo"><button type="button" class="scene-choice" data-scene="photo" aria-pressed="false"><strong>Décors d’hiver</strong><small>16 compositions en 3D</small></button><button type="button" class="favorite" data-favorite="photo" aria-pressed="false">Ajouter aux favoris</button></div>
+          <div class="scene-card" data-scene-card="photo"><button type="button" class="scene-choice" data-scene="photo" aria-pressed="false"><strong>Décors d’hiver</strong><small>16 compositions en 3D</small></button><button type="button" class="favorite" data-favorite="photo" aria-pressed="false">Ajouter aux favoris</button></div>${customSceneCards}
         </div>
         <label class="field" data-photo-only hidden>Décor 3D<select id="photoIndex">${referenceScenes.map((recipe, i) => `<option value="${i}">${recipe.name}</option>`).join('')}</select><span class="hint">Reconstruction des références : éléments en volume, éclairage physique et effets réglables. Ce ne sont pas des copies exactes des photographies.</span></label>
         <button id="previous-scene" type="button" class="button secondary" disabled>Revenir à la scène précédente</button>
@@ -313,6 +319,10 @@ const scenes = {
   cabin: { name: 'Chalet d’hiver', title: 'Au cœur du chalet', description: 'Un feu chaleureux face à la forêt enneigée.' },
   photo: { name: 'Décors d’hiver', title: 'Décors d’hiver', description: 'Des compositions en volume inspirées de vos références.' }
 };
+for (const data of customScenes()) {
+  const name = sceneLabel(data, sceneLanguage);
+  scenes[data.id] = { name, title: name, description: data.description?.[sceneLanguage] || data.description?.fr || 'Fond personnalisé' };
+}
 
 function showError(message, code) {
   if (code) diagnostics.record(code);

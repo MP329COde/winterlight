@@ -1,0 +1,315 @@
+// Éditeur visuel des scènes Winterlight (développement : npm run editor).
+import './editor.css';
+import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
+import { registerScene } from '../scene-registry.js';
+import { profiles, validateSettings, defaults } from '../settings.js';
+import { referenceScenes } from '../reference-scenes.js';
+import { api } from './api.js';
+import { History } from './state.js';
+import { Viewport } from './viewport.js';
+import { el } from './fields.js';
+import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
+import { buildShell, setStatus, openDialog } from './shell.js';
+
+const ui = buildShell(document.querySelector('#editor'));
+const clone = value => structuredClone(value);
+const json = value => JSON.stringify(value);
+
+const BASE_ENTRIES = [
+  ...['fireplace', 'forest', 'tree', 'night', 'cabin'].map(id => ({ id, label: BASE_LABELS[id], group: 'Scènes de l’application' })),
+  ...referenceScenes.map((recipe, i) => ({ id: `photo-${i}`, label: recipe.name, group: 'Décors 3D' }))
+];
+
+const ed = {
+  doc: null, saved: null, history: new History(), selection: null, models: [], custom: [], viewport: null,
+  quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
+
+  // Réglages du moteur pour la scène éditée (rendu temps réel, qualité d'édition ou finale).
+  settingsFor(doc) {
+    const photo = /^photo-(\d+)$/.exec(doc.id);
+    const scene = photo ? { scene: 'photo', photoIndex: Number(photo[1]), skyMood: referenceScenes[Number(photo[1])].mood } : { scene: doc.id };
+    const profile = profiles[this.quality === 'final' ? 'high' : 'balanced'];
+    const base = validateSettings({ ...defaults, ...profile, ...scene, onboarded: true, fps: 60, automatic: false, language: 'fr' });
+    this.baseSettings = base;
+    return { ...base, renderMode: 'realtime' };
+  },
+
+  sceneName(id) { return BASE_ENTRIES.find(entry => entry.id === id)?.label ?? id; },
+  get dirty() { return this.doc && json(this.doc) !== this.saved; },
+
+  async loadScene(id) {
+    if (this.dirty && !(await openDialog(ui, { title: 'Modifications non enregistrées', text: 'Quitter cette scène sans enregistrer ?', confirm: 'Abandonner les modifications', danger: true }))) {
+      ui.sceneSelect.value = this.doc.id; return;
+    }
+    setStatus(ui, `Chargement de « ${id} »…`);
+    let doc = await api.readScene(id).catch(error => { setStatus(ui, error.message, 'error'); return null; });
+    if (!doc) doc = createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) });
+    this.doc = clone(validateSceneData(doc));
+    this.saved = json(this.doc);
+    this.history.reset();
+    this.selection = null;
+    if (!isBaseId(id)) registerScene(this.doc);
+    const settings = this.settingsFor(this.doc);
+    if (!this.viewport) {
+      this.viewport = new Viewport(ui.canvas, {
+        settings, data: this.doc,
+        onSelect: selection => this.select(selection),
+        onTransformStart: () => this.history.begin(json(this.doc)),
+        onTransform: selection => this.syncTransform(selection),
+        onTransformEnd: () => { this.history.end(json(this.doc)); this.refreshChrome(); },
+        onError: message => setStatus(ui, message, 'error')
+      });
+    } else this.viewport.apply(settings, this.doc, { rebuild: true });
+    history.replaceState(null, '', `?scene=${id}`);
+    ui.sceneSelect.value = id;
+    this.renderAll();
+    setStatus(ui, `Scène « ${this.doc.label.fr || this.sceneName(id)} » prête.`);
+  },
+
+  renderAll() {
+    renderLibrary(this, ui.library);
+    renderHierarchy(this, ui.hierarchy);
+    renderInspector(this, ui.inspector);
+    this.refreshChrome();
+  },
+  refreshChrome() {
+    ui.save.classList.toggle('dirty', !!this.dirty);
+    ui.dirty.hidden = !this.dirty;
+    ui.undo.disabled = !this.history.canUndo;
+    ui.redo.disabled = !this.history.canRedo;
+    document.title = `${this.dirty ? '• ' : ''}${this.doc.label.fr || this.sceneName(this.doc.id)} · Éditeur Winterlight`;
+  },
+
+  // Modification du document ; kind détermine la mise à jour de la vue.
+  mutate(change, kind) {
+    const before = json(this.doc);
+    change(this.doc);
+    this.doc = clone(validateSceneData(this.doc));
+    if (json(this.doc) === before) return;
+    this.history.begin(before); this.history.end(json(this.doc));
+    this.refreshView(kind);
+  },
+  refreshView(kind) {
+    const viewport = this.viewport, settings = this.settingsFor(this.doc);
+    if (!isBaseId(this.doc.id)) registerScene(this.doc);
+    if (kind === 'settings' || kind === 'camera' || kind === 'all') viewport.apply(settings, this.doc);
+    else if (kind === 'base') { viewport.overlay?.setBase(this.doc); viewport.engine.renderer.shadowMap.needsUpdate = true; }
+    if (kind === 'camera' && !viewport.engine.freeCamera) viewport.engine.apply(viewport.engine.requested);
+    this.viewport.select(this.selection ? { ...this.selection } : null);
+    renderHierarchy(this, ui.hierarchy);
+    if (kind !== 'transform') renderInspector(this, ui.inspector);
+    else this.updateTransformInputs();
+    this.refreshChrome();
+  },
+
+  select(selection) {
+    this.selection = selection;
+    this.viewport.select(selection ? { ...selection } : null);
+    renderHierarchy(this, ui.hierarchy);
+    renderInspector(this, ui.inspector);
+  },
+
+  addElement(type, extra = {}) {
+    const spec = ELEMENT_TYPES[type];
+    const id = uniqueId(extra.name || spec.label, this.doc.elements.map(item => item.id));
+    const element = { id, type, position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults } };
+    if (type === 'light') element.position[1] += 1.6;
+    if (extra.model) element.model = extra.model;
+    if (extra.name) element.name = extra.name;
+    this.mutate(doc => { doc.elements.push(element); }, 'element');
+    this.viewport.overlay.setElement(this.doc.elements.at(-1));
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id });
+    setStatus(ui, `${spec.label} ajouté.`);
+  },
+
+  updateElement(id, change, kind) {
+    this.mutate(doc => { const item = doc.elements.find(element => element.id === id); if (item) change(item); }, kind === 'list' ? 'meta' : kind);
+    const element = this.doc.elements.find(item => item.id === id);
+    if (element) {
+      this.viewport.overlay.setElement(element);
+      if (kind === 'element') { this.viewport.overlay.apply(this.viewport.engine.settings); this.viewport.engine.renderer.shadowMap.needsUpdate = true; }
+      this.viewport.select({ ...this.selection });
+    }
+  },
+  // Aperçu immédiat d'un paramètre pendant un glissement (sans entrée d'historique).
+  previewParam(id, key, value) {
+    const element = this.doc.elements.find(item => item.id === id);
+    if (!element || ['model', 'bulbs', 'height', 'shape', 'style'].includes(key)) return;
+    this.viewport.overlay.setElement({ ...element, params: { ...element.params, [key]: value } });
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.viewport.select({ ...this.selection });
+  },
+  previewSetting(key, value) {
+    this.viewport.engine.apply({ ...this.viewport.engine.requested, [key]: value });
+  },
+
+  // La poignée déplace l'objet : on recopie sa transformation dans le document.
+  syncTransform(selection) {
+    const object = selection?.object;
+    if (!object) return;
+    const round = v => Math.round(v * 1000) / 1000;
+    const transform = {
+      position: object.position.toArray().map(round),
+      rotation: [object.rotation.x, object.rotation.y, object.rotation.z].map(r => round(r * 180 / Math.PI)),
+      scale: object.scale.toArray().map(round)
+    };
+    if (selection.kind === 'element') Object.assign(this.doc.elements.find(item => item.id === selection.id) ?? {}, transform);
+    else {
+      const override = this.doc.overrides.find(item => item.target === selection.name);
+      if (override) Object.assign(override, transform); else this.doc.overrides.push({ target: selection.name, ...transform });
+    }
+    this.updateTransformInputs();
+    ui.dirty.hidden = false; ui.save.classList.add('dirty');
+  },
+  updateTransformInputs() {
+    const sel = this.selection, object = this.viewport.selection?.object;
+    if (!sel || !object || !this.transformInputs) return;
+    const [position, rotation, scale] = this.transformInputs;
+    position.update(object.position.toArray());
+    rotation.update([object.rotation.x, object.rotation.y, object.rotation.z].map(r => r * 180 / Math.PI));
+    scale.update(object.scale.toArray());
+  },
+
+  toggleBase(name) {
+    this.mutate(doc => { doc.remove = doc.remove.includes(name) ? doc.remove.filter(item => item !== name) : [...doc.remove, name]; }, 'base');
+  },
+  overrideBase(name, transform) {
+    this.mutate(doc => {
+      const override = doc.overrides.find(item => item.target === name);
+      if (override) Object.assign(override, transform); else doc.overrides.push({ target: name, ...transform });
+    }, 'base');
+  },
+  resetBase(name) { this.mutate(doc => { doc.overrides = doc.overrides.filter(item => item.target !== name); }, 'base'); },
+
+  duplicate() {
+    if (this.selection?.kind !== 'element') return;
+    const source = this.doc.elements.find(item => item.id === this.selection.id);
+    const copy = clone(source);
+    copy.id = uniqueId(source.id, this.doc.elements.map(item => item.id));
+    copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
+    this.mutate(doc => { doc.elements.push(copy); }, 'element');
+    this.viewport.overlay.setElement(copy);
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id: copy.id });
+  },
+  deleteSelection() {
+    if (this.selection?.kind === 'base') { this.toggleBase(this.selection.name); return; }
+    if (this.selection?.kind !== 'element') return;
+    const id = this.selection.id;
+    this.selection = null;
+    this.viewport.select(null);
+    this.viewport.overlay.removeElement(id);
+    this.mutate(doc => { doc.elements = doc.elements.filter(item => item.id !== id); }, 'element');
+    setStatus(ui, `Élément « ${id} » supprimé.`);
+  },
+
+  restore(snapshot) {
+    if (snapshot === null) return;
+    this.doc = JSON.parse(snapshot);
+    if (this.selection?.kind === 'element' && !this.doc.elements.some(item => item.id === this.selection.id)) this.selection = null;
+    this.refreshView('all');
+  },
+  undo() { this.restore(this.history.undo(json(this.doc))); },
+  redo() { this.restore(this.history.redo(json(this.doc))); },
+
+  async save() {
+    try {
+      const saved = await api.saveScene(this.doc);
+      this.doc = clone(saved); this.saved = json(this.doc);
+      if (!isBaseId(this.doc.id) && !this.custom.some(item => item.id === this.doc.id)) await this.refreshSceneList();
+      this.refreshChrome();
+      setStatus(ui, `Enregistré dans content/scenes/${this.doc.id}.json`, 'success');
+      return true;
+    } catch (error) {
+      setStatus(ui, `${error.message}${error.details ? ` — ${error.details.join(' ; ')}` : ''}`, 'error');
+      return false;
+    }
+  },
+
+  async importModel(file) {
+    try {
+      setStatus(ui, `Import de ${file.name}…`);
+      const model = await api.uploadModel(file);
+      this.models = await api.listModels();
+      renderLibrary(this, ui.library);
+      this.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') });
+      setStatus(ui, `Modèle ${model.name} importé dans content/models/.`, 'success');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
+  },
+
+  async refreshSceneList() {
+    this.custom = (await api.listScenes()).filter(item => !item.overlay && !item.error);
+    const groups = new Map();
+    for (const entry of [...BASE_ENTRIES, ...this.custom.map(item => ({ id: item.id, label: item.label?.fr || item.id, group: 'Fonds personnalisés' }))]) {
+      if (!groups.has(entry.group)) groups.set(entry.group, el('optgroup', { label: entry.group }));
+      groups.get(entry.group).append(el('option', { value: entry.id, textContent: entry.label }));
+    }
+    ui.sceneSelect.replaceChildren(...groups.values());
+    if (this.doc) ui.sceneSelect.value = this.doc.id;
+  },
+
+  async newScene() {
+    const result = await openDialog(ui, {
+      title: 'Nouveau fond', confirm: 'Créer le fond',
+      fields: [
+        { name: 'label', label: 'Nom affiché', value: 'Mon fond d’hiver' },
+        { name: 'id', label: 'Identifiant (fichier)', value: '', placeholder: 'mon-fond-d-hiver', pattern: '[a-z0-9-]+' },
+        { name: 'base', label: 'Point de départ', options: NEW_SCENE_BASES.map(base => [base, BASE_LABELS[base]]), value: 'empty' }
+      ]
+    });
+    if (!result) return;
+    const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
+    const id = result.id ? result.id.trim() : uniqueId(result.label, taken);
+    try {
+      if (taken.includes(id)) throw new Error(`L’identifiant « ${id} » est déjà utilisé.`);
+      const data = createSceneData({ id, base: result.base, label: result.label.trim() || id });
+      await api.createScene(data);
+      await this.refreshSceneList();
+      this.saved = json(this.doc);
+      await this.loadScene(id);
+      setStatus(ui, `Fond « ${data.label.fr} » créé et ajouté au catalogue de précalcul.`, 'success');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
+  },
+
+  async confirmDeleteScene() {
+    const ok = await openDialog(ui, { title: 'Supprimer ce fond ?', text: `content/scenes/${this.doc.id}.json et sa variante de précalcul seront supprimés.`, confirm: 'Supprimer', danger: true });
+    if (!ok) return;
+    await api.deleteScene(this.doc.id);
+    this.saved = json(this.doc);
+    await this.refreshSceneList();
+    await this.loadScene('fireplace');
+  },
+
+  async bake() {
+    if (this.dirty && !(await this.save())) return;
+    ui.bake.disabled = true;
+    ui.progress.hidden = false;
+    try {
+      const log = await api.bake(this.doc.id, (text, all) => {
+        const percents = [...all.matchAll(/(\d+) %/g)];
+        const value = percents.length ? Number(percents.at(-1)[1]) : 0;
+        ui.progressBar.style.width = `${value}%`;
+        ui.progressText.textContent = `Précalcul : ${value} %`;
+      });
+      const ok = /code 0\]/.test(log);
+      setStatus(ui, ok ? 'Précalcul terminé : la scène sera livrée avec l’application.' : `Précalcul en échec :\n${log.trim().split('\n').slice(-4).join('\n')}`, ok ? 'success' : 'error');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
+    finally { ui.bake.disabled = false; ui.progress.hidden = true; }
+  },
+
+  setQuality(quality) { this.quality = quality; this.viewport.apply(this.settingsFor(this.doc), this.doc); },
+  setPreview(on) {
+    ui.root.classList.toggle('previewing', on);
+    this.viewport.setHelpersVisible(!on);
+    this.viewport.setFreeCamera(!on);
+    setStatus(ui, on ? 'Aperçu depuis la caméra du précalcul.' : 'Vue libre : clic pour sélectionner, glisser pour tourner.');
+  }
+};
+
+window.__editor = ed;
+ui.bind(ed);
+await ed.refreshSceneList();
+try { ed.models = await api.listModels(); } catch { ed.models = []; }
+const requested = new URLSearchParams(location.search).get('scene');
+await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');

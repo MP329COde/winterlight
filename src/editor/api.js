@@ -1,0 +1,41 @@
+// Appels au serveur de l'éditeur (tools/editor-server.mjs).
+const headers = { 'X-Winterlight-Editor': '1' };
+
+async function call(method, path, body, extra = {}) {
+  const response = await fetch(path, {
+    method, headers: { ...headers, ...(body !== undefined && !(body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...extra },
+    body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || `Erreur ${response.status}`);
+    error.status = response.status; error.details = data.details;
+    throw error;
+  }
+  return data;
+}
+
+export const api = {
+  listScenes: () => call('GET', '/__editor/scenes'),
+  readScene: id => call('GET', `/__editor/scenes/${id}?optional=1`),
+  saveScene: data => call('PUT', `/__editor/scenes/${data.id}`, data),
+  createScene: data => call('POST', `/__editor/scenes/${data.id}`, data),
+  deleteScene: id => call('DELETE', `/__editor/scenes/${id}`),
+  listModels: () => call('GET', '/__editor/models'),
+  uploadModel: file => call('POST', `/__editor/models?name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
+  catalog: () => call('GET', '/__editor/catalog'),
+  // Précalcul : la réponse arrive au fil de l'eau ; onText reçoit chaque morceau de journal.
+  async bake(id, onText) {
+    const response = await fetch(`/__editor/bake/${id}`, { method: 'POST', headers });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let log = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      log += text; onText(text, log);
+    }
+    return log;
+  }
+};

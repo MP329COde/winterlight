@@ -1,0 +1,311 @@
+// Application d'une scène décrite en données (content/scenes/<id>.json) à la scène 3D :
+// éléments ajoutés (sapins, cadeaux, bougies, lumières, formes, modèles glTF), objets de
+// base masqués ou déplacés, et studio vide pour les fonds créés de zéro.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDecoratedTree, treeDetail } from './christmas-tree.js';
+import { createGifts } from './christmas-tree-scene.js';
+import { TREE_MODELS } from './tree-models.js';
+import { ELEMENT_TYPES } from './scene-data.js';
+
+const OVERLAY = 'scene-overlay';
+
+// Modèles livrés : inclus dans le build par Vite. En développement (éditeur), un modèle
+// tout juste importé est servi directement depuis le dossier du projet.
+const shippedModels = import.meta.env
+  ? import.meta.glob('/content/models/*.{glb,gltf}', { eager: true, query: '?url&no-inline', import: 'default' }) : {};
+export function modelUrl(path) {
+  return shippedModels[`/${path}`] ?? (import.meta.env?.DEV ? `/${path}` : null);
+}
+
+const tmpColor = new THREE.Color();
+function srgb(hex) { return new THREE.Color().setStyle(hex, THREE.SRGBColorSpace); }
+
+function buildMaterial(params, textures) {
+  const set = params.texture && params.texture !== 'none'
+    ? textures.pbr(params.texture, {}, [params.textureRepeat, params.textureRepeat]) : {};
+  const material = new THREE.MeshStandardMaterial({
+    ...set, color: srgb(params.color), roughness: params.roughness, metalness: params.metalness,
+    emissive: srgb(params.emissive), emissiveIntensity: params.emissiveIntensity,
+    transparent: params.opacity < 1, opacity: params.opacity, side: params.shape === 'plane' ? THREE.DoubleSide : THREE.FrontSide
+  });
+  return material;
+}
+
+function primitiveGeometry(shape) {
+  // Origine au pied de la forme : elle se pose directement sur le sol.
+  switch (shape) {
+    case 'sphere': return new THREE.SphereGeometry(.5, 48, 32).translate(0, .5, 0);
+    case 'cylinder': return new THREE.CylinderGeometry(.5, .5, 1, 48).translate(0, .5, 0);
+    case 'cone': return new THREE.ConeGeometry(.5, 1, 48).translate(0, .5, 0);
+    case 'plane': return new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+    case 'torus': return new THREE.TorusGeometry(.4, .1, 24, 64).translate(0, .5, 0);
+    default: return new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+  }
+}
+
+function disposeObject(object, keep = new Set()) {
+  object.traverse(child => {
+    if (child.isInstancedMesh) child.dispose();
+    if (child.geometry && !keep.has(child.geometry)) child.geometry.dispose();
+    const materials = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    materials.forEach(material => { if (!keep.has(material)) material.dispose(); });
+    if (child.isLight) child.shadow?.dispose();
+  });
+}
+
+function shadows(object, cast = true) {
+  object.traverse(child => { if (child.isMesh) { child.castShadow = cast; child.receiveShadow = true; } });
+}
+
+const interiorIds = new Set(TREE_MODELS.filter(model => model.interior).map(model => model.id));
+
+// Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
+const builders = {
+  tree(spec, { textures, settings }) {
+    const p = spec.params;
+    const model = interiorIds.has(p.model) ? p.model : 'nordmann';
+    const tree = createDecoratedTree({ textures, quality: treeDetail(settings), modelName: model, height: p.height,
+      palette: p.palette, lightColor: p.lightColor, bulbs: p.bulbs });
+    const local = s => ({ ...s, treeModel: model, ornamentPalette: p.palette, lightColor: p.lightColor,
+      lights: p.lights && s.lights !== false, treeOrnaments: p.ornaments, treeSnow: p.snow });
+    return {
+      object: tree.root,
+      apply: s => tree.apply(local(s)),
+      animate: (time, s) => tree.animate(time, s.lightAnimation, 1),
+      dispose: () => disposeObject(tree.root)
+    };
+  },
+  gift(spec, { textures }) {
+    const p = spec.params;
+    const gifts = createGifts(textures, [[0, 0, p.width, p.height, p.depth, 0, p.paper]]);
+    gifts.setModel(p.style);
+    return { object: gifts, dispose: () => disposeObject(gifts) };
+  },
+  candle(spec) {
+    const p = spec.params;
+    const group = new THREE.Group();
+    const wax = new THREE.MeshPhysicalMaterial({ color: srgb(p.wax), roughness: .55, sheen: .4, sheenColor: 0xfff2dc });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(p.radius, p.radius * 1.02, p.height, 40), wax);
+    body.position.y = p.height / 2; body.castShadow = body.receiveShadow = true; group.add(body);
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, .022, 6), new THREE.MeshStandardMaterial({ color: 0x1b1410, roughness: 1 }));
+    wick.position.y = p.height + .011; group.add(wick);
+    const flameMaterial = new THREE.MeshBasicMaterial({ color: tmpColor.setRGB(1, .62, .26).multiplyScalar(6).clone(), transparent: true,
+      opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(.012, 20, 14).scale(1, 2.6, 1).translate(0, .03, 0), flameMaterial);
+    flame.position.y = p.height + .008; group.add(flame);
+    const light = new THREE.PointLight(0xffa04a, .6 * p.flame, 3.5, 2);
+    light.position.y = p.height + .06; group.add(light);
+    flame.visible = light.visible = p.lit;
+    return {
+      object: group,
+      animate(time) {
+        if (!p.lit) return;
+        const seed = spec.id.length * 1.7;
+        const flicker = .9 + .06 * Math.sin(time * 7.3 + seed) + .04 * Math.sin(time * 17.1 + seed * 2);
+        flame.scale.set(.92 + .08 * flicker, flicker, .92 + .08 * flicker);
+        light.intensity = .6 * p.flame * flicker;
+      },
+      dispose: () => disposeObject(group)
+    };
+  },
+  light(spec) {
+    const p = spec.params;
+    const group = new THREE.Group();
+    const color = srgb(p.color);
+    const light = p.kind === 'spot'
+      ? new THREE.SpotLight(color, p.intensity, p.distance, p.angle, p.penumbra, 2)
+      : new THREE.PointLight(color, p.intensity, p.distance, 2);
+    light.castShadow = p.castShadow;
+    light.shadow.bias = -.0005;
+    group.add(light);
+    if (light.isSpotLight) {
+      // Le projecteur éclaire vers le bas de son repère : on l'oriente avec la rotation de l'élément.
+      light.target.position.set(0, -1, 0); group.add(light.target);
+    }
+    return { object: group, light, dispose: () => disposeObject(group) };
+  },
+  primitive(spec, { textures }) {
+    const p = spec.params;
+    const mesh = new THREE.Mesh(primitiveGeometry(p.shape), buildMaterial(p, textures));
+    mesh.castShadow = p.castShadow; mesh.receiveShadow = true;
+    return { object: mesh, dispose: () => disposeObject(mesh) };
+  },
+  model(spec, context) {
+    const p = spec.params;
+    const group = new THREE.Group();
+    let material = null, disposed = false, shared = new Set();
+    const url = modelUrl(spec.model);
+    const loading = url ? context.loadModel(url) : Promise.reject(new Error(`Modèle introuvable : ${spec.model}`));
+    const settle = loading.then(gltf => {
+      if (disposed) return;
+      const clone = gltf.scene.clone(true);
+      clone.traverse(child => {
+        if (!child.isMesh) return;
+        shared.add(child.geometry);
+        (Array.isArray(child.material) ? child.material : [child.material]).forEach(m => shared.add(m));
+      });
+      if (p.overrideMaterial) {
+        material = buildMaterial(p, context.textures);
+        clone.traverse(child => { if (child.isMesh) child.material = material; });
+      }
+      shadows(clone, p.castShadow);
+      group.add(clone);
+      context.onLoad?.();
+    }).catch(error => { if (!disposed) context.onError?.(`Modèle 3D « ${spec.model} » illisible : ${error.message}`); });
+    context.textures.pending?.add(settle);
+    settle.finally(() => context.textures.pending?.delete(settle));
+    return {
+      object: group, ready: settle,
+      dispose() { disposed = true; disposeObject(group, shared); material?.dispose(); }
+    };
+  }
+};
+
+function applyTransform(object, spec) {
+  object.position.fromArray(spec.position);
+  object.rotation.set(...spec.rotation.map(THREE.MathUtils.degToRad));
+  object.scale.fromArray(spec.scale);
+}
+
+// Objets de la scène procédurale que l'on peut masquer ou déplacer : nommés, à faible profondeur.
+export function listBaseObjects(scene, maxDepth = 3) {
+  const found = [];
+  const visit = (object, depth) => {
+    for (const child of object.children) {
+      if (child.name === OVERLAY || child.userData.editorHelper) continue;
+      if (child.name && !child.isCamera) found.push(child);
+      if (depth < maxDepth) visit(child, depth + 1);
+    }
+  };
+  visit(scene, 1);
+  return found;
+}
+
+// Studio vide : sol enneigé, ciel nocturne et lumière principale qui projette des ombres.
+export function createEmptyBase(scene, { textures }) {
+  const group = new THREE.Group(); group.name = 'studio';
+  const snow = textures.pbr('snow', {}, [18, 18]);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 96).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ ...snow, color: 0xe8eef6, roughness: .9 }));
+  ground.name = 'studio-ground'; ground.receiveShadow = true; group.add(ground);
+  const sky = new THREE.HemisphereLight(0x9fb4d8, 0x2a2e36, .55); sky.name = 'studio-sky'; group.add(sky);
+  const key = new THREE.DirectionalLight(0xc7d6ff, 1.4);
+  key.name = 'studio-key'; key.position.set(-6, 10, 6); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: .5, far: 40 });
+  key.shadow.bias = -.0004; key.shadow.normalBias = .02;
+  group.add(key, key.target);
+  scene.add(group);
+  scene.background = new THREE.Color(0x0a1421);
+  scene.fog = new THREE.FogExp2(0x0a1421, .045);
+  return { group, moon: key };
+}
+
+export function createSceneOverlay(scene, { textures, settings, data, editor = false, onLoad, onError }) {
+  const root = new THREE.Group(); root.name = OVERLAY;
+  scene.add(root);
+  const loader = new GLTFLoader();
+  const models = new Map();
+  const items = new Map();
+  const touched = new Map();
+  let current = settings;
+  const context = {
+    textures, onLoad, onError,
+    get settings() { return current; },
+    loadModel(url) {
+      if (!models.has(url)) models.set(url, loader.loadAsync(url));
+      return models.get(url);
+    }
+  };
+
+  function create(spec) {
+    const built = builders[spec.type](spec, context);
+    const holder = new THREE.Group();
+    holder.name = `element:${spec.id}`;
+    holder.userData.elementId = spec.id;
+    holder.add(built.object);
+    applyTransform(holder, spec);
+    if (editor && spec.type === 'light') {
+      // Repère cliquable dans l'éditeur (une lumière n'a pas de surface).
+      const marker = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12),
+        new THREE.MeshBasicMaterial({ color: srgb(spec.params.color), toneMapped: false }));
+      marker.userData.editorHelper = true; holder.add(marker);
+    }
+    root.add(holder);
+    const item = { spec, holder, built };
+    items.set(spec.id, item);
+    built.apply?.(current);
+    return item;
+  }
+
+  function remove(id) {
+    const item = items.get(id);
+    if (!item) return;
+    root.remove(item.holder);
+    item.built.dispose();
+    item.holder.traverse(child => { if (child.userData.editorHelper) { child.geometry.dispose(); child.material.dispose(); } });
+    items.delete(id);
+  }
+
+  function applyBase(next) {
+    data = next ?? data;
+    const removed = new Set(data?.remove ?? []);
+    const overrides = new Map((data?.overrides ?? []).map(item => [item.target, item]));
+    // Rétablit d'abord les objets modifiés auparavant, puis applique l'état demandé.
+    for (const [object, original] of touched) {
+      object.position.copy(original.position); object.quaternion.copy(original.quaternion); object.scale.copy(original.scale);
+      if (original.hidden) object.visible = original.visible;
+    }
+    touched.clear();
+    for (const object of listBaseObjects(scene)) {
+      const override = overrides.get(object.name);
+      if (!override && !removed.has(object.name)) continue;
+      touched.set(object, { position: object.position.clone(), quaternion: object.quaternion.clone(), scale: object.scale.clone(),
+        visible: object.visible, hidden: removed.has(object.name) });
+      if (override?.position) object.position.fromArray(override.position);
+      if (override?.rotation) object.rotation.set(...override.rotation.map(THREE.MathUtils.degToRad));
+      if (override?.scale) object.scale.fromArray(override.scale);
+      if (removed.has(object.name)) object.visible = false;
+    }
+  }
+
+  (data?.elements ?? []).forEach(create);
+
+  return {
+    root,
+    get data() { return data; },
+    get items() { return items; },
+    // Réglages appliqués : propagés aux éléments, puis masquage des objets de base (après le moteur).
+    apply(next) {
+      current = next;
+      items.forEach(item => item.built.apply?.(next));
+      applyBase();
+    },
+    animate(time, next = current) { items.forEach(item => item.built.animate?.(time, next)); },
+    // Mise à jour d'un élément : simple transformation, ou reconstruction si ses paramètres changent.
+    setElement(spec) {
+      const item = items.get(spec.id);
+      if (item && item.spec.type === spec.type && item.spec.model === spec.model &&
+          JSON.stringify(item.spec.params) === JSON.stringify(spec.params)) {
+        item.spec = spec; applyTransform(item.holder, spec);
+        return item.holder;
+      }
+      remove(spec.id);
+      return create(spec).holder;
+    },
+    removeElement: remove,
+    setBase: applyBase,
+    holder: id => items.get(id)?.holder ?? null,
+    ready: () => Promise.all([...items.values()].map(item => item.built.ready).filter(Boolean)),
+    dispose() {
+      [...items.keys()].forEach(remove);
+      for (const [object, original] of touched) if (original.hidden) object.visible = original.visible;
+      touched.clear();
+      scene.remove(root);
+      for (const promise of models.values()) promise.then(gltf => disposeObject(gltf.scene)).catch(() => {});
+      models.clear();
+    }
+  };
+}
+
+export const elementTypes = ELEMENT_TYPES;

@@ -1,0 +1,144 @@
+{
+  "format": 1,
+  "preset": "final",
+  "size": "2560x1440",
+  "variants": [
+    {
+      "id": "fireplace",
+      "scene": "fireplace",
+      "settings": {}
+    },
+    {
+      "id": "forest",
+      "scene": "forest",
+      "settings": {}
+    },
+    {
+      "id": "tree",
+      "scene": "tree",
+      "settings": {}
+    },
+    {
+      "id": "night",
+      "scene": "night",
+      "settings": {}
+    },
+    {
+      "id": "cabin",
+      "scene": "cabin",
+      "settings": {}
+    },
+    {
+      "id": "photo-0",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 0
+      }
+    },
+    {
+      "id": "photo-1",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 1
+      }
+    },
+    {
+      "id": "photo-2",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 2
+      }
+    },
+    {
+      "id": "photo-3",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 3
+      }
+    },
+    {
+      "id": "photo-4",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 4
+      }
+    },
+    {
+      "id": "photo-5",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 5
+      }
+    },
+    {
+      "id": "photo-6",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 6
+      }
+    },
+    {
+      "id": "photo-7",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 7
+      }
+    },
+    {
+      "id": "photo-8",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 8
+      }
+    },
+    {
+      "id": "photo-9",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 9
+      }
+    },
+    {
+      "id": "photo-10",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 10
+      }
+    },
+    {
+      "id": "photo-11",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 11
+      }
+    },
+    {
+      "id": "photo-12",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 12
+      }
+    },
+    {
+      "id": "photo-13",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 13
+      }
+    },
+    {
+      "id": "photo-14",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 14
+      }
+    },
+    {
+      "id": "photo-15",
+      "scene": "photo",
+      "settings": {
+        "photoIndex": 15
+      }
+    }
+  ]
+}
