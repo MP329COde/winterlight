@@ -401,6 +401,80 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
   return texture;
 }
 
+// Masse de ramure d'un conifère vu de côté, pour les plans croisés qui forment la couronne
+// des arbres du paysage. u couvre toute la largeur de la couronne (la géométrie donne le cône),
+// v va du bas (0) à la cime (1). Étages de branches retombantes, cœur sombre et dense,
+// pointes déchiquetées sur les bords, neige posée sur le dessus de chaque étage.
+export function crownMass(size, { species = 'spruce', seed = 3, snow = true } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  let state = seed * 9301 + 49297;
+  const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
+  const s = size / 512;
+  const pine = species === 'pine', cedar = species === 'cedar';
+  const tiers = pine ? 9 : cedar ? 11 : 15;
+  const palette = species === 'spruce' ? [[22, 40, 38], [44, 70, 62]] : pine ? [[30, 44, 24], [62, 80, 42]] : [[18, 38, 26], [42, 72, 46]];
+  ctx.lineCap = 'round';
+  // Cœur : la ramure intérieure, sombre et presque opaque, masque le tronc. Des masses
+  // irrégulières par étage (et non un rectangle) évitent tout bord rectiligne à travers alphaTest.
+  for (let i = 0; i < 160; i++) {
+    const y = size * (.06 + .88 * rand()), half = size * (.08 + .22 * rand());
+    const x = size / 2 + (rand() - .5) * size * .25;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, half);
+    g.addColorStop(0, 'rgba(9,18,15,.95)'); g.addColorStop(.7, 'rgba(10,20,16,.7)'); g.addColorStop(1, 'rgba(10,20,16,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, half, half * .45, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const deposits = [];
+  for (let k = tiers - 1; k >= 0; k--) {
+    // Étages dessinés du haut vers le bas : chaque étage inférieur recouvre le précédent.
+    // Marge en bas et en haut : les branches basses retombent sans être coupées par le bord.
+    const y = size * (.94 - .88 * (k + .5 + (rand() - .5) * .35) / tiers);
+    for (const side of [-1, 1]) {
+      const branches = 3 + Math.floor(rand() * 2);
+      for (let b = 0; b < branches; b++) {
+        const y0 = y + (rand() - .5) * size / tiers * .6;
+        const reach = size * (.42 + rand() * .1), droop = size / tiers * (cedar ? 1.1 : .7) * (.6 + rand() * .6);
+        const x0 = size / 2;
+        // Axe de la branche : part à l'horizontale puis retombe vers la pointe.
+        const point = t => [x0 + side * reach * t, y0 + droop * t * t - (pine ? size / tiers * .4 * t : 0)];
+        const needles = Math.floor(70 * s * (pine ? .6 : 1));
+        for (let i = 0; i < needles; i++) {
+          const t = Math.pow(rand(), .75), [px, py] = point(t);
+          const length = (pine ? 26 : cedar ? 14 : 18) * s * (1 - t * .35) * (.6 + rand() * .7);
+          const angle = (rand() - .5) * 2.6 + (side > 0 ? 0 : Math.PI) + .5;
+          const shade = rand() * (.4 + .6 * t), [a, c] = palette;
+          ctx.strokeStyle = `rgb(${a[0] + (c[0] - a[0]) * shade | 0},${a[1] + (c[1] - a[1]) * shade | 0},${a[2] + (c[2] - a[2]) * shade | 0})`;
+          ctx.lineWidth = (pine ? 1.2 : 2.4) * s;
+          ctx.beginPath(); ctx.moveTo(px, py);
+          ctx.lineTo(px + Math.cos(angle) * length, py + Math.abs(Math.sin(angle)) * length * .55); ctx.stroke();
+        }
+        // Neige : un bourrelet irrégulier le long du dessus de la branche, absent par endroits.
+        if (snow && rand() < .8) {
+          const from = .1 + rand() * .25, to = Math.min(.95, from + .35 + rand() * .45);
+          deposits.push({ point, from, to, width: (4.5 + rand() * 7) * s * (k < 3 ? .65 : 1) });
+        }
+      }
+    }
+  }
+  if (snow) {
+    // Coussins de neige posés sur le dessus des branches, découpés par la ramure.
+    ctx.globalCompositeOperation = 'source-atop';
+    for (const { point, from, to, width } of deposits) {
+      for (let t = from; t < to; t += .025) {
+        const [x0, y0] = point(t), [x1, y1] = point(t + .03);
+        const w = width * (.45 + .55 * Math.sin(Math.PI * (t - from) / (to - from))) * (.7 + rand() * .5);
+        const light = 205 + rand() * 40 | 0;
+        ctx.strokeStyle = `rgba(${light - 8},${light - 2},${Math.min(255, light + 10)},${.75 + rand() * .2})`;
+        ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x0, y0 - w * .45); ctx.lineTo(x1, y1 - w * .45); ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  return canvas;
+}
+
 // Mipmaps qui préservent la couverture alpha (Castaño) : une moyenne classique fait passer
 // l'alpha des aiguilles sous le seuil d'alphaTest à distance, si bien que les branches
 // s'amincissent, scintillent puis disparaissent. Chaque niveau est réduit puis son alpha est
@@ -515,6 +589,21 @@ export class TextureLibrary {
       this[key] = this.track(map);
     }
     return this[key];
+  }
+  crown(options = {}) {
+    const size = Math.min(512, this.size * 2);
+    const key = JSON.stringify(['crown', size, options]);
+    if (!canvases.has(key)) {
+      const image = crownMass(size, options);
+      canvases.set(key, { image, mipmaps: coverageMipmaps(image, .5) });
+      if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
+    }
+    const { image, mipmaps } = canvases.get(key);
+    const texture = new THREE.CanvasTexture(image);
+    texture.mipmaps = mipmaps; texture.generateMipmaps = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 16;
+    return this.track(texture);
   }
   moon() { return this.track(moonTexture(Math.min(512, this.size))); }
   // Résolue quand toutes les photos de référence sont chargées (ou en échec) : un précalcul
