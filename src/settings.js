@@ -14,9 +14,11 @@ export const profiles = {
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
   economy: { fps: 15, scale: 0.5, maxPixels: .9, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
-  balanced: { fps: 30, scale: 1, maxPixels: 2.1, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
-    bloom: true, ao: false, antialias: 'fxaa', shadowQuality: 'medium', textureQuality: 'medium' },
-  high: { fps: 60, scale: 1, maxPixels: 3.7, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
+  // Équilibré et Élevé rendent à la définition native d'un écran Retina courant (≈ 5 Mpx) :
+  // une image agrandie paraît floue ou pixelisée. SMAA, plus net que FXAA, pour les bords.
+  balanced: { fps: 30, scale: 1, maxPixels: 5.3, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
+    bloom: true, ao: false, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'medium' },
+  high: { fps: 60, scale: 1, maxPixels: 6.5, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'high' },
   ultra: { fps: 120, scale: 1.25, maxPixels: 8.3, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'msaa', shadowQuality: 'high', textureQuality: 'high' }

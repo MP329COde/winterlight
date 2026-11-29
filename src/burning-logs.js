@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyEmberGlow } from './ember-glow.js';
 
 function barkRadius(y, angle, seed) {
   const taper = .15 - y*.023;
@@ -59,10 +60,10 @@ export function createBurningLogs(textures, { count = 3, burning = true } = {}) 
   const barkSet = textures ? textures.pbr('bark', { tone: [.5, .36, .26], seed: 61 }, [1, 2]) : {};
   const bark = new THREE.MeshStandardMaterial({ ...barkSet, vertexColors: burning, roughness: 1 });
   if (!burning) bark.color.multiplyScalar(.75);
-  const glow = new THREE.MeshStandardMaterial({
+  const glow = applyEmberGlow(new THREE.MeshStandardMaterial({
     color: 0x1a0602, emissive: 0xff5a10, emissiveIntensity: 0,
     roughness: 1, side: THREE.DoubleSide
-  });
+  }), { scale: 22, crackWidth: .8 });
   for (let i=0; i<count; i++) {
     const log = new THREE.Group();
     const barkMesh = new THREE.Mesh(logGeometry(i*1.7), bark);

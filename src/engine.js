@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { adaptPerformance } from './performance.js';
-import { advanceSnow, createSnowBuffers } from './snow.js';
+import { FramePacer } from './frame-pacing.js';
+import { FLAKES_PER_PARTICLE, createSnowBuffers, obstacleSignature, snowDomain, snowHeightField } from './snow.js';
+import { createSnowMaterial, snowFieldTexture } from './snow-material.js';
+import { updateEmberGlow } from './ember-glow.js';
 import { FireSimulation } from './fire-simulation.js';
 import { EmberSystem } from './embers.js';
 import { createForestScene } from './forest-scene.js';
@@ -17,55 +20,6 @@ import { bakeLoop } from './photo-baker.js';
 import { PhotoPlayer } from './photo-player.js';
 import { findCached, findShipped, storeBake } from './photo-store.js';
 
-// Flocons : disque doux ; les flocons proches sont plus grands, plus flous et plus
-// transparents (hors de la profondeur de champ), les lointains plus nets et ténus.
-const snowVertex = `
-  attribute float flakeSize;
-  attribute float phase;
-  uniform float viewportHeight;
-  uniform float sizeScale;
-  varying float vBlur;
-  varying float vFade;
-  varying float vDepth;
-  varying float vScatter;
-  void main() {
-    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * viewPosition;
-    float depth = max(.1, -viewPosition.z);
-    vBlur = 1.0 - smoothstep(1.5, 6.0, depth);
-    gl_PointSize = clamp(flakeSize * sizeScale * viewportHeight * .5 / depth * (1.0 + vBlur * 1.8), 1.0, 32.0);
-    vFade = smoothstep(.2, 1.0, depth) * mix(1.0, .32, vBlur) * (1.0 - smoothstep(14.0, 38.0, depth));
-    vDepth = depth;
-    vScatter = .7 + .3 * sin(phase) * sin(phase);
-  }
-`;
-const snowFragment = `
-  varying float vBlur;
-  varying float vFade;
-  varying float vDepth;
-  varying float vScatter;
-  uniform int flakeStyle;
-  uniform vec3 snowLight;
-  uniform vec3 fogColor;
-  uniform float fogDensity;
-  void main() {
-    float d = length(gl_PointCoord - .5);
-    float alpha = 1.0 - smoothstep(mix(.16, .02, vBlur), .5, d);
-    if (flakeStyle == 1) alpha *= 1.0-smoothstep(.04,.31,d);
-    if (flakeStyle == 2) {
-      vec2 p = gl_PointCoord-.5;
-      float veins = pow(abs(cos(3.0*atan(p.y,p.x))),5.0);
-      alpha *= 1.0-smoothstep(.08+.27*veins,.18+.31*veins,d);
-    }
-    if (alpha < .01) discard;
-    float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
-    vec3 color = mix(fogColor, snowLight * vScatter, transmission);
-    gl_FragColor = vec4(color, alpha * .72 * vFade * transmission);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
 const INTERIOR = new Set(['fireplace', 'cabin', 'tree']);
 
@@ -77,8 +31,7 @@ export class Engine {
     this.onStats = onStats;
     this.running = true;
     this.visible = !document.hidden;
-    this.last = 0;
-    this.lastRendered = 0;
+    this.pacer = new FramePacer();
     this.time = 0;
     this.combustion = 1;
     this.frame = 0;
@@ -107,7 +60,7 @@ export class Engine {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(canvas);
       this.onVisibility = () => {
-        this.visible = !document.hidden; this.last = 0; this.lastRendered = 0; this.sampleStart = 0; this.sampleFrames = 0;
+        this.visible = !document.hidden; this.pacer.reset(); this.sampleStart = 0; this.sampleFrames = 0;
         if (!this.visible) this.cancelScheduled();
         else if (this.running) this.schedule();
         else this.render();
@@ -185,24 +138,50 @@ export class Engine {
     this.scene.environmentIntensity = settings.envIntensity * (exterior ? .6 : .35);
   }
 
+  // Neige animée sur le GPU : seules des graines fixes sont envoyées, à la création ou quand
+  // le nombre de flocons change ; l'animation ne met à jour que quelques uniformes.
   createSnow() {
-    this.snowGeometry = new THREE.BufferGeometry();
     this.snowPositions = new Float32Array();
     this.snowSpeeds = new Float32Array();
     this.snowSizes = new Float32Array();
     this.snowPhases = new Float32Array();
-    this.snowGeometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions,3));
-    this.snowGeometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes,1));
-    this.snowGeometry.setAttribute('phase', new THREE.BufferAttribute(this.snowPhases,1));
-    this.snow = new THREE.Points(this.snowGeometry, new THREE.ShaderMaterial({
-      uniforms: {
-        viewportHeight: { value: 1 }, sizeScale: { value: 1 }, flakeStyle: { value: 0 },
-        snowLight: { value: new THREE.Color(.55, .65, .8) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }
-      }, vertexShader: snowVertex, fragmentShader: snowFragment,
-      transparent:true, depthWrite:false
-    }));
+    this.snowGeometry = this.snowGeometryFor();
+    this.snowState = { fall: 0, drift: 0 };
+    this.snowFieldKey = null;
+    this.snow = new THREE.Points(this.snowGeometry, createSnowMaterial());
+    this.snow.name = 'falling-snow';
     this.snow.frustumCulled = false;
     this.scene.add(this.snow);
+  }
+  snowGeometryFor() {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions, 3));
+    geometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes, 1));
+    geometry.setAttribute('phase', new THREE.BufferAttribute(this.snowPhases, 1));
+    geometry.setAttribute('speed', new THREE.BufferAttribute(this.snowSpeeds, 1));
+    return geometry;
+  }
+  // Volume de chute et carte des hauteurs (sol, sapins, toits), recalculée si les obstacles changent.
+  updateSnowField() {
+    const uniforms = this.snow.material.uniforms;
+    const domain = snowDomain(this.sceneKind);
+    uniforms.domain.value.set(domain.minX, domain.maxX - domain.minX, domain.minZ, domain.maxZ - domain.minZ);
+    uniforms.heights.value.set(domain.top, domain.bottom);
+    const outdoors = this.sceneKind === 'forest' || this.sceneKind === 'night';
+    const useField = this.fallingSnowEnabled() && (outdoors || this.snowObstacles.length > 0);
+    uniforms.useField.value = useField ? 1 : 0;
+    if (!useField) return;
+    const key = obstacleSignature(this.sceneKind, this.snowObstacles);
+    if (key === this.snowFieldKey) return;
+    this.snowFieldKey = key;
+    this.snowField = snowHeightField(this.sceneKind, this.snowObstacles);
+    const previous = uniforms.field.value;
+    uniforms.field.value = snowFieldTexture(this.snowField);
+    previous.dispose();
+  }
+  // Densité affichée (adaptation de qualité) sans réallouer les tampons.
+  setSnowDensity(particles) {
+    this.snowGeometry.setDrawRange(0, Math.min(this.snowSpeeds.length, particles * FLAKES_PER_PARTICLE));
   }
   apply(requested) {
     const photographic = requested.renderMode === 'photographic';
@@ -275,11 +254,12 @@ export class Engine {
     snowUniforms.fogDensity.value = this.scene.fog?.density ?? 0;
     if (this.scene.fog) snowUniforms.fogColor.value.copy(this.scene.fog.color);
     this.snow.visible = this.fallingSnowEnabled();
-    this.resizeSnow(this.fallingSnowEnabled() ? this.adaptive.particles : 0);
+    this.resizeSnow(this.fallingSnowEnabled() ? settings.particles * FLAKES_PER_PARTICLE : 0);
+    this.setSnowDensity(this.adaptive.particles);
     this.snowObstacles = [...(this.forest?.snowObstacles ?? []), ...(this.reference?.snowObstacles ?? [])];
-    if (this.fallingSnowEnabled()) advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-      this.sceneKind, 0, this.time, settings.snowSpeed, settings.wind, this.snowObstacles);
-    this.snowGeometry.attributes.position.needsUpdate = true;
+    this.updateSnowField();
+    this.updateSnowMotion(0);
+    this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
     this.resize(true);
     this.updatePhotographic(requested);
     this.reportStats();
@@ -327,7 +307,8 @@ export class Engine {
       this.embers = null;
     }
     const uniforms = this.fireMaterial.uniforms;
-    uniforms.steps.value = { low: 12, medium: 24, high: 48 }[settings.fireQuality];
+    // Départ des rayons tramé par pixel : 32 pas suffisent sans bandes visibles.
+    uniforms.steps.value = { low: 12, medium: 20, high: 32 }[settings.fireQuality];
     uniforms.smokeEnabled.value = settings.smoke ? 1 : 0;
     uniforms.strength.value = settings.fireStrength * this.combustion;
     uniforms.wind.value = settings.wind;
@@ -368,6 +349,7 @@ export class Engine {
       this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
+    this.snow.material.uniforms.pixelRatio.value = ratio;
     // Caméra fixe : un léger recadrage est accepté, un changement net de proportion demande un nouveau précalcul.
     const manifest = this.photo.player?.manifest;
     if (manifest && !aspectMatches(manifest, w, h, .15)) { this.photo.key = null; this.updatePhotographic(this.requested); }
@@ -399,10 +381,7 @@ export class Engine {
     this.snowSpeeds = buffers.speeds;
     this.snowSizes = buffers.sizes;
     this.snowPhases = buffers.phases;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions, 3));
-    geometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes, 1));
-    geometry.setAttribute('phase', new THREE.BufferAttribute(this.snowPhases, 1));
+    const geometry = this.snowGeometryFor();
     const oldGeometry = this.snowGeometry;
     this.snowGeometry = geometry;
     this.snow.geometry = geometry;
@@ -413,7 +392,7 @@ export class Engine {
   reportStats() {
     const snowBytes = this.snowPositions.byteLength + this.snowSpeeds.byteLength +
       this.snowSizes.byteLength + this.snowPhases.byteLength;
-    const firePixelBytes = this.fireSimulation?.targets.reduce((sum, target) => sum + target.width*target.height*4, 0) || 0;
+    const firePixelBytes = this.fireSimulation?.targets.reduce((sum, target) => sum + target.width*target.height*4*this.fireSimulation.bytesPerChannel, 0) || 0;
     this.onStats({
       fps: this.measuredFps, scale: this.adaptive.scale,
       particles: this.fallingSnowEnabled() ? this.adaptive.particles : 0, snowBytes, firePixelBytes,
@@ -424,11 +403,11 @@ export class Engine {
         error: this.photo.error ?? null }
     });
   }
+  // Toujours rAF : un setTimeout avant rAF décale l'image d'une synchronisation au hasard
+  // (saccades). Le plafond d'i/s est appliqué par le cadenceur, sur la synchronisation.
   schedule() {
-    if (!this.running || !this.visible || this.frame || this.timer) return;
-    const delay = this.last ? Math.max(0, 1000 / this.settings.fps - (performance.now() - this.last) - 4) : 0;
-    if (delay > 0) this.timer = setTimeout(() => { this.timer = 0; this.schedule(); }, delay);
-    else this.frame = requestAnimationFrame(t => this.tick(t));
+    if (!this.running || !this.visible || this.frame) return;
+    this.frame = requestAnimationFrame(this.onFrame ??= t => this.tick(t));
   }
   cancelScheduled() {
     if (this.frame) cancelAnimationFrame(this.frame);
@@ -438,12 +417,8 @@ export class Engine {
   tick(now) {
     this.frame = 0;
     if (!this.running || !this.visible) return;
-    if (!this.last) this.last = now;
-    const elapsed = now-this.last;
-    const interval = 1000/this.settings.fps;
-    if (elapsed >= interval) {
-      const dt = Math.min((this.lastRendered ? now-this.lastRendered : elapsed)/1000,.1);
-      this.lastRendered = now; this.last = now - (elapsed % interval);
+    const dt = this.pacer.frame(now, this.settings.fps);
+    if (dt > 0) {
       // Pendant un précalcul, c'est le précalcul qui fait avancer le temps et rend les images.
       if (this.photo.state === 'baking') { this.schedule(); return; }
       if (this.photo.state === 'ready') this.time += dt;
@@ -454,8 +429,8 @@ export class Engine {
       if (now - this.sampleStart >= 5000) {
         const fps = this.sampleFrames * 1000 / (now - this.sampleStart);
         if (this.settings.automatic) {
-          this.adaptive = adaptPerformance(this.adaptive, fps, this.settings.fps, { ...this.settings, snow: this.fallingSnowEnabled() });
-          this.resizeSnow(this.fallingSnowEnabled() ? this.adaptive.particles : 0);
+          this.adaptive = adaptPerformance(this.adaptive, fps, this.pacer.targetFps(this.settings.fps), { ...this.settings, snow: this.fallingSnowEnabled() });
+          this.setSnowDensity(this.adaptive.particles);
           this.resize();
         }
         this.measuredFps = fps;
@@ -481,11 +456,23 @@ export class Engine {
       this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
     }
     this.reference?.animate(this.time, this.settings);
-    if (this.fallingSnowEnabled()) {
-      advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-        this.sceneKind, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
-      this.snowGeometry.attributes.position.needsUpdate = true;
-    }
+    if (this.fallingSnowEnabled()) this.updateSnowMotion(dt);
+  }
+  // Accumulateurs de la loi de chute (voir snowPosition) : aucun tampon n'est renvoyé.
+  updateSnowMotion(dt) {
+    const uniforms = this.snow.material.uniforms, settings = this.settings;
+    this.snowState.fall += dt * settings.snowSpeed;
+    this.snowState.drift += dt * settings.wind * .3;
+    // Les accumulateurs sont repliés sur une période commune pour garder la précision float32.
+    if (this.snowState.fall > 1e4) this.snowState.fall %= 1e4;
+    if (Math.abs(this.snowState.drift) > 1e4) this.snowState.drift %= 1e4;
+    uniforms.fall.value = this.snowState.fall;
+    uniforms.drift.value = this.snowState.drift;
+    uniforms.time.value = this.time % 3600;
+    uniforms.fallRate.value = settings.snowSpeed;
+    uniforms.driftRate.value = settings.wind * .3;
+    // Obturateur à 180° en temps réel ; le précalcul fait son propre flou de bougé.
+    uniforms.shutter.value = this.baking ? 0 : Math.min(dt, 1 / 20) * .5;
   }
   animateFireplace(dt) {
     this.combustion = firePulse(this.time);
@@ -497,6 +484,8 @@ export class Engine {
     }
     this.embers?.update(dt, this.settings.fireStrength * this.combustion, this.settings.wind);
     this.updateFireLighting();
+    updateEmberGlow(this.emberMaterial, this.time);
+    updateEmberGlow(this.burningLogs?.glow, this.time);
     if (this.settings.lights) this.fireplace.animateDecorations(this.time, this.settings.lightAnimation, 1);
     if (this.settings.candles) {
       this.roomDetails.candleFlames.forEach((flame, i) => {
@@ -509,7 +498,7 @@ export class Engine {
   }
   setRunning(value) {
     const wasRunning = this.running;
-    this.running = value; this.last = 0; this.lastRendered = 0; this.sampleStart = 0; this.sampleFrames = 0;
+    this.running = value; this.pacer.reset(); this.sampleStart = 0; this.sampleFrames = 0;
     if (!value) {
       this.cancelScheduled();
       if (wasRunning && this.visible) this.render();
@@ -525,6 +514,7 @@ export class Engine {
     this.reference?.dispose(); this.reference = null;
     this.embers?.dispose(); this.embers = null;
     this.retire(this.fireSimulation); this.fireSimulation = null;
+    this.retire(this.snow?.material.uniforms.field.value);
     const geometries = new Set(), materials = new Set();
     this.scene.traverse(obj => {
       if (obj.geometry) geometries.add(obj.geometry);
@@ -542,6 +532,7 @@ export class Engine {
     this.snow = null; this.snowGeometry = null;
     this.snowPositions = null; this.snowSpeeds = null; this.snowSizes = null; this.snowPhases = null;
     this.snowObstacles = null;
+    this.snowField = null; this.snowFieldKey = null; this.snowState = null;
   }
   // Une reconstruction (changement de profil, de qualité…) garde les programmes et les matériaux de
   // l'ancienne scène jusqu'au premier rendu de la nouvelle : three réutilise alors les programmes

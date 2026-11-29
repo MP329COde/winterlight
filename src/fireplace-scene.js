@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createFireMaterial } from './fire-shader.js';
+import { applyEmberGlow } from './ember-glow.js';
 import { createBurningLogs } from './burning-logs.js';
 import { createDecoratedTree, lightPalettes, treeDetail } from './christmas-tree.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
@@ -102,7 +103,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   // Lit de braises : morceaux de charbon dont la lueur suit l'intensité du feu.
   const coalSet = textures.pbr('stone', { tone: [1, .55, .25], cells: 12, seed: 33 });
-  const emberMaterial = new THREE.MeshStandardMaterial({ color: 0x120604, roughness: 1, emissive: 0xff4a0a, emissiveMap: coalSet.map, emissiveIntensity: .75 });
+  // Croûte charbonneuse et craquelures incandescentes (voir ember-glow.js).
+  const emberMaterial = applyEmberGlow(new THREE.MeshStandardMaterial({ color: 0x040202, roughness: 1, normalMap: coalSet.normalMap, emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 14, crackWidth: .55 });
   const coalGeometry = new THREE.DodecahedronGeometry(.06, 0);
   const coals = new THREE.InstancedMesh(coalGeometry, emberMaterial, 70);
   const t = new THREE.Object3D();
