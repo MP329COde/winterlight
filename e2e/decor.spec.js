@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test('changer de cheminée ou la retirer conserve les autres modèles et les décors 3D restent réglables', async ({ page }) => {
+  // Enchaîne de nombreuses reconstructions de scène (shaders compilés sous SwiftShader).
+  test.setTimeout(240000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

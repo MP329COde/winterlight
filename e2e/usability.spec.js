@@ -17,6 +17,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('les réglages rapides proposent les cinq ambiances et les seize décors nommés', async ({ page }) => {
+  // Enchaîne de nombreuses reconstructions de scène (shaders compilés sous SwiftShader).
+  test.setTimeout(240000);
   await page.goto('/');
   const quick = page.locator('#quick-scene');
   await expect(quick.locator('option')).toHaveCount(21);

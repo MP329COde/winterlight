@@ -323,10 +323,13 @@ test('le changement de scène libère les ressources et reste stable', async ({ 
 test('les changements de scène sont transmis à la fenêtre de bureau', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  // Les deux pages partagent le processus de rendu : on laisse la page principale compiler ses
+  // shaders (SwiftShader) avant d'ouvrir le fond de bureau, qui sinon ne démarre qu'après elle.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const wallpaper = await context.newPage();
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
   await wallpaper.goto('/?wallpaper');
-  await expect(wallpaper.locator('canvas')).toBeVisible();
+  await expect(wallpaper.locator('canvas')).toBeVisible({ timeout: 60000 });
   const before = await wallpaper.locator('canvas').screenshot();
   await page.bringToFront();
   await page.locator('[data-scene="forest"]').click();

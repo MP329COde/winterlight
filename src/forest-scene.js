@@ -199,7 +199,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
 
   const auroraMaterial = new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, intensity: { value: 1 }, style: { value: 0 } }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
+    // Dessinée avec le ciel, avant les objets opaques (le mélange additif reste actif) : les montagnes,
+    // dessinées ensuite, la masquent. En transparence, elle passait devant la chaîne la plus lointaine,
+    // teintait la roche en vert et n'en laissait dépasser que des éclats sombres sur la crête.
+    transparent: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
   });
   const aurora = new THREE.Mesh(new THREE.PlaneGeometry(110, 30, 1, 1), auroraMaterial);
   aurora.position.set(4, 16, -55); aurora.rotation.x = .25;
