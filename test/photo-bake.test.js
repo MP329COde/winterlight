@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BAKE_PRESETS, accumulate, aspectMatches, bakeKey, bakeSize, createManifest, jitterOffsets, loopBlend,
-  photographicSettings, rawFrameCount, resolve, shutterTimes, validManifest } from '../src/photo-bake.js';
-import { defaults, validateSettings } from '../src/settings.js';
+  parseCatalog, parseShard, photographicSettings, pickVariant, rawFrameCount, resolve, settingsDistance, shardItems,
+  shutterTimes, validManifest, visualKey, visualSettings } from '../src/photo-bake.js';
+import { SCENES, defaults, validateSettings } from '../src/settings.js';
+import { referenceScenes } from '../src/reference-scenes.js';
+import { servePath } from '../vite.config.js';
 
 test('le mode photographique est le rendu par défaut et ses réglages sont validés', () => {
   const settings = validateSettings({});
@@ -91,15 +95,89 @@ test('l’accumulation se fait en lumière linéaire et revient en sRGB', () => 
   assert.throws(() => accumulate(new Float32Array(4), new Uint8Array(8)), RangeError);
 });
 
-test('le manifeste décrit une boucle complète et contrôle sa proportion', () => {
-  const manifest = createManifest({ key: 'tree-standard-0', scene: 'tree', preset: 'standard', width: 1920, height: 1080, frames: 3, type: 'image/webp', settings: {} });
+test('le manifeste décrit une boucle vidéo complète et contrôle sa proportion', () => {
+  const manifest = createManifest({ key: 'tree-0', variant: 'tree', scene: 'tree', preset: 'standard', width: 1920, height: 1080, frames: 144, settings: {} });
   assert.ok(validManifest(manifest));
-  assert.deepEqual(manifest.files, ['frame-0000.webp', 'frame-0001.webp', 'frame-0002.webp']);
+  assert.equal(manifest.video, 'loop.mp4');
+  assert.equal(manifest.poster, 'poster.webp');
+  assert.equal(manifest.codec, 'avc1');
+  assert.equal(manifest.duration, 6);
   assert.equal(manifest.camera, 'fixed');
-  assert.equal(createManifest({ ...manifest, preset: 'draft', type: 'image/jpeg' }).files[0], 'frame-0000.jpg');
-  assert.ok(!validManifest({ ...manifest, files: [] }));
-  assert.ok(!validManifest({ ...manifest, format: 99 }));
+  assert.ok(!validManifest({ ...manifest, video: '../secret.mp4' }));
+  assert.ok(!validManifest({ ...manifest, video: 'loop.webm' }));
+  assert.ok(!validManifest({ ...manifest, format: 1 }));
+  assert.throws(() => createManifest({ ...manifest, preset: 'ultra' }), RangeError);
   assert.ok(aspectMatches(manifest, 2560, 1440));
-  assert.ok(aspectMatches(manifest, 1920, 1100));
   assert.ok(!aspectMatches(manifest, 1080, 1920));
+});
+
+const catalogJson = JSON.parse(readFileSync(new URL('../content/bake-catalog.json', import.meta.url), 'utf8'));
+
+test('le catalogue livré couvre chaque scène et chaque composition de référence', () => {
+  const catalog = parseCatalog(catalogJson, validateSettings, SCENES);
+  assert.equal(catalog.preset, 'final');
+  assert.deepEqual([catalog.width, catalog.height], [2560, 1440]);
+  for (const scene of SCENES) assert.ok(catalog.variants.some(variant => variant.scene === scene), scene);
+  const photos = catalog.variants.filter(variant => variant.scene === 'photo');
+  assert.equal(photos.length, referenceScenes.length);
+  photos.forEach((variant, i) => {
+    assert.equal(variant.settings.photoIndex, i);
+    assert.equal(variant.settings.skyMood, referenceScenes[i].mood);
+  });
+  // Chaque variante produit une image différente : aucune boucle n'est calculée deux fois.
+  assert.equal(new Set(catalog.variants.map(variant => visualKey(variant.settings))).size, catalog.variants.length);
+});
+
+test('un catalogue invalide est refusé avec un message explicite', () => {
+  const ok = { format: 1, preset: 'draft', size: '640x360', variants: [{ id: 'tree', scene: 'tree', settings: {} }] };
+  assert.equal(parseCatalog(ok, validateSettings, SCENES).variants[0].settings.renderMode, 'photographic');
+  assert.throws(() => parseCatalog({ ...ok, format: 2 }, validateSettings), /format/);
+  assert.throws(() => parseCatalog({ ...ok, preset: 'ultra' }, validateSettings), /préréglage/);
+  assert.throws(() => parseCatalog({ ...ok, size: '640' }, validateSettings), /définition/);
+  assert.throws(() => parseCatalog({ ...ok, variants: [] }, validateSettings), /aucune/);
+  assert.throws(() => parseCatalog({ ...ok, variants: [ok.variants[0], ok.variants[0]] }, validateSettings), /double/);
+  assert.throws(() => parseCatalog({ ...ok, variants: [{ id: '../x', scene: 'tree' }] }, validateSettings), /identifiant/);
+  assert.throws(() => parseCatalog({ ...ok, variants: [{ id: 'x', scene: 'mars' }] }, validateSettings, SCENES), /scène/);
+});
+
+test('la répartition CI attribue chaque variante à un seul job', () => {
+  const items = Array.from({ length: 21 }, (_, i) => i);
+  const parts = [1, 2, 3, 4].map(index => shardItems(items, { index, count: 4 }));
+  assert.deepEqual(parts.flat().sort((a, b) => a - b), items);
+  assert.ok(parts.every(part => part.length >= 5 && part.length <= 6));
+  assert.deepEqual(parseShard('2/6'), { index: 2, count: 6 });
+  assert.deepEqual(parseShard(undefined), { index: 1, count: 1 });
+  for (const bad of ['0/3', '4/3', '1', 'a/b', '1/0']) assert.throws(() => parseShard(bad), RangeError, bad);
+});
+
+test('la clé visuelle ignore le préréglage et ce qui ne change pas l’image', () => {
+  const base = visualKey(defaults);
+  assert.match(base, /^fireplace-[0-9a-f]{8}$/);
+  assert.equal(visualKey({ ...defaults, bakeQuality: 'final', fps: 120, language: 'en', treeQuality: 'low' }), base);
+  assert.notEqual(visualKey({ ...defaults, ornamentPalette: 'nordic' }), base);
+});
+
+test('l’application diffuse la boucle exacte, sinon la plus proche de la même scène', () => {
+  const entry = settings => ({ visualKey: visualKey(settings), scene: settings.scene, settings: visualSettings(settings) });
+  const tree = validateSettings({ scene: 'tree' });
+  const forest = validateSettings({ scene: 'forest' });
+  const photos = [0, 1, 2].map(photoIndex => validateSettings({ scene: 'photo', photoIndex, skyMood: referenceScenes[photoIndex].mood }));
+  const entries = [entry(tree), entry(forest), ...photos.map(entry)];
+  assert.deepEqual(pickVariant(entries, tree), { entry: entries[0], exact: true });
+  const changed = pickVariant(entries, { ...tree, ornamentPalette: 'nordic', fps: 60 });
+  assert.equal(changed.entry, entries[0]);
+  assert.equal(changed.exact, false);
+  assert.equal(changed.distance, 1);
+  // Décor de référence : même composition, même si l'ambiance diffère.
+  const photo = pickVariant(entries, { ...photos[2], skyMood: 'dusk' });
+  assert.equal(photo.entry.settings.photoIndex, 2);
+  assert.equal(pickVariant(entries, validateSettings({ scene: 'cabin' })), null);
+  assert.equal(settingsDistance({ a: 1, b: [1] }, { a: 1, b: [1] }), 0);
+  assert.equal(settingsDistance({ a: 1 }, { b: 1 }), 2);
+});
+
+test('le serveur de développement ne sert que le dossier des boucles', () => {
+  assert.equal(servePath('/r/baked', '/baked/tree/loop.mp4'), '/r/baked/tree/loop.mp4');
+  assert.equal(servePath('/r/baked', '/baked/index.json?v=1'), '/r/baked/index.json');
+  for (const bad of ['/baked/../package.json', '/baked/%2e%2e/x', '/baked/.frames-tree/frame-0000.png', '/baked/a b']) assert.equal(servePath('/r/baked', bad), null, bad);
 });

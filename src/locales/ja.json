@@ -510,16 +510,10 @@
  "Mode de rendu": "レンダリングモード",
  "Photographique (caméra fixe, précalculé)": "写真品質（固定カメラ・事前計算）",
  "Temps réel (interactif)": "リアルタイム（インタラクティブ）",
- "Qualité du précalcul": "事前計算の品質",
- "Brouillon (4 échantillons)": "下書き（4 サンプル）",
- "Standard (8 échantillons)": "標準（8 サンプル）",
- "Finale (16 échantillons)": "最終（16 サンプル）",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "リアルタイム描画：カメラと各効果を毎フレーム計算します。",
- "Recherche d’un précalcul existant…": "既存の事前計算を検索中…",
- "Précalcul photographique en cours : {progress}": "写真品質の事前計算中：{progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "事前計算を利用できません。リアルタイム描画を継続します：{error}",
- "livré avec l’application": "アプリに同梱",
- "cache local": "ローカルキャッシュ",
- "calculé sur cet appareil": "この端末で計算",
- "Diffusion photographique {width} × {height} ({source}).": "写真品質で再生 {width} × {height}（{source}）。"
+ "Recherche de la boucle précalculée…": "事前計算済みループを検索中…",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "フォトループ {width} × {height}（ビルド時に事前計算し、アプリに同梱）。",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "設定に最も近いフォトループ {width} × {height}（ビルド時に事前計算）。正確な表示にはリアルタイムに切り替えてください。",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "このビルドには事前計算済みループが含まれていません：リアルタイム描画。",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "事前計算済みループを読み込めません。リアルタイム描画を維持します：{error}"
 }

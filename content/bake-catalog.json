@@ -1,0 +1,181 @@
+{
+  "format": 1,
+  "preset": "final",
+  "size": "2560x1440",
+  "variants": [
+    {
+      "id": "fireplace",
+      "scene": "fireplace",
+      "label": "Cheminée",
+      "settings": {}
+    },
+    {
+      "id": "forest",
+      "scene": "forest",
+      "label": "Forêt enneigée",
+      "settings": {}
+    },
+    {
+      "id": "tree",
+      "scene": "tree",
+      "label": "Au pied du sapin",
+      "settings": {}
+    },
+    {
+      "id": "night",
+      "scene": "night",
+      "label": "Nuit hivernale",
+      "settings": {}
+    },
+    {
+      "id": "photo-00",
+      "scene": "photo",
+      "label": "Refuge dans la forêt",
+      "settings": {
+        "photoIndex": 0,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-01",
+      "scene": "photo",
+      "label": "Balcon au crépuscule",
+      "settings": {
+        "photoIndex": 1,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-02",
+      "scene": "photo",
+      "label": "Jardin d’hiver vitré",
+      "settings": {
+        "photoIndex": 2,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-03",
+      "scene": "photo",
+      "label": "Grand salon alpin",
+      "settings": {
+        "photoIndex": 3,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-04",
+      "scene": "photo",
+      "label": "Chalet illuminé",
+      "settings": {
+        "photoIndex": 4,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-05",
+      "scene": "photo",
+      "label": "Sentier des lanternes",
+      "settings": {
+        "photoIndex": 5,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-06",
+      "scene": "photo",
+      "label": "Village de Noël",
+      "settings": {
+        "photoIndex": 6,
+        "skyMood": "night"
+      }
+    },
+    {
+      "id": "photo-07",
+      "scene": "photo",
+      "label": "Salon au coin du feu",
+      "settings": {
+        "photoIndex": 7,
+        "skyMood": "night"
+      }
+    },
+    {
+      "id": "photo-08",
+      "scene": "photo",
+      "label": "Terrasse panoramique",
+      "settings": {
+        "photoIndex": 8,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-09",
+      "scene": "photo",
+      "label": "Refuge au bord du lac",
+      "settings": {
+        "photoIndex": 9,
+        "skyMood": "dusk"
+      }
+    },
+    {
+      "id": "photo-10",
+      "scene": "photo",
+      "label": "Table de fête",
+      "settings": {
+        "photoIndex": 10,
+        "skyMood": "night"
+      }
+    },
+    {
+      "id": "photo-11",
+      "scene": "photo",
+      "label": "Chambre sous les combles",
+      "settings": {
+        "photoIndex": 11,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-12",
+      "scene": "photo",
+      "label": "Salon face aux sapins",
+      "settings": {
+        "photoIndex": 12,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-13",
+      "scene": "photo",
+      "label": "Balcon des sommets",
+      "settings": {
+        "photoIndex": 13,
+        "skyMood": "blueHour"
+      }
+    },
+    {
+      "id": "photo-14",
+      "scene": "photo",
+      "label": "Porche des guirlandes",
+      "settings": {
+        "photoIndex": 14,
+        "skyMood": "night"
+      }
+    },
+    {
+      "id": "photo-15",
+      "scene": "photo",
+      "label": "Chalet sous les étoiles",
+      "settings": {
+        "photoIndex": 15,
+        "skyMood": "night"
+      }
+    },
+    {
+      "id": "cabin",
+      "scene": "cabin",
+      "label": "Chalet",
+      "settings": {}
+    }
+  ]
+}

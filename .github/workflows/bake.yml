@@ -1,35 +1,41 @@
 name: Précalcul photographique
 
-# Rend chaque scène caméra fixe, image par image (sous-échantillonnage, flou
-# de bougé, boucle raccordée), avec le moteur de l'application dans Chromium.
-# L'artefact « baked » contient public/baked/ ; la publication l'embarque dans
-# l'application, qui diffuse alors ces boucles sans recalcul sur la machine.
+# Rend chaque variante du catalogue (content/bake-catalog.json) caméra fixe, image
+# par image (sous-échantillonnage, flou de bougé, boucle raccordée), avec le moteur
+# de l'application dans Chromium (SwiftShader), puis l'encode en vidéo H.264.
+# L'artefact « baked » contient baked/ ; la publication l'embarque comme ressource
+# de l'application, qui diffuse alors ces boucles sans aucun calcul sur la machine.
+#
+# Les variantes sont réparties entre `shards` jobs parallèles. Chaque boucle est
+# mise en cache (actions/cache) selon l'empreinte du code de rendu et du catalogue :
+# seules les variantes dont le rendu a changé sont recalculées.
 on:
   workflow_dispatch:
     inputs:
       preset:
-        description: Préréglage (draft, standard, final)
-        default: standard
+        description: Préréglage (vide = celui du catalogue ; draft, standard, final)
+        default: ''
       size:
-        description: Définition de référence (LxH)
-        default: 1920x1080
+        description: Définition de référence LxH (vide = celle du catalogue)
+        default: ''
   workflow_call:
     inputs:
       preset:
         type: string
-        default: standard
+        default: ''
       size:
         type: string
-        default: 1920x1080
+        default: ''
+
+env:
+  SHARDS: 7
 
 jobs:
-  scene:
-    strategy:
-      fail-fast: false
-      matrix:
-        scene: [fireplace, forest, tree, night, photo, cabin]
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    outputs:
+      hash: ${{ steps.hash.outputs.hash }}
+      shards: ${{ steps.hash.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,16 +43,50 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - id: hash
+        run: |
+          echo "hash=$(node tools/bake.mjs --hash)-${{ hashFiles('content/bake-catalog.json') }}-${{ inputs.preset }}-${{ inputs.size }}" >> "$GITHUB_OUTPUT"
+          echo "shards=$(node -e "console.log(JSON.stringify(Array.from({length: Number(process.env.SHARDS)}, (_, i) => i + 1)))")" >> "$GITHUB_OUTPUT"
+
+  shard:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Boucles déjà calculées pour ce code de rendu
+        uses: actions/cache@v4
+        with:
+          path: baked/
+          key: baked-${{ needs.plan.outputs.hash }}-${{ matrix.shard }}-of-${{ env.SHARDS }}
+          restore-keys: |
+            baked-${{ needs.plan.outputs.hash }}-${{ matrix.shard }}-of-
       - run: npx playwright install --with-deps chromium
-      - run: npm run bake -- --scenes ${{ matrix.scene }} --preset ${{ inputs.preset || 'standard' }} --size ${{ inputs.size || '1920x1080' }}
+      - name: Précalcul et encodage vidéo
+        run: >-
+          npm run bake -- --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+          ${{ inputs.preset && format('--preset {0}', inputs.preset) || '' }}
+          ${{ inputs.size && format('--size {0}', inputs.size) || '' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: baked-${{ matrix.scene }}
-          path: public/baked/
+          name: baked-${{ matrix.shard }}
+          path: |
+            baked/
+            !baked/.frames-*
+          include-hidden-files: false
           retention-days: 7
 
   merge:
-    needs: scene
+    needs: shard
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,11 +98,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: baked-*
-          path: public/baked
+          path: baked
           merge-multiple: true
       - run: npm run bake -- --reindex
+      - name: Contrôle des boucles livrées
+        run: |
+          node -e "
+            const index = require('./baked/index.json');
+            const catalog = require('./content/bake-catalog.json');
+            const ids = new Set(index.entries.map(entry => entry.id));
+            const missing = catalog.variants.filter(variant => !ids.has(variant.id)).map(variant => variant.id);
+            if (missing.length) { console.error('Boucles manquantes : ' + missing.join(', ')); process.exit(1); }
+            const total = index.entries.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
+            console.log(index.entries.length + ' boucles, ' + (total / 1048576).toFixed(0) + ' Mio');
+          "
       - uses: actions/upload-artifact@v4
         with:
           name: baked
-          path: public/baked/
+          path: baked/
           retention-days: 30

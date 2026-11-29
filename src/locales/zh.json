@@ -510,16 +510,10 @@
  "Mode de rendu": "渲染模式",
  "Photographique (caméra fixe, précalculé)": "摄影级（固定机位，预计算）",
  "Temps réel (interactif)": "实时（交互式）",
- "Qualité du précalcul": "预计算质量",
- "Brouillon (4 échantillons)": "草稿（4 次采样）",
- "Standard (8 échantillons)": "标准（8 次采样）",
- "Finale (16 échantillons)": "最终（16 次采样）",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "实时渲染：相机与每个效果逐帧计算。",
- "Recherche d’un précalcul existant…": "正在查找已有的预计算…",
- "Précalcul photographique en cours : {progress}": "摄影级预计算进行中：{progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "预计算不可用，保留实时渲染：{error}",
- "livré avec l’application": "随应用提供",
- "cache local": "本地缓存",
- "calculé sur cet appareil": "在本设备上计算",
- "Diffusion photographique {width} × {height} ({source}).": "摄影级播放 {width} × {height}（{source}）。"
+ "Recherche de la boucle précalculée…": "正在查找预计算循环…",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "摄影循环 {width} × {height}，在构建时预计算并随应用提供。",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "最接近您设置的摄影循环 {width} × {height}（构建时预计算）。切换到实时渲染可获得精确效果。",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "此版本未附带预计算循环：使用实时渲染。",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "预计算循环无法读取，保留实时渲染：{error}"
 }

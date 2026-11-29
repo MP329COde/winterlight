@@ -14,11 +14,10 @@ permissions:
   contents: write
 
 jobs:
-  # Les boucles photographiques des scènes par défaut sont précalculées puis embarquées.
+  # Toutes les boucles du catalogue (content/bake-catalog.json) sont précalculées au
+  # build puis embarquées : l'application installée ne précalcule jamais.
   bake:
     uses: ./.github/workflows/bake.yml
-    with:
-      preset: standard
 
   publish:
     needs: bake
@@ -51,10 +50,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell-dev patchelf
       - run: npm ci
+      # Les boucles précalculées vont dans baked/ (ressources de l'installateur). Le build
+      # (`npm run build:baked`) les retrouve à jour et ne recalcule rien.
       - uses: actions/download-artifact@v4
         with:
           name: baked
-          path: public/baked
+          path: baked
+      - name: Boucles livrées
+        shell: bash
+        run: node tools/bake.mjs --reindex && node -e "const i = require('./baked/index.json'); if (!i.entries.length) process.exit(1); console.log(i.entries.length + ' boucles embarquées')"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

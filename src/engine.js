@@ -12,10 +12,9 @@ import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
 import { firePulse } from './lighting.js';
-import { BAKE_PRESETS, aspectMatches, bakeKey, bakeSize, photographicSettings, visualSettings } from './photo-bake.js';
-import { bakeLoop } from './photo-baker.js';
+import { visualKey } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
-import { findCached, findShipped, storeBake } from './photo-store.js';
+import { findShipped } from './photo-store.js';
 
 // Flocons : disque doux ; les flocons proches sont plus grands, plus flous et plus
 // transparents (hors de la profondeur de champ), les lointains plus nets et ténus.
@@ -86,8 +85,9 @@ export class Engine {
     this.sampleStart = 0;
     this.sampleFrames = 0;
     this.measuredFps = null;
-    // Mode photographique : state = off | loading | baking | ready | error.
-    this.photo = { state: 'off', key: null, progress: 0, source: null, player: null, token: 0, abort: null };
+    // Mode photographique : state = off | loading | ready | unavailable | error. Les boucles sont
+    // précalculées au build et livrées ; l'application ne précalcule jamais (voir photo-store.js).
+    this.photo = { state: 'off', key: null, progress: 0, source: null, player: null, token: 0, exact: true, variant: null };
     // Le choix du GPU (intégré / dédié) n'est lu qu'à la création du contexte.
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: settings.gpuPreference || 'default',
       stencil: false, preserveDrawingBuffer: false });
@@ -111,6 +111,7 @@ export class Engine {
         if (!this.visible) this.cancelScheduled();
         else if (this.running) this.schedule();
         else this.render();
+        this.syncPhotoPlayback();
       };
       document.addEventListener('visibilitychange', this.onVisibility);
       this.onContextLost = e => {
@@ -205,8 +206,9 @@ export class Engine {
     this.scene.add(this.snow);
   }
   apply(requested) {
-    const photographic = requested.renderMode === 'photographic';
-    const settings = photographic ? photographicSettings(requested) : requested;
+    // En mode photographique, la scène 3D n'est qu'un repli (aucune boucle livrée) : elle garde la
+    // qualité temps réel de l'utilisateur. La qualité maximale est réservée au précalcul du build.
+    const settings = requested;
     this.requested = requested;
     const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
@@ -368,14 +370,11 @@ export class Engine {
       this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
-    // Caméra fixe : un léger recadrage est accepté, un changement net de proportion demande un nouveau précalcul.
-    const manifest = this.photo.player?.manifest;
-    if (manifest && !aspectMatches(manifest, w, h, .15)) { this.photo.key = null; this.updatePhotographic(this.requested); }
     if (!this.running && this.visible) this.render();
   }
   render() {
     if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {
-      this.photo.player.render(this.renderer, this.time, this.canvas.width, this.canvas.height);
+      this.photo.player.render(this.renderer, this.canvas.width, this.canvas.height);
       return;
     }
     this.renderFrame();
@@ -421,10 +420,12 @@ export class Engine {
         (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount,
       photo: { state: this.photo.state, progress: this.photo.progress, source: this.photo.source,
         width: this.photo.player?.manifest.width ?? null, height: this.photo.player?.manifest.height ?? null,
-        error: this.photo.error ?? null }
+        exact: this.photo.exact, variant: this.photo.variant, error: this.photo.error ?? null }
     });
   }
   schedule() {
+    // Diffusion d'une boucle : c'est la vidéo qui cadence le rendu (une image par image décodée).
+    if (this.photo.state === 'ready') return;
     if (!this.running || !this.visible || this.frame || this.timer) return;
     const delay = this.last ? Math.max(0, 1000 / this.settings.fps - (performance.now() - this.last) - 4) : 0;
     if (delay > 0) this.timer = setTimeout(() => { this.timer = 0; this.schedule(); }, delay);
@@ -444,10 +445,8 @@ export class Engine {
     if (elapsed >= interval) {
       const dt = Math.min((this.lastRendered ? now-this.lastRendered : elapsed)/1000,.1);
       this.lastRendered = now; this.last = now - (elapsed % interval);
-      // Pendant un précalcul, c'est le précalcul qui fait avancer le temps et rend les images.
-      if (this.photo.state === 'baking') { this.schedule(); return; }
-      if (this.photo.state === 'ready') this.time += dt;
-      else this.advance(dt);
+      if (this.photo.state === 'ready') return;
+      this.advance(dt);
       this.render();
       if (!this.sampleStart) this.sampleStart = now;
       this.sampleFrames++;
@@ -514,7 +513,14 @@ export class Engine {
       this.cancelScheduled();
       if (wasRunning && this.visible) this.render();
     }
+    this.syncPhotoPlayback();
     this.schedule();
+  }
+  // La boucle ne joue que si le moteur tourne et que la page est visible.
+  syncPhotoPlayback() {
+    const player = this.photo.state === 'ready' ? this.photo.player : null;
+    if (!player) return;
+    if (this.running && this.visible) player.play(); else player.pause();
   }
   stop() { this.setRunning(false); }
   disposeScene() {
@@ -574,64 +580,49 @@ export class Engine {
       program.destroy();
     }
   }
-  // Définition du précalcul : celle de l'écran, plafonnée par le préréglage.
-  photoSize(preset) {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(1, this.canvas.clientWidth || 1280) * ratio, height = Math.max(1, this.canvas.clientHeight || 720) * ratio;
-    return bakeSize(width, height, BAKE_PRESETS[preset].megapixels);
-  }
   updatePhotographic(settings) {
     if (settings.renderMode !== 'photographic') { this.stopPhoto(); return; }
-    const preset = BAKE_PRESETS[settings.bakeQuality] ? settings.bakeQuality : 'standard';
-    const key = bakeKey(settings, preset);
+    const key = visualKey(settings);
     if (this.photo.key === key && this.photo.state !== 'error') return;
     this.stopPhoto();
     const token = ++this.photo.token;
     Object.assign(this.photo, { state: 'loading', key, progress: 0, source: null, error: null });
-    this.loadPhotographic(token, key, preset, this.photoSize(preset), settings).catch(error => {
-      if (token !== this.photo.token || error?.name === 'AbortError') return;
+    this.loadPhotographic(token, settings).catch(error => {
+      if (token !== this.photo.token) return;
       Object.assign(this.photo, { state: 'error', error: String(error?.message || error) });
       this.reportStats();
+      this.schedule();
       if (!this.running && this.visible) this.render();
     });
   }
-  // Cherche le précalcul (cache local, puis CI) ; à défaut, le calcule dans l'application.
-  async loadPhotographic(token, key, preset, size, settings) {
+  // Diffuse la boucle livrée (identique aux réglages, sinon la plus proche de la scène).
+  // Sans boucle livrée (développement sans précalcul), la scène reste en temps réel.
+  async loadPhotographic(token, settings) {
     const current = () => token === this.photo.token && !this.disposed;
-    let source = await findCached(key, size.width, size.height);
-    if (!source && current()) source = await findShipped(key, size.width, size.height);
+    const source = await findShipped(settings);
     if (!current()) return;
     if (!source) {
-      const controller = new AbortController();
-      Object.assign(this.photo, { state: 'baking', abort: controller, source: 'bake' });
-      let reported = 0;
-      const { manifest, blobs } = await bakeLoop(this, preset, {
-        key, width: size.width, height: size.height, settings: visualSettings(settings), signal: controller.signal,
-        onProgress: progress => {
-          this.photo.progress = progress;
-          if (progress === 1 || performance.now() - reported > 500) { reported = performance.now(); this.reportStats(); }
-        }
-      });
-      this.photo.abort = null;
-      if (!current()) return;
-      storeBake(manifest, blobs);
-      source = { manifest, source: 'bake', frame: async index => blobs[index] };
+      Object.assign(this.photo, { state: 'unavailable', source: null });
+      this.reportStats();
+      this.schedule();
+      return;
     }
-    const player = new PhotoPlayer(source);
+    const player = new PhotoPlayer(source, { onFrame: () => { if (this.photo.player === player && this.visible) this.render(); } });
     try { await player.ready(); }
     catch (error) { player.dispose(); throw error; }
     if (!current()) { player.dispose(); return; }
-    Object.assign(this.photo, { state: 'ready', player, source: source.source, progress: 1 });
-    this.time = 0;
+    this.cancelScheduled();
+    Object.assign(this.photo, { state: 'ready', player, source: source.source, exact: source.exact, variant: source.variant, progress: 1 });
     this.reportStats();
     this.render();
-    this.schedule();
+    this.syncPhotoPlayback();
   }
   stopPhoto() {
+    const wasReady = this.photo.state === 'ready';
     this.photo.token++;
-    this.photo.abort?.abort();
     this.photo.player?.dispose();
-    Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, abort: null, error: null });
+    Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, error: null, exact: true, variant: null });
+    if (wasReady) this.schedule();
   }
   // Le précalcul rend à sa propre définition, sans toucher à la taille affichée du canevas.
   beginBake(width, height) {

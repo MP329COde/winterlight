@@ -1,6 +1,8 @@
-import { BAKE_PRESETS, accumulate, bakeSize, createManifest, jitterOffsets, loopBlend, rawFrameCount, resolve, shutterTimes } from './photo-bake.js';
+import { BAKE_PRESETS, accumulate, bakeSize, jitterOffsets, loopBlend, rawFrameCount, resolve, shutterTimes } from './photo-bake.js';
 
-// Laisse respirer l'interface entre deux sous-images pendant un précalcul dans l'application.
+// Précalcul d'une boucle par le moteur de l'application. Utilisé uniquement par
+// tools/bake.mjs (build, CI) : l'application elle-même ne précalcule jamais.
+// Laisse respirer la page entre deux sous-images (progression, messages CDP).
 const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
 const WARMUP_SECONDS = 2;
 
@@ -15,9 +17,10 @@ async function encode(canvas, type, quality) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Encodage impossible.')), type, quality));
 }
 
-// WebP quand le moteur sait l'encoder (Chromium, WebView2), JPEG sinon (WebKit).
-async function encodeFrame(surface, pixels, quality) {
+// PNG sans perte pour l'encodage vidéo ; sinon WebP quand le moteur sait l'encoder, JPEG à défaut.
+async function encodeFrame(surface, pixels, quality, frameType) {
   surface.context.putImageData(new ImageData(pixels, surface.canvas.width, surface.canvas.height), 0, 0);
+  if (frameType === 'image/png') return encode(surface.canvas, 'image/png');
   const webp = await encode(surface.canvas, 'image/webp', quality);
   if (webp.type === 'image/webp') return webp;
   return encode(surface.canvas, 'image/jpeg', quality);
@@ -32,9 +35,10 @@ async function decodePixels(surface, blob) {
 }
 
 // Précalcule une boucle complète de la scène du moteur, caméra fixe.
-// onFrame(index, blob) reçoit chaque image finale dans l'ordre de lecture.
-export async function bakeLoop(engine, presetName, { key, width: wanted, height: wantedHeight, settings,
-  onProgress = () => {}, onFrame = () => {}, signal } = {}) {
+// onFrame(index, blob) reçoit chaque image finale dans l'ordre de lecture ; la dernière
+// image enchaîne sur la première sans doublon (raccord fondu, voir loopBlend).
+export async function bakeLoop(engine, presetName, { width: wanted, height: wantedHeight,
+  onProgress = () => {}, onFrame = () => {}, signal, frameType = 'image/png', keepBlobs = false } = {}) {
   const preset = BAKE_PRESETS[presetName];
   if (!preset) throw new RangeError(`Préréglage de précalcul inconnu : ${presetName}`);
   const { frames, overlap, total } = rawFrameCount(preset);
@@ -46,7 +50,7 @@ export async function bakeLoop(engine, presetName, { key, width: wanted, height:
   const output = new Uint8ClampedArray(width * height * 4);
   const jitters = jitterOffsets(preset.samples);
   const head = [];
-  const blobs = new Array(frames);
+  const blobs = keepBlobs ? new Array(frames) : null;
   let type = null;
   const check = () => { if (signal?.aborted) throw new DOMException('Précalcul annulé.', 'AbortError'); };
 
@@ -92,9 +96,9 @@ export async function bakeLoop(engine, presetName, { key, width: wanted, height:
         head[index] = null;
       }
       if (final) {
-        const blob = await encodeFrame(surface, final, preset.quality);
+        const blob = await encodeFrame(surface, final, preset.quality, frameType);
         type ||= blob.type;
-        blobs[index] = blob;
+        if (blobs) blobs[index] = blob;
         await onFrame(index, blob);
       }
       onProgress((frame + 1) / total);
@@ -103,6 +107,5 @@ export async function bakeLoop(engine, presetName, { key, width: wanted, height:
     engine.camera.clearViewOffset();
     engine.endBake(bakeId);
   }
-  const manifest = createManifest({ key, scene: settings?.scene ?? engine.sceneId, preset: presetName, width, height, frames, type, settings });
-  return { manifest, blobs };
+  return { width, height, frames, fps: preset.fps, type, blobs };
 }

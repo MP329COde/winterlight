@@ -510,16 +510,10 @@
  "Mode de rendu": "Rendermodus",
  "Photographique (caméra fixe, précalculé)": "Fotografisch (feste Kamera, vorberechnet)",
  "Temps réel (interactif)": "Echtzeit (interaktiv)",
- "Qualité du précalcul": "Qualität der Vorberechnung",
- "Brouillon (4 échantillons)": "Entwurf (4 Samples)",
- "Standard (8 échantillons)": "Standard (8 Samples)",
- "Finale (16 échantillons)": "Final (16 Samples)",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "Echtzeit-Rendering: Kamera und jeder Effekt werden in jedem Bild berechnet.",
- "Recherche d’un précalcul existant…": "Suche nach vorhandener Vorberechnung…",
- "Précalcul photographique en cours : {progress}": "Fotografische Vorberechnung läuft: {progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "Vorberechnung nicht verfügbar, Echtzeit bleibt aktiv: {error}",
- "livré avec l’application": "mit der App ausgeliefert",
- "cache local": "lokaler Cache",
- "calculé sur cet appareil": "auf diesem Gerät berechnet",
- "Diffusion photographique {width} × {height} ({source}).": "Fotografische Wiedergabe {width} × {height} ({source})."
+ "Recherche de la boucle précalculée…": "Vorberechnete Schleife wird gesucht …",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "Fotografische Schleife {width} × {height}, beim Build vorberechnet und mit der App ausgeliefert.",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "Fotografische Schleife {width} × {height}, die Ihren Einstellungen am nächsten kommt (beim Build vorberechnet). Wechseln Sie für ein exaktes Bild zu Echtzeit.",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "Diese Version enthält keine vorberechneten Schleifen: Echtzeit-Rendering.",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "Vorberechnete Schleife nicht lesbar, Echtzeit-Rendering bleibt aktiv: {error}"
 }

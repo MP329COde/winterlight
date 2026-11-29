@@ -510,16 +510,10 @@
  "Mode de rendu": "Modo de renderização",
  "Photographique (caméra fixe, précalculé)": "Fotográfico (câmara fixa, pré-calculado)",
  "Temps réel (interactif)": "Tempo real (interativo)",
- "Qualité du précalcul": "Qualidade do pré-cálculo",
- "Brouillon (4 échantillons)": "Rascunho (4 amostras)",
- "Standard (8 échantillons)": "Padrão (8 amostras)",
- "Finale (16 échantillons)": "Final (16 amostras)",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "Renderização em tempo real: a câmara e cada efeito são calculados a cada imagem.",
- "Recherche d’un précalcul existant…": "A procurar um pré-cálculo existente…",
- "Précalcul photographique en cours : {progress}": "Pré-cálculo fotográfico em curso: {progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "Pré-cálculo indisponível, mantém-se o tempo real: {error}",
- "livré avec l’application": "incluído na aplicação",
- "cache local": "cache local",
- "calculé sur cet appareil": "calculado neste dispositivo",
- "Diffusion photographique {width} × {height} ({source}).": "Reprodução fotográfica {width} × {height} ({source})."
+ "Recherche de la boucle précalculée…": "Procurando o loop pré-calculado…",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "Loop fotográfico {width} × {height}, pré-calculado na compilação e incluído no aplicativo.",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "Loop fotográfico {width} × {height} mais próximo dos seus ajustes (pré-calculado na compilação). Mude para tempo real para uma renderização exata.",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "Esta versão não inclui loops pré-calculados: renderização em tempo real.",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "Loop pré-calculado ilegível, renderização em tempo real mantida: {error}"
 }

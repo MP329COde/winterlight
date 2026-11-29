@@ -1,10 +1,14 @@
-// Mode photographique : la caméra est fixe et chaque image est précalculée avant
-// d'être diffusée. Une image finale moyenne plusieurs sous-images décalées dans le
-// temps (flou de bougé d'un obturateur réel) et d'une fraction de pixel
-// (suréchantillonnage, sans crénelage). La boucle se referme par un fondu enchaîné
-// pour que la lecture soit continue. Ce module ne dépend ni du DOM ni de WebGL.
+// Mode photographique : la caméra est fixe et chaque image est précalculée AU BUILD
+// (tools/bake.mjs, CI) puis livrée avec l'application sous forme de vidéo en boucle.
+// Une image finale moyenne plusieurs sous-images décalées dans le temps (flou de
+// bougé d'un obturateur réel) et d'une fraction de pixel (suréchantillonnage, sans
+// crénelage). La boucle se referme par un fondu enchaîné pour que la lecture soit
+// continue. Ce module ne dépend ni du DOM ni de WebGL.
 
-export const PHOTO_FORMAT = 1;
+// 2 : boucle vidéo H.264 (mp4) + affiche WebP, au lieu d'une suite d'images.
+export const PHOTO_FORMAT = 2;
+export const CATALOG_FORMAT = 1;
+export const INDEX_FORMAT = 2;
 
 // shutter : fraction de l'intervalle entre deux images pendant laquelle
 // l'obturateur est ouvert (0,5 = règle des 180° du cinéma).
@@ -136,13 +140,23 @@ export function resolve(target, width, height, totalWeight, flipY = false, out =
   return out;
 }
 
-export function createManifest({ key, scene, preset, width, height, frames, type, settings }) {
+// Clé visuelle : identifie l'image produite, indépendamment du préréglage et de la définition.
+// Elle sert à retrouver, dans l'application, la boucle livrée qui correspond aux réglages.
+export function visualKey(settings) {
+  const visual = Object.entries(visualSettings(settings)).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(';');
+  return `${settings.scene}-${fnv1a(`${PHOTO_FORMAT}|${visual}`)}`;
+}
+
+const SAFE_FILE = /^[\w.-]+$/;
+
+export function createManifest({ key, variant, scene, preset, width, height, frames, settings, codeHash = null,
+  video = 'loop.mp4', poster = 'poster.webp', bytes = null }) {
   const spec = BAKE_PRESETS[preset];
+  if (!spec) throw new RangeError(`Préréglage de précalcul inconnu : ${preset}`);
   return {
-    format: PHOTO_FORMAT, key, scene, preset, width, height, fps: spec.fps, frames,
-    samples: spec.samples, shutter: spec.shutter, type, camera: 'fixed', created: new Date().toISOString(),
-    files: Array.from({ length: frames }, (_, i) => `frame-${String(i).padStart(4, '0')}.${type === 'image/webp' ? 'webp' : 'jpg'}`),
-    settings
+    format: PHOTO_FORMAT, key, variant: variant ?? null, scene, preset, width, height, fps: spec.fps, frames,
+    duration: frames / spec.fps, samples: spec.samples, shutter: spec.shutter, camera: 'fixed',
+    video, codec: 'avc1', poster, bytes, codeHash, created: new Date().toISOString(), settings
   };
 }
 
@@ -150,7 +164,67 @@ export function validManifest(manifest) {
   return !!manifest && manifest.format === PHOTO_FORMAT && typeof manifest.key === 'string' &&
     Number.isInteger(manifest.width) && manifest.width > 0 && Number.isInteger(manifest.height) && manifest.height > 0 &&
     Number.isInteger(manifest.frames) && manifest.frames > 0 && manifest.fps > 0 &&
-    Array.isArray(manifest.files) && manifest.files.length === manifest.frames;
+    typeof manifest.video === 'string' && SAFE_FILE.test(manifest.video) && /\.mp4$/.test(manifest.video) &&
+    (manifest.poster === null || (typeof manifest.poster === 'string' && SAFE_FILE.test(manifest.poster)));
+}
+
+// Catalogue des boucles précalculées au build (content/bake-catalog.json) :
+// { format: 1, preset, size: "LxH", variants: [{ id, scene, label?, settings }] }.
+// validate est validateSettings (injecté pour garder ce module sans dépendance).
+export function parseCatalog(catalog, validate, scenes) {
+  if (!catalog || catalog.format !== CATALOG_FORMAT) throw new Error('Catalogue de précalcul : format inconnu.');
+  if (!BAKE_PRESETS[catalog.preset]) throw new Error(`Catalogue de précalcul : préréglage inconnu « ${catalog.preset} ».`);
+  const [width, height] = String(catalog.size).split('x').map(Number);
+  if (!(Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0)) throw new Error(`Catalogue de précalcul : définition invalide « ${catalog.size} ».`);
+  if (!Array.isArray(catalog.variants) || !catalog.variants.length) throw new Error('Catalogue de précalcul : aucune variante.');
+  const seen = new Set();
+  const variants = catalog.variants.map((variant, i) => {
+    if (!variant || typeof variant.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(variant.id)) throw new Error(`Variante ${i} : identifiant invalide.`);
+    if (seen.has(variant.id)) throw new Error(`Variante « ${variant.id} » en double.`);
+    seen.add(variant.id);
+    if (scenes && !scenes.includes(variant.scene)) throw new Error(`Variante « ${variant.id} » : scène inconnue « ${variant.scene} ».`);
+    if (variant.settings !== undefined && (typeof variant.settings !== 'object' || Array.isArray(variant.settings))) throw new Error(`Variante « ${variant.id} » : réglages invalides.`);
+    const settings = validate({ ...(variant.settings || {}), scene: variant.scene, renderMode: 'photographic', bakeQuality: catalog.preset });
+    return { id: variant.id, scene: variant.scene, label: typeof variant.label === 'string' ? variant.label : variant.id, settings };
+  });
+  return { preset: catalog.preset, width, height, variants };
+}
+
+// Répartition « i/n » (1 ≤ i ≤ n) entre jobs CI : chaque variante va à un seul job.
+export function parseShard(text) {
+  if (text === undefined || text === null || text === '') return { index: 1, count: 1 };
+  const match = /^(\d+)\/(\d+)$/.exec(String(text));
+  const index = match && Number(match[1]), count = match && Number(match[2]);
+  if (!match || count < 1 || index < 1 || index > count) throw new RangeError(`Répartition invalide : ${text} (attendu i/n).`);
+  return { index, count };
+}
+export function shardItems(items, { index, count }) {
+  return items.filter((_, i) => i % count === index - 1);
+}
+
+// Nombre de réglages visuels qui diffèrent entre deux jeux de réglages visuels.
+export function settingsDistance(a, b) {
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  let distance = 0;
+  for (const key of keys) if (JSON.stringify(a?.[key]) !== JSON.stringify(b?.[key])) distance++;
+  return distance;
+}
+
+// Choisit la boucle livrée à diffuser : identique aux réglages si elle existe, sinon la plus
+// proche pour la même scène (même composition pour les décors de référence).
+// entries : [{ visualKey, scene, settings (réglages visuels), ... }].
+export function pickVariant(entries, settings) {
+  const key = visualKey(settings);
+  const exact = entries.find(entry => entry.visualKey === key);
+  if (exact) return { entry: exact, exact: true };
+  const sameScene = entries.filter(entry => entry.scene === settings.scene);
+  const pool = settings.scene === 'photo' && sameScene.some(entry => entry.settings?.photoIndex === settings.photoIndex)
+    ? sameScene.filter(entry => entry.settings?.photoIndex === settings.photoIndex) : sameScene;
+  if (!pool.length) return null;
+  const wanted = visualSettings(settings);
+  const best = pool.map(entry => ({ entry, distance: settingsDistance(wanted, entry.settings) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+  return { entry: best.entry, exact: false, distance: best.distance };
 }
 
 // Un précalcul est réutilisable si sa proportion diffère de moins de 3 % de l'écran

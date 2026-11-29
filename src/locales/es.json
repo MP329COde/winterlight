@@ -510,16 +510,10 @@
  "Mode de rendu": "Modo de renderizado",
  "Photographique (caméra fixe, précalculé)": "Fotográfico (cámara fija, precalculado)",
  "Temps réel (interactif)": "Tiempo real (interactivo)",
- "Qualité du précalcul": "Calidad del precálculo",
- "Brouillon (4 échantillons)": "Borrador (4 muestras)",
- "Standard (8 échantillons)": "Estándar (8 muestras)",
- "Finale (16 échantillons)": "Final (16 muestras)",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "Renderizado en tiempo real: la cámara y cada efecto se calculan en cada imagen.",
- "Recherche d’un précalcul existant…": "Buscando un precálculo existente…",
- "Précalcul photographique en cours : {progress}": "Precálculo fotográfico en curso: {progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "Precálculo no disponible, se mantiene el tiempo real: {error}",
- "livré avec l’application": "incluido con la aplicación",
- "cache local": "caché local",
- "calculé sur cet appareil": "calculado en este dispositivo",
- "Diffusion photographique {width} × {height} ({source}).": "Reproducción fotográfica {width} × {height} ({source})."
+ "Recherche de la boucle précalculée…": "Buscando el bucle precalculado…",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "Bucle fotográfico {width} × {height}, precalculado al compilar e incluido en la aplicación.",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "Bucle fotográfico {width} × {height} más cercano a tus ajustes (precalculado al compilar). Cambia a tiempo real para un render exacto.",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "Esta versión no incluye bucles precalculados: render en tiempo real.",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "Bucle precalculado ilegible, se mantiene el render en tiempo real: {error}"
 }

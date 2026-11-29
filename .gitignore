@@ -6,3 +6,5 @@ playwright-report/
 src-tauri/target/
 src-tauri/gen/
 public/baked/
+baked/*
+!baked/.gitkeep

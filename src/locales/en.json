@@ -510,16 +510,10 @@
  "Mode de rendu": "Render mode",
  "Photographique (caméra fixe, précalculé)": "Photographic (fixed camera, precomputed)",
  "Temps réel (interactif)": "Real time (interactive)",
- "Qualité du précalcul": "Precompute quality",
- "Brouillon (4 échantillons)": "Draft (4 samples)",
- "Standard (8 échantillons)": "Standard (8 samples)",
- "Finale (16 échantillons)": "Final (16 samples)",
  "Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.": "Real-time rendering: the camera and every effect are computed each frame.",
- "Recherche d’un précalcul existant…": "Looking for an existing precompute…",
- "Précalcul photographique en cours : {progress}": "Photographic precompute in progress: {progress}",
- "Précalcul indisponible, rendu temps réel conservé : {error}": "Precompute unavailable, keeping real-time rendering: {error}",
- "livré avec l’application": "shipped with the app",
- "cache local": "local cache",
- "calculé sur cet appareil": "computed on this device",
- "Diffusion photographique {width} × {height} ({source}).": "Photographic playback {width} × {height} ({source})."
+ "Recherche de la boucle précalculée…": "Looking for the precomputed loop…",
+ "Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.": "Photographic loop {width} × {height}, precomputed at build time and shipped with the app.",
+ "Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.": "Photographic loop {width} × {height} closest to your settings (precomputed at build time). Switch to real time for an exact render.",
+ "Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.": "No precomputed loop ships with this build: real-time rendering.",
+ "Boucle précalculée illisible, rendu temps réel conservé : {error}": "Precomputed loop unreadable, keeping real-time rendering: {error}"
 }

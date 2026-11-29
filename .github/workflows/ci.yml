@@ -17,9 +17,19 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      # Fumée du précalcul CI : une courte boucle du sapin, écrite puis indexée.
-      - run: npm run bake -- --scenes tree --preset draft --seconds 0.25 --size 320x180 --out test-results/baked
-      - run: test -f test-results/baked/index.json && ls test-results/baked/*/frame-0000.*
+      # Fumée du pipeline de précalcul : une courte boucle du sapin, encodée en H.264 puis indexée.
+      - run: npm run bake -- --variants tree --preset draft --seconds 0.25 --size 320x180 --out test-results/baked-smoke
+      - name: Contrôle de la boucle encodée
+        run: |
+          node -e "
+            const index = require('./test-results/baked-smoke/index.json');
+            const entry = index.entries.find(item => item.id === 'tree');
+            if (index.format !== 2 || !entry) throw new Error('Index de précalcul invalide');
+            const manifest = require('./test-results/baked-smoke/tree/manifest.json');
+            if (manifest.codec !== 'avc1' || !(manifest.bytes > 0)) throw new Error('Boucle vidéo invalide');
+          "
+          test -s test-results/baked-smoke/tree/loop.mp4 && test -s test-results/baked-smoke/tree/poster.webp
+          "$(node -p "require('ffmpeg-static')")" -v error -i test-results/baked-smoke/tree/loop.mp4 -f null -
 
   native:
     strategy:
@@ -41,4 +51,7 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell-dev patchelf
       - run: npm ci
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # Build de vérification : le précalcul complet est fait par le workflow de publication.
       - run: npm run desktop:build -- --no-bundle
+        env:
+          WINTERLIGHT_SKIP_BAKE: '1'

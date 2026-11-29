@@ -190,7 +190,6 @@ app.innerHTML = `
         <p class="intro">Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.</p>
         <div class="photo-mode">
           <label class="field">Mode de rendu<select id="renderMode"><option value="photographic">Photographique (caméra fixe, précalculé)</option><option value="realtime">Temps réel (interactif)</option></select></label>
-          <label class="field">Qualité du précalcul<select id="bakeQuality"><option value="draft">Brouillon (4 échantillons)</option><option value="standard">Standard (8 échantillons)</option><option value="final">Finale (16 échantillons)</option></select></label>
           <p id="photo-status" class="hint" role="status" aria-live="polite"></p>
         </div>
         <details id="advanced-render" class="advanced-render">
@@ -281,14 +280,14 @@ const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTem
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
 const desktopChecks = ['pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'bakeQuality'];
+const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
-  if (photo.state === 'loading') return t('Recherche d’un précalcul existant…');
-  if (photo.state === 'baking') return t('Précalcul photographique en cours : {progress}', { progress: percent(photo.progress) });
-  if (photo.state === 'error') return t('Précalcul indisponible, rendu temps réel conservé : {error}', { error: photo.error });
-  const source = { ci: t('livré avec l’application'), cache: t('cache local'), bake: t('calculé sur cet appareil') }[photo.source] ?? '';
-  return t('Diffusion photographique {width} × {height} ({source}).', { width: photo.width, height: photo.height, source });
+  if (photo.state === 'loading') return t('Recherche de la boucle précalculée…');
+  if (photo.state === 'unavailable') return t('Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.');
+  if (photo.state === 'error') return t('Boucle précalculée illisible, rendu temps réel conservé : {error}', { error: photo.error });
+  if (photo.exact === false) return t('Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.', { width: photo.width, height: photo.height });
+  return t('Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.', { width: photo.width, height: photo.height });
 }
 const percent = value => number(value, { style: 'percent', maximumFractionDigits: 0 });
 const signed = (value, warm, cold) => Math.abs(value) < .001 ? t('neutre') : `${value > 0 ? '+' : '−'}${percent(Math.abs(value))} ${t(value > 0 ? warm : cold)}`;

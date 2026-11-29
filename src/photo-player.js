@@ -1,47 +1,72 @@
 import * as THREE from 'three';
 
-// Lecteur des images précalculées : aucun calcul de scène pendant la diffusion,
-// seulement le décodage des images et un fondu entre deux images voisines.
+// Lecteur des boucles précalculées au build (vidéo H.264). Aucune scène n'est
+// calculée pendant la diffusion : le décodage est matériel, chaque image décodée
+// est affichée telle quelle (aucun fondu artificiel entre deux images) et le rendu
+// est cadencé par la vidéo elle-même (requestVideoFrameCallback), pas par une
+// horloge indépendante : pas de saccade due à une cadence d'affichage décalée.
+//
+// Bouclage : deux éléments <video> se relaient. Pendant la dernière image de l'un,
+// l'autre (déjà décodé sur sa première image) démarre ; on bascule dès que sa
+// première image est présentée. La boucle elle-même est raccordée au précalcul
+// (fondu sur les premières images), il n'y a donc ni saut ni image en double.
 const vertexShader = `
   varying vec2 vUv;
   void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
+// Le grain photographique est précalculé à zéro (un bruit nouveau à chaque image ne s'encode pas
+// sans pompage) puis ajouté ici, à la définition de l'écran, avec la même formule que le post-traitement.
 const fragmentShader = `
-  uniform sampler2D current;
-  uniform sampler2D next;
-  uniform float mixAmount;
+  uniform sampler2D map;
   uniform vec2 cover;
+  uniform float grain, time;
   varying vec2 vUv;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
-    // Recadrage « cover » ; les ImageBitmap arrivent avec l'origine en haut.
-    vec2 uv = (vUv - .5) * cover + .5;
-    uv.y = 1.0 - uv.y;
-    gl_FragColor = mix(texture2D(current, uv), texture2D(next, uv), mixAmount);
+    gl_FragColor = texture2D(map, (vUv - .5) * cover + .5);
     #include <colorspace_fragment>
+    float luma = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
+    float n = hash(gl_FragCoord.xy + fract(time * 23.7) * 91.0) - .5;
+    gl_FragColor.rgb = clamp(gl_FragColor.rgb + n * grain * .09 * (1.0 - luma * .6), 0.0, 1.0);
   }
 `;
 
-const PREFETCH = 3;
+const canFrameCallback = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+
+function waitFor(target, events, errorEvents = ['error'], timeout = 30000) {
+  return new Promise((resolve, reject) => {
+    const done = (fn, value) => { clearTimeout(timer); [...events, ...errorEvents].forEach(e => target.removeEventListener(e, handlers[e])); fn(value); };
+    const handlers = {};
+    events.forEach(e => { handlers[e] = () => done(resolve); });
+    errorEvents.forEach(e => { handlers[e] = () => done(reject, target.error || new Error('Lecture de la boucle impossible.')); });
+    Object.entries(handlers).forEach(([e, h]) => target.addEventListener(e, h));
+    const timer = setTimeout(() => done(reject, new Error('Chargement de la boucle trop long.')), timeout);
+  });
+}
 
 export class PhotoPlayer {
-  constructor(source) {
+  // source : { manifest, video, poster } (photo-store.findShipped).
+  // onFrame : appelé à chaque nouvelle image présentée, pour redessiner le canevas.
+  constructor(source, { onFrame = () => {} } = {}) {
     this.manifest = source.manifest;
     this.source = source.source;
-    this.loadFrame = source.frame;
-    this.decoded = new Map();
-    this.shown = [-1, -1];
-    this.failed = null;
-    const texture = () => {
-      const t = new THREE.Texture();
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = false; t.flipY = false;
-      return t;
-    };
-    this.textures = [texture(), texture()];
+    this.onFrame = onFrame;
+    this.playing = false;
+    this.disposed = false;
+    this.videos = [this.createVideo(source.video), this.createVideo(source.video)];
+    this.textures = this.videos.map(video => {
+      const texture = new THREE.VideoTexture(video);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = false;
+      return texture;
+    });
+    this.active = 0;
+    this.posterTexture = null;
+    this.posterUrl = source.poster;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { current: { value: this.textures[0] }, next: { value: this.textures[1] },
-        mixAmount: { value: 0 }, cover: { value: new THREE.Vector2(1, 1) } },
+      uniforms: { map: { value: this.textures[0] }, cover: { value: new THREE.Vector2(1, 1) },
+        grain: { value: Number(this.manifest.settings?.grain) || 0 }, time: { value: 0 } },
       vertexShader, fragmentShader, depthTest: false, depthWrite: false
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
@@ -49,60 +74,134 @@ export class PhotoPlayer {
     this.scene = new THREE.Scene();
     this.scene.add(this.mesh);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.lastFrameDuration = 1 / this.manifest.fps;
+    this.swapping = false;
+    // Statistiques de bouclage : relais réussis, et reprises de secours (à-coup possible).
+    this.loops = 0; this.restarts = 0;
+    if (canFrameCallback) this.videos.forEach((video, i) => this.watch(video, i));
+    else this.videos[0].loop = true;
+    // Filet de sécurité : si le relais n'a pas pu démarrer à temps, la vidéo repart d'elle-même.
+    // Pendant un relais, la vidéo terminée garde simplement sa dernière image à l'écran.
+    this.videos.forEach((video, i) => video.addEventListener('ended', () => {
+      if (this.disposed || i !== this.active || !this.playing || this.swapping) return;
+      this.restart(video);
+    }));
   }
 
-  // Charge les premières images avant d'annoncer que la diffusion peut commencer.
+  restart(video) {
+    this.restarts++;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  }
+
+  createVideo(url) {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.muted = true; video.defaultMuted = true;
+    video.playsInline = true; video.setAttribute('playsinline', '');
+    video.preload = 'auto';
+    video.disablePictureInPicture = true;
+    video.src = url;
+    return video;
+  }
+
+  // Suit les images présentées : redessin, et relais vers l'autre vidéo en fin de boucle.
+  watch(video, index) {
+    const step = (now, metadata) => {
+      if (this.disposed) return;
+      video.requestVideoFrameCallback(step);
+      if (index !== this.active) {
+        // Première image de la vidéo de relais : elle devient la vidéo affichée.
+        if (this.swapping && !video.paused) this.completeSwap(index);
+        return;
+      }
+      this.onFrame();
+      // Quelques images avant la fin (des rappels peuvent sauter sous forte charge), le relais est
+      // programmé pour présenter sa première image quand la dernière de la boucle s'achève.
+      const duration = Number.isFinite(video.duration) ? video.duration : this.manifest.duration;
+      const remaining = duration - metadata.mediaTime;
+      if (!this.swapping && remaining <= this.lastFrameDuration * 4) this.beginSwap(Math.max(0, remaining - this.lastFrameDuration));
+    };
+    video.requestVideoFrameCallback(step);
+  }
+
+  beginSwap(delay) {
+    const current = this.videos[this.active], next = this.videos[1 - this.active];
+    if (next.readyState < 2) return;
+    this.swapping = true;
+    clearTimeout(this.swapTimer);
+    this.swapTimer = setTimeout(() => {
+      if (this.disposed || !this.swapping || !this.playing) return;
+      next.play().catch(() => {
+        this.swapping = false;
+        if (current.ended && this.playing) this.restart(current);
+      });
+    }, delay * 1000);
+  }
+
+  completeSwap(index) {
+    const previous = this.videos[this.active];
+    this.active = index;
+    this.loops++;
+    this.swapping = false;
+    this.material.uniforms.map.value = this.textures[index];
+    this.onFrame();
+    previous.pause();
+    previous.currentTime = 0;
+  }
+
+  // Prêt dès que l'affiche ou la première image de la vidéo est disponible.
   async ready() {
-    await Promise.all([this.decode(0), this.decode(1 % this.manifest.frames)]);
-    if (this.failed) throw this.failed;
+    const first = waitFor(this.videos[0], ['loadeddata']);
+    const poster = !this.posterUrl ? Promise.resolve(false) : new THREE.TextureLoader().loadAsync(this.posterUrl).then(texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter; texture.generateMipmaps = false;
+      if (this.disposed) { texture.dispose(); return false; }
+      this.posterTexture = texture;
+      return true;
+    }).catch(() => false);
+    first.then(() => this.onFrame(), error => { this.failed = error; });
+    // La vidéo de relais décode sa première image en arrière-plan ; tant qu'elle n'est pas prête,
+    // une fin de boucle repart par le filet de sécurité (« ended »).
+    this.relayReady = waitFor(this.videos[1], ['loadeddata']).catch(() => {});
+    await new Promise((resolve, reject) => {
+      first.then(resolve, reject);
+      poster.then(ok => { if (ok) resolve(); });
+    });
     return this;
   }
 
-  decode(index) {
-    if (!this.decoded.has(index)) {
-      const promise = this.loadFrame(index).then(blob => createImageBitmap(blob)).then(bitmap => {
-        if (this.disposed) { bitmap.close?.(); return null; }
-        return bitmap;
-      }).catch(error => { this.failed = error; this.decoded.delete(index); return null; });
-      this.decoded.set(index, { promise, bitmap: null });
-      promise.then(bitmap => { const entry = this.decoded.get(index); if (entry) entry.bitmap = bitmap; });
-    }
-    return this.decoded.get(index).promise;
+  get time() { return this.videos[this.active].currentTime; }
+
+  play() {
+    this.playing = true;
+    const video = this.videos[this.active];
+    video.play().catch(() => {});
+    if (!canFrameCallback) this.startFallbackLoop();
   }
 
-  // Libère les images qui ne sont plus à l'écran ni dans la fenêtre de préchargement.
-  release(keep) {
-    for (const [index, entry] of this.decoded) {
-      if (keep.has(index)) continue;
-      if (entry.bitmap && !this.shown.includes(index)) { entry.bitmap.close?.(); this.decoded.delete(index); }
-    }
+  pause() {
+    this.playing = false;
+    this.videos.forEach(video => video.pause());
+    this.swapping = false;
+    clearTimeout(this.swapTimer);
+    cancelAnimationFrame(this.fallbackFrame);
   }
 
-  setFrame(slot, index) {
-    if (this.shown[slot] === index) return true;
-    const bitmap = this.decoded.get(index)?.bitmap;
-    if (!bitmap) return false;
-    const texture = this.textures[slot];
-    if (texture.image && (texture.image.width !== bitmap.width || texture.image.height !== bitmap.height)) texture.dispose();
-    texture.image = bitmap;
-    texture.needsUpdate = true;
-    this.shown[slot] = index;
-    return true;
+  // Sans requestVideoFrameCallback : redessin à chaque image d'écran, la vidéo bouclant seule.
+  startFallbackLoop() {
+    cancelAnimationFrame(this.fallbackFrame);
+    const loop = () => { if (!this.playing || this.disposed) return; this.onFrame(); this.fallbackFrame = requestAnimationFrame(loop); };
+    this.fallbackFrame = requestAnimationFrame(loop);
   }
 
-  render(renderer, time, width, height) {
-    const { frames, fps } = this.manifest;
-    const position = ((time * fps) % frames + frames) % frames;
-    const current = Math.floor(position), next = (current + 1) % frames;
-    const keep = new Set([current, next]);
-    for (let i = 0; i <= PREFETCH; i++) { keep.add((current + i) % frames); this.decode((current + i) % frames); }
-    // Si une image n'est pas encore décodée, on garde la précédente au lieu d'afficher un vide.
-    const hasCurrent = this.setFrame(0, current);
-    const hasNext = this.setFrame(1, next);
-    this.material.uniforms.mixAmount.value = hasCurrent && hasNext ? position - current : 0;
+  render(renderer, width, height) {
+    const video = this.videos[this.active];
+    const map = video.readyState >= 2 || !this.posterTexture ? this.textures[this.active] : this.posterTexture;
+    this.material.uniforms.map.value = map;
+    this.material.uniforms.time.value = performance.now() / 1000;
     const imageAspect = this.manifest.width / this.manifest.height, screenAspect = width / height;
     this.material.uniforms.cover.value.set(Math.min(1, screenAspect / imageAspect), Math.min(1, imageAspect / screenAspect));
-    this.release(keep);
     const target = renderer.getRenderTarget();
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
@@ -111,9 +210,10 @@ export class PhotoPlayer {
 
   dispose() {
     this.disposed = true;
-    for (const entry of this.decoded.values()) entry.bitmap?.close?.();
-    this.decoded.clear();
+    this.pause();
+    for (const video of this.videos) { video.removeAttribute('src'); video.load(); }
     this.textures.forEach(texture => texture.dispose());
+    this.posterTexture?.dispose();
     this.material.dispose();
     this.mesh.geometry.dispose();
   }

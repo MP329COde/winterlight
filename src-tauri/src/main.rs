@@ -160,6 +160,15 @@ async fn set_autostart(window: tauri::WebviewWindow, enabled: bool) -> Result<bo
     Ok(current)
 }
 
+/// Dossier des boucles photographiques précalculées au build (ressources de l'installateur).
+/// Le frontal les lit par le protocole « asset » (requêtes partielles pour la vidéo).
+/// None si l'application a été construite sans précalcul.
+#[tauri::command]
+fn baked_dir(app: AppHandle) -> Option<String> {
+    let dir = app.path().resource_dir().ok()?.join("baked");
+    dir.join("index.json").is_file().then(|| dir.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 fn set_tray_state(window: tauri::WebviewWindow, paused: bool, labels: Option<tray::Labels>) -> Result<(), String> {
     require_main(&window)?;
@@ -277,7 +286,7 @@ fn main() {
     #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
     let builder = builder
         .invoke_handler(tauri::generate_handler![
-            set_wallpaper, get_desktop_capabilities, set_autostart, set_tray_state, quit_app, hide_main,
+            set_wallpaper, get_desktop_capabilities, set_autostart, set_tray_state, quit_app, hide_main, baked_dir,
             sync::begin_wallpaper_sync, sync::sync_wallpaper_settings, sync::get_wallpaper_settings,
             host::get_host_state, updates::check_update, updates::install_update,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
@@ -302,6 +311,7 @@ fn main() {
         set_tray_state,
         quit_app,
         hide_main,
+        baked_dir,
         sync::begin_wallpaper_sync,
         sync::sync_wallpaper_settings,
         sync::get_wallpaper_settings,

@@ -1,120 +1,54 @@
-import { aspectMatches, validManifest } from './photo-bake.js';
+import { INDEX_FORMAT, pickVariant, validManifest } from './photo-bake.js';
 
-// Sources d'images précalculées :
-//  1. le cache local (IndexedDB) des précalculs faits dans l'application ;
-//  2. les précalculs livrés avec l'application par la CI (public/baked).
-const DB_NAME = 'winterlight-photo';
-const MAX_CACHED = 4;
+// Boucles photographiques livrées avec l'application. Elles sont toutes précalculées
+// au build (tools/bake.mjs, CI) : l'application ne précalcule jamais sur la machine.
+//  - web / développement : servies sous <base>/baked/ (dossier baked/ du dépôt) ;
+//  - application de bureau : ressources de l'installateur, lues par le protocole
+//    « asset » de Tauri (requêtes partielles, nécessaires à la lecture vidéo).
 
-function request(req) {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+// Résout l'URL d'un fichier de baked/ (chemin relatif sûr, séparé par « / »).
+let resolverPromise = null;
+function bakedUrl(path) {
+  resolverPromise ||= (async () => {
+    if (typeof window !== 'undefined' && window.__TAURI_INTERNALS__) {
+      try {
+        const { invoke, convertFileSrc } = await import('@tauri-apps/api/core');
+        const dir = await invoke('baked_dir');
+        if (dir) return rel => convertFileSrc(`${dir.replace(/[\\/]+$/, '')}/${rel}`);
+      } catch { /* repli sur les fichiers du frontal */ }
+    }
+    const base = `${import.meta.env?.BASE_URL ?? '/'}baked/`;
+    return rel => base + rel;
+  })();
+  return resolverPromise.then(resolve => resolve(path));
 }
 
-let database = null;
-function open() {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  database ||= new Promise(resolve => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore('manifests', { keyPath: 'id' });
-      req.result.createObjectStore('frames');
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
-  });
-  return database;
-}
-
-const cacheId = (key, width, height) => `${key}@${width}x${height}`;
-
-export async function findCached(key, width, height) {
-  const db = await open();
-  if (!db) return null;
-  try {
-    const entries = await request(db.transaction('manifests').objectStore('manifests').getAll());
-    const exact = entries.find(entry => entry.id === cacheId(key, width, height));
-    const entry = exact || entries.find(item => item.manifest.key === key && aspectMatches(item.manifest, width, height));
-    if (!entry || !validManifest(entry.manifest)) return null;
-    const tx = db.transaction('manifests', 'readwrite');
-    tx.objectStore('manifests').put({ ...entry, used: Date.now() });
-    return {
-      manifest: entry.manifest, source: 'cache',
-      frame: async index => {
-        const blob = await request(db.transaction('frames').objectStore('frames').get(`${entry.id}#${index}`));
-        if (!blob) throw new Error('Image précalculée manquante.');
-        return blob;
-      }
-    };
-  } catch { return null; }
-}
-
-export async function storeBake(manifest, blobs) {
-  const db = await open();
-  if (!db) return false;
-  const id = cacheId(manifest.key, manifest.width, manifest.height);
-  try {
-    const tx = db.transaction(['manifests', 'frames'], 'readwrite');
-    blobs.forEach((blob, i) => tx.objectStore('frames').put(blob, `${id}#${i}`));
-    tx.objectStore('manifests').put({ id, manifest, used: Date.now() });
-    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
-    await evict(db);
-    return true;
-  } catch { return false; }
-}
-
-// Ne garde que les précalculs les plus récemment utilisés : chacun pèse plusieurs dizaines de Mio.
-async function evict(db) {
-  const entries = await request(db.transaction('manifests').objectStore('manifests').getAll());
-  const stale = entries.sort((a, b) => b.used - a.used).slice(MAX_CACHED);
-  if (!stale.length) return;
-  const tx = db.transaction(['manifests', 'frames'], 'readwrite');
-  for (const entry of stale) {
-    tx.objectStore('manifests').delete(entry.id);
-    tx.objectStore('frames').delete(IDBKeyRange.bound(`${entry.id}#`, `${entry.id}#\uffff`));
-  }
-}
-
-export async function clearCache() {
-  const db = await open();
-  if (!db) return;
-  const tx = db.transaction(['manifests', 'frames'], 'readwrite');
-  tx.objectStore('manifests').clear(); tx.objectStore('frames').clear();
-  await new Promise(resolve => { tx.oncomplete = resolve; tx.onerror = resolve; });
-}
+const SAFE = /^[\w.-]+$/;
 
 let shipped = null;
-const base = () => (import.meta.env?.BASE_URL ?? '/');
-
-// L'index est facultatif : sans précalcul livré (développement), on précalcule localement.
-async function shippedIndex() {
-  shipped ||= fetch(`${base()}baked/index.json`, { cache: 'no-cache' })
-    .then(response => response.ok && (response.headers.get('content-type') || '').includes('json') ? response.json() : null)
-    .then(index => index?.format === 1 && index.entries && typeof index.entries === 'object' ? index.entries : {})
-    .catch(() => ({}));
+// Index des boucles livrées ; vide (et non une erreur) si l'application a été construite sans précalcul.
+export async function shippedEntries() {
+  shipped ||= bakedUrl('index.json').then(url => fetch(url, { cache: 'no-cache' }))
+    .then(response => response.ok ? response.json() : null)
+    .then(index => index?.format === INDEX_FORMAT && Array.isArray(index.entries)
+      ? index.entries.filter(entry => entry && SAFE.test(entry.dir) && typeof entry.visualKey === 'string') : [])
+    .catch(() => []);
   return shipped;
 }
 
-export async function findShipped(key, width, height) {
-  const entries = await shippedIndex();
-  const candidates = (entries[key] || []).filter(item => aspectMatches(item, width, height))
-    .sort((a, b) => Math.abs(a.width * a.height - width * height) - Math.abs(b.width * b.height - width * height));
-  for (const item of candidates) {
-    if (!/^[\w.-]+$/.test(item.dir)) continue;
-    const root = `${base()}baked/${item.dir}/`;
-    const manifest = await fetch(`${root}manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!validManifest(manifest) || manifest.key !== key) continue;
-    return {
-      manifest, source: 'ci',
-      frame: async index => {
-        const response = await fetch(root + manifest.files[index]);
-        if (!response.ok) throw new Error('Image précalculée manquante.');
-        return response.blob();
-      }
-    };
-  }
-  return null;
+// Boucle à diffuser pour ces réglages : exacte si livrée, sinon la plus proche de la même scène.
+export async function findShipped(settings) {
+  const entries = await shippedEntries();
+  const choice = pickVariant(entries, settings);
+  if (!choice) return null;
+  const dir = choice.entry.dir;
+  const manifest = await bakedUrl(`${dir}/manifest.json`).then(url => fetch(url)).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!validManifest(manifest) || manifest.key !== choice.entry.visualKey) return null;
+  return {
+    manifest, source: 'ci', exact: choice.exact, variant: choice.entry.id,
+    video: await bakedUrl(`${dir}/${manifest.video}`), poster: manifest.poster ? await bakedUrl(`${dir}/${manifest.poster}`) : null
+  };
 }
+
+// Pour les tests : oublie l'index chargé.
+export function resetShipped() { shipped = null; resolverPromise = null; }
