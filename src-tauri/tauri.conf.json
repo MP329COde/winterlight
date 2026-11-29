@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Winterlight",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "fr.winterlight.desktop",
   "build": {
     "beforeDevCommand": "npm run dev -- --strictPort",
@@ -10,25 +10,112 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{
-      "title": "Winterlight",
-      "width": 1440,
-      "height": 900,
-      "minWidth": 740,
-      "minHeight": 600
-    }],
+    "windows": [
+      {
+        "title": "Winterlight",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 640,
+        "label": "main",
+        "visible": false,
+        "center": true,
+        "backgroundColor": "#0b1714",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --enable-gpu-rasterization"
+      }
+    ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; font-src 'self' data:"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "publisher": "Winterlight",
+    "category": "Entertainment",
+    "shortDescription": "Fonds d’écran d’hiver animés en 3D",
+    "longDescription": "Winterlight anime votre bureau avec des scènes d’hiver en 3D : cheminée, forêt enneigée, sapin et chalet, sur un ou plusieurs écrans.",
+    "copyright": "© 2026 Winterlight",
+    "homepage": "https://github.com/MP329COde/winterlight",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": true,
+        "languages": [
+          "French",
+          "English",
+          "Spanish",
+          "German",
+          "Italian",
+          "PortugueseBR",
+          "SimpChinese",
+          "Japanese"
+        ],
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/nsis-header.bmp",
+        "sidebarImage": "installer/nsis-sidebar.bmp"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "dmg": {
+        "background": "installer/dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 200
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 200
+        }
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libayatana-appindicator3-1",
+          "libgtk-layer-shell0"
+        ],
+        "section": "graphics"
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "libayatana-appindicator-gtk3",
+          "gtk-layer-shell"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE2NzgwRjAxMTdERTIzRTkKUldUcEk5NFhBUTk0cHFaY0t4NTJkNU5EZXlSdmZ1Z2VkMDdEdk56dk4wTGRoUytFRlJvUkRuQWgK",
+      "endpoints": [
+        "https://github.com/MP329COde/winterlight/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

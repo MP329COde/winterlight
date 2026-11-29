@@ -1,14 +1,27 @@
 import './style.css';
+import './theme.css';
+import { icon } from './icons.js';
 import { Engine } from './engine.js';
-import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels } from './settings.js';
+import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
+import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number } from './i18n.js';
+import { pauseReasons } from './host-rules.js';
+import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels } from './decor-models.js';
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
+import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 
 const app = document.querySelector('#app');
+let storage;
+try { storage = window.localStorage; } catch { storage = null; }
+const diagnostics = new Diagnostics(storage);
+diagnostics.record('startup');
+let settings = loadSettings(storage);
+await ensureLanguage(resolveLanguage(settings.language));
+setLanguage(resolveLanguage(settings.language));
 const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
   `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
 const treeSwatches = interiorModels.map(model => {
@@ -22,32 +35,45 @@ app.innerHTML = `
     <div class="brand"><img src="${logoUrl}" alt="" /><span>Winterlight</span></div>
     <p class="side-label">VOTRE ESPACE</p>
     <nav aria-label="Navigation principale">
-      <a href="#accueil" aria-label="Vue d’ensemble">◈ <span>Vue d’ensemble</span></a>
-      <a href="#scenes" aria-label="Scènes">▦ <span>Scènes</span></a>
-      <a href="#personnalisation" aria-label="Personnalisation">✧ <span>Personnalisation</span></a>
-      <a href="#rendu" aria-label="Rendu photoréaliste">◉ <span>Rendu photoréaliste</span></a>
-      <a href="#performances" aria-label="Performances">◷ <span>Performances</span></a>
-      <a href="#audio" aria-label="Audio">♫ <span>Audio</span></a>
-      <a href="#apparence" aria-label="Apparence">◐ <span>Apparence</span></a>
+      <a href="#accueil" aria-label="Vue d’ensemble">${icon('home')}<span>Vue d’ensemble</span></a>
+      <a href="#scenes" aria-label="Scènes">${icon('scenes')}<span>Scènes</span></a>
+      <a href="#bureau" aria-label="Bureau et écrans">${icon('display')}<span>Bureau et écrans</span></a>
+      <a href="#personnalisation" aria-label="Personnalisation">${icon('decor')}<span>Personnalisation</span></a>
+      <a href="#rendu" aria-label="Rendu photoréaliste">${icon('effects')}<span>Rendu photoréaliste</span></a>
+      <a href="#performances" aria-label="Performances">${icon('performance')}<span>Performances</span></a>
+      <a href="#audio" aria-label="Audio">${icon('audio')}<span>Audio</span></a>
+      <a href="#apparence" aria-label="Apparence">${icon('appearance')}<span>Apparence</span></a>
     </nav>
-    <div class="sidebar-note"><strong>Prototype de référence</strong><p id="platform-note">Fond de bureau indisponible dans le navigateur.</p></div>
+    <div class="sidebar-note"><strong>Intégration système</strong><p id="platform-note">Fond de bureau indisponible dans le navigateur.</p><button id="quit-app" class="button secondary quit" type="button" hidden>Quitter Winterlight</button></div>
   </aside>
   <main>
-    <header class="topbar"><span>WINTERLIGHT <span class="slash">/</span> VUE D’ENSEMBLE</span><span class="tag">Prototype 0.1</span></header>
+    <header class="topbar"><span>WINTERLIGHT <span class="slash">/</span> <span id="topbar-section">VUE D’ENSEMBLE</span></span><span class="tag" id="app-version" data-i18n-skip>0.2</span></header>
     <div class="content">
       <section id="accueil">
         <div class="heading"><div><p class="eyebrow">UN HIVER CHEZ VOUS</p><h1>Un moment de calme.</h1><p>Composez votre ambiance, à votre rythme.</p></div><a class="button secondary" href="#performances">Régler les performances</a></div>
-        <div class="hero">
+        <div class="hero" id="preview">
           <canvas id="scene" aria-label="Aperçu 3D d’une cheminée et d’un sapin"></canvas>
-          <div class="hero-top"><span class="badge"><span class="dot"></span> Scène de référence</span><span class="badge">Aperçu 3D</span></div>
+          <div class="hero-top"><span class="badge"><span class="dot"></span> Aperçu en direct</span><span class="badge" id="preview-fps" data-i18n-skip hidden></span></div>
+          <button id="fullscreen-preview" class="preview-expand" type="button" aria-label="Afficher l’aperçu en plein écran" aria-controls="preview" aria-pressed="false" hidden>⛶ <span>Plein écran</span></button>
           <div class="hero-bottom"><div><p>VOTRE AMBIANCE</p><h2 id="scene-title">Au coin du feu</h2><span id="scene-description">Un intérieur chaleureux, inspiré de vos ressources.</span></div><div class="hero-actions"><button id="wallpaper" class="button light" type="button" hidden>Activer sur le bureau</button><button id="wallpaper-pause" class="button light" type="button" hidden>Mettre le bureau en pause</button><button id="pause" class="button light" type="button">Mettre l’aperçu en pause</button></div></div>
           <p id="error" class="error" role="alert" hidden></p>
+          <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
         </div>
-        <div class="summary"><div><span>SCÈNE</span><strong id="summary-scene"></strong></div><div><span>PROFIL GRAPHIQUE</span><strong id="summary-profile"></strong></div><div><span>RENDU</span><strong id="summary-render"></strong></div><div><span>FOND D’ÉCRAN</span><strong id="wallpaper-status">Non disponible</strong></div></div>
+        <div class="quick-controls" role="group" aria-label="Réglages rapides de l’aperçu">
+          <label class="field">Scène<select id="quick-scene" aria-label="Choisir une scène pour l’aperçu">
+            <optgroup label="Ambiances principales">
+              <option value="fireplace">Cheminée d’hiver</option><option value="forest">Forêt enchantée</option><option value="tree">Sapin de Noël</option><option value="night">Nuit d’hiver</option><option value="cabin">Chalet d’hiver</option>
+            </optgroup>
+            <optgroup label="Décors de référence · 3D">${referenceScenes.map((recipe, i) => `<option value="photo:${i}">${recipe.name}</option>`).join('')}</optgroup>
+          </select></label>
+          <label class="field">Ambiance d’image<select id="quick-look" aria-label="Choisir l’ambiance d’image"></select></label>
+          <label class="field">Qualité graphique<select id="quick-profile" aria-label="Choisir la qualité graphique"></select></label>
+        </div>
+        <div class="summary"><div><span>SCÈNE</span><strong id="summary-scene"></strong></div><div><span>PROFIL GRAPHIQUE</span><strong id="summary-profile"></strong></div><div><span>RENDU</span><strong id="summary-render"></strong></div><div><span>FOND D’ÉCRAN</span><strong id="wallpaper-status" data-state="unavailable">Non disponible</strong></div></div>
       </section>
       <section id="scenes" class="panel scenes-panel">
         <p class="eyebrow">BIBLIOTHÈQUE</p><h2>Choisir une scène</h2>
-        <p class="intro">Cinq environnements 3D et une collection d’images fixes.</p>
+        <p class="intro">Cinq ambiances et seize décors reconstruits en 3D, animés et personnalisables.</p>
         <button id="filter-favorites" type="button" class="button secondary" aria-pressed="false">Afficher les favoris</button>
         <p id="favorites-empty" class="hint" hidden>Aucune scène favorite. Désactivez le filtre pour en ajouter.</p>
         <div class="scene-choices">
@@ -56,10 +82,48 @@ app.innerHTML = `
           <div class="scene-card" data-scene-card="tree"><button type="button" class="scene-choice" data-scene="tree" aria-pressed="false"><strong>Sapin de Noël</strong><small>Décorations, neige et cadeaux</small></button><button type="button" class="favorite" data-favorite="tree" aria-pressed="false">Ajouter aux favoris</button></div>
           <div class="scene-card" data-scene-card="night"><button type="button" class="scene-choice" data-scene="night" aria-pressed="false"><strong>Nuit d’hiver</strong><small>Montagnes, lune et nuages</small></button><button type="button" class="favorite" data-favorite="night" aria-pressed="false">Ajouter aux favoris</button></div>
           <div class="scene-card" data-scene-card="cabin"><button type="button" class="scene-choice" data-scene="cabin" aria-pressed="false"><strong>Chalet d’hiver</strong><small>Feu et vue sur la forêt enneigée</small></button><button type="button" class="favorite" data-favorite="cabin" aria-pressed="false">Ajouter aux favoris</button></div>
-          <div class="scene-card" data-scene-card="photo"><button type="button" class="scene-choice" data-scene="photo" aria-pressed="false"><strong>Images d’hiver</strong><small>16 images fixes fournies</small></button><button type="button" class="favorite" data-favorite="photo" aria-pressed="false">Ajouter aux favoris</button></div>
+          <div class="scene-card" data-scene-card="photo"><button type="button" class="scene-choice" data-scene="photo" aria-pressed="false"><strong>Décors d’hiver</strong><small>16 compositions en 3D</small></button><button type="button" class="favorite" data-favorite="photo" aria-pressed="false">Ajouter aux favoris</button></div>
         </div>
-        <label class="field" data-photo-only hidden>Image de fond<select id="photoIndex">${Array.from({ length: 16 }, (_, i) => `<option value="${i}">Image ${i + 1}</option>`).join('')}</select><span class="hint">Image 2D fixe, sans scène 3D ni animation.</span></label>
+        <label class="field" data-photo-only hidden>Décor 3D<select id="photoIndex">${referenceScenes.map((recipe, i) => `<option value="${i}">${recipe.name}</option>`).join('')}</select><span class="hint">Reconstruction des références : éléments en volume, éclairage physique et effets réglables. Ce ne sont pas des copies exactes des photographies.</span></label>
         <button id="previous-scene" type="button" class="button secondary" disabled>Revenir à la scène précédente</button>
+      </section>
+      <section id="bureau" class="panel desktop-panel">
+        <p class="eyebrow">INTÉGRATION AU SYSTÈME</p><h2>Bureau et écrans</h2>
+        <p class="intro" id="desktop-intro">Le fond animé, l’écran de veille et le démarrage automatique sont disponibles dans l’application de bureau.</p>
+        <div class="desktop-grid" data-native hidden>
+          <div>
+            <h3>Fond animé</h3>
+            <label class="setting-row"><span><strong>Tous les écrans</strong><small>Inclut automatiquement les écrans branchés plus tard.</small></span><input id="all-monitors" type="checkbox" role="switch" /></label>
+            <div id="monitor-list" class="monitor-list" role="group" aria-label="Écrans"></div>
+            <label class="setting-row"><span><strong>Lancer à l’ouverture de session</strong><small>Winterlight démarre dans la zone de notification et rétablit le fond animé actif.</small></span><input id="autostart" type="checkbox" role="switch" /></label>
+            <label class="field">Images par seconde du bureau <output id="wallpaperFps-value"></output><input id="wallpaperFps" type="range" min="5" max="144" step="1" /></label>
+            <label class="field">Résolution du bureau <output id="wallpaperScale-value"></output><input id="wallpaperScale" type="range" min="0.25" max="1.5" step="0.05" /><span class="hint">Chaque écran actif utilise son propre rendu : réduisez ces valeurs avec plusieurs écrans.</span></label>
+          </div>
+          <div>
+            <h3>Pause automatique</h3>
+            <label class="field">Sur batterie<select id="batteryMode"><option value="economy">Passer en mode économie</option><option value="pause">Mettre en pause</option><option value="ignore">Ne rien changer</option></select></label>
+            <label class="setting-row"><span><strong>Application en plein écran</strong><small>Jeu, vidéo ou présentation au premier plan.</small></span><input id="pauseOnFullscreen" type="checkbox" role="switch" /></label>
+            <label class="setting-row"><span><strong>Température élevée</strong><small>Pause si le GPU ou le CPU dépasse la limite ; reprise 5 °C plus bas.</small></span><input id="pauseOnHeat" type="checkbox" role="switch" /></label>
+            <label class="field">Limite du GPU <output id="gpuTempLimit-value"></output><input id="gpuTempLimit" type="range" min="55" max="100" step="1" /></label>
+            <label class="field">Limite du CPU <output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
+            <label class="setting-row"><span><strong>Processeur très sollicité</strong><small>Pause quand d’autres applications occupent le processeur.</small></span><input id="pauseOnLoad" type="checkbox" role="switch" /></label>
+            <label class="field">Seuil de charge du CPU <output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
+            <label class="field">Budget mémoire <output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
+          </div>
+          <div>
+            <h3>Système</h3>
+            <dl id="host-stats" class="host-stats"></dl>
+            <p id="pause-reason" class="hint" role="status"></p>
+            <h3>Écran de veille</h3>
+            <label class="field">Démarrer après une inactivité de<select id="screensaverMinutes"><option value="0">Jamais</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option></select></label>
+            <div class="hero-actions"><button id="preview-screensaver" class="button secondary" type="button">Aperçu</button><button id="system-screensaver" class="button secondary" type="button" hidden>Définir comme écran de veille Windows</button></div>
+            <p id="screensaver-status" class="hint" role="status">Toute saisie ferme l’écran de veille. Il ne démarre pas pendant une vidéo ou un jeu en plein écran.</p>
+            <h3>Mises à jour</h3>
+            <p id="update-status" class="hint" role="status"></p>
+            <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button></div>
+            <progress id="update-progress" max="1" value="0" hidden></progress>
+          </div>
+        </div>
       </section>
       <div class="columns">
         <section id="personnalisation" class="panel">
@@ -73,7 +137,7 @@ app.innerHTML = `
           </details>
           <div data-interior-scenes>
             <label class="field">Sapin d’intérieur<select id="treeModel"><option value="none">Sans sapin</option>${interiorModels.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select></label>
-            <details class="tree-gallery"><summary>Comparer les ${interiorModels.length} silhouettes</summary><div class="tree-swatches" role="group" aria-label="Modèles de sapins">${treeSwatches}</div></details>
+            <details class="tree-gallery"><summary id="tree-compare">Comparer les ${interiorModels.length} silhouettes</summary><div class="tree-swatches" role="group" aria-label="Modèles de sapins">${treeSwatches}</div></details>
           </div>
           <label class="setting-row" data-camera-scenes><span><strong>Sapins du paysage</strong><small>Arbres en extérieur, y compris derrière les fenêtres.</small></span><input id="landscapeTrees" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Feu et éclairage</strong><small>Flammes procédurales et lumière animée.</small></span><input id="fire" type="checkbox" role="switch" /></label>
@@ -106,9 +170,11 @@ app.innerHTML = `
         </section>
         <section id="performances" class="panel">
           <p class="eyebrow">MAÎTRISER LES RESSOURCES</p><h2>Performances</h2><p class="intro">Réduisez la résolution, les images par seconde et les détails pour alléger le rendu.</p>
-          <label class="field">Profil graphique<select id="profile"><option value="economy">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="ultra">Ultra</option><option value="custom">Personnalisé</option></select></label>
-          <label class="field">Images par seconde <output id="fps-value"></output><input id="fps" type="range" min="10" max="60" step="1" /></label>
-          <label class="field">Échelle de résolution <output id="scale-value"></output><input id="scale" type="range" min="0.5" max="1.5" step="0.05" /></label>
+          <label class="field">Profil graphique<select id="profile"><option value="minimal">Minimal</option><option value="economy">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="ultra">Ultra</option><option value="custom">Personnalisé</option></select></label>
+          <label class="field">Images par seconde <output id="fps-value"></output><input id="fps" type="range" min="5" max="144" step="1" /><span class="hint">Au-delà de 60 i/s, un écran 120 Hz ou plus est nécessaire.</span></label>
+          <label class="field">Échelle de résolution <output id="scale-value"></output><input id="scale" type="range" min="0.25" max="1.5" step="0.05" /></label>
+          <label class="field">Plafond de pixels <output id="maxPixels-value"></output><input id="maxPixels" type="range" min="0.3" max="8.3" step="0.1" /><span class="hint">Limite la mémoire graphique, même sur un écran 4K ou 5K.</span></label>
+          <label class="field">Processeur graphique<select id="gpuPreference"><option value="default">Automatique</option><option value="low-power">Économe (GPU intégré)</option><option value="high-performance">Performances (GPU dédié)</option></select></label>
           <label class="field" data-falling-snow-scenes>Nombre de flocons <output id="particles-value"></output><input id="particles" type="range" min="0" max="400" step="10" /></label>
           <label class="field" data-fire-only>Qualité du feu<select id="fireQuality"><option value="low">Économie</option><option value="medium">Équilibrée</option><option value="high">Élevée</option></select></label>
           <label class="field" data-camera-scenes>Détail des sapins<select id="treeQuality"><option value="low">Économie</option><option value="medium">Équilibré</option><option value="high">Élevé</option></select></label>
@@ -116,12 +182,14 @@ app.innerHTML = `
           <label class="setting-row"><span><strong>Adaptation automatique</strong><small id="automatic-description">Réduit la qualité si la cadence reste faible, puis la rétablit progressivement quand elle se stabilise.</small></span><input id="automatic" type="checkbox" role="switch" /></label>
           <p id="stats" class="hint" aria-live="polite">Cadence mesurée après quelques secondes de rendu.</p>
           <p id="resource-stats" class="hint"></p>
-          <p class="hint">La mémoire et la consommation dépendent du matériel et ne sont pas mesurées ici. Le rendu se suspend lorsque la page est masquée.</p>
+          <p class="hint">Le rendu se suspend lorsque la fenêtre est masquée. Les mesures système détaillées figurent dans « Bureau et écrans ».</p>
         </section>
       </div>
       <section id="rendu" class="panel render-panel">
         <p class="eyebrow">IMAGE PHOTORÉALISTE</p><h2>Rendu photoréaliste</h2>
         <p class="intro">Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.</p>
+        <details id="advanced-render" class="advanced-render">
+          <summary>Réglages avancés de l’image <span>Optique, lumière et textures</span></summary>
         <div class="render-grid">
           <div>
             <h3>Optique et lumière</h3>
@@ -135,6 +203,7 @@ app.innerHTML = `
             <label class="setting-row"><span><strong>Profondeur de champ</strong><small>Flou optique hors du plan de mise au point.</small></span><input id="dof" type="checkbox" role="switch" /></label>
             <label class="field">Ouverture <output id="dofAperture-value"></output><input id="dofAperture" type="range" min="0" max="1" step="0.05" /></label>
           </div>
+          </details>
           <div>
             <h3>Étalonnage</h3>
             <label class="field">Température de couleur <output id="colorTemperature-value"></output><input id="colorTemperature" type="range" min="-1" max="1" step="0.05" /></label>
@@ -165,7 +234,7 @@ app.innerHTML = `
         <label class="field">Volume de la forêt <output id="audioForest-value"></output><input id="audioForest" type="range" min="0" max="1" step="0.05" /></label>
         <p id="audio-status" class="hint" role="status">Le son est coupé quand la fenêtre est masquée.</p>
       </section>
-      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><label class="field">Thème<select id="theme"><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></label></section>
+      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><div class="appearance-fields"><label class="field">Thème<select id="theme"><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></label><label class="field">Langue<select id="language" data-i18n-skip><option value="auto">Auto</option>${LANGUAGES.map(code => `<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join('')}</select></label></div><button id="restart-onboarding" class="button secondary" type="button">Relancer l’assistant de configuration</button></section>
       <section id="backup" class="panel backup-panel">
         <p class="eyebrow">VOS PRÉFÉRENCES</p><h2>Sauvegarde des réglages</h2>
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
@@ -179,16 +248,14 @@ app.innerHTML = `
         <div class="hero-actions"><button id="export-diagnostics" type="button" class="button secondary">Exporter le journal</button><button id="clear-diagnostics" type="button" class="button secondary">Effacer le journal</button></div>
         <p id="diagnostics-status" class="hint" role="status"></p>
       </section>
-      <footer>Winterlight · Prototype en développement <span>Les réglages sont conservés sur cet appareil.</span></footer>
+      <footer>Winterlight <span>Les réglages sont conservés sur cet appareil.</span></footer>
     </div>
   </main>`;
 
-let storage;
-try { storage = window.localStorage; } catch { storage = null; }
-const diagnostics = new Diagnostics(storage);
-diagnostics.record('startup');
-let settings = loadSettings(storage);
 const $ = id => document.getElementById(id);
+const native = !!window.__TAURI_INTERNALS__;
+$('quick-look').innerHTML = $('look').innerHTML;
+$('quick-profile').innerHTML = $('profile').innerHTML;
 let engine;
 let audio;
 let paused = false;
@@ -198,34 +265,47 @@ let previewPausedForWallpaper = false;
 let previewOverride = false;
 let updateWallpaperControls = () => {};
 let syncRevision = 0;
-const syncSession = window.__TAURI_INTERNALS__ ? invoke('begin_wallpaper_sync') : null;
+const syncSession = native ? invoke('begin_wallpaper_sync') : null;
+let hostState = null;
+let desktopState = null;
 const media = matchMedia('(prefers-color-scheme: light)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
+const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
+const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
+const desktopChecks = ['pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
-const percent = value => `${Math.round(value * 100)} %`;
-const signed = (value, warm, cold) => Math.abs(value) < .001 ? 'neutre' : `${value > 0 ? '+' : '−'}${Math.round(Math.abs(value) * 100)} % ${value > 0 ? warm : cold}`;
+const percent = value => number(value, { style: 'percent', maximumFractionDigits: 0 });
+const signed = (value, warm, cold) => Math.abs(value) < .001 ? t('neutre') : `${value > 0 ? '+' : '−'}${percent(Math.abs(value))} ${t(value > 0 ? warm : cold)}`;
+const fpsLabel = value => t('{n} i/s', { n: value });
+const desktopFormats = {
+  wallpaperFps: fpsLabel, wallpaperScale: percent, gpuTempLimit: v => `${v} °C`, cpuTempLimit: v => `${v} °C`,
+  cpuLoadLimit: v => `${v} %`, memoryLimit: v => v >= 1024 ? `${number(v / 1024, { maximumFractionDigits: 2 })} Gio` : `${v} Mio`,
+  maxPixels: v => `${number(v, { maximumFractionDigits: 1 })} Mpx`
+};
 const formats = {
   fireColor: v => signed(v, 'vif', 'profond'), moonLight: percent, snowSize: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
   vignette: percent, grain: percent, chromaticAberration: percent
 };
-const labels = { economy: 'Économie', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
+const labels = { minimal: 'Minimal', economy: 'Économie', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
 const scenes = {
   fireplace: { name: 'Cheminée d’hiver', title: 'Au coin du feu', description: 'Un intérieur chaleureux, inspiré de vos ressources.' },
   forest: { name: 'Forêt enchantée', title: 'Sous les aurores', description: 'Une forêt enneigée sous le ciel nocturne.' },
   tree: { name: 'Sapin de Noël', title: 'Au pied du sapin', description: 'Lumières et décorations dans une ambiance chaleureuse.' },
   night: { name: 'Nuit d’hiver', title: 'Sous la lune', description: 'Montagnes enneigées et nuages sous les aurores.' },
   cabin: { name: 'Chalet d’hiver', title: 'Au cœur du chalet', description: 'Un feu chaleureux face à la forêt enneigée.' },
-  photo: { name: 'Images d’hiver', title: 'Images d’hiver', description: 'Une image fixe issue de vos ressources.' }
+  photo: { name: 'Décors d’hiver', title: 'Décors d’hiver', description: 'Des compositions en volume inspirées de vos références.' }
 };
 
 function showError(message, code) {
   if (code) diagnostics.record(code);
-  $('error').textContent = message; $('error').hidden = false;
+  $('error').textContent = t(message); $('error').hidden = false;
+  clearTimeout(showError.timer);
+  showError.timer = setTimeout(() => { $('error').hidden = true; }, 12000);
 }
 function updateTheme() {
   document.documentElement.dataset.theme = settings.theme === 'system' ? (media.matches ? 'snowlight' : 'midnight') : settings.theme;
@@ -233,53 +313,66 @@ function updateTheme() {
 function update(save = true) {
   let success = true;
   settings = validateSettings(settings);
+  updateLanguage();
+  const activeScene = sceneKind(settings);
+  const recipe = referenceFor(settings);
   for (const key of ['profile', 'fps', 'scale', 'particles', 'theme', 'fireQuality', 'treeQuality', 'photoIndex', 'fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', ...newRanges, ...newSelects]) $(key).value = settings[key];
+  $('quick-scene').value = settings.scene === 'photo' ? `photo:${settings.photoIndex}` : settings.scene;
+  $('quick-look').value = settings.look;
+  $('quick-profile').value = settings.profile;
   for (const key of newRanges) $(`${key}-value`).textContent = formats[key](settings[key]);
+  for (const key of [...desktopRanges, ...desktopSelects]) $(key).value = settings[key];
+  for (const key of desktopRanges) $(`${key}-value`).textContent = desktopFormats[key](settings[key]);
+  for (const key of desktopChecks) $(key).checked = settings[key];
+  $('gpuTempLimit').disabled = $('cpuTempLimit').disabled = !settings.pauseOnHeat;
+  $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
   for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof']) $(key).checked = settings[key];
-  $('fps-value').textContent = `${settings.fps} i/s`;
-  $('scale-value').textContent = `${Math.round(settings.scale*100)} %`;
+  $('fps-value').textContent = fpsLabel(settings.fps);
+  $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
-  $('fireStrength-value').textContent = `${Math.round(settings.fireStrength*100)} %`;
-  $('snowSpeed-value').textContent = `${Math.round(settings.snowSpeed*100)} %`;
-  $('wind-value').textContent = `${Math.round(settings.wind*100)} %`;
+  $('fireStrength-value').textContent = percent(settings.fireStrength);
+  $('snowSpeed-value').textContent = percent(settings.snowSpeed);
+  $('wind-value').textContent = percent(settings.wind);
   $('cameraAngle-value').textContent = `${settings.cameraAngle}°`;
-  $('cabinLight-value').textContent = `${Math.round(settings.cabinLight*100)} %`;
-  $('fogDensity-value').textContent = `${Math.round(settings.fogDensity / .08 * 100)} %`;
+  $('cabinLight-value').textContent = percent(settings.cabinLight);
+  $('fogDensity-value').textContent = percent(settings.fogDensity / .08);
   $('fogDensity').disabled = !settings.fog;
-  $('automatic-description').textContent = settings.scene === 'photo'
-    ? 'Sans effet sur une image fixe.'
-    : settings.scene === 'tree'
+  $('automatic-description').textContent = t(activeScene === 'tree'
     ? 'Réduit puis rétablit progressivement la résolution selon la cadence.'
-    : 'Réduit la résolution puis les flocons si la cadence reste faible, et les rétablit progressivement.';
-  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(`${key}-value`).textContent = `${Math.round(settings[key]*100)} %`;
-  $('summary-profile').textContent = labels[settings.profile];
-  $('summary-scene').textContent = scenes[settings.scene].name;
+    : 'Réduit la résolution puis les flocons si la cadence reste faible, et les rétablit progressivement.');
+  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(`${key}-value`).textContent = percent(settings[key]);
+  $('summary-profile').textContent = t(labels[settings.profile]);
+  $('summary-scene').textContent = t(scenes[settings.scene].name);
   const emptyRoom = settings.scene === 'tree' && settings.treeModel === 'none';
-  $('scene-title').textContent = emptyRoom ? 'Le salon d’hiver' : scenes[settings.scene].title;
-  $('scene-description').textContent = emptyRoom ? 'Une pièce calme, sans sapin d’intérieur.' : scenes[settings.scene].description;
-  $('scene').setAttribute('aria-label', `Aperçu 3D : ${scenes[settings.scene].name}`);
+  $('scene-title').textContent = t(recipe?.name ?? (emptyRoom ? 'Le salon d’hiver' : scenes[settings.scene].title));
+  $('scene-description').textContent = t(recipe ? 'Décor 3D animé, inspiré de la photographie de référence.' : emptyRoom ? 'Une pièce calme, sans sapin d’intérieur.' : scenes[settings.scene].description);
+  $('scene').setAttribute('aria-label', `${t('Aperçu 3D')} : ${t(scenes[settings.scene].name)}`);
   document.querySelectorAll('[data-scene]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scene === settings.scene)));
   document.querySelectorAll('[data-favorite]').forEach(button => {
     const scene = button.dataset.favorite;
     const favorite = settings.favorites.includes(scene);
     button.setAttribute('aria-pressed', String(favorite));
-    button.setAttribute('aria-label', `${favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${scenes[scene].name}`);
-    button.textContent = favorite ? '★ Favori' : '☆ Ajouter aux favoris';
+    button.setAttribute('aria-label', `${t(favorite ? 'Retirer des favoris' : 'Ajouter aux favoris')} : ${t(scenes[scene].name)}`);
+    button.textContent = favorite ? `★ ${t('Favori')}` : `☆ ${t('Ajouter aux favoris')}`;
   });
   document.querySelectorAll('[data-scene-card]').forEach(card => { card.hidden = favoritesOnly && !settings.favorites.includes(card.dataset.sceneCard); });
   $('filter-favorites').setAttribute('aria-pressed', String(favoritesOnly));
-  $('filter-favorites').textContent = favoritesOnly ? 'Afficher toutes les scènes' : 'Afficher les favoris';
+  $('filter-favorites').textContent = t(favoritesOnly ? 'Afficher toutes les scènes' : 'Afficher les favoris');
   $('favorites-empty').hidden = !favoritesOnly || settings.favorites.length > 0;
-  document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = settings.scene !== 'fireplace' && settings.scene !== 'cabin'; });
-  document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = settings.scene !== 'forest' && settings.scene !== 'night'; });
-  document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = settings.scene !== 'night'; });
-  const interior = ['fireplace', 'tree', 'cabin'].includes(settings.scene);
+  const sceneHasHearth = recipe?.hearth !== false;
+  document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = !sceneHasHearth || (activeScene !== 'fireplace' && activeScene !== 'cabin'); });
+  document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = activeScene !== 'forest' && activeScene !== 'night'; });
+  document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = activeScene !== 'night'; });
+  const interior = ['fireplace', 'tree', 'cabin'].includes(activeScene);
   const hasTree = interior && settings.treeModel !== 'none';
-  const hearthAbsent = settings.hearthModel === 'none';
+  const hearthAbsent = !sceneHasHearth || settings.hearthModel === 'none';
   document.querySelectorAll('[data-hearth]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.hearth === settings.hearthModel)));
-  for (const [key, spec] of Object.entries(decorModels)) $(key).closest('label').hidden = !spec.scenes.includes(settings.scene);
+  for (const [key, spec] of Object.entries(decorModels)) {
+    const hearthSpecific = ['hearthModel', 'candleModel', 'logModel', 'garlandModel', 'flameModel'].includes(key);
+    $(key).closest('label').hidden = !spec.scenes.includes(activeScene) || (hearthSpecific && !sceneHasHearth);
+  }
   for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
   $('candleModel').disabled = hearthAbsent || !settings.candles;
   $('flameModel').disabled = hearthAbsent || !settings.fire;
@@ -294,15 +387,16 @@ function update(save = true) {
   $('treeMotion').disabled = !settings.landscapeTrees;
   $('treeQuality').disabled = !hasTree && !settings.landscapeTrees;
   $('ornamentPalette').disabled = !settings.treeOrnaments;
-  document.querySelectorAll('[data-sky-scenes]').forEach(element => { element.hidden = !['forest', 'night', 'cabin'].includes(settings.scene); });
-  document.querySelectorAll('[data-cabin-only]').forEach(element => { element.hidden = settings.scene !== 'cabin'; });
+  document.querySelectorAll('[data-sky-scenes]').forEach(element => { element.hidden = !['forest', 'night', 'cabin'].includes(activeScene); });
+  document.querySelectorAll('[data-cabin-only]').forEach(element => { element.hidden = activeScene !== 'cabin'; });
   document.querySelectorAll('[data-photo-only]').forEach(element => { element.hidden = settings.scene !== 'photo'; });
-  document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = settings.scene === 'photo'; });
-  document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = !interior || (settings.scene === 'tree' && !hasTree); });
-  document.querySelectorAll('[data-falling-snow-scenes]').forEach(element => { element.hidden = settings.scene === 'tree' || settings.scene === 'photo'; });
+  document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = false; });
+  document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = (!interior && !recipe) || (activeScene === 'tree' && !hasTree); });
+  document.querySelectorAll('[data-falling-snow-scenes]').forEach(element => { element.hidden = activeScene === 'tree'; });
   $('previous-scene').disabled = previousScene === null;
-  $('summary-render').textContent = `${settings.fps} i/s max · ${Math.round(settings.scale*100)} %`;
+  $('summary-render').textContent = `${fpsLabel(settings.fps)} max · ${percent(settings.scale)}`;
   updateTheme();
+  paintRanges();
   try { engine?.apply(settings); }
   catch {
     engine?.dispose(); engine = null; $('pause').disabled = true;
@@ -314,21 +408,74 @@ function update(save = true) {
     showError('Impossible de conserver les réglages sur cet appareil.', 'storage-failed');
     success = false;
   }
-  if (window.__TAURI_INTERNALS__) {
+  if (native) {
     const revision = ++syncRevision, snapshot = JSON.stringify(settings);
     syncSession.then(generation => invoke('sync_wallpaper_settings', { generation, revision, settings: snapshot }))
       .catch(() => showError('La synchronisation du bureau a échoué.', 'render-update-failed'));
   }
   updateWallpaperControls();
+  updateHostView();
   return success;
 }
+/** Remplissage doré de la piste des curseurs (Slider du design système). */
+function paintRanges(root = document) {
+  for (const input of root.querySelectorAll('input[type=range]')) {
+    const min = Number(input.min || 0), max = Number(input.max || 100);
+    input.style.setProperty('--p', `${((Number(input.value) - min) / (max - min || 1)) * 100}%`);
+  }
+}
+document.addEventListener('input', event => { if (event.target.matches?.('input[type=range]')) paintRanges(event.target.parentElement); });
+let renderedLanguage = null;
+function updateLanguage() {
+  const wanted = resolveLanguage(settings.language);
+  if (!isLoaded(wanted) && wanted !== 'fr') { ensureLanguage(wanted).then(() => update(false)); return; }
+  const next = setLanguage(wanted);
+  if (next === renderedLanguage) return;
+  renderedLanguage = next;
+  translateTree(document.body);
+  $('tree-compare').textContent = t('Comparer les {n} silhouettes', { n: interiorModels.length });
+  updateSection();
+  if (native) invoke('set_tray_state', { paused: settings.wallpaperPaused, labels: {
+    show: t('Afficher Winterlight'), hide: t('Masquer la fenêtre'), wallpaper: t('Fond animé sur le bureau'),
+    pause: t('Mettre le bureau en pause'), autostart: t('Lancer à l’ouverture de session'), quit: t('Quitter Winterlight')
+  } }).catch(() => {});
+}
+// Navigation : le lien actif et le fil d'Ariane suivent la section visible.
+const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE' };
+let currentSection = 'accueil';
+function updateSection() {
+  $('topbar-section').textContent = t(sectionNames[currentSection] || sectionNames.accueil);
+  document.querySelectorAll('nav a').forEach(link => {
+    const active = link.getAttribute('href') === `#${currentSection}`;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+  });
+}
+// Section active : la dernière dont le haut a franchi le tiers supérieur.
+const trackedSections = [...document.querySelectorAll('main section[id]')].filter(section => sectionNames[section.id]);
+let sectionFrame = 0;
+function trackSection() {
+  sectionFrame = 0;
+  const limit = innerHeight * .3;
+  let active = trackedSections[0]?.id || 'accueil';
+  for (const section of trackedSections) if (section.getBoundingClientRect().top <= limit) active = section.id;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+    const last = trackedSections.filter(section => section.getBoundingClientRect().top < innerHeight).at(-1);
+    if (last) active = last.id;
+  }
+  if (active !== currentSection) { currentSection = active; updateSection(); }
+}
+addEventListener('scroll', () => { sectionFrame ||= requestAnimationFrame(trackSection); }, { passive: true });
 try {
   engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
-    const cadence = stats.fps === null ? 'Cadence non mesurée' : `Dernière cadence observée : ${Math.round(stats.fps)} i/s`;
-    $('stats').textContent = `${cadence} · résolution effective : ${Math.round(stats.scale * 100)} % · flocons : ${stats.particles}.`;
-    $('resource-stats').textContent = `Tableaux CPU de neige : ${(stats.snowBytes/1024).toFixed(1)} Kio · matrices CPU du sapin : ${(stats.treeBytes/1024).toFixed(1)} Kio · budget théorique des pixels du feu : ${(stats.firePixelBytes/1024).toFixed(1)} Kio (hors surcharge GPU).`;
+    const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
+    $('stats').textContent = `${cadence} · ${t('résolution effective')} : ${percent(stats.scale)} · ${t('flocons')} : ${stats.particles}.`;
+    $('preview-fps').hidden = stats.fps === null;
+    if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
+    const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} Kio`;
+    $('resource-stats').textContent = `${t('Neige')} : ${kib(stats.snowBytes)} · ${t('Sapin')} : ${kib(stats.treeBytes)} · ${t('Feu')} : ${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript : ${Math.round(performance.memory.usedJSHeapSize / 1048576)} Mio` : ''}.`;
   });
-  if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = 'Reprendre l’aperçu'; }
+  if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
 } catch {
   showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
   $('pause').disabled = true;
@@ -338,21 +485,32 @@ media.addEventListener('change', updateTheme);
 reducedMotion.addEventListener('change', event => {
   if (event.matches && !paused) {
     previewPausedForWallpaper = false;
-    paused = true; engine?.setRunning(false); $('pause').textContent = 'Reprendre l’aperçu';
+    paused = true; engine?.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu');
   }
 });
-$('profile').addEventListener('change', event => {
+function selectProfile(event) {
   const profile = event.target.value;
   settings = { ...settings, profile, ...(profiles[profile] || {}) }; update();
-});
+}
+$('profile').addEventListener('change', selectProfile);
+$('quick-profile').addEventListener('change', selectProfile);
 function selectScene(scene) {
   if (scene === settings.scene) return;
   previousScene = settings.scene;
-  settings = { ...settings, scene };
+  settings = { ...settings, scene, ...(scene === 'photo' ? { skyMood: referenceScenes[settings.photoIndex].mood } : {}) };
   diagnostics.record('scene-changed');
   update();
 }
 document.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => selectScene(button.dataset.scene)));
+$('quick-scene').addEventListener('change', event => {
+  const value = event.target.value;
+  if (!value.startsWith('photo:')) { selectScene(value); return; }
+  const photoIndex = Number(value.split(':')[1]);
+  if (!Number.isInteger(photoIndex) || !referenceScenes[photoIndex]) return;
+  settings = { ...settings, photoIndex, skyMood: referenceScenes[photoIndex].mood };
+  if (settings.scene !== 'photo') selectScene('photo');
+  else update();
+});
 document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click', () => {
   settings = { ...settings, treeModel: button.dataset.model }; update();
 }));
@@ -389,10 +547,12 @@ for (const key of newSelects.filter(key => key !== 'look')) $(key).addEventListe
 for (const key of ['bloom', 'ao', 'dof']) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(renderProfileKeys.includes(key) ? { profile: 'custom' } : {}) }; update();
 });
-$('look').addEventListener('change', event => {
+function selectLook(event) {
   const look = event.target.value;
   settings = { ...settings, look, ...(looks[look] || {}) }; update();
-});
+}
+$('look').addEventListener('change', selectLook);
+$('quick-look').addEventListener('change', selectLook);
 $('reset-render').addEventListener('click', () => {
   settings = { ...settings, look: 'natural', ...looks.natural, dof: false, envIntensity: 1 }; update();
 });
@@ -404,7 +564,7 @@ function downloadJson(text, name) {
 }
 $('export-diagnostics').addEventListener('click', () => {
   downloadJson(diagnostics.export(), 'winterlight-journal.json');
-  $('diagnostics-status').textContent = 'Journal exporté.';
+  $('diagnostics-status').textContent = t('Journal exporté.');
 });
 $('clear-diagnostics').addEventListener('click', () => {
   $('diagnostics-status').textContent = diagnostics.clear()
@@ -412,7 +572,7 @@ $('clear-diagnostics').addEventListener('click', () => {
 });
 $('export-settings').addEventListener('click', () => {
   downloadJson(exportSettings(settings), 'winterlight-reglages.json');
-  $('backup-status').textContent = 'Sauvegarde des réglages exportée.';
+  $('backup-status').textContent = t('Sauvegarde des réglages exportée.');
 });
 $('import-settings').addEventListener('change', async event => {
   const input = event.target;
@@ -424,7 +584,7 @@ $('import-settings').addEventListener('change', async event => {
     const restored = importSettings(await file.text());
     if (restored.scene !== settings.scene) previousScene = settings.scene;
     settings = restored;
-    $('backup-status').textContent = update() ? 'Réglages restaurés.' : 'Réglages restaurés, mais leur application ou leur sauvegarde a échoué.';
+    $('backup-status').textContent = t(update() ? 'Réglages restaurés.' : 'Réglages restaurés, mais leur application ou leur sauvegarde a échoué.');
   } catch (error) {
     diagnostics.record('backup-invalid');
     $('backup-status').textContent = error instanceof SyntaxError
@@ -434,99 +594,420 @@ $('import-settings').addEventListener('change', async event => {
 });
 $('fireQuality').addEventListener('change', event => { settings = { ...settings, fireQuality: event.target.value, profile: 'custom' }; update(); });
 $('treeQuality').addEventListener('change', event => { settings = { ...settings, treeQuality: event.target.value, profile: 'custom' }; update(); });
-$('photoIndex').addEventListener('change', event => { settings = { ...settings, photoIndex: Number(event.target.value) }; update(); });
+$('photoIndex').addEventListener('change', event => {
+  const photoIndex = Number(event.target.value);
+  settings = { ...settings, photoIndex, skyMood: referenceScenes[photoIndex].mood };
+  update();
+});
 $('pause').addEventListener('click', () => {
+  if (released && paused) { restorePreview(true); }
   previewPausedForWallpaper = false;
   previewOverride = paused;
-  paused = !paused; engine?.setRunning(!paused); $('pause').textContent = paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause';
+  paused = !paused; engine?.setRunning(!paused); $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
+});
+const preview = $('preview');
+const fullscreenButton = $('fullscreen-preview');
+fullscreenButton.hidden = !document.fullscreenEnabled || typeof preview.requestFullscreen !== 'function';
+async function toggleFullscreen(exitOnly = false) {
+  $('fullscreen-status').textContent = '';
+  try {
+    if (document.fullscreenElement === preview) await document.exitFullscreen();
+    else if (!exitOnly) await preview.requestFullscreen();
+  } catch {
+    $('fullscreen-status').textContent = t('Le plein écran est indisponible. Vous pouvez continuer dans l’aperçu.');
+  }
+}
+fullscreenButton.addEventListener('click', () => toggleFullscreen());
+let previewWasFullscreen = false;
+document.addEventListener('fullscreenchange', () => {
+  const active = document.fullscreenElement === preview;
+  fullscreenButton.setAttribute('aria-pressed', String(active));
+  const label = active ? 'Quitter le plein écran' : 'Afficher l’aperçu en plein écran';
+  fullscreenButton.dataset.i18nAriaLabel = label;
+  fullscreenButton.setAttribute('aria-label', t(label));
+  fullscreenButton.querySelector('span').textContent = t(active ? 'Quitter · Échap' : 'Plein écran');
+  if (active || previewWasFullscreen) fullscreenButton.focus({ preventScroll: true });
+  previewWasFullscreen = active;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.fullscreenElement === preview) void toggleFullscreen(true);
 });
 for (const name of ['fire', 'wind', 'forest']) $(`audio-${name}-enabled`).addEventListener('change', async event => {
   const control = event.target;
   control.disabled = true;
   try {
     if (!audio && control.checked) {
-      audio = new AudioEngine(() => { diagnostics.record('audio-failed'); $('audio-status').textContent = 'Le son a été interrompu par le système.'; });
+      audio = new AudioEngine(() => { diagnostics.record('audio-failed'); $('audio-status').textContent = t('Le son a été interrompu par le système.'); });
       audio.setVolumes({ master: settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest });
     }
     await audio?.setChannel(name, control.checked);
-    $('audio-status').textContent = 'Le son est coupé quand la fenêtre est masquée.';
+    $('audio-status').textContent = t('Le son est coupé quand la fenêtre est masquée.');
   } catch {
     diagnostics.record('audio-failed');
     control.checked = false;
-    $('audio-status').textContent = 'Impossible de démarrer le son. Vérifiez la sortie audio.';
+    $('audio-status').textContent = t('Impossible de démarrer le son. Vérifiez la sortie audio.');
   } finally { control.disabled = false; }
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) { engine?.dispose(); audio?.dispose(); } });
 
-async function initializeDesktop() {
-  let capabilities;
-  try {
-    capabilities = await invoke('get_desktop_capabilities');
-  } catch {
-    $('platform-note').textContent = 'Impossible de déterminer les capacités du système.';
-    $('wallpaper-status').textContent = 'État indisponible';
-    return;
-  }
-  $('platform-note').textContent = capabilities.reason;
-  if (!capabilities.wallpaperSupported) {
-    $('wallpaper-status').textContent = `Non disponible · ${capabilities.backend}`;
-    return;
-  }
-  const button = $('wallpaper');
-  const pauseButton = $('wallpaper-pause');
-  let active = capabilities.wallpaperActive;
-  let changing = false;
-  button.hidden = false;
-  updateWallpaperControls = () => {
-    const running = active && !settings.wallpaperPaused && !reducedMotion.matches;
-    if (running && !paused && !previewOverride) {
-      previewPausedForWallpaper = true;
-      paused = true; engine?.setRunning(false); $('pause').textContent = 'Reprendre l’aperçu';
-    } else if (!running && previewPausedForWallpaper) {
-      previewPausedForWallpaper = false;
-      if (!reducedMotion.matches) {
-        paused = false; engine?.setRunning(true); $('pause').textContent = 'Mettre l’aperçu en pause';
-      }
-    }
-    if (!running) previewOverride = false;
-    button.textContent = active ? 'Désactiver le bureau' : 'Activer sur le bureau';
-    pauseButton.hidden = !active;
-    pauseButton.disabled = reducedMotion.matches;
-    pauseButton.setAttribute('aria-pressed', String(settings.wallpaperPaused));
-    pauseButton.textContent = settings.wallpaperPaused ? 'Reprendre le bureau' : 'Mettre le bureau en pause';
-    $('wallpaper-status').textContent = !active ? 'Désactivé · expérimental'
-      : reducedMotion.matches ? 'En pause · mouvement réduit'
-      : settings.wallpaperPaused ? 'En pause · écran principal' : 'Actif · écran principal';
-  };
+// ——— Mesures système et règles de pause (affichage) ———
+const pauseLabels = {
+  fullscreen: 'application en plein écran', battery: 'fonctionnement sur batterie', 'gpu-heat': 'température du GPU',
+  'cpu-heat': 'température du CPU', thermal: 'surchauffe signalée par le système', 'cpu-load': 'processeur très sollicité'
+};
+let pauseView = { reasons: [], since: 0 };
+function updateHostView() {
+  if (!native || !hostState) return;
+  const unknown = t('non mesurée');
+  const temp = value => value == null ? unknown : `${Math.round(value)} °C`;
+  const load = value => value == null ? unknown : `${Math.round(value)} %`;
+  const thermal = ['nominal', 'correct', 'sérieux', 'critique'];
+  const rows = [
+    ['Processeur', `${load(hostState.cpuLoad)} · ${temp(hostState.cpuTemp)}`],
+    ['Carte graphique', `${load(hostState.gpuLoad)} · ${temp(hostState.gpuTemp)}`],
+    ...(hostState.thermal != null ? [['État thermique', t(thermal[hostState.thermal])]] : []),
+    ['Mémoire de Winterlight', hostState.memoryMb == null ? unknown : `${hostState.memoryMb} Mio / ${desktopFormats.memoryLimit(settings.memoryLimit)}`],
+    ['Alimentation', t(hostState.onBattery ? 'Batterie' : 'Secteur')]
+  ];
+  const list = $('host-stats');
+  list.replaceChildren(...rows.flatMap(([label, value]) => {
+    const term = document.createElement('dt'); term.textContent = t(label);
+    const detail = document.createElement('dd'); detail.textContent = value;
+    if (label === 'Mémoire de Winterlight' && hostState.memoryMb > settings.memoryLimit) detail.className = 'warning';
+    return [term, detail];
+  }));
+  pauseView = pauseReasons(hostState, settings, pauseView);
+  $('pause-reason').textContent = pauseView.reasons.length
+    ? t('Fond animé en pause automatique : {reasons}.', { reasons: pauseView.reasons.map(reason => t(pauseLabels[reason])).join(', ') })
+    : '';
+}
+
+// ——— Intégration au bureau (Tauri) ———
+let desktopActive = false;
+function renderMonitors() {
+  const list = $('monitor-list');
+  const monitors = desktopState?.monitors ?? [];
+  const all = settings.wallpaperMonitors.length === 0;
+  $('all-monitors').checked = all;
+  list.hidden = all || monitors.length < 2;
+  list.replaceChildren(...monitors.map(monitor => {
+    const label = document.createElement('label');
+    label.className = 'monitor';
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.value = monitor.id;
+    input.checked = settings.wallpaperMonitors.includes(monitor.id);
+    input.addEventListener('change', () => chooseMonitors());
+    const text = document.createElement('span');
+    const name = document.createElement('strong'); name.textContent = monitor.name;
+    const detail = document.createElement('small');
+    detail.textContent = `${monitor.width} × ${monitor.height}${monitor.primary ? ` · ${t('principal')}` : ''}${monitor.active ? ` · ${t('actif')}` : ''}`;
+    text.append(name, detail);
+    label.append(input, text);
+    return label;
+  }));
+}
+async function applyWallpaper(enabled, monitors = settings.wallpaperMonitors) {
+  const result = await invoke('set_wallpaper', { enabled, monitors });
+  desktopState = { ...desktopState, ...result };
+  desktopActive = result.wallpaperActive;
+  if (settings.wallpaperEnabled !== enabled) { settings = { ...settings, wallpaperEnabled: enabled }; update(); }
+  renderMonitors();
   updateWallpaperControls();
-  reducedMotion.addEventListener('change', updateWallpaperControls);
-  pauseButton.addEventListener('click', () => {
-    const next = validateSettings({ ...settings, wallpaperPaused: !settings.wallpaperPaused });
-    if (!saveSettings(storage, next)) {
-      showError('Impossible de modifier la pause du bureau : le stockage est indisponible.', 'storage-failed');
-      return;
+}
+async function chooseMonitors() {
+  const chosen = [...$('monitor-list').querySelectorAll('input:checked')].map(input => input.value);
+  settings = { ...settings, wallpaperMonitors: chosen }; update();
+  if (desktopActive) {
+    try { await applyWallpaper(true, chosen); }
+    catch (error) { showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'); }
+  } else renderMonitors();
+}
+function wireDesktopControls() {
+  for (const key of desktopRanges) $(key).addEventListener('input', event => {
+    settings = { ...settings, [key]: Number(event.target.value), ...(key === 'maxPixels' ? { profile: 'custom' } : {}) }; update();
+  });
+  for (const key of desktopChecks) $(key).addEventListener('change', event => { settings = { ...settings, [key]: event.target.checked }; update(); });
+  $('batteryMode').addEventListener('change', event => { settings = { ...settings, batteryMode: event.target.value }; update(); });
+  $('language').addEventListener('change', event => { settings = { ...settings, language: event.target.value }; update(); });
+  $('gpuPreference').addEventListener('change', event => {
+    settings = { ...settings, gpuPreference: event.target.value, profile: 'custom' };
+    update();
+    restartPreview();
+  });
+  $('screensaverMinutes').addEventListener('change', event => {
+    settings = { ...settings, screensaverMinutes: Number(event.target.value) }; update();
+    if (native) invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
+  });
+  $('restart-onboarding').addEventListener('click', () => openOnboarding());
+}
+wireDesktopControls();
+
+/** Recrée l'aperçu (le choix du GPU n'est lu qu'à la création du contexte). */
+let previewStats = engine?.onStats ?? (() => {});
+function createPreview(running) {
+  const old = $('scene');
+  const fresh = old.cloneNode(false);
+  old.replaceWith(fresh);
+  try {
+    engine = new Engine(fresh, settings, message => showError(message, 'render-context-lost'), previewStats);
+    engine.setRunning(running);
+    $('pause').disabled = false;
+  } catch {
+    engine = null;
+    showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
+  }
+}
+function restartPreview() {
+  if (!engine) return;
+  const running = engine.running;
+  previewStats = engine.onStats;
+  engine.dispose();
+  createPreview(running);
+}
+
+// Fenêtre masquée (zone de notification) : après 15 s, l'aperçu est libéré
+// entièrement (contexte WebGL, textures, géométries) ; seul le fond animé
+// reste en mémoire. Il est recréé dès que la fenêtre réapparaît.
+// Même chose lorsque l'aperçu est en pause parce que le fond animé tourne :
+// une seule scène reste alors en mémoire (celle du bureau).
+let releaseTimer = 0;
+let released = null;
+function releasePreview() {
+  if (!engine) return;
+  released = { running: engine.running };
+  previewStats = engine.onStats;
+  engine.dispose(); engine = null;
+  $('preview').dataset.released = 'true';
+  $('preview').dataset.releasedLabel = t('Aperçu libéré pour économiser la mémoire pendant que le bureau est animé. Reprenez l’aperçu pour l’afficher.');
+  diagnostics.record('preview-released');
+}
+function restorePreview(running) {
+  if (!released) return false;
+  released = null;
+  delete $('preview').dataset.released;
+  createPreview(running);
+  return true;
+}
+function scheduleRelease() {
+  clearTimeout(releaseTimer);
+  if (document.hidden || previewPausedForWallpaper) {
+    releaseTimer = setTimeout(() => { if (document.hidden || previewPausedForWallpaper) releasePreview(); }, 15000);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) scheduleRelease();
+  else {
+    clearTimeout(releaseTimer);
+    if (released && !previewPausedForWallpaper) restorePreview(released.running && !paused);
+    else scheduleRelease();
+  }
+});
+
+function setWallpaperState() {
+  const status = $('wallpaper-status');
+  const state = !desktopActive ? 'off' : reducedMotion.matches || settings.wallpaperPaused || pauseView.reasons.length ? 'paused' : 'active';
+  status.dataset.state = state;
+  const count = desktopState?.monitors?.filter(monitor => monitor.active).length ?? 0;
+  const screens = t(count > 1 ? '{n} écrans' : '{n} écran', { n: count });
+  status.textContent = state === 'off' ? t('Désactivé')
+    : reducedMotion.matches ? t('En pause · mouvement réduit')
+    : settings.wallpaperPaused ? `${t('En pause')} · ${screens}`
+    : pauseView.reasons.length ? `${t('Pause automatique')} · ${screens}` : `${t('Actif')} · ${screens}`;
+}
+
+async function checkUpdate(silent = false) {
+  const status = $('update-status');
+  $('check-update').disabled = true;
+  status.textContent = t('Recherche d’une mise à jour…');
+  try {
+    const update = await invoke('check_update');
+    if (update) {
+      status.textContent = t('Version {version} disponible (actuelle : {current}).', { version: update.version, current: update.currentVersion });
+      $('install-update').hidden = false;
+      if (silent) showNotice(t('Winterlight {version} est disponible.', { version: update.version }));
+    } else status.textContent = t('Winterlight est à jour (version {version}).', { version: desktopState?.version ?? '' });
+  } catch (error) {
+    status.textContent = String(error) === 'unsupported-package'
+      ? t('Installez l’AppImage ou utilisez le gestionnaire de paquets pour mettre à jour.')
+      : t('Impossible de vérifier les mises à jour. Réessayez plus tard.');
+  } finally { $('check-update').disabled = false; }
+}
+function showNotice(message) {
+  const notice = $('error');
+  notice.textContent = message; notice.hidden = false; notice.classList.add('notice');
+  clearTimeout(showError.timer);
+  showError.timer = setTimeout(() => { notice.hidden = true; notice.classList.remove('notice'); }, 8000);
+}
+
+// Événements envoyés par le processus natif (zone de notification, écrans, mesures).
+window.__winterlightHost = (event, payload) => {
+  switch (event) {
+    case 'host': hostState = payload; updateHostView(); setWallpaperState(); break;
+    case 'monitors': if (desktopState) { desktopState.monitors = payload; renderMonitors(); setWallpaperState(); } break;
+    case 'wallpaper':
+      desktopState = { ...desktopState, ...payload }; desktopActive = payload.wallpaperActive;
+      settings = { ...settings, wallpaperEnabled: desktopActive }; update(); renderMonitors(); break;
+    case 'wallpaper-error': showError(t('Fond d’écran indisponible : {error}', { error: String(payload) }), 'wallpaper-failed'); break;
+    case 'toggle-pause': $('wallpaper-pause').click(); break;
+    case 'autostart': $('autostart').checked = !!payload; break;
+    case 'update-progress': {
+      const bar = $('update-progress');
+      bar.hidden = false; bar.max = payload.total || 1; bar.value = payload.downloaded;
+      break;
     }
-    settings = next;
-    update(false);
+    case 'hidden': audio?.dispose(); audio = null;
+      for (const name of ['fire', 'wind', 'forest']) $(`audio-${name}-enabled`).checked = false;
+      break;
+  }
+};
+
+async function initializeDesktop() {
+  try {
+    desktopState = await invoke('get_desktop_capabilities');
+  } catch {
+    $('platform-note').textContent = t('Impossible de déterminer les capacités du système.');
+    $('wallpaper-status').textContent = t('État indisponible');
+    return;
+  }
+  document.querySelectorAll('[data-native]').forEach(element => { element.hidden = false; });
+  $('desktop-intro').textContent = t('Animez le bureau sur un ou plusieurs écrans, réglez les pauses automatiques et l’écran de veille.');
+  $('quit-app').hidden = false;
+  $('app-version').textContent = `v${desktopState.version}`;
+  $('platform-note').textContent = t(desktopState.reason);
+  $('autostart').checked = desktopState.autostart;
+  $('system-screensaver').hidden = !desktopState.systemScreensaver;
+  $('check-update').hidden = !desktopState.updater;
+  hostState = desktopState.host;
+  desktopActive = desktopState.wallpaperActive;
+  renderMonitors();
+  invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
+  $('update-status').textContent = t('Version installée : {version}', { version: desktopState.version });
+
+  $('quit-app').addEventListener('click', () => invoke('quit_app'));
+  $('autostart').addEventListener('change', async event => {
+    const input = event.target;
+    input.disabled = true;
+    try { input.checked = await invoke('set_autostart', { enabled: input.checked }); }
+    catch (error) { input.checked = !input.checked; showError(t('Démarrage automatique indisponible : {error}', { error: String(error) }), 'autostart-failed'); }
+    finally { input.disabled = false; }
   });
-  button.addEventListener('click', async () => {
-    changing = true;
-    button.disabled = true;
+  $('all-monitors').addEventListener('change', async event => {
+    if (event.target.checked) {
+      settings = { ...settings, wallpaperMonitors: [] }; update();
+      if (desktopActive) await applyWallpaper(true, []).catch(error => showError(String(error), 'wallpaper-failed'));
+      renderMonitors();
+    } else {
+      const primary = desktopState.monitors.find(monitor => monitor.primary) ?? desktopState.monitors[0];
+      settings = { ...settings, wallpaperMonitors: primary ? [primary.id] : [] }; update();
+      if (desktopActive) await applyWallpaper(true).catch(error => showError(String(error), 'wallpaper-failed'));
+      renderMonitors();
+    }
+  });
+  $('preview-screensaver').addEventListener('click', () => invoke('preview_screensaver')
+    .catch(error => showError(t('Écran de veille indisponible : {error}', { error: String(error) }), 'screensaver-failed')));
+  $('system-screensaver').addEventListener('click', async () => {
     try {
-      active = await invoke('set_wallpaper', { enabled: !active });
-      updateWallpaperControls();
+      await invoke('install_system_screensaver');
+      $('screensaver-status').textContent = t('Winterlight est désormais l’écran de veille de Windows. Le délai se règle dans les paramètres de Windows.');
     } catch (error) {
-      showError(`Fond d’écran indisponible : ${String(error)}`, 'wallpaper-failed');
-    } finally { changing = false; button.disabled = false; }
+      showError(t('Écran de veille indisponible : {error}', { error: String(error) }), 'screensaver-failed');
+    }
   });
-  window.addEventListener('focus', async () => {
-    if (changing) return;
-    try {
-      const current = await invoke('get_desktop_capabilities');
-      if (!changing) { active = current.wallpaperActive; updateWallpaperControls(); }
-    } catch {
-      showError('Impossible de vérifier l’état du bureau.', 'wallpaper-failed');
+  $('check-update').addEventListener('click', () => checkUpdate());
+  $('install-update').addEventListener('click', async () => {
+    $('install-update').disabled = true;
+    $('update-status').textContent = t('Téléchargement de la mise à jour…');
+    try { await invoke('install_update'); }
+    catch { $('update-status').textContent = t('La mise à jour a échoué. Vos réglages sont intacts.'); $('install-update').disabled = false; }
+  });
+
+  if (!desktopState.wallpaperSupported) {
+    $('wallpaper-status').textContent = `${t('Non disponible')} · ${desktopState.backend}`;
+    $('wallpaper-status').dataset.state = 'unavailable';
+  } else {
+    const button = $('wallpaper');
+    const pauseButton = $('wallpaper-pause');
+    let changing = false;
+    button.hidden = false;
+    updateWallpaperControls = () => {
+      const running = desktopActive && !settings.wallpaperPaused && !reducedMotion.matches;
+      if (running && !paused && !previewOverride) {
+        previewPausedForWallpaper = true;
+        paused = true; engine?.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu');
+      } else if (!running && previewPausedForWallpaper) {
+        previewPausedForWallpaper = false;
+        if (!reducedMotion.matches) {
+          paused = false; engine?.setRunning(true); $('pause').textContent = t('Mettre l’aperçu en pause');
+        }
+      }
+      if (!running) previewOverride = false;
+      if (previewPausedForWallpaper) scheduleRelease();
+      else if (released && !document.hidden && !paused) restorePreview(true);
+      button.textContent = t(desktopActive ? 'Désactiver le bureau' : 'Activer sur le bureau');
+      pauseButton.hidden = !desktopActive;
+      pauseButton.disabled = reducedMotion.matches;
+      pauseButton.setAttribute('aria-pressed', String(settings.wallpaperPaused));
+      pauseButton.textContent = t(settings.wallpaperPaused ? 'Reprendre le bureau' : 'Mettre le bureau en pause');
+      setWallpaperState();
+    };
+    updateWallpaperControls();
+    reducedMotion.addEventListener('change', updateWallpaperControls);
+    pauseButton.addEventListener('click', () => {
+      settings = validateSettings({ ...settings, wallpaperPaused: !settings.wallpaperPaused });
+      if (!update()) return;
+      invoke('set_tray_state', { paused: settings.wallpaperPaused }).catch(() => {});
+    });
+    button.addEventListener('click', async () => {
+      changing = true;
+      button.disabled = true;
+      try { await applyWallpaper(!desktopActive); }
+      catch (error) { showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'); }
+      finally { changing = false; button.disabled = false; }
+    });
+    window.addEventListener('focus', async () => {
+      if (changing) return;
+      try {
+        const current = await invoke('get_desktop_capabilities');
+        if (!changing) { desktopState = current; desktopActive = current.wallpaperActive; renderMonitors(); updateWallpaperControls(); }
+      } catch {
+        showError('Impossible de vérifier l’état du bureau.', 'wallpaper-failed');
+      }
+    });
+    // Rétablir le fond animé actif lors de la session précédente.
+    if (settings.wallpaperEnabled && !desktopActive) {
+      applyWallpaper(true).catch(error => showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'));
+    }
+  }
+  updateHostView();
+  translateTree(document.body);
+  // Vérification discrète des mises à jour, une fois par jour au plus.
+  try {
+    const last = Number(storage?.getItem('winterlight.update-check') || 0);
+    if (desktopState.updater && Date.now() - last > 86400000) {
+      storage?.setItem('winterlight.update-check', String(Date.now()));
+      setTimeout(() => checkUpdate(true), 8000);
+    }
+  } catch { /* stockage indisponible */ }
+}
+
+function openOnboarding() {
+  startOnboarding({
+    settings, native, desktop: () => desktopState,
+    apply: async (patch, options = {}) => {
+      settings = validateSettings({ ...settings, ...patch });
+      update();
+      if (options.autostart !== undefined && native) {
+        $('autostart').checked = await invoke('set_autostart', { enabled: options.autostart }).catch(() => false);
+      }
+      if (options.wallpaper !== undefined && native && desktopState?.wallpaperSupported && options.wallpaper !== desktopActive) {
+        await applyWallpaper(options.wallpaper).catch(error => showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'));
+      }
+      if (patch.screensaverMinutes !== undefined && native) invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
+      if (patch.gpuPreference !== undefined) restartPreview();
     }
   });
 }
-if (window.__TAURI_INTERNALS__) initializeDesktop();
+
+updateLanguage();
+const desktopReady = native ? initializeDesktop() : Promise.resolve();
+if (!settings.onboarded) desktopReady.finally(() => openOnboarding());

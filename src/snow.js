@@ -6,6 +6,14 @@ export function snowSurfaceHeight(x, z, trees = []) {
   let height = snowGroundHeight(x, z) + .05;
   for (const tree of trees) {
     const dx = x-tree.x, dz = z-tree.z;
+    if (tree.type === 'roof') {
+      const c = Math.cos(tree.rotation || 0), s = Math.sin(tree.rotation || 0);
+      const localX = dx * c - dz * s, localZ = dx * s + dz * c;
+      if (Math.abs(localX) <= tree.halfWidth && Math.abs(localZ) <= tree.halfDepth) {
+        height = Math.max(height, tree.y + tree.eaves + tree.rise * (1 - Math.abs(localX) / tree.halfWidth));
+      }
+      continue;
+    }
     const distanceSquared = dx*dx + dz*dz;
     const maxRadius = tree.maxRadius ?? (tree.profile ? Math.max(...tree.profile) * tree.height : 1.05 * tree.scale);
     if (distanceSquared > maxRadius*maxRadius) continue;
@@ -52,7 +60,7 @@ export function createSnowBuffers(count, oldPositions = new Float32Array(), oldS
     speeds[i] = .15 + Math.random()*.35;
   }
   for (let i = 0; i < count; i++) {
-    if (i >= oldSizes.length) sizes[i] = outdoors || cabin ? .045+Math.random()*.085 : .025+Math.random()*.035;
+    if (i >= oldSizes.length) sizes[i] = outdoors || cabin ? .012+Math.random()*.028 : .009+Math.random()*.018;
     if (i >= oldPhases.length) phases[i] = Math.random()*Math.PI*2;
   }
   return { positions, speeds, sizes, phases };
@@ -71,6 +79,6 @@ export function advanceSnow(buffers, scene, dt, time, speed, wind, trees = []) {
     if (positions[index] > maxX) positions[index] = minX;
     if (positions[index] < minX) positions[index] = maxX;
     const floor = forest ? snowSurfaceHeight(positions[index], positions[index+2], trees) : cabin ? .1 : 2.2;
-    if (positions[index+1] < floor) positions[index+1] = maxY;
+    if (positions[index+1] < floor) positions[index+1] = Math.max(maxY, floor + .3);
   }
 }

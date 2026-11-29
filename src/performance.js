@@ -4,7 +4,7 @@ export function adaptPerformance(state, fps, target, limits) {
   const next = { ...state, slowSamples, fastSamples };
   if (slowSamples >= 2) {
     next.slowSamples = 0;
-    if (state.scale > .5) next.scale = Math.max(.5, Math.round((state.scale - .1) * 100) / 100);
+    if (state.scale > .35) next.scale = Math.max(.35, Math.round((state.scale - .1) * 100) / 100);
     else if (limits.snow && state.particles > 0) next.particles = Math.max(0, state.particles - 40);
   } else if (fastSamples >= 6) {
     next.fastSamples = 0;

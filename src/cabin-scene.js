@@ -41,17 +41,21 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(15.4, 12.4), new THREE.MeshStandardMaterial({ ...ceilingSet, roughness: .9, side: THREE.DoubleSide }));
   ceiling.rotation.x = Math.PI/2; ceiling.position.set(0, 7, 2); scene.add(ceiling);
   const beamMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.3, .19, .11], planks: 1, seed: 15 }, [1, 4]), roughness: .8 });
+  const beams = [];
   for (let x = -6; x <= 6; x += 3) {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(.26, .32, 12), beamMaterial);
     beam.position.set(x, 6.8, 2); beam.castShadow = true; scene.add(beam);
+    beams.push(beam);
   }
 
   // Menuiseries et vitrage des baies.
   const trim = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.26, .16, .09], planks: 1, seed: 16 }), roughness: .7 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .03, transparent: true, opacity: .1, envMapIntensity: 2, depthWrite: false });
+  const glazing = [];
   const bar = (w, h, d, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), trim);
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    glazing.push(m);
   };
   for (const cx of [-4.175, 4.175]) {
     const w = 5.55, h = 4.05, cy = 3.675;
@@ -62,6 +66,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     bar(w + .3, .07, .4, cx, 1.62, -3.75);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
     pane.position.set(cx, cy, -3.95); pane.userData.noAO = true; pane.renderOrder = 2; scene.add(pane);
+    glazing.push(pane);
   }
 
   // Suspension : abat-jour en verre dépoli et ampoule HDR ; intensité réglable.
@@ -94,7 +99,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   for (const y of [-.28,.28]) { const cap = new THREE.Mesh(plate, brass); cap.position.y = y; cage.add(cap); }
 
   // Canapé capitonné et tapis de laine.
-  const fabric = new THREE.MeshStandardMaterial({ ...textures.pbr('wool', { colors: [[.3, .12, .08], [.27, .11, .07], [.24, .1, .06]], seed: 52 }, [3, 3]), roughness: 1 });
+  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.3, .12, .08], seed: 52 }, [3, 3]), roughness: .93, sheen: .8, sheenColor: 0xd8bba3 });
   const sofa = new THREE.Group();
   const cushion = (w, h, d, x, y, z, ry = 0) => {
     const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, .08), fabric);
@@ -110,7 +115,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   sofa.name = 'sofa'; seats.add(sofa);
   const chair = new THREE.Group(), bench = new THREE.Group();
   chair.name = 'armchair'; bench.name = 'bench'; seats.add(chair, bench); scene.add(seats);
-  const velvet = new THREE.MeshPhysicalMaterial({ color: 0x42645b, roughness: .84, sheen: 1, sheenColor: 0xa3b1a3 });
+  const velvet = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { seed: 53 }), color: 0x42645b, roughness: .84, sheen: 1, sheenColor: 0xa3b1a3 });
   for (const group of [chair, bench]) {
     group.position.set(-4,.02,.9); group.rotation.y = .3;
     const isChair = group === chair, w = isChair ? 1 : 2;
@@ -132,6 +137,10 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   sky.material.uniforms.moonDirection.value.set(-.3, .25, -1).normalize();
   const outside = new THREE.DirectionalLight(0xb8cdf0, 1.2);
   outside.position.set(-6, 10, -18); outside.target.position.set(0, 0, -10);
+  outside.castShadow = true;
+  outside.shadow.mapSize.set(1024, 1024);
+  Object.assign(outside.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 65 });
+  outside.shadow.bias = -.0003; outside.shadow.normalBias = .025;
   scene.add(outside, outside.target);
   const snowMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...textures.pbr('snow', {}, [10, 10]), color: 0xdfe8f2, roughness: .9 }), { glints: 1 });
   const groundGeometry = new THREE.PlaneGeometry(70, 40, 120, 60);
@@ -150,17 +159,18 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     return -.05 + (fbm(x * .08 + 7, y * .08 + 7, [60, 60], 4, 5) - .4) * .25 * Math.min(1, distance) + Math.pow(distance / 20, 2) * 4 * fbm(x * .04, y * .04, [30, 30], 3, 6);
   };
   const trees = [];
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 112; i++) {
     const x = -16 + ((i * 37) % 97) / 97 * 32;
     const z = -7.5 - ((i * 13) % 61) / 61 * 22;
     trees.push({ x, z, y: heightAt(x, z) - .1, scale: .8 + (i % 5) * .15 + Math.max(0, -z - 15) * .03, rotation: i * .7, seed: 200 + i });
   }
-  const forest = createConiferForest({ textures, stands: [{ trees, quality }], throughWindow: true });
+  const forest = createConiferForest({ textures, stands: [{ trees, quality, foreground: true }], throughWindow: true });
   scene.add(...forest.meshes);
   scene.fog = new THREE.FogExp2(0x101a26, .018);
 
   return {
-    interiorLight, sky, outside, setTreesVisible: forest.setTreesVisible,
+    interiorLight, sky, outside, architecture: { logs: instanced, ceiling, beams, glazing }, seats,
+    setTreesVisible: forest.setTreesVisible,
     applySettings(settings) {
       selectVariant(rug, settings.rugModel);
       selectVariant(seats, settings.seatModel);
@@ -169,7 +179,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       cage.visible = settings.lampModel === 'lantern';
       bell.visible = settings.lampModel === 'brass';
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
-      sky.material.uniforms.starsOn.value = settings.skyMood === 'dusk' ? 0 : 1;
+      sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
       scene.fog.color.setHex(mood.fog);
       outside.color.setHex(mood.moonLight);
       outside.intensity = 1.2 * settings.moonLight;

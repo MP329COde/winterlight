@@ -36,7 +36,7 @@ const fragmentShader = `
     float sunSide = pow(max(0.0, dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), vec3(glowDirection, 0.0, -1.0) / length(vec2(glowDirection, 1.0)))), 3.0);
     color += glow * sunSide * exp(-h * 6.0);
     // Étoiles : cellules aléatoires, magnitude et température variées, scintillement.
-    if (starsOn > .5 && d.y > -.02) {
+    if (starsOn > .001 && d.y > -.02) {
       vec3 cell = floor(d * 260.0);
       float r = hash(cell);
       if (r > .985) {
@@ -45,14 +45,14 @@ const fragmentShader = `
         float magnitude = pow(hash(cell + 7.0), 6.0) * 3.0 + .15;
         float twinkle = .75 + .25 * sin(time * (1.5 + 3.0 * r) + r * 40.0);
         vec3 tint = mix(vec3(.75, .85, 1.0), vec3(1.0, .85, .7), hash(cell + 9.0));
-        color += tint * magnitude * twinkle * exp(-dist * dist * 9.0) * smoothstep(-.02, .15, d.y);
+        color += tint * magnitude * twinkle * exp(-dist * dist * 9.0) * smoothstep(-.02, .15, d.y) * starsOn;
       }
       // Voie lactée : bande diffuse et poussières sombres.
       vec3 galactic = normalize(vec3(.35, .5, -.8));
       float band = exp(-pow(dot(d, galactic) * 3.2, 2.0));
       float dust = fbm(d * 7.0);
       float clouds = fbm(d * 3.0 + 4.0);
-      color += vec3(.032, .035, .045) * band * smoothstep(.35, .8, clouds) * (1.0 - smoothstep(.45, .7, dust) * .8) * smoothstep(0.0, .25, d.y);
+      color += vec3(.032, .035, .045) * band * smoothstep(.35, .8, clouds) * (1.0 - smoothstep(.45, .7, dust) * .8) * smoothstep(0.0, .25, d.y) * starsOn;
     }
     // Lune texturée avec halo atmosphérique.
     float c = dot(d, moonDirection);
@@ -64,7 +64,7 @@ const fragmentShader = `
       vec2 uv = vec2(dot(d - moonDirection, right), dot(d - moonDirection, up)) / size;
       float limb = sqrt(max(0.0, 1.0 - dot(uv, uv)));
       vec3 surface = texture2D(moonMap, uv * .5 + .5).rgb;
-      float edge = smoothstep(1.0, .96, length(uv));
+      float edge = 1.0 - smoothstep(.96, 1.0, length(uv));
       color = mix(color, surface * moonBrightness * (.55 + .45 * limb) * vec3(1.0, .98, .94), edge);
     }
     color += vec3(.6, .68, .8) * moonBrightness * .004 * exp(-angle * 30.0);
@@ -95,7 +95,7 @@ export function createSky(scene, moonMap, { radius = 70 } = {}) {
       material.uniforms.zenith.value.setRGB(...mood.zenith);
       material.uniforms.horizon.value.setRGB(...mood.horizon);
       material.uniforms.glow.value.setRGB(...mood.glow);
-      material.uniforms.moonBrightness.value = (name === 'night' ? 5 : 3) * Math.max(.15, moonLight);
+      material.uniforms.moonBrightness.value = (name === 'night' ? 5 : 3) * Math.max(0, moonLight);
       return mood;
     }
   };

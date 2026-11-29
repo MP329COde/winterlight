@@ -43,7 +43,7 @@ const cloudFragment = `
     float lit = clamp(1.0 - occlusion*.85, 0.0, 1.0);
     float silver = exp(-length((uv0 - moonUv.xy) * vec2(2.5, 1.2)) * 3.5) * (1.0 - d) * 2.5;
     vec3 color = mix(shadeColor, litColor, lit) + litColor * silver * d;
-    gl_FragColor = vec4(color, d * fade * .92);
+    gl_FragColor = vec4(color, d * fade * .65);
   }
 `;
 
@@ -86,7 +86,7 @@ export function createWinterNightScene(scene, options = {}) {
   const { textures } = options;
   const rockSet = textures.pbr('stone', { tone: [.24, .25, .28], cells: 10, seed: 51 }, [18, 6]);
   const rock = enhanceMaterial(new THREE.MeshStandardMaterial({
-    ...rockSet, roughness: .95, normalScale: new THREE.Vector2(1.5, 1.5), fog: false
+    ...rockSet, roughness: .95, normalScale: new THREE.Vector2(1.5, 1.5)
   }), { snowCover: 1, snowColor: 0xb8c6da, glints: 0 });
   const ranges = new THREE.Group();
   [[0, -62, 150, 34, 15, 3], [-20, -48, 90, 22, 9, 11], [28, -50, 80, 20, 8, 19]].forEach(([x, z, w, d, h, seed]) => {

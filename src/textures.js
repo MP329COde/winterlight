@@ -58,6 +58,13 @@ function makeTexture(data, size, srgb, repeat) {
   if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
   if (repeat) texture.repeat.set(repeat[0], repeat[1]);
   texture.needsUpdate = true;
+  // Une fois copiée sur le GPU, la texture abandonne sa référence aux pixels :
+  // seul le cache LRU (32 Mio) conserve une copie CPU. Sans cela, une scène en
+  // qualité haute garde ~200 Mio de tableaux inutiles dans le tas JavaScript.
+  texture.onUpdate = () => {
+    texture.image = { width: size, height: size, data: null };
+    texture.onUpdate = null;
+  };
   return texture;
 }
 
@@ -203,6 +210,24 @@ export const generators = {
       const s = .9 + .1*n;
       return [.86*s, .9*s, .96*s, n*.8 + grains*.08, .6 + .25*n];
     }, { normalStrength: 1.2 });
+  },
+  fabric(size, { tone = [.76, .72, .65], seed = 61, plaid = false } = {}) {
+    return buildPbr(size, (u, v) => {
+      const frequency = Math.min(80, size / 6);
+      const warp = .5 + .5 * Math.cos(u * Math.PI * 2 * frequency);
+      const weft = .5 + .5 * Math.cos(v * Math.PI * 2 * frequency);
+      const fibres = tileNoise(u * 120, v * 120, [120, 120], seed);
+      const yarn = .88 + .07 * warp + .05 * weft;
+      let color = tone;
+      if (plaid) {
+        const stripeU = (u * 5) % 1, stripeV = (v * 5) % 1;
+        const green = stripeU < .18 || stripeV < .18;
+        const gold = Math.abs(stripeU - .55) < .025 || Math.abs(stripeV - .55) < .025;
+        color = gold ? [.56, .43, .25] : green ? [.055, .13, .085] : [.34, .045, .05];
+      }
+      const shade = yarn * (.94 + .06 * fibres);
+      return [...color.map(value => value * shade), .08 * (warp + weft) + fibres * .025, .88 + .1 * fibres];
+    }, { normalStrength: .65 });
   },
   // Tapis de laine tissée à motifs.
   wool(size, { colors = [[.38, .07, .06], [.62, .48, .26], [.12, .17, .14]], seed = 31 } = {}) {

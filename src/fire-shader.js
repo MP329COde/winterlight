@@ -31,6 +31,11 @@ export const fireFragment = `
       mix(mix(hash(i),hash(i+vec3(1.,0.,0.)),f.x),mix(hash(i+vec3(0.,1.,0.)),hash(i+vec3(1.,1.,0.)),f.x),f.y),
       mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x),mix(hash(i+vec3(0.,1.,1.)),hash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);
   }
+  vec3 blackbody(float kelvin) {
+    // Approximation de Planck dans trois bandes visibles, en radiance linéaire.
+    vec3 spectrum = exp(-vec3(23587.0, 26160.0, 31278.0) / kelvin) / pow(vec3(.61, .55, .46), vec3(5.0));
+    return spectrum / max(spectrum.r, 1e-9);
+  }
   void main() {
     vec3 direction = normalize(localPosition - localCamera);
     vec3 inv = 1.0 / direction;
@@ -72,16 +77,13 @@ export const fireFragment = `
       float density = strength * max(max(max(tongues.x,tongues.y),tongues.z), max(tongues2.x,tongues2.y));
       density *= smoothstep(.01,.12,height);
       float heat = clamp(density * (1.25-height),0.0,1.0);
-      vec3 flame = mix(vec3(.62,.035,.003),vec3(1.0,.28,.015),heat);
-      flame = mix(flame,vec3(1.0,.8,.28),heat*heat);
-      flame *= vec3(1.0, 1.0 + .22*temperature, max(.2, 1.0 + .9*temperature*heat));
-      flame = mix(flame, vec3(1.0, .93, .78), max(temperature, 0.0) * heat * heat * .5);
-      flame *= brightness * (.6 + 1.4*heat);
+      float kelvin = 1150.0 + 850.0 * heat + 180.0 * temperature;
+      vec3 flame = blackbody(kelvin) * brightness * (.25 + 1.65 * heat);
       float smoke = smokeEnabled * (1.0-smoothstep(.05,.35,abs(radius-.08))) *
         smoothstep(.47,.7,height) * (1.0-smoothstep(.82,1.0,height)) *
         smoothstep(.55,1.1,turbulence) * (.04 + field.a*.08);
-      float opacity = 1.0-exp(-(density*5.0+smoke)*stepSize);
-      vec3 sampleColor = mix(flame,vec3(.05,.045,.04),smoke/(density*5.0+smoke+.001));
+      float opacity = 1.0-exp(-(density*3.8+smoke)*stepSize);
+      vec3 sampleColor = mix(flame,vec3(.05,.045,.04),smoke/(density*3.8+smoke+.001));
       color += (1.0-alpha)*sampleColor*opacity;
       alpha += (1.0-alpha)*opacity;
     }

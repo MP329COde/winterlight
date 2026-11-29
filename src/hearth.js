@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // Ordre des vignettes dans tools/extract_hearths.py.
 const finishes = [
@@ -9,19 +10,19 @@ const finishes = [
 ];
 
 export function createHearthFacing(parent, textures) {
-  const map = textures.hearths();
-  const finish = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .055 });
+  const finish = new THREE.MeshStandardMaterial();
   const hoodMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('plaster'), roughness: 1 });
   const pieces = [];
   function part(geometry, x, y, z, region) {
     const mesh = new THREE.Mesh(geometry, finish);
+    mesh.name = 'hearth-facing';
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
     pieces.push({ uv: geometry.attributes.uv, local: geometry.attributes.uv.array.slice(), region });
     return mesh;
   }
-  const box = (w,h,d,x,y,z,region) => part(new THREE.BoxGeometry(w,h,d), x,y,z,region);
+  const box = (w,h,d,x,y,z,region) => part(new RoundedBoxGeometry(w,h,d,3,Math.min(.025,h/5)), x,y,z,region);
   const jamb = [2, 2, 60, 252], lintel = [67, 3, 186, 186], shelf = [67, 195, 186, 58];
   for (const x of [-1.515, 1.515]) box(.93, 3.4, 1.15, x, 1.7, -3.1, jamb);
   const flat = box(2.1, 1, 1.15, 0, 2.9, -3.1, lintel);
@@ -45,15 +46,40 @@ export function createHearthFacing(parent, textures) {
   hood.position.set(0, 5.55, -3.44);
   hood.castShadow = hood.receiveShadow = true;
   parent.add(hood);
+  const joints = new THREE.Group();
+  joints.name = 'masonry-joints';
+  parent.add(joints);
+  const mortar = new THREE.MeshStandardMaterial({ color: 0x36302a, roughness: 1 });
+  const seam = new THREE.BoxGeometry(.93, .018, .009);
+  for (const x of [-1.515, 1.515]) {
+    for (let row = 1; row < 13; row++) {
+      const y = row * 3.4 / 13;
+      const horizontal = new THREE.Mesh(seam, mortar);
+      horizontal.position.set(x, y, -2.52); joints.add(horizontal);
+      const vertical = new THREE.Mesh(new THREE.BoxGeometry(.015, 3.4 / 13, .011), mortar);
+      vertical.position.set(x + (row % 2 ? .18 : -.19), y - 3.4 / 26, -2.518); joints.add(vertical);
+    }
+  }
+  const surfaces = new Map();
   let current;
   return id => {
     if (id === current || id === 'none') return;
     const index = finishes.findIndex(([key]) => key === id);
     const [, color, roughness] = finishes[index];
-    for (const { uv, local, region: [u, v, w, h] } of pieces) {
+    const wooden = ['oak', 'walnut'].includes(id);
+    if (!surfaces.has(id)) surfaces.set(id, textures.pbr(wooden ? 'planks' : 'stone',
+      wooden ? { planks: 3, seed: index + 70 } : { cells: index < 2 ? 7 : 3, seed: index + 70 }));
+    const surface = surfaces.get(id);
+    finish.map = surface.map;
+    finish.normalMap = surface.normalMap;
+    finish.roughnessMap = surface.roughnessMap;
+    finish.color.setHex(color);
+    finish.metalness = id === 'iron' ? .75 : 0;
+    finish.normalScale.setScalar(index < 2 ? .7 : .22);
+    finish.needsUpdate = true;
+    for (const { uv, local } of pieces) {
       for (let i = 0; i < uv.count; i++) {
-        uv.setXY(i, (index % 4 * 256 + u + w * local[i*2]) / 1024,
-          1 - (Math.floor(index / 4) * 256 + v + h * (1 - local[i*2+1])) / 512);
+        uv.setXY(i, local[i*2] * (wooden ? .7 : 2), local[i*2+1] * 3);
       }
       uv.needsUpdate = true;
     }
@@ -63,7 +89,7 @@ export function createHearthFacing(parent, textures) {
     cornice.visible = index >= 2;
     hoodMaterial.color.setHex(color);
     finish.roughness = roughness;
-    finish.bumpScale = index < 2 ? .075 : .025;
+    joints.visible = index < 2;
     trim.forEach(piece => { piece.visible = index >= 2; });
     current = id;
   };

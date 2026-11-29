@@ -10,31 +10,40 @@ import { createFireplaceScene } from './fireplace-scene.js';
 import { TextureLibrary } from './textures.js';
 import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
-
-const photoUrls = Object.entries(import.meta.glob('../fond_image/*.jpeg', { eager: true, query: '?url', import: 'default' }))
-  .sort(([a], [b]) => a.localeCompare(b)).map(([, url]) => url);
+import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
+import { firePulse } from './lighting.js';
 
 // Flocons : disque doux ; les flocons proches sont plus grands, plus flous et plus
 // transparents (hors de la profondeur de champ), les lointains plus nets et ténus.
 const snowVertex = `
   attribute float flakeSize;
+  attribute float phase;
   uniform float viewportHeight;
   uniform float sizeScale;
   varying float vBlur;
   varying float vFade;
+  varying float vDepth;
+  varying float vScatter;
   void main() {
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewPosition;
     float depth = max(.1, -viewPosition.z);
-    gl_PointSize = clamp(flakeSize * sizeScale * viewportHeight * .5 / depth, 1.0, 48.0);
-    vBlur = smoothstep(6.0, 1.5, depth);
-    vFade = smoothstep(.0, 1.0, depth) * mix(1.0, .45, vBlur);
+    vBlur = 1.0 - smoothstep(1.5, 6.0, depth);
+    gl_PointSize = clamp(flakeSize * sizeScale * viewportHeight * .5 / depth * (1.0 + vBlur * 1.8), 1.0, 32.0);
+    vFade = smoothstep(.2, 1.0, depth) * mix(1.0, .32, vBlur) * (1.0 - smoothstep(14.0, 38.0, depth));
+    vDepth = depth;
+    vScatter = .7 + .3 * sin(phase) * sin(phase);
   }
 `;
 const snowFragment = `
   varying float vBlur;
   varying float vFade;
+  varying float vDepth;
+  varying float vScatter;
   uniform int flakeStyle;
+  uniform vec3 snowLight;
+  uniform vec3 fogColor;
+  uniform float fogDensity;
   void main() {
     float d = length(gl_PointCoord - .5);
     float alpha = 1.0 - smoothstep(mix(.16, .02, vBlur), .5, d);
@@ -45,7 +54,11 @@ const snowFragment = `
       alpha *= 1.0-smoothstep(.08+.27*veins,.18+.31*veins,d);
     }
     if (alpha < .01) discard;
-    gl_FragColor = vec4(vec3(.9, .94, 1.0) * 1.15, alpha * .9 * vFade);
+    float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
+    vec3 color = mix(fogColor, snowLight * vScatter, transmission);
+    gl_FragColor = vec4(color, alpha * .72 * vFade * transmission);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -64,14 +77,14 @@ export class Engine {
     this.lastRendered = 0;
     this.time = 0;
     this.combustion = 1;
-    this.combustionTarget = 1;
-    this.combustionTimer = 0;
     this.frame = 0;
     this.timer = 0;
     this.sampleStart = 0;
     this.sampleFrames = 0;
     this.measuredFps = null;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default' });
+    // Le choix du GPU (intégré / dédié) n'est lu qu'à la création du contexte.
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: settings.gpuPreference || 'default',
+      stencil: false, preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(0x07090c);
@@ -109,8 +122,9 @@ export class Engine {
 
   // Les forêts extérieures dépendent du détail des arbres : leur changement reconstruit la scène.
   buildKey(settings) {
-    const trees = settings.scene === 'forest' || settings.scene === 'night' || settings.scene === 'cabin' ? settings.treeQuality : '';
-    return [settings.scene, settings.textureQuality, trees].join('|');
+    const kind = sceneKind(settings);
+    const trees = ['forest', 'night', 'cabin'].includes(kind) ? settings.treeQuality : '';
+    return [settings.scene, settings.scene === 'photo' ? settings.photoIndex : '', settings.textureQuality, trees].join('|');
   }
 
   buildSelectedScene(settings) {
@@ -122,18 +136,20 @@ export class Engine {
       onError: this.onError
     });
     this.builtKey = this.buildKey(settings);
-    const options = { textures: this.textures, quality: settings.treeQuality, settings };
-    if (this.sceneId === 'forest') {
+    this.sceneKind = sceneKind(settings);
+    const options = { textures: this.textures, quality: settings.treeQuality, settings,
+      seed: settings.scene === 'photo' ? settings.photoIndex + 1 : 0 };
+    if (this.sceneKind === 'forest') {
       this.forest = createForestScene(this.scene, options);
       this.moon = this.forest.moonlight;
-    } else if (this.sceneId === 'night') {
+    } else if (this.sceneKind === 'night') {
       this.forest = createWinterNightScene(this.scene, options);
       this.moon = this.forest.moonlight;
-    } else if (this.sceneId === 'tree') {
+    } else if (this.sceneKind === 'tree') {
       this.treeScene = createChristmasTreeScene(this.scene, settings.treeQuality, options);
       this.moon = this.treeScene.keyLight;
-    } else if (this.sceneId !== 'photo') {
-      const cabin = this.sceneId === 'cabin';
+    } else {
+      const cabin = this.sceneKind === 'cabin';
       this.fireplace = createFireplaceScene(this.scene, { ...options, cabin });
       Object.assign(this, {
         fire: this.fireplace.fire, fireMaterial: this.fireplace.fireMaterial, fireLight: this.fireplace.fireLight,
@@ -141,18 +157,21 @@ export class Engine {
         roomDetails: this.fireplace.roomDetails, cabin: this.fireplace.cabin, moon: this.fireplace.moon
       });
     }
+    const recipe = referenceFor(settings);
+    if (recipe) this.reference = createReferenceElements(this.scene, this.textures, recipe, {
+      quality: settings.treeQuality, fireplace: this.fireplace
+    });
     this.envMood = null;
     this.createSnow();
   }
 
   updateEnvironment(settings) {
-    if (this.sceneId === 'photo') return;
-    const exterior = !INTERIOR.has(this.sceneId);
+    const exterior = !INTERIOR.has(this.sceneKind);
     const key = exterior ? settings.skyMood : 'interior';
     if (this.envMood !== key) {
       this.envTarget?.dispose();
       this.envTarget = exterior ? exteriorEnvironment(this.renderer, settings.skyMood)
-        : interiorEnvironment(this.renderer, { window: this.sceneId !== 'cabin' });
+        : interiorEnvironment(this.renderer, { window: this.sceneKind !== 'cabin' });
       this.scene.environment = this.envTarget.texture;
       this.envMood = key;
     }
@@ -167,15 +186,19 @@ export class Engine {
     this.snowPhases = new Float32Array();
     this.snowGeometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions,3));
     this.snowGeometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes,1));
+    this.snowGeometry.setAttribute('phase', new THREE.BufferAttribute(this.snowPhases,1));
     this.snow = new THREE.Points(this.snowGeometry, new THREE.ShaderMaterial({
-      uniforms: { viewportHeight: { value: 1 }, sizeScale: { value: 1 }, flakeStyle: { value: 0 } }, vertexShader: snowVertex, fragmentShader: snowFragment,
+      uniforms: {
+        viewportHeight: { value: 1 }, sizeScale: { value: 1 }, flakeStyle: { value: 0 },
+        snowLight: { value: new THREE.Color(.55, .65, .8) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }
+      }, vertexShader: snowVertex, fragmentShader: snowFragment,
       transparent:true, depthWrite:false
     }));
     this.snow.frustumCulled = false;
     this.scene.add(this.snow);
   }
   apply(settings) {
-    const resetAdaptive = !this.settings || ['scene', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
+    const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
       this.disposeScene();
       this.scene = new THREE.Scene();
@@ -194,7 +217,7 @@ export class Engine {
     const angle = THREE.MathUtils.degToRad(settings.cameraAngle);
     if (this.fireplace) {
       this.applyFireplace(settings);
-      const cabin = this.sceneId === 'cabin';
+      const cabin = this.sceneKind === 'cabin';
       if (cabin) this.cabin.applySettings(settings);
       (this.cabin || this.fireplace.view)?.setTreesVisible(settings.landscapeTrees);
       const a = (cabin ? 0 : Math.atan2(6.6, 9.5)) + angle;
@@ -204,7 +227,7 @@ export class Engine {
       this.forest.setTreesVisible(settings.landscapeTrees);
       this.forest.applySettings(settings);
       this.forest.aurora.visible = settings.aurora;
-      this.forest.stars.visible = settings.stars;
+      this.forest.stars.visible = settings.stars && settings.skyMood === 'night';
       if (this.forest.clouds) this.forest.clouds.visible = settings.clouds;
       this.forest.fog.density = settings.fogDensity;
       this.scene.fog = settings.fog ? this.forest.fog : null;
@@ -217,12 +240,17 @@ export class Engine {
       this.treeScene.gifts.visible = settings.treeGifts;
       this.treeScene.animate(this.time, settings.lightAnimation, 1);
       this.setCamera(Math.sin(angle)*7.2, 2.6, Math.cos(angle)*7.2 + .3, 0, 1.9, 0);
-    } else if (this.sceneId === 'photo') {
-      this.loadPhoto(settings.photoIndex);
+    }
+    const recipe = referenceFor(settings);
+    if (recipe) {
+      const [x, y, z, tx, ty, tz] = recipe.camera;
+      const dx = x - tx, dz = z - tz;
+      this.setCamera(tx + dx * Math.cos(angle) + dz * Math.sin(angle), y,
+        tz + dz * Math.cos(angle) - dx * Math.sin(angle), tx, ty, tz);
+      this.reference.apply(settings);
+      this.reference.animate(this.time, settings);
     }
     this.post.apply(this.scene, this.camera, settings);
-    // Les photographies sont déjà développées : pas de mappage tonal, seulement l'exposition.
-    if (this.sceneId === 'photo') this.renderer.toneMapping = THREE.LinearToneMapping;
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
     // d'ombre ne sont recalculées qu'après un changement de réglage.
@@ -230,12 +258,20 @@ export class Engine {
     this.renderer.shadowMap.needsUpdate = true;
     this.snow.material.uniforms.sizeScale.value = settings.snowSize;
     this.snow.material.uniforms.flakeStyle.value = { flakes: 0, powder: 1, crystals: 2 }[settings.flakeModel];
+    const source = this.cabin?.outside || this.moon;
+    const snowUniforms = this.snow.material.uniforms;
+    if (source) snowUniforms.snowLight.value.copy(source.color).multiplyScalar(.25 + Math.min(source.intensity, 2) * .28);
+    snowUniforms.fogDensity.value = this.scene.fog?.density ?? 0;
+    if (this.scene.fog) snowUniforms.fogColor.value.copy(this.scene.fog.color);
     this.snow.visible = this.fallingSnowEnabled();
     this.resizeSnow(this.fallingSnowEnabled() ? this.adaptive.particles : 0);
+    this.snowObstacles = [...(this.forest?.snowObstacles ?? []), ...(this.reference?.snowObstacles ?? [])];
+    if (this.fallingSnowEnabled()) advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
+      this.sceneKind, 0, this.time, settings.snowSpeed, settings.wind, this.snowObstacles);
+    this.snowGeometry.attributes.position.needsUpdate = true;
     this.resize(true);
     this.reportStats();
-    if (this.sceneId === 'photo') this.cancelScheduled();
-    else this.schedule();
+    this.schedule();
   }
   setCamera(x, y, z, tx, ty, tz) {
     this.camera.position.set(x, y, z);
@@ -257,7 +293,7 @@ export class Engine {
   applyFireplace(settings) {
     this.fireplace.settings = settings;
     this.fireplace.applyDecor(settings);
-    const lit = settings.hearthModel !== 'none' && settings.fire;
+    const lit = settings.hearthModel !== 'none' && settings.fire && referenceFor(settings)?.hearth !== false;
     this.fire.visible = lit;
     if (lit) {
       if (!this.fireSimulation) this.fireSimulation = new FireSimulation(this.renderer, settings.fireQuality);
@@ -306,7 +342,11 @@ export class Engine {
   resize(force = false) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2) * this.adaptive.scale;
+    // Plafond de pixels : borne la mémoire des cibles HDR du post-traitement
+    // (un écran 5K à 150 % dépasserait sinon plusieurs centaines de Mio).
+    const wanted = Math.min(window.devicePixelRatio || 1, 2) * this.adaptive.scale;
+    const budget = (this.settings.maxPixels || 8.3) * 1e6;
+    const ratio = Math.max(.1, Math.min(wanted, Math.sqrt(budget / (w * h))));
     if (force || w !== this.renderWidth || h !== this.renderHeight || ratio !== this.renderRatio) {
       this.renderWidth = w; this.renderHeight = h; this.renderRatio = ratio;
       this.renderer.setPixelRatio(ratio);
@@ -315,7 +355,7 @@ export class Engine {
       this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
-    if ((!this.running || this.sceneId === 'photo') && this.visible) this.render();
+    if (!this.running && this.visible) this.render();
   }
   render() {
     if (this.fire) {
@@ -329,7 +369,7 @@ export class Engine {
   }
   resizeSnow(count) {
     if (count === this.snowSpeeds.length) return;
-    const buffers = createSnowBuffers(count, this.snowPositions, this.snowSpeeds, this.sceneId, this.snowSizes, this.snowPhases);
+    const buffers = createSnowBuffers(count, this.snowPositions, this.snowSpeeds, this.sceneKind, this.snowSizes, this.snowPhases);
     this.snowPositions = buffers.positions;
     this.snowSpeeds = buffers.speeds;
     this.snowSizes = buffers.sizes;
@@ -337,31 +377,14 @@ export class Engine {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions, 3));
     geometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes, 1));
+    geometry.setAttribute('phase', new THREE.BufferAttribute(this.snowPhases, 1));
     const oldGeometry = this.snowGeometry;
     this.snowGeometry = geometry;
     this.snow.geometry = geometry;
     oldGeometry.dispose();
   }
   fireIntensity() { return 16 * this.combustion; }
-  fallingSnowEnabled() { return this.sceneId !== 'tree' && this.sceneId !== 'photo' && this.settings.snow; }
-  loadPhoto(index) {
-    if (this.photoIndex === index) return;
-    this.photoIndex = index;
-    const token = this.photoToken = Symbol();
-    new THREE.TextureLoader().load(photoUrls[index], texture => {
-      if (this.photoToken !== token) { texture.dispose(); return; }
-      texture.colorSpace = THREE.SRGBColorSpace;
-      this.photoTexture?.dispose();
-      this.photoTexture = texture;
-      this.scene.background = texture;
-      if (this.visible) this.render();
-    }, undefined, () => {
-      if (this.photoToken === token) {
-        this.photoIndex = null;
-        this.onError('Impossible de charger cette image de fond.');
-      }
-    });
-  }
+  fallingSnowEnabled() { return this.sceneKind !== 'tree' && this.settings.snow; }
   reportStats() {
     const snowBytes = this.snowPositions.byteLength + this.snowSpeeds.byteLength +
       this.snowSizes.byteLength + this.snowPhases.byteLength;
@@ -369,11 +392,12 @@ export class Engine {
     this.onStats({
       fps: this.measuredFps, scale: this.adaptive.scale,
       particles: this.fallingSnowEnabled() ? this.adaptive.particles : 0, snowBytes, firePixelBytes,
-      treeBytes: this.treeScene?.branchMatrixBytes || 0, passes: this.post.passCount
+      treeBytes: (this.treeScene?.branchMatrixBytes ?? 0) + (this.fireplace?.tree.branchMatrixBytes ?? 0) +
+        (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount
     });
   }
   schedule() {
-    if (!this.running || !this.visible || this.sceneId === 'photo' || this.frame || this.timer) return;
+    if (!this.running || !this.visible || this.frame || this.timer) return;
     const delay = this.last ? Math.max(0, 1000 / this.settings.fps - (performance.now() - this.last) - 4) : 0;
     if (delay > 0) this.timer = setTimeout(() => { this.timer = 0; this.schedule(); }, delay);
     else this.frame = requestAnimationFrame(t => this.tick(t));
@@ -404,9 +428,10 @@ export class Engine {
       } else if (this.treeScene && this.settings.lights) {
         this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
       }
+      this.reference?.animate(this.time, this.settings);
       if (this.fallingSnowEnabled()) {
         advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-          this.sceneId, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.forest?.snowObstacles);
+          this.sceneKind, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
         this.snowGeometry.attributes.position.needsUpdate = true;
       }
       this.render();
@@ -427,12 +452,7 @@ export class Engine {
     this.schedule();
   }
   animateFireplace(dt) {
-    this.combustionTimer -= dt;
-    if (this.combustionTimer <= 0) {
-      this.combustionTarget = .8 + Math.random()*.4;
-      this.combustionTimer = .25 + Math.random()*.55;
-    }
-    this.combustion += (this.combustionTarget-this.combustion)*(1-Math.exp(-dt*4));
+    this.combustion = firePulse(this.time);
     this.fireMaterial.uniforms.time.value = this.time;
     this.fireMaterial.uniforms.strength.value = this.settings.fireStrength * this.combustion;
     if (this.fireSimulation) {
@@ -466,8 +486,7 @@ export class Engine {
     this.forest?.dispose?.();
     this.fireplace?.dispose?.();
     this.treeScene?.dispose?.();
-    this.photoToken = null;
-    this.photoTexture?.dispose(); this.photoTexture = null; this.photoIndex = null;
+    this.reference?.dispose(); this.reference = null;
     this.embers?.dispose(); this.embers = null;
     this.fireSimulation?.dispose(); this.fireSimulation = null;
     this.envTarget?.dispose(); this.envTarget = null; this.envMood = null;
@@ -487,6 +506,7 @@ export class Engine {
     this.fireLight = null; this.emberMaterial = null; this.burningLogs = null;
     this.snow = null; this.snowGeometry = null;
     this.snowPositions = null; this.snowSpeeds = null; this.snowSizes = null; this.snowPhases = null;
+    this.snowObstacles = null;
   }
   dispose() {
     this.running = false; this.cancelScheduled(); this.resizeObserver?.disconnect();

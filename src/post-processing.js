@@ -44,13 +44,28 @@ export const GradingShader = {
       color = mix(vec3(luma), color, saturation);
       color = (color - .5) * contrast + .5;
       float aspect = resolution.x / max(resolution.y, 1.0);
-      float v = smoothstep(.95, .2, length(centered * vec2(aspect, 1.0) * .82));
+      float v = 1.0 - smoothstep(.2, .95, length(centered * vec2(aspect, 1.0) * .82));
       color *= mix(1.0, v, vignette);
       float n = hash(vUv * resolution + fract(time * 23.7) * 91.0) - .5;
       color += n * grain * .09 * (1.0 - luma * .6);
       gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
     }`
 };
+
+const skipReflectionUpdate = () => {};
+
+function suspendReflectionUpdates(scene, cache) {
+  scene.traverseVisible(object => {
+    if (!object.isReflector) return;
+    cache.push([object, object.onBeforeRender]);
+    // Les buffers auxiliaires décrivent la surface, pas son reflet en couleur.
+    object.onBeforeRender = skipReflectionUpdate;
+  });
+}
+
+function restoreReflectionUpdates(cache) {
+  for (const [object, callback] of cache) object.onBeforeRender = callback;
+}
 
 function patchAoVisibility(pass) {
   // Les cartes de feuillage, flammes, vitres et particules ne doivent pas occulter :
@@ -60,12 +75,143 @@ function patchAoVisibility(pass) {
     this.scene.traverse(object => {
       if (!object.visible) return;
       const material = object.material;
-      if (object.isPoints || object.isLine || object.isSprite || object.userData.noAO ||
-          (material && !Array.isArray(material) && (material.transparent || material.alphaTest > 0))) {
+      const surfaces = Array.isArray(material) ? material : material ? [material] : [];
+      if (object.isPoints || object.isLine || object.isLine2 || object.isSprite || object.userData.noAO ||
+          surfaces.some(surface => surface.transparent || surface.alphaTest > 0)) {
         object.visible = false; cache.push(object);
       }
     });
   };
+  const render = pass.render;
+  pass.render = function (renderer, ...args) {
+    const override = this.scene.overrideMaterial;
+    const color = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha(), autoClear = renderer.autoClear;
+    const target = renderer.getRenderTarget();
+    const reflections = [];
+    try {
+      suspendReflectionUpdates(this.scene, reflections);
+      return render.call(this, renderer, ...args);
+    } finally {
+      restoreReflectionUpdates(reflections);
+      this._restoreVisibility();
+      this.scene.overrideMaterial = override;
+      renderer.setClearColor(color, alpha);
+      renderer.autoClear = autoClear;
+      renderer.setRenderTarget(target);
+    }
+  };
+  // Three r180 omet ces deux matériaux dans GTAOPass.dispose().
+  const dispose = pass.dispose;
+  pass.dispose = function () {
+    dispose.call(this);
+    this.gtaoMaterial.dispose();
+    this.blendMaterial.dispose();
+  };
+}
+
+export class AlphaDepthBokehPass extends BokehPass {
+  constructor(scene, camera, params) {
+    super(scene, camera, params);
+    this.depthMaterials = new Map();
+  }
+
+  clearDepthMaterials() {
+    for (const material of this.depthMaterials.values()) material.dispose();
+    this.depthMaterials.clear();
+  }
+
+  depthMaterial(source, used) {
+    let depth = this.depthMaterials.get(source);
+    if (!depth) {
+      depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, blending: THREE.NoBlending });
+      this.depthMaterials.set(source, depth);
+    }
+    used.add(source);
+    // Le shader de profondeur Three conserve UV, instances, morphs et skinning.
+    // Chaque groupe garde sa propre découpe alpha, sans override global.
+    let changed = false;
+    for (const key of ['map', 'alphaMap', 'side', 'alphaHash', 'displacementMap',
+      'displacementScale', 'displacementBias', 'clippingPlanes', 'clipIntersection',
+      'clipShadows', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'depthTest']) {
+      if (depth[key] !== source[key]) changed = true;
+      depth[key] = source[key];
+    }
+    // RGBADepthPacking n'applique pas l'opacité au test alpha.
+    const alphaTest = source.alphaTest / Math.max(source.opacity, Number.EPSILON);
+    if (depth.alphaTest !== alphaTest) changed = true;
+    depth.alphaTest = alphaTest;
+    depth.visible = source.visible && source.opacity > 0 && source.depthWrite &&
+      (!source.transparent || source.alphaTest > 0) && !(source.transmission > 0);
+    if (changed) depth.needsUpdate = true;
+    return depth;
+  }
+
+  render(renderer, writeBuffer, readBuffer) {
+    const scene = this.scene;
+    const override = scene.overrideMaterial;
+    const background = scene.background;
+    const color = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha(), autoClear = renderer.autoClear;
+    const target = renderer.getRenderTarget();
+    const objects = [], reflections = [], used = new Set();
+    try {
+      suspendReflectionUpdates(scene, reflections);
+      scene.overrideMaterial = null;
+      scene.background = null;
+      scene.traverseVisible(object => {
+        if (!object.material && !object.userData.noAO) return;
+        objects.push([object, object.material, object.visible]);
+        if (!object.isMesh || object.userData.noAO) {
+          object.visible = false;
+          return;
+        }
+        object.material = Array.isArray(object.material)
+          ? object.material.map(material => this.depthMaterial(material, used))
+          : this.depthMaterial(object.material, used);
+      });
+      renderer.autoClear = false;
+      renderer.setClearColor(0xffffff, 1);
+      renderer.setRenderTarget(this._renderTargetDepth);
+      renderer.clear();
+      renderer.render(scene, this.camera);
+    } finally {
+      restoreReflectionUpdates(reflections);
+      for (const [object, material, visible] of objects) {
+        if (material !== undefined) object.material = material;
+        object.visible = visible;
+      }
+      scene.overrideMaterial = override;
+      scene.background = background;
+      renderer.setClearColor(color, alpha);
+      renderer.autoClear = autoClear;
+      renderer.setRenderTarget(target);
+      for (const [source, material] of this.depthMaterials) {
+        if (!used.has(source)) {
+          material.dispose();
+          this.depthMaterials.delete(source);
+        }
+      }
+    }
+    this.uniforms.tColor.value = readBuffer.texture;
+    this.uniforms.nearClip.value = this.camera.near;
+    this.uniforms.farClip.value = this.camera.far;
+    try {
+      renderer.autoClear = false;
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+      if (!this.renderToScreen) renderer.clear();
+      this._fsQuad.render(renderer);
+    } finally {
+      renderer.setClearColor(color, alpha);
+      renderer.autoClear = autoClear;
+      renderer.setRenderTarget(target);
+    }
+  }
+
+  dispose() {
+    this.clearDepthMaterials();
+    super.dispose();
+  }
 }
 
 export class PostPipeline {
@@ -100,7 +246,7 @@ export class PostPipeline {
       this.composer.addPass(this.ao);
     }
     if (settings.dof) {
-      this.bokeh = new BokehPass(scene, camera, { focus: this.focus, aperture: .002, maxblur: .008 });
+      this.bokeh = new AlphaDepthBokehPass(scene, camera, { focus: this.focus, aperture: .002, maxblur: .008 });
       this.composer.addPass(this.bokeh);
     }
     if (settings.bloom) {
@@ -137,7 +283,10 @@ export class PostPipeline {
     this.scene = scene;
     this.renderPass.scene = scene; this.renderPass.camera = camera;
     if (this.ao) { this.ao.scene = scene; this.ao.camera = camera; }
-    if (this.bokeh) { this.bokeh.scene = scene; this.bokeh.camera = camera; }
+    if (this.bokeh) {
+      this.bokeh.clearDepthMaterials();
+      this.bokeh.scene = scene; this.bokeh.camera = camera;
+    }
   }
 
   setFocus(distance) {
@@ -164,8 +313,6 @@ export class PostPipeline {
     if (!this.composer) return;
     this.composer.passes.forEach(pass => pass.dispose?.());
     this.composer.dispose();
-    this.composer.renderTarget1.dispose();
-    this.composer.renderTarget2.dispose();
     this.composer = null; this.ao = null; this.bloom = null; this.bokeh = null; this.grading = null; this.renderPass = null;
   }
 
