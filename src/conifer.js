@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { foliageShading } from './surface-detail.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -239,6 +240,11 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       materials.bark.envMapIntensity = throughWindow ? .08 : .5;
       materials.snow.envMapIntensity = throughWindow ? .08 : .5;
       materials.needles.emissive.setRGB(.008, .012, .019);
+      // Paysage d'hiver : neige posée sur le dessus des rameaux, contre-jour lunaire, teinte par arbre.
+      foliageShading(materials.needles, { snow: throughWindow ? .7 : .82, translucency: throughWindow ? .15 : .4,
+        silver: species === 'fir' ? .3 : .12, variation: .18 });
+      materials.bark.color.multiplyScalar(1.35);
+      foliageShading(materials.bark, { snow: .9, windward: .42, translucency: 0, variation: .25 });
       speciesMaterials.set(species, materials);
     }
     return speciesMaterials.get(species);

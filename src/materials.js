@@ -19,7 +19,10 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
     glintDirection: shared.glintDirection, glintColor: shared.glintColor, glintStrength: shared.glintStrength
   };
   material.userData.enhanced = uniforms;
-  material.onBeforeCompile = shader => {
+  // Conserve un crochet déjà posé (détail de surface des textures procédurales).
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNormal;')
@@ -62,10 +65,14 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
           float spark = pow(max(0.0, dot(reflect(incident, facet), lightView)), 220.0);
           float density = step(.7, gHash(cell + 3.7));
           float fadeDistance = 1.0 - smoothstep(6.0, 28.0, length(vViewPosition));
+          // Une facette plus petite qu'un pixel scintillerait : on l'éteint progressivement.
+          fadeDistance *= 1.0 - smoothstep(.35, 1.0, length(fwidth(vWorldPos * glintScale)));
           outgoingLight += glintColor * spark * density * fadeDistance * glintStrength * max(glintAmount, sMask) * 9.0;
         }
         #include <opaque_fragment>`);
+    // Après nos insertions : le crochet précédent remplace les chunks inclus en conservant le code ajouté.
+    previous?.call(material, shader, renderer);
   };
-  material.customProgramCacheKey = () => 'enhanced';
+  material.customProgramCacheKey = () => `${previousKey}|enhanced`;
   return material;
 }

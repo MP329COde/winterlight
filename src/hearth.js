@@ -19,7 +19,16 @@ export function createHearthFacing(parent, textures) {
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
-    pieces.push({ uv: geometry.attributes.uv, local: geometry.attributes.uv.array.slice(), region });
+    // Dimensions réelles de chaque face (selon sa normale) : la maçonnerie garde la même échelle partout.
+    geometry.computeBoundingBox();
+    const size = geometry.boundingBox.getSize(new THREE.Vector3());
+    const normals = geometry.attributes.normal, extents = new Float32Array(normals.count * 2);
+    for (let i = 0; i < normals.count; i++) {
+      const nx = Math.abs(normals.getX(i)), ny = Math.abs(normals.getY(i)), nz = Math.abs(normals.getZ(i));
+      const [w, h] = geometry.userData.planar ? [size.x, size.y] : nx >= ny && nx >= nz ? [size.z, size.y] : ny >= nz ? [size.x, size.z] : [size.x, size.y];
+      extents[i * 2] = w; extents[i * 2 + 1] = h;
+    }
+    pieces.push({ uv: geometry.attributes.uv, local: geometry.attributes.uv.array.slice(), extents, region });
     return mesh;
   }
   const box = (w,h,d,x,y,z,region) => part(new RoundedBoxGeometry(w,h,d,3,Math.min(.025,h/5)), x,y,z,region);
@@ -32,6 +41,7 @@ export function createHearthFacing(parent, textures) {
   const archGeometry = new THREE.ExtrudeGeometry(opening, { depth: 1.15, bevelEnabled: false, curveSegments: 22 });
   const archUv = archGeometry.attributes.uv, pos = archGeometry.attributes.position;
   for (let i=0; i<archUv.count; i++) archUv.setXY(i, (pos.getX(i)+1.05)/2.1, pos.getY(i)/1.2);
+  archGeometry.userData.planar = true;
   const arch = part(archGeometry, 0, 2.2, -3.675, lintel);
   box(4.4, .3, .68, 0, 3.55, -2.52, shelf);
   const trim = [];
@@ -46,20 +56,6 @@ export function createHearthFacing(parent, textures) {
   hood.position.set(0, 5.55, -3.44);
   hood.castShadow = hood.receiveShadow = true;
   parent.add(hood);
-  const joints = new THREE.Group();
-  joints.name = 'masonry-joints';
-  parent.add(joints);
-  const mortar = new THREE.MeshStandardMaterial({ color: 0x36302a, roughness: 1 });
-  const seam = new THREE.BoxGeometry(.93, .018, .009);
-  for (const x of [-1.515, 1.515]) {
-    for (let row = 1; row < 13; row++) {
-      const y = row * 3.4 / 13;
-      const horizontal = new THREE.Mesh(seam, mortar);
-      horizontal.position.set(x, y, -2.52); joints.add(horizontal);
-      const vertical = new THREE.Mesh(new THREE.BoxGeometry(.015, 3.4 / 13, .011), mortar);
-      vertical.position.set(x + (row % 2 ? .18 : -.19), y - 3.4 / 26, -2.518); joints.add(vertical);
-    }
-  }
   const surfaces = new Map();
   let current;
   return id => {
@@ -67,19 +63,22 @@ export function createHearthFacing(parent, textures) {
     const index = finishes.findIndex(([key]) => key === id);
     const [, color, roughness] = finishes[index];
     const wooden = ['oak', 'walnut'].includes(id);
+    // Un motif couvre 0,9 m : moellons de granite ≈ 30 × 18 cm, briques ≈ 22 × 6,5 cm, pierre de taille ≈ 45 × 30 cm.
     if (!surfaces.has(id)) surfaces.set(id, textures.pbr(wooden ? 'planks' : 'stone',
-      wooden ? { planks: 3, seed: index + 70 } : { cells: index < 2 ? 7 : 3, seed: index + 70 }));
+      wooden ? { planks: 3, seed: index + 70 } : index === 1 ? { cells: 4, rows: 14, bond: true, seed: index + 70 }
+        : { cells: index === 0 ? 3 : 2, rows: index === 0 ? 5 : 3, seed: index + 70 }));
     const surface = surfaces.get(id);
     finish.map = surface.map;
     finish.normalMap = surface.normalMap;
     finish.roughnessMap = surface.roughnessMap;
     finish.color.setHex(color);
     finish.metalness = id === 'iron' ? .75 : 0;
-    finish.normalScale.setScalar(index < 2 ? .7 : .22);
+    finish.normalScale.setScalar(index < 2 ? .6 : .22);
     finish.needsUpdate = true;
-    for (const { uv, local } of pieces) {
+    for (const { uv, local, extents } of pieces) {
       for (let i = 0; i < uv.count; i++) {
-        uv.setXY(i, local[i*2] * (wooden ? .7 : 2), local[i*2+1] * 3);
+        if (wooden) uv.setXY(i, local[i*2] * .7, local[i*2+1] * 3);
+        else uv.setXY(i, local[i*2] * extents[i*2] / .9, local[i*2+1] * extents[i*2+1] / .9);
       }
       uv.needsUpdate = true;
     }
@@ -89,7 +88,6 @@ export function createHearthFacing(parent, textures) {
     cornice.visible = index >= 2;
     hoodMaterial.color.setHex(color);
     finish.roughness = roughness;
-    joints.visible = index < 2;
     trim.forEach(piece => { piece.visible = index >= 2; });
     current = id;
   };
