@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createDecoratedTree } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
+import { createRug, pouchGeometry } from './textile-decor.js';
+import { selectVariant } from './decor-models.js';
 
 export function createGifts(textures, layout) {
   const gifts = new THREE.Group();
@@ -12,14 +14,19 @@ export function createGifts(textures, layout) {
     textures.pbr('paper', { color: [.08, .12, .28], accent: [.78, .78, .82], seed: 44 })
   ].map(set => new THREE.MeshStandardMaterial({ ...set, roughness: .7 }));
   const loop = new THREE.TorusGeometry(1, .28, 10, 24);
+  const felt = new THREE.MeshStandardMaterial({ color: 0x7d2428, roughness: .97, side: THREE.DoubleSide });
+  const pouch = pouchGeometry();
+  const hat = new THREE.CylinderGeometry(1, 1, 1, 48);
+  const variants = [];
   layout.forEach(([x, z, w, h, d, rotation, paper], i) => {
     const box = new THREE.Group();
+    const parcel = new THREE.Group(); parcel.name = 'parcel'; box.add(parcel);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 2, 2), papers[paper % papers.length]);
     body.position.y = h/2;
-    box.add(body);
+    parcel.add(body);
     const band = (bw, bd) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(bw, h + .006, bd), ribbon);
-      m.position.y = h/2; box.add(m);
+      m.position.y = h/2; parcel.add(m);
     };
     band(.04, d + .006); band(w + .006, .04);
     const bowSize = Math.min(w, d) * .14;
@@ -28,12 +35,24 @@ export function createGifts(textures, layout) {
       bow.scale.set(bowSize, bowSize * .8, bowSize * .5);
       bow.position.set(side * bowSize * .9, h + bowSize * .55, 0);
       bow.rotation.set(0, 0, side * .5);
-      box.add(bow);
+      parcel.add(bow);
     }
+    const hatbox = new THREE.Group(); hatbox.name = 'hatbox';
+    const cylinder = new THREE.Mesh(hat, papers[(paper+1) % papers.length]);
+    cylinder.scale.set(w*.5,h,d*.5); cylinder.position.y = h/2; hatbox.add(cylinder);
+    const lid = new THREE.Mesh(hat, ribbon);
+    lid.scale.set(w*.53,h*.11,d*.53); lid.position.y = h; hatbox.add(lid);
+    const bag = new THREE.Group(); bag.name = 'pouch';
+    const sack = new THREE.Mesh(pouch, felt); sack.scale.set(w*.46,h*1.5,d*.46); bag.add(sack);
+    const tie = new THREE.Mesh(loop, ribbon); tie.rotation.x = Math.PI/2;
+    tie.scale.set(w*.17,d*.17,.025); tie.position.y = h*1.24; bag.add(tie);
+    box.add(hatbox, bag); variants.push(box);
     box.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     box.position.set(x, 0, z); box.rotation.y = rotation;
     gifts.add(box);
   });
+  gifts.setModel = id => variants.forEach(box => selectVariant(box, id));
+  gifts.setModel('parcel');
   return gifts;
 }
 
@@ -114,12 +133,11 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   lamp.position.set(4.5, 3.2, 2.5); scene.add(lamp);
 
   const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality });
-  const rugSet = textures.pbr('wool', {});
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(4.6, .02, 3.2), new THREE.MeshStandardMaterial({ ...rugSet, roughness: 1 }));
-  rug.position.y = .01; rug.receiveShadow = true; scene.add(rug);
+  const rug = createRug(textures, 4.6, 3.2);
+  scene.add(rug);
 
   const decorated = createDecoratedTree({
-    textures, quality: initialQuality, height: 3.6, radius: 1.25,
+    textures, quality: initialQuality, height: 3.6, modelName: settings?.treeModel,
     palette: settings?.ornamentPalette, lightColor: settings?.lightColor
   });
   decorated.root.position.y = .32;
@@ -127,10 +145,10 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   // Pied : caisse en bois cerclée.
   const crateSet = textures.pbr('planks', { tone: [.45, .3, .18], planks: 4, seed: 9 });
   const crate = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, .4, 24), new THREE.MeshStandardMaterial({ ...crateSet, roughness: .85 }));
-  crate.position.y = .2; crate.castShadow = crate.receiveShadow = true; scene.add(crate);
+  crate.position.y = .2 - decorated.root.position.y; crate.castShadow = crate.receiveShadow = true; decorated.root.add(crate);
   for (const y of [.08, .32]) {
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(.41 - y * .1, .012, 8, 48), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 1, roughness: .45 }));
-    hoop.rotation.x = Math.PI/2; hoop.position.y = y; scene.add(hoop);
+    hoop.rotation.x = Math.PI/2; hoop.position.y = y - .2; crate.add(hoop);
   }
 
   const gifts = createGifts(textures, [
@@ -140,8 +158,8 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   scene.add(gifts);
 
   return {
-    keyLight, lights: decorated.lights, ornaments: decorated.ornaments, snowBranches: decorated.snowBranches, gifts,
-    setQuality: decorated.setQuality, decorated, view: room.view,
+    keyLight, gifts, decorated, view: room.view,
+    applyDecor(s) { gifts.setModel(s.giftModel); selectVariant(rug, s.rugModel); },
     dispose() { room.view?.dispose(); },
     get branchCount() { return decorated.branchCount; },
     get branchMatrixBytes() { return decorated.branchMatrixBytes; },

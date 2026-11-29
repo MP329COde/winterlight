@@ -34,9 +34,16 @@ const snowVertex = `
 const snowFragment = `
   varying float vBlur;
   varying float vFade;
+  uniform int flakeStyle;
   void main() {
     float d = length(gl_PointCoord - .5);
     float alpha = 1.0 - smoothstep(mix(.16, .02, vBlur), .5, d);
+    if (flakeStyle == 1) alpha *= 1.0-smoothstep(.04,.31,d);
+    if (flakeStyle == 2) {
+      vec2 p = gl_PointCoord-.5;
+      float veins = pow(abs(cos(3.0*atan(p.y,p.x))),5.0);
+      alpha *= 1.0-smoothstep(.08+.27*veins,.18+.31*veins,d);
+    }
     if (alpha < .01) discard;
     gl_FragColor = vec4(vec3(.9, .94, 1.0) * 1.15, alpha * .9 * vFade);
   }
@@ -107,7 +114,13 @@ export class Engine {
   }
 
   buildSelectedScene(settings) {
-    this.textures = new TextureLibrary(settings.textureQuality);
+    this.textures = new TextureLibrary(settings.textureQuality, {
+      onLoad: () => {
+        this.renderer.shadowMap.needsUpdate = true;
+        if (!this.running && this.visible) this.render();
+      },
+      onError: this.onError
+    });
     this.builtKey = this.buildKey(settings);
     const options = { textures: this.textures, quality: settings.treeQuality, settings };
     if (this.sceneId === 'forest') {
@@ -155,7 +168,7 @@ export class Engine {
     this.snowGeometry.setAttribute('position', new THREE.BufferAttribute(this.snowPositions,3));
     this.snowGeometry.setAttribute('flakeSize', new THREE.BufferAttribute(this.snowSizes,1));
     this.snow = new THREE.Points(this.snowGeometry, new THREE.ShaderMaterial({
-      uniforms: { viewportHeight: { value: 1 }, sizeScale: { value: 1 } }, vertexShader: snowVertex, fragmentShader: snowFragment,
+      uniforms: { viewportHeight: { value: 1 }, sizeScale: { value: 1 }, flakeStyle: { value: 0 } }, vertexShader: snowVertex, fragmentShader: snowFragment,
       transparent:true, depthWrite:false
     }));
     this.snow.frustumCulled = false;
@@ -183,10 +196,12 @@ export class Engine {
       this.applyFireplace(settings);
       const cabin = this.sceneId === 'cabin';
       if (cabin) this.cabin.applySettings(settings);
+      (this.cabin || this.fireplace.view)?.setTreesVisible(settings.landscapeTrees);
       const a = (cabin ? 0 : Math.atan2(6.6, 9.5)) + angle;
       const radius = cabin ? 10.5 : 9.5;
       this.setCamera(Math.sin(a) * radius, 3.6, -2.1 + Math.cos(a) * radius, 0, 1.9, -2.1);
     } else if (this.forest) {
+      this.forest.setTreesVisible(settings.landscapeTrees);
       this.forest.applySettings(settings);
       this.forest.aurora.visible = settings.aurora;
       this.forest.stars.visible = settings.stars;
@@ -196,12 +211,9 @@ export class Engine {
       this.forest.animateTrees(this.time, settings.treeMotion ? settings.wind : 0);
       this.setCamera(Math.sin(angle)*8, 2.6, Math.cos(angle)*8, 0, 2.9, -8);
     } else if (this.treeScene) {
-      this.treeScene.setQuality(settings.treeQuality);
-      this.treeScene.decorated.setPalette(settings.ornamentPalette);
-      this.treeScene.decorated.setLightColor(settings.lightColor);
-      this.treeScene.lights.visible = settings.lights;
-      this.treeScene.ornaments.visible = settings.treeOrnaments;
-      this.treeScene.snowBranches.visible = settings.treeSnow;
+      this.treeScene.applyDecor(settings);
+      this.treeScene.decorated.apply(settings);
+      this.treeScene.view?.setTreesVisible(settings.landscapeTrees);
       this.treeScene.gifts.visible = settings.treeGifts;
       this.treeScene.animate(this.time, settings.lightAnimation, 1);
       this.setCamera(Math.sin(angle)*7.2, 2.6, Math.cos(angle)*7.2 + .3, 0, 1.9, 0);
@@ -214,9 +226,10 @@ export class Engine {
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
     // d'ombre ne sont recalculées qu'après un changement de réglage.
-    this.renderer.shadowMap.autoUpdate = !!this.forest && settings.treeMotion && settings.wind !== 0;
+    this.renderer.shadowMap.autoUpdate = !!this.forest && settings.landscapeTrees && settings.treeMotion && settings.wind !== 0;
     this.renderer.shadowMap.needsUpdate = true;
     this.snow.material.uniforms.sizeScale.value = settings.snowSize;
+    this.snow.material.uniforms.flakeStyle.value = { flakes: 0, powder: 1, crystals: 2 }[settings.flakeModel];
     this.snow.visible = this.fallingSnowEnabled();
     this.resizeSnow(this.fallingSnowEnabled() ? this.adaptive.particles : 0);
     this.resize(true);
@@ -243,8 +256,10 @@ export class Engine {
   }
   applyFireplace(settings) {
     this.fireplace.settings = settings;
-    this.fire.visible = settings.fire;
-    if (settings.fire) {
+    this.fireplace.applyDecor(settings);
+    const lit = settings.hearthModel !== 'none' && settings.fire;
+    this.fire.visible = lit;
+    if (lit) {
       if (!this.fireSimulation) this.fireSimulation = new FireSimulation(this.renderer, settings.fireQuality);
       else this.fireSimulation.setQuality(settings.fireQuality);
       this.fireMaterial.uniforms.fluid.value = this.fireSimulation.texture;
@@ -253,7 +268,7 @@ export class Engine {
       this.fireSimulation = null;
       this.fireMaterial.uniforms.fluid.value = null;
     }
-    if (settings.fire && settings.embers) {
+    if (lit && settings.embers) {
       if (!this.embers || this.embers.quality !== settings.fireQuality) {
         this.embers?.dispose();
         this.embers = new EmberSystem(settings.fireQuality);
@@ -269,23 +284,22 @@ export class Engine {
     uniforms.strength.value = settings.fireStrength * this.combustion;
     uniforms.wind.value = settings.wind;
     uniforms.temperature.value = settings.fireColor;
+    const shape = uniforms.flameShape.value;
+    if (settings.flameModel === 'low') shape.set(.52, 1.18, .66);
+    else if (settings.flameModel === 'lively') shape.set(1.14, .72, 1.45);
+    else shape.set(1,1,1);
     // La couleur de la lumière suit la température de la flamme.
     this.fireLight.color.setRGB(1, .42 + .14 * settings.fireColor, .14 + .16 * Math.max(0, settings.fireColor) );
-    this.fireLight.visible = settings.fire;
-    this.fireLight.castShadow = settings.shadows;
-    const details = this.roomDetails;
-    details.candles.visible = settings.candles;
-    details.garland.visible = settings.lights;
-    this.fireplace.tree.lights.visible = settings.lights;
-    this.fireplace.tree.setQuality(settings.treeQuality);
-    this.fireplace.tree.setPalette(settings.ornamentPalette);
-    this.fireplace.tree.setLightColor(settings.lightColor);
+    this.fireLight.visible = lit;
+    this.fireLight.castShadow = lit && settings.shadows;
+    this.fireplace.tree.apply(settings);
+    this.fireplace.gifts.visible = settings.treeGifts;
     this.fireplace.animateDecorations(this.time, settings.lightAnimation, settings.lights ? 1 : 0);
     this.updateFireLighting();
   }
   updateFireLighting() {
-    const s = this.settings, on = s.fire ? 1 : 0;
-    this.fireLight.intensity = this.fireIntensity() * s.fireStrength;
+    const s = this.settings, on = this.fire.visible ? 1 : 0;
+    this.fireLight.intensity = on * this.fireIntensity() * s.fireStrength;
     this.emberMaterial.emissiveIntensity = on * s.fireStrength * this.combustion * 1.6;
     this.burningLogs.glow.emissiveIntensity = on * s.fireStrength * this.combustion * 4;
   }

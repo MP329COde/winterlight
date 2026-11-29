@@ -1,12 +1,22 @@
 import './style.css';
 import { Engine } from './engine.js';
-import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings } from './settings.js';
+import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels } from './settings.js';
+import treeCatalog from './tree-catalog.json' with { type: 'json' };
+import { decorModels } from './decor-models.js';
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 
 const app = document.querySelector('#app');
+const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
+  `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
+const treeSwatches = interiorModels.map(model => {
+  const i = treeCatalog.models.indexOf(model);
+  const x = (i % treeCatalog.columns) / (treeCatalog.columns - 1) * 100;
+  const y = Math.floor(i / treeCatalog.columns) / (treeCatalog.rows - 1) * 100;
+  return `<button type="button" class="tree-swatch" data-model="${model.id}" aria-pressed="false"><span aria-hidden="true" style="background-size:${treeCatalog.columns * 100}% ${treeCatalog.rows * 100}%;background-position:${x}% ${y}%"></span>${model.label}</button>`;
+}).join('');
 app.innerHTML = `
   <aside class="sidebar">
     <div class="brand"><img src="${logoUrl}" alt="" /><span>Winterlight</span></div>
@@ -54,15 +64,27 @@ app.innerHTML = `
       <div class="columns">
         <section id="personnalisation" class="panel">
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
+          <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
+            <details class="tree-gallery" data-fire-only><summary>Comparer les huit cheminées</summary>
+              <p class="hint">Les vignettes montrent les références du dépôt. Dans la scène, le feu et les accessoires se règlent séparément.</p>
+              <div class="tree-swatches" role="group" aria-label="Références des cheminées">${hearthSwatches}</div>
+            </details>
+            ${Object.entries(decorModels).map(([key, spec]) => `<label class="field" data-decor="${key}">${spec.label}<select id="${key}">${Object.entries(spec.choices).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>`).join('')}
+          </details>
+          <div data-interior-scenes>
+            <label class="field">Sapin d’intérieur<select id="treeModel"><option value="none">Sans sapin</option>${interiorModels.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select></label>
+            <details class="tree-gallery"><summary>Comparer les ${interiorModels.length} silhouettes</summary><div class="tree-swatches" role="group" aria-label="Modèles de sapins">${treeSwatches}</div></details>
+          </div>
+          <label class="setting-row" data-camera-scenes><span><strong>Sapins du paysage</strong><small>Arbres en extérieur, y compris derrière les fenêtres.</small></span><input id="landscapeTrees" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Feu et éclairage</strong><small>Flammes procédurales et lumière animée.</small></span><input id="fire" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Fumée</strong><small>Brume procédurale au-dessus des flammes.</small></span><input id="smoke" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Braises et étincelles</strong><small>Particules rares qui refroidissent en montant.</small></span><input id="embers" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-falling-snow-scenes><span><strong>Neige</strong><small>Flocons animés dans la scène.</small></span><input id="snow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Bougies</strong><small>Flammes et éclairage sur le manteau.</small></span><input id="candles" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-light-scenes><span><strong>Guirlandes lumineuses</strong><small>Lumières décoratives de la scène.</small></span><input id="lights" type="checkbox" role="switch" /></label>
-          <label class="setting-row" data-tree-only hidden><span><strong>Décorations</strong><small>Boules décoratives du sapin.</small></span><input id="treeOrnaments" type="checkbox" role="switch" /></label>
-          <label class="setting-row" data-tree-only hidden><span><strong>Neige sur les branches</strong><small>Touches de neige sur le feuillage.</small></span><input id="treeSnow" type="checkbox" role="switch" /></label>
-          <label class="setting-row" data-tree-only hidden><span><strong>Cadeaux</strong><small>Paquets au pied du sapin.</small></span><input id="treeGifts" type="checkbox" role="switch" /></label>
+          <label class="setting-row" data-interior-tree><span><strong>Décorations</strong><small>Boules et étoile du sapin.</small></span><input id="treeOrnaments" type="checkbox" role="switch" /></label>
+          <label class="setting-row" data-interior-tree><span><strong>Neige sur les branches</strong><small>Touches de neige sur le feuillage.</small></span><input id="treeSnow" type="checkbox" role="switch" /></label>
+          <label class="setting-row" data-interior-scenes><span><strong>Cadeaux</strong><small>Paquets dans la pièce, avec ou sans sapin.</small></span><input id="treeGifts" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-forest-only hidden><span><strong>Aurore boréale</strong><small>Voiles lumineux dans le ciel.</small></span><input id="aurora" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-forest-only hidden><span><strong>Étoiles</strong><small>Scintillement discret.</small></span><input id="stars" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-night-only hidden><span><strong>Nuages</strong><small>Voiles animés dans le ciel nocturne.</small></span><input id="clouds" type="checkbox" role="switch" /></label>
@@ -76,7 +98,7 @@ app.innerHTML = `
           <label class="field" data-fire-only>Couleur des flammes <output id="fireColor-value"></output><input id="fireColor" type="range" min="-1" max="1" step="0.1" /><span class="hint">Du rouge profond des braises au jaune vif d’un feu sec.</span></label>
           <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option></select></label>
           <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
-          <label class="field" data-light-scenes>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
+          <label class="field" data-interior-tree>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
           <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
           <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Taille des flocons <output id="snowSize-value"></output><input id="snowSize" type="range" min="0.5" max="2" step="0.1" /></label>
@@ -89,7 +111,7 @@ app.innerHTML = `
           <label class="field">Échelle de résolution <output id="scale-value"></output><input id="scale" type="range" min="0.5" max="1.5" step="0.05" /></label>
           <label class="field" data-falling-snow-scenes>Nombre de flocons <output id="particles-value"></output><input id="particles" type="range" min="0" max="400" step="10" /></label>
           <label class="field" data-fire-only>Qualité du feu<select id="fireQuality"><option value="low">Économie</option><option value="medium">Équilibrée</option><option value="high">Élevée</option></select></label>
-          <label class="field" data-tree-only hidden>Détail du sapin<select id="treeQuality"><option value="low">Économie</option><option value="medium">Équilibré</option><option value="high">Élevé</option></select></label>
+          <label class="field" data-camera-scenes>Détail des sapins<select id="treeQuality"><option value="low">Économie</option><option value="medium">Équilibré</option><option value="high">Élevé</option></select></label>
           <label class="setting-row"><span><strong>Ombres</strong><small>Désactivez-les pour réduire le travail du GPU.</small></span><input id="shadows" type="checkbox" role="switch" /></label>
           <label class="setting-row"><span><strong>Adaptation automatique</strong><small id="automatic-description">Réduit la qualité si la cadence reste faible, puis la rétablit progressivement quand elle se stabilise.</small></span><input id="automatic" type="checkbox" role="switch" /></label>
           <p id="stats" class="hint" aria-live="polite">Cadence mesurée après quelques secondes de rendu.</p>
@@ -182,7 +204,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = ['lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
+const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
 const percent = value => `${Math.round(value * 100)} %`;
 const signed = (value, warm, cold) => Math.abs(value) < .001 ? 'neutre' : `${value > 0 ? '+' : '−'}${Math.round(Math.abs(value) * 100)} % ${value > 0 ? warm : cold}`;
 const formats = {
@@ -215,7 +237,7 @@ function update(save = true) {
   for (const key of newRanges) $(`${key}-value`).textContent = formats[key](settings[key]);
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof']) $(key).checked = settings[key];
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof']) $(key).checked = settings[key];
   $('fps-value').textContent = `${settings.fps} i/s`;
   $('scale-value').textContent = `${Math.round(settings.scale*100)} %`;
   $('particles-value').textContent = settings.particles;
@@ -234,8 +256,9 @@ function update(save = true) {
   for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(`${key}-value`).textContent = `${Math.round(settings[key]*100)} %`;
   $('summary-profile').textContent = labels[settings.profile];
   $('summary-scene').textContent = scenes[settings.scene].name;
-  $('scene-title').textContent = scenes[settings.scene].title;
-  $('scene-description').textContent = scenes[settings.scene].description;
+  const emptyRoom = settings.scene === 'tree' && settings.treeModel === 'none';
+  $('scene-title').textContent = emptyRoom ? 'Le salon d’hiver' : scenes[settings.scene].title;
+  $('scene-description').textContent = emptyRoom ? 'Une pièce calme, sans sapin d’intérieur.' : scenes[settings.scene].description;
   $('scene').setAttribute('aria-label', `Aperçu 3D : ${scenes[settings.scene].name}`);
   document.querySelectorAll('[data-scene]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scene === settings.scene)));
   document.querySelectorAll('[data-favorite]').forEach(button => {
@@ -252,12 +275,30 @@ function update(save = true) {
   document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = settings.scene !== 'fireplace' && settings.scene !== 'cabin'; });
   document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = settings.scene !== 'forest' && settings.scene !== 'night'; });
   document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = settings.scene !== 'night'; });
-  document.querySelectorAll('[data-tree-only]').forEach(element => { element.hidden = settings.scene !== 'tree'; });
+  const interior = ['fireplace', 'tree', 'cabin'].includes(settings.scene);
+  const hasTree = interior && settings.treeModel !== 'none';
+  const hearthAbsent = settings.hearthModel === 'none';
+  document.querySelectorAll('[data-hearth]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.hearth === settings.hearthModel)));
+  for (const [key, spec] of Object.entries(decorModels)) $(key).closest('label').hidden = !spec.scenes.includes(settings.scene);
+  for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
+  $('candleModel').disabled = hearthAbsent || !settings.candles;
+  $('flameModel').disabled = hearthAbsent || !settings.fire;
+  $('flakeModel').disabled = !settings.snow;
+  $('cloudModel').disabled = !settings.clouds;
+  $('auroraModel').disabled = !settings.aurora;
+  $('giftModel').disabled = !settings.treeGifts;
+  $('cabinLight').disabled = settings.lampModel === 'none';
+  document.querySelectorAll('[data-interior-scenes]').forEach(element => { element.hidden = !interior; });
+  document.querySelectorAll('[data-interior-tree]').forEach(element => { element.hidden = !hasTree; });
+  document.querySelectorAll('[data-model]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.model === settings.treeModel)));
+  $('treeMotion').disabled = !settings.landscapeTrees;
+  $('treeQuality').disabled = !hasTree && !settings.landscapeTrees;
+  $('ornamentPalette').disabled = !settings.treeOrnaments;
   document.querySelectorAll('[data-sky-scenes]').forEach(element => { element.hidden = !['forest', 'night', 'cabin'].includes(settings.scene); });
   document.querySelectorAll('[data-cabin-only]').forEach(element => { element.hidden = settings.scene !== 'cabin'; });
   document.querySelectorAll('[data-photo-only]').forEach(element => { element.hidden = settings.scene !== 'photo'; });
   document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = settings.scene === 'photo'; });
-  document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = settings.scene !== 'fireplace' && settings.scene !== 'tree' && settings.scene !== 'cabin'; });
+  document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = !interior || (settings.scene === 'tree' && !hasTree); });
   document.querySelectorAll('[data-falling-snow-scenes]').forEach(element => { element.hidden = settings.scene === 'tree' || settings.scene === 'photo'; });
   $('previous-scene').disabled = previousScene === null;
   $('summary-render').textContent = `${settings.fps} i/s max · ${Math.round(settings.scale*100)} %`;
@@ -312,6 +353,12 @@ function selectScene(scene) {
   update();
 }
 document.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => selectScene(button.dataset.scene)));
+document.querySelectorAll('[data-model]').forEach(button => button.addEventListener('click', () => {
+  settings = { ...settings, treeModel: button.dataset.model }; update();
+}));
+document.querySelectorAll('[data-hearth]').forEach(button => button.addEventListener('click', () => {
+  settings = { ...settings, hearthModel: button.dataset.hearth }; update();
+}));
 document.querySelectorAll('[data-favorite]').forEach(button => button.addEventListener('click', () => {
   const scene = button.dataset.favorite;
   const favorites = settings.favorites.includes(scene)
@@ -327,7 +374,7 @@ for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input'
 for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic']) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic']) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });

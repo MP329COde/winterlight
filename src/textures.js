@@ -126,6 +126,16 @@ const mix = (a, b, t) => a + (b - a)*t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
 
 export const generators = {
+  wicker(size) {
+    return buildPbr(size, (u, v) => {
+      const x = u * 12, y = v * 8, even = (Math.floor(x) + Math.floor(y)) % 2 === 0;
+      const warp = Math.sin(Math.PI * (x % 1)), weft = Math.sin(Math.PI * (y % 1));
+      const h = Math.max(warp * (even ? 1 : .55), weft * (even ? .55 : 1));
+      const fibre = tileNoise(u*128, v*64, [128,64], 37);
+      const shade = .42 + .48*h + .1*fibre;
+      return [.62*shade,.44*shade,.25*shade,h*.5+fibre*.04,.85];
+    }, { normalStrength: 2 });
+  },
   // Parquet ou lambris : planches de largeur fixe, fil du bois, cernes et nœuds.
   planks(size, { tone = [.42, .27, .16], planks = 4, seed = 1 } = {}) {
     return buildPbr(size, (u, v) => {
@@ -311,9 +321,11 @@ const NEUTRAL = .8;
 const canvases = new Map();
 
 export class TextureLibrary {
-  constructor(quality = 'medium') {
+  constructor(quality = 'medium', { onLoad, onError } = {}) {
     this.size = textureSizes[quality] || 512;
     this.items = new Set();
+    this.onLoad = onLoad;
+    this.onError = onError;
   }
   track(texture) { this.items.add(texture); return texture; }
   // La teinte (`tone`) n'est pas cuite dans la texture : elle est rendue par `color`,
@@ -335,6 +347,24 @@ export class TextureLibrary {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
     return this.track(texture);
+  }
+  conifers() {
+    return this.photoAtlas('coniferMap', new URL('./assets/conifers.webp', import.meta.url), 'Impossible de charger les modèles de sapins.');
+  }
+  hearths() {
+    return this.photoAtlas('hearthMap', new URL('./assets/hearths.webp', import.meta.url), 'Impossible de charger les modèles de cheminées.');
+  }
+  photoAtlas(key, url, message) {
+    if (!this[key]) {
+      const map = new THREE.TextureLoader().load(url.href, () => {
+        if (this.items.has(map)) this.onLoad?.();
+      }, undefined, () => {
+        if (this.items.has(map)) this.onError?.(message);
+      });
+      map.colorSpace = THREE.SRGBColorSpace;
+      this[key] = this.track(map);
+    }
+    return this[key];
   }
   moon() { return this.track(moonTexture(Math.min(512, this.size))); }
   dispose() { this.items.forEach(texture => texture.dispose()); this.items.clear(); }

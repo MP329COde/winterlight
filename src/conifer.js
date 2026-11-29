@@ -1,9 +1,5 @@
 import * as THREE from 'three';
-
-// Conifères réalistes : tronc d'écorce texturée et branches formées de cartes d'aiguilles
-// instanciées, disposées en verticilles retombants. Une couche de neige optionnelle se
-// pose sur le dessus des branches. Toutes les instances d'un même rôle partagent un seul
-// InstancedMesh pour limiter les appels de rendu.
+import { createTreeRelief, TREE_MODELS } from './tree-models.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -67,45 +63,90 @@ export function createConiferMaterials(textures) {
   return { needles, snow, bark };
 }
 
-// trees : [{ x, y, z, scale, rotation, seed }]
-export function createConiferForest({ trees, cardsPerTree, snowFraction = .55, materials, cardGeometry }) {
-  const total = trees.length * cardsPerTree;
-  const snowEvery = snowFraction > 0 ? Math.max(1, Math.round(1 / snowFraction)) : 0;
-  const snowCount = snowEvery ? trees.length * Math.ceil(cardsPerTree / snowEvery) : 0;
-  const trunkGeometry = new THREE.CylinderGeometry(.06, .17, 1, 9, 1);
-  trunkGeometry.translate(0, .5, 0);
-  const trunks = new THREE.InstancedMesh(trunkGeometry, materials.bark, trees.length);
-  const foliage = new THREE.InstancedMesh(cardGeometry, materials.needles, total);
-  const snow = new THREE.InstancedMesh(cardGeometry, materials.snow, Math.max(1, snowCount));
-  snow.count = snowCount;
-  const tree = new THREE.Matrix4(), m = new THREE.Matrix4(), lift = new THREE.Matrix4();
-  const quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scaleV = new THREE.Vector3();
-  const tint = new THREE.Color();
-  let f = 0, s = 0;
-  trees.forEach((t, index) => {
-    quaternion.setFromAxisAngle(UP, t.rotation || 0);
-    position.set(t.x, t.y || 0, t.z);
-    scaleV.setScalar(t.scale);
-    tree.compose(position, quaternion, scaleV);
-    m.makeScale(t.trunkWidth || 1, 3.6 * .96, t.trunkWidth || 1);
-    trunks.setMatrixAt(index, m.premultiply(tree));
-    const cards = coniferCards({ cards: cardsPerTree, seed: t.seed ?? index + 1, height: 3.6, radius: 1.05 });
-    const hue = (t.seed ?? index) * .618 % 1;
-    cards.forEach((card, i) => {
-      m.multiplyMatrices(tree, card);
-      foliage.setMatrixAt(f, m);
-      // Variation naturelle de teinte : plus sombre en bas et à l'intérieur.
-      const height = i / cardsPerTree;
-      tint.setRGB(.78 + .25 * height + hue * .08, .85 + .2 * height, .78 + .15 * height - hue * .06);
-      foliage.setColorAt(f, tint);
-      f++;
-      if (snowEvery && i % snowEvery === 0) {
-        lift.makeTranslation(0, .015, 0);
-        snow.setMatrixAt(s++, lift.multiply(m));
-      }
-    });
+const outdoorModels = TREE_MODELS.filter(model => model.outdoor);
+
+// Échantillonne toute la collection admissible, mais plafonne les appels de rendu
+// à six par peuplement, quel que soit le nombre d'arbres ou de modèles du catalogue.
+function standPalette(random) {
+  const count = Math.min(6, outdoorModels.length);
+  return Array.from({ length: count }, (_, i) => {
+    const first = Math.floor(i * outdoorModels.length / count);
+    const end = Math.floor((i + 1) * outdoorModels.length / count);
+    return outdoorModels[first + Math.floor(random() * (end - first))];
   });
-  trunks.castShadow = foliage.castShadow = snow.castShadow = true;
-  trunks.receiveShadow = foliage.receiveShadow = snow.receiveShadow = true;
-  return { trunks, foliage, snow, meshes: [trunks, foliage, snow], dispose() { trunkGeometry.dispose(); } };
+}
+
+export function createConiferForest({ textures, stands, throughWindow = false, viewerX = 0, viewerZ = 8 }) {
+  const map = textures.conifers();
+  const material = new THREE.MeshStandardMaterial({
+    map, alphaTest: .38, side: THREE.DoubleSide, roughness: 1,
+    envMapIntensity: throughWindow ? .05 : .6,
+    // Dans les pièces, le reflet chaud de l'environnement ne remplace pas le ciel nocturne.
+    ...(throughWindow && { emissiveMap: map, emissive: new THREE.Color(.045, .06, .085) })
+  });
+  const meshes = [], movingMeshes = [], obstacles = [];
+  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
+  for (const { trees, quality, foreground = false } of stands) {
+    const random = rng(trees[0]?.seed ?? 1);
+    const palette = standPalette(random);
+    const batches = new Map();
+    trees.forEach((tree, i) => {
+      const model = palette[i < palette.length ? i : Math.floor(random() * palette.length)];
+      if (!batches.has(model)) batches.set(model, []);
+      batches.get(model).push(tree);
+    });
+    for (const [model, instances] of batches) {
+      const mesh = new THREE.InstancedMesh(createTreeRelief(model, quality), material, instances.length);
+      mesh.name = `conifer:${model.id}`;
+      mesh.castShadow = foreground;
+      mesh.receiveShadow = true;
+      instances.forEach((tree, i) => {
+        const height = tree.scale * 3.6;
+        const yaw = Math.atan2(viewerX - tree.x, viewerZ - tree.z) + .18 * Math.sin(tree.rotation);
+        matrix.makeRotationY(yaw).scale(scale.setScalar(height)).setPosition(tree.x, tree.y, tree.z);
+        mesh.setMatrixAt(i, matrix);
+        if (foreground) obstacles.push({
+          x: tree.x, y: tree.y, z: tree.z, height, profile: model.profile, maxRadius: height * Math.max(...model.profile)
+        });
+      });
+      meshes.push(mesh);
+      if (foreground) {
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        movingMeshes.push(mesh);
+      }
+    }
+  }
+  const snowObstacles = [...obstacles];
+  let visible = true, moving = false;
+  function animateTrees(time, wind) {
+    if (!visible || (!wind && !moving)) return;
+    for (const mesh of movingMeshes) {
+      const matrices = mesh.instanceMatrix.array;
+      for (let i = 0; i < matrices.length; i += 16) {
+        const phase = matrices[i + 12] * .3 + matrices[i + 14] * .18;
+        const gust = wind ? Math.sin(time * .7 + phase) + .25 * Math.sin(time * 1.13 + phase * 1.7) : 0;
+        // Cisaillement de l'axe vertical : la base reste plantée, la cime oscille.
+        const sway = wind ? wind * .032 * matrices[i + 5] * gust : 0;
+        matrices[i + 4] = sway;
+        matrices[i + 6] = sway * .25;
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    moving = !!wind;
+  }
+  function setTreesVisible(value) {
+    if (value === visible) return;
+    if (!value) animateTrees(0, 0);
+    visible = value;
+    meshes.forEach(mesh => { mesh.visible = value; });
+    snowObstacles.length = 0;
+    if (value) snowObstacles.push(...obstacles);
+  }
+  return {
+    meshes, animateTrees, setTreesVisible, snowObstacles,
+    dispose() {
+      meshes.forEach(mesh => { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); });
+      material.dispose(); // L'atlas appartient à TextureLibrary.
+    }
+  };
 }

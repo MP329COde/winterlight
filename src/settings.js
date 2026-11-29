@@ -1,4 +1,8 @@
+import treeCatalog from './tree-catalog.json' with { type: 'json' };
+import { decorModels } from './decor-models.js';
+
 export const SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
+export const interiorModels = treeCatalog.models.filter(model => model.interior);
 
 // Chaque profil règle aussi la chaîne de rendu photoréaliste : post-traitement,
 // occlusion ambiante, anticrénelage et résolution des ombres.
@@ -27,6 +31,7 @@ const range = (min, max, round = false) => ({ type: 'number', min, max, round })
 const choice = (...values) => ({ type: 'enum', values });
 
 const schema = {
+  ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, choice(...Object.keys(spec.choices))])),
   scene: choice(...SCENES),
   photoIndex: range(0, 15, true),
   profile: choice('economy', 'balanced', 'high', 'ultra', 'custom'),
@@ -36,6 +41,7 @@ const schema = {
   shadows: bool, snow: bool, fire: bool, smoke: bool, embers: bool, candles: bool, lights: bool,
   aurora: bool, stars: bool, clouds: bool, fog: bool,
   fogDensity: range(0, .08),
+  treeModel: choice('none', ...interiorModels.map(model => model.id)), landscapeTrees: bool,
   treeMotion: bool, treeOrnaments: bool, treeSnow: bool, treeGifts: bool,
   fireStrength: range(0, 2), wind: range(-1, 1), snowSpeed: range(0, 2),
   cameraAngle: range(-20, 20), cabinLight: range(0, 2),
@@ -68,10 +74,12 @@ const schema = {
 };
 
 export const defaults = {
+  ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, Object.keys(spec.choices)[0]])),
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
   automatic: false, wallpaperPaused: false, theme: 'midnight',
+  treeModel: 'nordmann', landscapeTrees: true,
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
   lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night',

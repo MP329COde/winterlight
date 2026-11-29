@@ -22,6 +22,7 @@ export const fireFragment = `
   uniform sampler2D fluid;
   uniform float brightness;
   uniform float temperature;
+  uniform vec3 flameShape; // hauteur, largeur et rapidité des langues de feu
   float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
   float noise(vec3 p) {
     vec3 i = floor(p), f = fract(p);
@@ -50,9 +51,9 @@ export const fireFragment = `
     for (int i=0; i<48; i++) {
       if (i >= steps) break;
       vec3 p = localCamera + direction*(start+(float(i)+0.5)*stepSize);
-      float height = p.y + .5;
+      float height = (p.y + .5) / flameShape.x;
       vec4 field = texture2D(fluid,vec2(clamp(p.x+.5,0.0,1.0),height));
-      vec3 flow = vec3(p.x*3.5, height*3.2-time*1.35, p.z*4.0);
+      vec3 flow = vec3(p.x*3.5, height*3.2-time*1.35*flameShape.z, p.z*4.0);
       float turbulence = noise(flow) + .5*noise(flow*2.1+vec3(3.1,-time*.35,1.7));
       vec2 bend = vec2(noise(vec3(height*2.5,time*.28,1.0))-.5,noise(vec3(2.0,height*2.0,time*.25))-.5)*height*.22;
       bend.x -= wind * height * .16;
@@ -60,7 +61,7 @@ export const fireFragment = `
       vec3 centers = vec3(-.24,0.0,.24) - bend.x +
         .09*height*sin(vec3(1.0,3.1,5.2)+height*8.0-time*1.2) + (turbulence-.7)*height*.08;
       vec3 distances = sqrt((vec3(p.x)-centers)*(vec3(p.x)-centers) + pow((p.z+bend.y)*1.4,2.0));
-      float width = .15*(1.0-.65*height) + (turbulence-.7)*.15 + (field.b-.35)*.07;
+      float width = .15*flameShape.y*(1.0-.65*height) + (turbulence-.7)*.15 + (field.b-.35)*.07;
       vec3 tongues = smoothstep(vec3(-.025),vec3(.04),vec3(width)-distances);
       tongues *= 1.0-smoothstep(tips-vec3(.22),tips,vec3(height));
       // Langues secondaires, plus courtes et décalées, pour un front de flammes irrégulier.
@@ -94,7 +95,8 @@ export function createFireMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
       time: { value: 0 }, localCamera: { value: new THREE.Vector3() }, steps: { value: 24 }, smokeEnabled: { value: 1 },
-      strength: { value: 1 }, wind: { value: 0 }, fluid: { value: null }, brightness: { value: 2.3 }, temperature: { value: 0 }
+      strength: { value: 1 }, wind: { value: 0 }, fluid: { value: null }, brightness: { value: 2.3 }, temperature: { value: 0 },
+      flameShape: { value: new THREE.Vector3(1,1,1) }
     },
     vertexShader: fireVertex, fragmentShader: fireFragment,
     transparent: true, depthWrite: false, fog: false
