@@ -5,6 +5,7 @@ import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
 import { forestGroundHeight } from './forest-scene.js';
 import { lightLevel } from './lighting.js';
 import { TREE_MODELS } from './tree-models.js';
+import { sceneBase } from './scene-registry.js';
 
 // Les indices sont conservés pour les sauvegardes de l'ancienne collection JPEG.
 export const referenceScenes = [
@@ -31,7 +32,7 @@ export function referenceFor(settings) {
 }
 
 export function sceneKind(settings) {
-  return referenceFor(settings)?.scene ?? settings.scene;
+  return referenceFor(settings)?.scene ?? sceneBase(settings.scene);
 }
 
 export function createReferenceElements(scene, textures, recipe, { quality = 'medium', fireplace } = {}) {

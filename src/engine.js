@@ -15,6 +15,8 @@ import { firePulse } from './lighting.js';
 import { visualKey } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
 import { findShipped } from './photo-store.js';
+import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
+import { sceneDataFor } from './scene-registry.js';
 
 // Flocons : disque doux ; les flocons proches sont plus grands, plus flous et plus
 // transparents (hors de la profondeur de champ), les lointains plus nets et ténus.
@@ -155,6 +157,9 @@ export class Engine {
     } else if (this.sceneKind === 'tree') {
       this.treeScene = createChristmasTreeScene(this.scene, settings.treeQuality, options);
       this.moon = this.treeScene.keyLight;
+    } else if (this.sceneKind === 'empty') {
+      this.studio = createEmptyBase(this.scene, options);
+      this.moon = this.studio.moon;
     } else {
       const cabin = this.sceneKind === 'cabin';
       this.fireplace = createFireplaceScene(this.scene, { ...options, cabin });
@@ -168,8 +173,29 @@ export class Engine {
     if (recipe) this.reference = createReferenceElements(this.scene, this.textures, recipe, {
       quality: settings.treeQuality, fireplace: this.fireplace
     });
+    // Scène décrite en données (content/scenes) : éléments ajoutés, masqués ou déplacés.
+    this.createOverlay(settings);
     this.createSnow();
   }
+
+  createOverlay(settings, data = this.sceneDataOverride ?? sceneDataFor(settings)) {
+    this.overlay?.dispose();
+    this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
+      textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
+      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running && this.visible) this.render(); }
+    }) : null;
+  }
+  // Caméra fixe de la scène, ou celle définie dans ses données (tournée de cameraAngle autour de la cible).
+  applySceneCamera(settings, angle) {
+    const camera = this.overlay?.data?.camera;
+    this.camera.fov = camera?.fov ?? 40;
+    this.camera.updateProjectionMatrix();
+    if (!camera) return;
+    const [x, y, z] = camera.position, [tx, ty, tz] = camera.target;
+    const dx = x - tx, dz = z - tz;
+    this.setCamera(tx + dx * Math.cos(angle) + dz * Math.sin(angle), y, tz + dz * Math.cos(angle) - dx * Math.sin(angle), tx, ty, tz);
+  }
+  snowKind() { return this.sceneKind === 'empty' ? 'forest' : this.sceneKind; }
 
   updateEnvironment(settings) {
     const exterior = !INTERIOR.has(this.sceneKind);
@@ -206,6 +232,9 @@ export class Engine {
     this.scene.add(this.snow);
   }
   apply(requested) {
+    // Réglages propres à une scène décrite en JSON (éditeur) : ils complètent ceux de l'utilisateur.
+    const sceneSettings = (this.sceneDataOverride ?? sceneDataFor(requested))?.settings;
+    if (sceneSettings && Object.keys(sceneSettings).length) requested = { ...requested, ...sceneSettings };
     // En mode photographique, la scène 3D n'est qu'un repli (aucune boucle livrée) : elle garde la
     // qualité temps réel de l'utilisateur. La qualité maximale est réservée au précalcul du build.
     const settings = requested;
@@ -263,6 +292,9 @@ export class Engine {
       this.reference.apply(settings);
       this.reference.animate(this.time, settings);
     }
+    if (this.studio) this.setCamera(Math.sin(angle) * 8, 3.2, Math.cos(angle) * 8, 0, 1.2, 0);
+    this.applySceneCamera(settings, angle);
+    this.overlay?.apply(settings);
     this.post.apply(this.scene, this.camera, settings);
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
@@ -280,7 +312,7 @@ export class Engine {
     this.resizeSnow(this.fallingSnowEnabled() ? this.adaptive.particles : 0);
     this.snowObstacles = [...(this.forest?.snowObstacles ?? []), ...(this.reference?.snowObstacles ?? [])];
     if (this.fallingSnowEnabled()) advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-      this.sceneKind, 0, this.time, settings.snowSpeed, settings.wind, this.snowObstacles);
+      this.snowKind(), 0, this.time, settings.snowSpeed, settings.wind, this.snowObstacles);
     this.snowGeometry.attributes.position.needsUpdate = true;
     this.resize(true);
     this.updatePhotographic(requested);
@@ -288,6 +320,8 @@ export class Engine {
     this.schedule();
   }
   setCamera(x, y, z, tx, ty, tz) {
+    // Dans l'éditeur, la vue est libre : la caméra fixe de la scène n'est pas imposée.
+    if (this.freeCamera) return;
     this.camera.position.set(x, y, z);
     this.cameraTarget.set(tx, ty, tz);
     this.camera.lookAt(this.cameraTarget);
@@ -378,6 +412,7 @@ export class Engine {
       return;
     }
     this.renderFrame();
+    this.afterRender?.(this.renderer, this.camera);
   }
   // Rendu de la scène 3D elle-même (temps réel ou sous-image d'un précalcul).
   renderFrame() {
@@ -393,7 +428,7 @@ export class Engine {
   }
   resizeSnow(count) {
     if (count === this.snowSpeeds.length) return;
-    const buffers = createSnowBuffers(count, this.snowPositions, this.snowSpeeds, this.sceneKind, this.snowSizes, this.snowPhases);
+    const buffers = createSnowBuffers(count, this.snowPositions, this.snowSpeeds, this.snowKind(), this.snowSizes, this.snowPhases);
     this.snowPositions = buffers.positions;
     this.snowSpeeds = buffers.speeds;
     this.snowSizes = buffers.sizes;
@@ -480,9 +515,10 @@ export class Engine {
       this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
     }
     this.reference?.animate(this.time, this.settings);
+    this.overlay?.animate(this.time, this.settings);
     if (this.fallingSnowEnabled()) {
       advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-        this.sceneKind, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
+        this.snowKind(), dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
       this.snowGeometry.attributes.position.needsUpdate = true;
     }
   }
@@ -524,6 +560,7 @@ export class Engine {
   }
   stop() { this.setRunning(false); }
   disposeScene() {
+    this.overlay?.dispose(); this.overlay = null; this.studio = null;
     this.cabin?.dispose(); this.cabin = null;
     this.forest?.dispose?.();
     this.fireplace?.dispose?.();

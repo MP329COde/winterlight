@@ -1,0 +1,124 @@
+// API de l'éditeur visuel, servie uniquement par le serveur de développement (npm run editor).
+//   GET    /__editor/scenes            liste des scènes de content/scenes
+//   GET    /__editor/scenes/:id        une scène (404 si absente, null avec ?optional=1)
+//   PUT    /__editor/scenes/:id        enregistre (validée), met à jour le catalogue de précalcul
+//   POST   /__editor/scenes/:id        crée (409 si elle existe)
+//   DELETE /__editor/scenes/:id        supprime une scène et sa variante de précalcul
+//   GET    /__editor/models            modèles glTF disponibles
+//   POST   /__editor/models?name=x.glb importe un modèle (corps binaire)
+//   GET    /__editor/catalog           catalogue de précalcul
+//   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
+//   GET    /content/models/<fichier>   sert les modèles du dossier de contenu
+import { spawn } from 'node:child_process';
+import { createReadStream, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import {
+  MAX_MODEL_BYTES, contentDir, deleteScene, listModels, listScenes, modelPath, readCatalog, readScene, saveModel, saveScene
+} from './scene-files.mjs';
+
+const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > limit) { reject(Object.assign(new Error('Requête trop volumineuse.'), { status: 413 })); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+// Le serveur de développement écoute sur 127.0.0.1, mais une page tierce pourrait tout de même
+// envoyer des requêtes : les écritures exigent une origine locale et un en-tête propre à l'éditeur.
+function trusted(req) {
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  if (req.headers['x-winterlight-editor'] !== '1') return false;
+  const origin = req.headers.origin;
+  return !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
+}
+
+export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand } = {}) {
+  let baking = null;
+  return async function editorMiddleware(req, res, next) {
+    const url = new URL(req.url, 'http://localhost');
+    try {
+      if (url.pathname.startsWith('/content/models/') && (req.method === 'GET' || req.method === 'HEAD')) {
+        const path = modelPath(dir, decodeURIComponent(url.pathname.slice('/content/models/'.length)));
+        if (!existsSync(path)) { send(res, 404, { error: 'Modèle introuvable.' }); return; }
+        res.setHeader('Content-Type', path.endsWith('.glb') ? 'model/gltf-binary' : 'model/gltf+json');
+        res.setHeader('Cache-Control', 'no-store');
+        createReadStream(path).pipe(res);
+        return;
+      }
+      if (!url.pathname.startsWith('/__editor/')) { next(); return; }
+      if (!trusted(req)) { send(res, 403, { error: 'Requête refusée.' }); return; }
+      const [, , resource, id] = url.pathname.split('/');
+      if (resource === 'scenes' && !id && req.method === 'GET') { send(res, 200, await listScenes(dir)); return; }
+      if (resource === 'scenes' && id) {
+        if (req.method === 'GET') {
+          const data = await readScene(dir, id);
+          // ?optional=1 : une scène sans fichier de surcharge n'est pas une erreur (pas de 404 dans la console).
+          if (data || url.searchParams.has('optional')) send(res, 200, data); else send(res, 404, { error: 'Scène introuvable.' });
+          return;
+        }
+        if (req.method === 'PUT' || req.method === 'POST') {
+          const raw = JSON.parse((await readBody(req, MAX_JSON_BYTES)).toString('utf8'));
+          send(res, req.method === 'POST' ? 201 : 200, await saveScene(dir, raw, { id, create: req.method === 'POST' }));
+          return;
+        }
+        if (req.method === 'DELETE') { send(res, (await deleteScene(dir, id)) ? 200 : 404, { id }); return; }
+      }
+      if (resource === 'models' && req.method === 'GET') { send(res, 200, await listModels(dir)); return; }
+      if (resource === 'models' && req.method === 'POST') {
+        send(res, 201, await saveModel(dir, url.searchParams.get('name'), await readBody(req, MAX_MODEL_BYTES + 1)));
+        return;
+      }
+      if (resource === 'catalog' && req.method === 'GET') { send(res, 200, await readCatalog(dir)); return; }
+      if (resource === 'bake' && id && req.method === 'POST') {
+        if (baking) { send(res, 409, { error: 'Un précalcul est déjà en cours.' }); return; }
+        const variant = (await readCatalog(dir)).variants.find(item => item.id === id || item.scene === id);
+        if (!variant) { send(res, 404, { error: `Aucune variante « ${id} » dans content/bake-catalog.json.` }); return; }
+        const [command, ...args] = bakeCommand?.(variant.id) ?? [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--catalog', '--variants', variant.id];
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        baking = spawn(command, args, { cwd: projectRoot, env: { ...process.env, FORCE_COLOR: '0' } });
+        const forward = chunk => res.write(chunk);
+        baking.stdout.on('data', forward); baking.stderr.on('data', forward);
+        baking.on('error', error => { res.write(`\nÉchec du lancement : ${error.message}\n`); });
+        baking.on('close', code => { baking = null; res.end(`\n[terminé : code ${code}]\n`); });
+        req.on('close', () => { if (!res.writableEnded) baking?.kill(); });
+        return;
+      }
+      send(res, 404, { error: 'Ressource inconnue.' });
+    } catch (error) {
+      send(res, error.status || (error instanceof SyntaxError || error.name === 'SceneDataError' ? 400 : 500),
+        { error: error.message, details: error.errors });
+    }
+  };
+}
+
+// Greffon Vite : n'existe que dans le serveur de l'éditeur, jamais dans le build de l'application.
+export function editorPlugin(options = {}) {
+  const dir = options.dir ?? contentDir(projectRoot);
+  return {
+    name: 'winterlight-editor',
+    apply: 'serve',
+    configureServer(server) { server.middlewares.use(createEditorMiddleware({ ...options, dir })); },
+    // Les enregistrements de l'éditeur ne doivent pas recharger la page en cours d'édition.
+    handleHotUpdate({ file }) { if (file.startsWith(dir)) return []; }
+  };
+}

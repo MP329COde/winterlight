@@ -70,6 +70,12 @@ Un journal local conserve au maximum 100 événements techniques horodatés, ave
 
 L'audio propose trois ambiances synthétiques distinctes, feu, vent et forêt, avec volumes indépendants et général. Ce ne sont pas des enregistrements naturels ; chaque ambiance utilise une boucle de six secondes. Elles ne démarrent qu'après activation explicite et ne se relancent pas au redémarrage ; elles sont suspendues lorsque la fenêtre est masquée. L'application n'a pas d'API de détection du mode silencieux système.
 
+## Éditeur visuel des scènes
+
+`npm run editor` ouvre un éditeur 3D (développement uniquement, jamais inclus dans l'application) qui utilise le moteur de l'application. On y modifie les scènes existantes et leurs éléments sans toucher au code : sapins (silhouette, hauteur, décorations, guirlande, neige), cadeaux, bougies, lumières, formes simples et modèles glTF/GLB importés par glisser-déposer. Le gizmo déplace, tourne et met à l'échelle les éléments, avec aimantation facultative ; annuler, rétablir et enregistrer passent par Ctrl+Z, Ctrl+Maj+Z et Ctrl+S. L'éditeur règle aussi l'ambiance et la caméra fixe du précalcul, crée de nouveaux fonds à partir d'un intérieur, d'une forêt, d'un chalet ou d'un studio vide, et lance le précalcul d'une scène.
+
+Les scènes sont des fichiers JSON validés dans `content/scenes/`, et les modèles sont stockés dans `content/models/`. Un nouveau fond rejoint la galerie de l'application et le catalogue de précalcul `content/bake-catalog.json`. En ligne de commande, `npm run new-scene -- <id> --base fireplace --label "Mon fond"` crée un fond. Le guide complet est dans [docs/editeur.md](docs/editeur.md).
+
 ## Audit initial
 
 - Le dossier contenait un design system (tokens, polices, logo et composants React 18), un prototype HTML/PDF et ses captures, ainsi que 16 images de fond et deux images de composants. Aucun code applicatif, manifeste de dépendances, moteur graphique ou test n'était présent.

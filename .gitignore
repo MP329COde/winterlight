@@ -8,3 +8,6 @@ src-tauri/gen/
 public/baked/
 baked/*
 !baked/.gitkeep
+
+# Copies de travail temporaires des agents
+.claude/worktrees/
