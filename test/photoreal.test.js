@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults, looks, profiles, validateSettings, importSettings, exportSettings, interiorModels } from '../src/settings.js';
-import { buildPbr, generators, tileNoise, fbm, textureCacheBytes, TextureLibrary } from '../src/textures.js';
+import { buildPbr, generators, tileNoise, fbm, textureCacheBytes, TextureLibrary, CACHE_LIMIT, coverageScale } from '../src/textures.js';
+import * as THREE from 'three';
 import { coniferCards } from '../src/conifer.js';
 import { createDecoratedTree } from '../src/christmas-tree.js';
 import { createFireplaceScene } from '../src/fireplace-scene.js';
@@ -130,8 +131,33 @@ test('la bibliothèque de textures libère ses textures et le cache reste borné
   Object.values(set).forEach(texture => texture.addEventListener('dispose', () => disposed++));
   library.dispose();
   assert.equal(disposed, 3);
-  for (let seed = 0; seed < 50; seed++) new TextureLibrary('high').pbr('plaster', { seed });
-  assert.ok(textureCacheBytes() <= 32 * 1024 * 1024);
+  for (let seed = 0; seed < 50; seed++) new TextureLibrary('medium').pbr('plaster', { seed });
+  assert.ok(textureCacheBytes() <= CACHE_LIMIT);
+});
+
+test('les matières reçoivent un détail de surface hors qualité basse', () => {
+  const low = new TextureLibrary('low').pbr('stone');
+  assert.equal(low.onBeforeCompile, undefined);
+  const medium = new TextureLibrary('medium').pbr('stone', {}, [2, 3]);
+  assert.equal(typeof medium.onBeforeCompile, 'function');
+  assert.equal(medium.customProgramCacheKey(), 'wl-surface-detail');
+  // Les crochets sont recopiés dans le matériau ; seules les textures portent la répétition.
+  const material = new THREE.MeshStandardMaterial({ ...medium });
+  assert.equal(material.onBeforeCompile, medium.onBeforeCompile);
+  assert.equal(material.map.repeat.y, 3);
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  material.onBeforeCompile(shader);
+  assert.ok(shader.uniforms.wlDetail);
+  assert.match(shader.fragmentShader, /wlSample\( map, vMapUv \)/);
+  assert.doesNotMatch(shader.fragmentShader, /#include <map_fragment>/);
+});
+
+test('les mipmaps des aiguilles conservent leur couverture alpha', () => {
+  const alpha = new Uint8ClampedArray(400);
+  for (let i = 3; i < alpha.length; i += 4) alpha[i] = i < 200 ? 60 : 0;
+  // Moitié des pixels à 60/255 : il faut les remonter au-dessus du seuil pour couvrir 50 %.
+  const scale = coverageScale(alpha, 92, .5);
+  assert.ok(60 * scale >= 92 && scale < 2);
 });
 
 test('les cartes de conifère restent dans l’enveloppe de l’arbre', () => {

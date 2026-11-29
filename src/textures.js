@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 
 // Textures PBR procédurales : albédo, normales et rugosité générées à partir d'un champ
 // de hauteur raccordable. Aucune ressource externe n'est nécessaire et tout est libéré
@@ -54,7 +55,7 @@ function makeTexture(data, size, srgb, repeat) {
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16; // borné par le GPU (capabilities.getMaxAnisotropy)
   if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
   if (repeat) texture.repeat.set(repeat[0], repeat[1]);
   texture.needsUpdate = true;
@@ -108,9 +109,11 @@ export function wrapPbr(data) {
 }
 
 // Cache LRU des pixels générés : évite de recalculer les textures à chaque changement
-// de scène, dans la limite de 32 Mio de mémoire CPU.
+// de scène, dans la limite de CACHE_LIMIT octets de mémoire CPU.
 const cache = new Map();
-const CACHE_LIMIT = 32 * 1024 * 1024;
+// 96 Mio : une scène complète en qualité haute (≈ 8 jeux de 12 Mio) reste en cache, un changement
+// de profil ne régénère donc plus toutes ses textures.
+export const CACHE_LIMIT = 96 * 1024 * 1024;
 let cacheBytes = 0;
 function cached(key, build) {
   if (cache.has(key)) {
@@ -171,22 +174,39 @@ export const generators = {
       return [...c, seam*.6 + rings*.05 + fine*.03 - knot*.1, .55 + .25*(1-rings)*.5 + (1-seam)*.3];
     }, { normalStrength: 3 });
   },
-  // Maçonnerie de pierres naturelles et joints de mortier creusés.
-  stone(size, { seed = 3, cells = 6, tone = [.52, .48, .43] } = {}) {
+  // Maçonnerie de moellons : pierres bombées aux arêtes adoucies, joints de mortier sableux en
+  // retrait, teinte propre à chaque pierre (veines, oxydation), piqûres et éclats de surface.
+  stone(size, { seed = 3, cells = 6, rows = Math.round(cells * 1.4), bond = false, tone = [.52, .48, .43] } = {}) {
     return buildPbr(size, (u, v) => {
-      const cell = voronoi(u*cells, v*cells*1.4, [cells, Math.round(cells*1.4)], seed);
-      const n = fbm(u*8, v*8, [8, 8], 5, seed + 1);
-      const detail = fbm(u*48, v*48, [48, 48], 3, seed + 4);
-      const mortar = smooth(.04, .12, cell.edge);
-      const hue = cell.id;
-      const base = [tone[0]*(.75+.45*hue), tone[1]*(.75+.4*hue), tone[2]*(.72+.38*hue)];
-      const dirt = .7 + .3*n;
-      const stoneColor = base.map(x => x*dirt*(.9+.15*detail));
-      const mortarColor = [.33, .31, .28].map(x => x*(.85+.2*detail));
+      const warp = fbm(u * 4, v * 4, [4, 4], 3, seed + 7) - .5;
+      let cell;
+      if (bond) {
+        // Appareil en panneresse : briques décalées d'une demi-longueur à chaque rang.
+        const y = v * rows, row = Math.floor(y), x = u * cells + (row % 2) * .5 + warp * .04;
+        const column = Math.floor(x), fx = x - column, fy = y - row;
+        const edge = Math.min(fx, 1 - fx) / rows * cells * .9, edgeY = Math.min(fy, 1 - fy);
+        cell = { edge: Math.min(edge * 2.2, edgeY) * .55 + warp * .015, id: hash2(((column % cells) + cells) % cells, row, seed) };
+      } else cell = voronoi(u * cells + warp * .35, v * rows + warp * .25, [cells, rows], seed);
+      const n = fbm(u * 8, v * 8, [8, 8], 5, seed + 1);
+      const detail = fbm(u * 48, v * 48, [48, 48], 4, seed + 4);
+      const pits = smooth(.62, .78, tileNoise(u * 160, v * 160, [160, 160], seed + 5));
+      const edge = cell.edge;
+      const mortar = smooth(.035, .1, edge);
+      // Bombé : la pierre monte vite depuis le joint puis s'aplatit au centre.
+      const dome = Math.pow(smooth(.03, .42, edge), .55);
+      const id = cell.id, id2 = hash2(Math.floor(id * 9973), 1, seed + 11);
+      const warmth = id2 - .5;
+      const value = .62 + .55 * id + .12 * (n - .5);
+      const veins = smooth(.48, .5, Math.abs(fbm(u * 6 + id * 5, v * 2, [6, 2], 4, seed + 13) - .5) + .48) * .18;
+      const base = [tone[0] * (value + warmth * .14), tone[1] * value, tone[2] * (value - warmth * .14)];
+      const stoneColor = base.map(x => x * (.86 + .2 * detail) * (1 - .25 * pits) * (1 - veins));
+      const sand = tileNoise(u * 220, v * 220, [220, 220], seed + 6);
+      const mortarColor = [.36, .34, .3].map(x => x * (.78 + .3 * sand) * (.8 + .3 * n));
       const c = stoneColor.map((x, i) => mix(mortarColor[i], x, mortar));
-      const height = mortar*(.55 + .35*n) + detail*.12 + Math.min(cell.edge, .4)*.4;
-      return [...c, height, mix(.95, .72 + .2*detail, mortar)];
-    }, { normalStrength: 6 });
+      const height = dome * .75 + detail * .1 - pits * .05 + (1 - mortar) * sand * .04;
+      const roughness = mix(.96, .62 + .25 * detail + .12 * pits, mortar);
+      return [...c, height, roughness];
+    }, { normalStrength: 3.2 });
   },
   // Enduit chaulé légèrement irrégulier.
   plaster(size, { tone = [.74, .69, .61], seed = 7 } = {}) {
@@ -197,27 +217,40 @@ export const generators = {
       return [tone[0]*s, tone[1]*s, tone[2]*s, n*.3 + trowel*.2, .82 + .1*n];
     }, { normalStrength: 1.4 });
   },
-  // Écorce de résineux : sillons verticaux et plaques.
+  // Écorce de résineux : crevasses verticales profondes entre des plaques qui s'écaillent,
+  // fibres fines, mousse et lichen discrets au fond des sillons (côté humide).
   bark(size, { seed = 11, tone = [.27, .19, .14] } = {}) {
     return buildPbr(size, (u, v) => {
-      const warp = fbm(u*4, v*2, [4, 2], 3, seed)*1.5;
-      const ridges = Math.abs(Math.sin((u*10 + warp)*Math.PI));
-      const plates = voronoi(u*8 + warp*.3, v*3, [8, 3], seed + 1);
-      const detail = fbm(u*32, v*32, [32, 32], 3, seed + 3);
-      const h = Math.pow(ridges, .6)*.6 + smooth(0, .25, plates.edge)*.3 + detail*.15;
-      const s = .45 + .7*h;
-      const lichen = smooth(.62, .8, fbm(u*5, v*5, [5, 5], 4, seed + 8)) * .35;
-      return [tone[0]*s + lichen*.12, tone[1]*s + lichen*.16, tone[2]*s + lichen*.08, h, .85 + .12*(1-h)];
+      const warp = fbm(u * 4, v * 2, [4, 2], 3, seed) * 1.5;
+      const ridges = Math.abs(Math.sin((u * 10 + warp) * Math.PI));
+      const plates = voronoi(u * 8 + warp * .3, v * 3, [8, 3], seed + 1);
+      const detail = fbm(u * 32, v * 32, [32, 32], 3, seed + 3);
+      const fibres = tileNoise(u * 24, v * 220, [24, 220], seed + 5);
+      const crevasse = 1 - smooth(0, .3, Math.min(ridges, plates.edge * 3));
+      const h = Math.pow(ridges, .6) * .55 + smooth(0, .25, plates.edge) * .3 + detail * .12 + fibres * .04 - crevasse * .25;
+      const flake = .85 + .3 * plates.id;
+      const s = (.42 + .72 * h) * flake * (1 - .45 * crevasse);
+      const damp = smooth(.55, .75, fbm(u * 5, v * 5, [5, 5], 4, seed + 8));
+      const moss = damp * crevasse * .5, lichen = damp * smooth(.6, .8, detail) * (1 - crevasse) * .25;
+      const r = tone[0] * s * (1 - moss) + moss * .1 + lichen * .32;
+      const g = tone[1] * s * (1 - moss) + moss * .15 + lichen * .36;
+      const b = tone[2] * s * (1 - moss) + moss * .05 + lichen * .3;
+      return [r, g, b, h, .86 + .12 * (1 - h) - lichen * .2];
     }, { normalStrength: 5 });
   },
-  // Neige compacte avec micro-relief ; les paillettes sont ajoutées en shader.
+  // Neige : congères douces, rides de vent (sastrugi), croûte granuleuse et grains de givre
+  // plus lisses (rugosité basse) qui accrochent la lumière ; les paillettes sont ajoutées en shader.
   snow(size, { seed = 21 } = {}) {
     return buildPbr(size, (u, v) => {
-      const n = fbm(u*6, v*6, [6, 6], 5, seed);
-      const grains = tileNoise(u*128, v*128, [128, 128], seed + 4);
-      const s = .9 + .1*n;
-      return [.86*s, .9*s, .96*s, n*.8 + grains*.08, .6 + .25*n];
-    }, { normalStrength: 1.2 });
+      const drift = fbm(u * 3, v * 3, [3, 3], 5, seed);
+      const warp = fbm(u * 5, v * 5, [5, 5], 3, seed + 2);
+      const ripples = Math.pow(Math.sin((v * 14 + warp * 3.2 + u * 2) * Math.PI) * .5 + .5, 3) * smooth(.35, .7, drift);
+      const crust = fbm(u * 40, v * 40, [40, 40], 3, seed + 3);
+      const grains = tileNoise(u * 256, v * 256, [256, 256], seed + 4);
+      const frost = smooth(.82, .95, grains);
+      const s = .9 + .07 * drift + .03 * crust - .04 * ripples;
+      return [.86 * s, .9 * s, .965 * s, drift * .7 + ripples * .12 + crust * .06 + grains * .025, .72 - .2 * frost + .12 * crust];
+    }, { normalStrength: 1.4 });
   },
   fabric(size, { tone = [.76, .72, .65], seed = 61, plaid = false } = {}) {
     return buildPbr(size, (u, v) => {
@@ -277,8 +310,9 @@ export const generators = {
 export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false, species = 'fir', channel = 'color' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  // Les variantes relues pixel par pixel restent sur le CPU : la relecture d'un canvas accéléré est très lente.
-  const ctx = canvas.getContext('2d', { willReadFrequently: snowOnly || channel !== 'color' });
+  // Toutes les variantes sont relues (mipmaps de couverture, normales) : un canevas en mémoire CPU
+  // évite des relectures GPU très lentes, surtout en rendu logiciel.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const rand = (() => { let s = seed*9301 + 49297; return () => ((s = (s*9301 + 49297) % 233280) / 233280); })();
   const s = size/256;
   const drawBranch = (x0, y0, angle, length, width, depth) => {
@@ -368,6 +402,116 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
   return texture;
 }
 
+// Masse de ramure d'un conifère vu de côté, pour les plans croisés qui forment la couronne
+// des arbres du paysage. u couvre toute la largeur de la couronne (la géométrie donne le cône),
+// v va du bas (0) à la cime (1). Étages de branches retombantes, cœur sombre et dense,
+// pointes déchiquetées sur les bords, neige posée sur le dessus de chaque étage.
+export function crownMass(size, { species = 'spruce', seed = 3, snow = true } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  let state = seed * 9301 + 49297;
+  const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
+  const s = size / 512;
+  const pine = species === 'pine', cedar = species === 'cedar';
+  const tiers = pine ? 9 : cedar ? 11 : 15;
+  const palette = species === 'spruce' ? [[22, 40, 38], [44, 70, 62]] : pine ? [[30, 44, 24], [62, 80, 42]] : [[18, 38, 26], [42, 72, 46]];
+  ctx.lineCap = 'round';
+  // Cœur : la ramure intérieure, sombre et presque opaque, masque le tronc. Des masses
+  // irrégulières par étage (et non un rectangle) évitent tout bord rectiligne à travers alphaTest.
+  for (let i = 0; i < 160; i++) {
+    const y = size * (.06 + .88 * rand()), half = size * (.08 + .22 * rand());
+    const x = size / 2 + (rand() - .5) * size * .25;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, half);
+    g.addColorStop(0, 'rgba(9,18,15,.95)'); g.addColorStop(.7, 'rgba(10,20,16,.7)'); g.addColorStop(1, 'rgba(10,20,16,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, half, half * .45, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const deposits = [];
+  for (let k = tiers - 1; k >= 0; k--) {
+    // Étages dessinés du haut vers le bas : chaque étage inférieur recouvre le précédent.
+    // Marge en bas et en haut : les branches basses retombent sans être coupées par le bord.
+    const y = size * (.94 - .88 * (k + .5 + (rand() - .5) * .35) / tiers);
+    for (const side of [-1, 1]) {
+      const branches = 3 + Math.floor(rand() * 2);
+      for (let b = 0; b < branches; b++) {
+        const y0 = y + (rand() - .5) * size / tiers * .6;
+        const reach = size * (.42 + rand() * .1), droop = size / tiers * (cedar ? 1.1 : .7) * (.6 + rand() * .6);
+        const x0 = size / 2;
+        // Axe de la branche : part à l'horizontale puis retombe vers la pointe.
+        const point = t => [x0 + side * reach * t, y0 + droop * t * t - (pine ? size / tiers * .4 * t : 0)];
+        const needles = Math.floor(70 * s * (pine ? .6 : 1));
+        for (let i = 0; i < needles; i++) {
+          const t = Math.pow(rand(), .75), [px, py] = point(t);
+          const length = (pine ? 26 : cedar ? 14 : 18) * s * (1 - t * .35) * (.6 + rand() * .7);
+          const angle = (rand() - .5) * 2.6 + (side > 0 ? 0 : Math.PI) + .5;
+          const shade = rand() * (.4 + .6 * t), [a, c] = palette;
+          ctx.strokeStyle = `rgb(${a[0] + (c[0] - a[0]) * shade | 0},${a[1] + (c[1] - a[1]) * shade | 0},${a[2] + (c[2] - a[2]) * shade | 0})`;
+          ctx.lineWidth = (pine ? 1.2 : 2.4) * s;
+          ctx.beginPath(); ctx.moveTo(px, py);
+          ctx.lineTo(px + Math.cos(angle) * length, py + Math.abs(Math.sin(angle)) * length * .55); ctx.stroke();
+        }
+        // Neige : un bourrelet irrégulier le long du dessus de la branche, absent par endroits.
+        if (snow && rand() < .8) {
+          const from = .1 + rand() * .25, to = Math.min(.95, from + .35 + rand() * .45);
+          deposits.push({ point, from, to, width: (4.5 + rand() * 7) * s * (k < 3 ? .65 : 1) });
+        }
+      }
+    }
+  }
+  if (snow) {
+    // Coussins de neige posés sur le dessus des branches, découpés par la ramure.
+    ctx.globalCompositeOperation = 'source-atop';
+    for (const { point, from, to, width } of deposits) {
+      for (let t = from; t < to; t += .025) {
+        const [x0, y0] = point(t), [x1, y1] = point(t + .03);
+        const w = width * (.45 + .55 * Math.sin(Math.PI * (t - from) / (to - from))) * (.7 + rand() * .5);
+        const light = 205 + rand() * 40 | 0;
+        ctx.strokeStyle = `rgba(${light - 8},${light - 2},${Math.min(255, light + 10)},${.75 + rand() * .2})`;
+        ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x0, y0 - w * .45); ctx.lineTo(x1, y1 - w * .45); ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  return canvas;
+}
+
+// Mipmaps qui préservent la couverture alpha (Castaño) : une moyenne classique fait passer
+// l'alpha des aiguilles sous le seuil d'alphaTest à distance, si bien que les branches
+// s'amincissent, scintillent puis disparaissent. Chaque niveau est réduit puis son alpha est
+// remis à l'échelle pour couvrir la même fraction de pixels que l'image d'origine.
+export function coverageScale(alpha, threshold, target) {
+  const covered = scale => { let n = 0; for (let i = 3; i < alpha.length; i += 4) if (alpha[i] * scale >= threshold) n++; return n / (alpha.length / 4); };
+  let low = .25, high = 16;
+  for (let step = 0; step < 14; step++) {
+    const mid = (low + high) / 2;
+    if (covered(mid) < target) low = mid; else high = mid;
+  }
+  return high; // plus petite échelle testée qui atteint la couverture visée
+}
+export function coverageMipmaps(canvas, threshold = .36) {
+  const levels = [canvas];
+  const base = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  let target = 0;
+  for (let i = 3; i < base.length; i += 4) if (base[i] >= threshold * 255) target++;
+  target /= base.length / 4;
+  for (let size = canvas.width >> 1, previous = canvas; size >= 1; size >>= 1) {
+    const level = document.createElement('canvas');
+    level.width = level.height = size;
+    const ctx = level.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(previous, 0, 0, size, size);
+    const image = ctx.getImageData(0, 0, size, size), data = image.data;
+    if (target > 0) {
+      const scale = coverageScale(data, threshold * 255, target);
+      for (let i = 3; i < data.length; i += 4) data[i] = Math.min(255, data[i] * scale);
+      ctx.putImageData(image, 0, 0);
+    }
+    levels.push(level); previous = level;
+  }
+  return levels;
+}
+
 // Disque lunaire : mers sombres et cratères.
 export function moonTexture(size) {
   return wrapPbr(cached('moon' + size, () => buildPbr(size, (u, v) => {
@@ -386,6 +530,7 @@ const canvases = new Map();
 export class TextureLibrary {
   constructor(quality = 'medium', { onLoad, onError } = {}) {
     this.size = textureSizes[quality] || 512;
+    this.quality = quality;
     this.items = new Set();
     this.pending = new Set();
     this.onLoad = onLoad;
@@ -400,20 +545,26 @@ export class TextureLibrary {
     const neutral = tone ? { ...shape, tone: [NEUTRAL, NEUTRAL, NEUTRAL] } : shape;
     const set = wrapPbr(cached(JSON.stringify([kind, size, neutral]), () => generators[kind](size, neutral)));
     for (const texture of Object.values(set)) { texture.repeat.set(repeat[0], repeat[1]); this.track(texture); }
+    // Détail de surface (micro-relief, variation macro, anti-répétition) hors qualité basse :
+    // ces crochets sont recopiés dans le matériau par `{ ...set }`.
+    if (this.quality !== 'low' && surfaceProfiles[kind]) Object.assign(set, surfaceDetail(surfaceProfiles[kind]));
     if (tone) set.color = new THREE.Color().setRGB(...tone.map(v => Math.min(1, v / NEUTRAL)), THREE.SRGBColorSpace);
     return set;
   }
   needles(options = {}) {
     const size = Math.min(512, this.size);
     const key = JSON.stringify([size, options]);
+    const color = !options.channel || options.channel === 'color';
     if (!canvases.has(key)) {
       const generated = needleSpray(size, options);
-      canvases.set(key, generated.image); generated.dispose();
+      canvases.set(key, { image: generated.image, mipmaps: color ? coverageMipmaps(generated.image) : null }); generated.dispose();
       if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
     }
-    const texture = new THREE.CanvasTexture(canvases.get(key));
-    if (!options.channel || options.channel === 'color') texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
+    const { image, mipmaps } = canvases.get(key);
+    const texture = new THREE.CanvasTexture(image);
+    if (mipmaps) { texture.mipmaps = mipmaps; texture.generateMipmaps = false; }
+    if (color) texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 16;
     return this.track(texture);
   }
   conifers() {
@@ -439,6 +590,21 @@ export class TextureLibrary {
       this[key] = this.track(map);
     }
     return this[key];
+  }
+  crown(options = {}) {
+    const size = Math.min(512, this.size * 2);
+    const key = JSON.stringify(['crown', size, options]);
+    if (!canvases.has(key)) {
+      const image = crownMass(size, options);
+      canvases.set(key, { image, mipmaps: coverageMipmaps(image, .5) });
+      if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
+    }
+    const { image, mipmaps } = canvases.get(key);
+    const texture = new THREE.CanvasTexture(image);
+    texture.mipmaps = mipmaps; texture.generateMipmaps = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 16;
+    return this.track(texture);
   }
   moon() { return this.track(moonTexture(Math.min(512, this.size))); }
   // Résolue quand toutes les photos de référence sont chargées (ou en échec) : un précalcul

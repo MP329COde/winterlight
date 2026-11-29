@@ -67,7 +67,8 @@ test('sapins : feuillage en volume et maillages finis pour chaque modèle et cha
     assert.equal(quadrants.size, 4);
     const geometry = createConiferGeometry(model, quality);
     assert.ok(geometry.attributes.position.array.every(Number.isFinite));
-    assert.equal(geometry.groups.length, model.frosted ? 3 : 2);
+    assert.equal(geometry.groups.length, model.frosted ? 4 : 3);
+    assert.equal(geometry.groups.at(-1).materialIndex, 3);
     geometry.dispose();
   }
 });

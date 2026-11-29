@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { foliageShading } from './surface-detail.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -202,29 +203,103 @@ export function treeBranchMatrices(model, height, budget) {
   return { cards, depth, wood, skeleton };
 }
 
-export function createConiferGeometry(model, quality = 'medium') {
-  const budget = { low: 150, medium: 420, high: 960 }[quality];
+// Enveloppe d'un conifère de forêt (rayon / hauteur) : contrairement aux vignettes des sapins
+// décorés, un épicéa ou un sapin en peuplement est le plus large à la base de sa couronne,
+// qui descend souvent presque jusqu'au sol ; seuls certains sujets dégagent un bas de fût.
+export function forestCrown(model) {
+  const peak = Math.max(...model.profile);
+  const radius = THREE.MathUtils.clamp(peak * .68, .16, model.species === 'pine' ? .25 : .22);
+  const base = [.02, .05, .09, .14, .2][model.seed % 5] + (model.species === 'pine' ? .18 : 0);
+  return { radius, base, at(t) {
+    if (t < base) return 0;
+    const s = (t - base) / (1 - base);
+    const shape = .9 + .2 * crownRadius(model, t) / peak;
+    return radius * Math.pow(1 - s, model.species === 'pine' ? .55 : .95) * shape;
+  } };
+}
+
+// Couronne opaque : plans verticaux croisés autour du tronc, découpés selon l'enveloppe et
+// texturés par une masse de ramure (textures.crown). Chaque face a sa propre normale, orientée
+// vers l'extérieur et un peu vers le haut, pour un éclairage de volume et non de carton plat.
+function crownShell(model, quality) {
+  const crown = forestCrown(model);
+  const planes = { low: 2, medium: 2, high: 3 }[quality], rows = { low: 8, medium: 12, high: 16 }[quality];
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let p = 0; p < planes; p++) {
+    const angle = p * Math.PI / planes + model.seed * .37 + .3;
+    const ax = Math.cos(angle), az = Math.sin(angle), nx = -az, nz = ax;
+    for (const face of [1, -1]) {
+      const start = positions.length / 3;
+      for (let r = 0; r <= rows; r++) {
+        const v = r / rows, t = crown.base * .92 + v * (1 - crown.base * .92);
+        // Largeur un peu supérieure à l'enveloppe : les bords déchiquetés de la texture la ramènent.
+        const half = Math.max(crown.at(Math.max(t, crown.base)) * 1.12, .004);
+        for (const u of [0, .5, 1]) {
+          const x = (u * 2 - 1) * half;
+          positions.push(ax * x, t, az * x);
+          const out = u * 2 - 1;
+          const n = new THREE.Vector3(ax * out * .75 + nx * face * (1 - Math.abs(out)) * .8, .38, az * out * .75 + nz * face * (1 - Math.abs(out)) * .8).normalize();
+          normals.push(n.x, n.y, n.z);
+          uvs.push(u, v);
+        }
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++) {
+        const a = start + r * 3 + c, b = a + 1, d = a + 3, e = a + 4;
+        if (face > 0) indices.push(a, b, e, a, e, d); else indices.push(a, e, b, a, d, e);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+// Groupes : 0 aiguilles, 1 bois, 2 dépôts de neige (modèles givrés), 3 couronne opaque.
+// crownOnly : arbres vus à travers une fenêtre, réduits à la couronne opaque et au fût ; la scène
+// intérieure n'a alors pas à compiler les programmes des cartes d'aiguilles et des dépôts de neige.
+export function createConiferGeometry(model, quality = 'medium', { crownOnly = false } = {}) {
+  // La couronne opaque porte la masse : les rameaux ne dessinent plus que les pointes et le relief.
+  const budget = { low: 90, medium: 240, high: 520 }[quality];
   const card = createCardGeometry(quality === 'high');
   const foliage = [], deposits = [], branches = [];
   // Rameaux ouverts (sans bouchons) : invisibles à distance, ils doublaient le coût des arbres extérieurs.
   const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' ? 5 : 3, 1, true).translate(0, .5, 0);
   const woodStep = { low: 4, medium: 3, high: 2 }[quality];
-  const { cards, wood } = treeBranchMatrices(model, 1, budget);
+  const { cards, wood, skeleton } = treeBranchMatrices(model, 1, budget);
+  // Les rameaux suivent l'enveloppe de forêt : resserrés horizontalement sur la couronne opaque,
+  // ils n'en dépassent que par leurs pointes ; ceux sous la base de la couronne sont rabattus.
+  const crown = forestCrown(model), squeeze = new THREE.Matrix4(), point = new THREE.Vector3();
+  const fit = (matrix, t) => {
+    point.setFromMatrixPosition(matrix);
+    const source = Math.max(crownRadius(model, t), .05), target = Math.max(crown.at(Math.max(t, crown.base + .02)), .03);
+    const k = THREE.MathUtils.clamp(target / source, .35, 1.4);
+    return squeeze.makeScale(k, 1, k).multiply(matrix);
+  };
   cards.forEach((matrix, i) => {
-    foliage.push(card.clone().applyMatrix4(matrix));
-    if (model.frosted && i % 3 === 0) {
-      const snow = foliage.at(-1).clone().translate(0, .006, 0);
-      deposits.push(snow);
-    }
+    const t = THREE.MathUtils.clamp(new THREE.Vector3().setFromMatrixPosition(matrix).y, 0, 1);
+    const placed = card.clone().applyMatrix4(fit(matrix, t));
+    foliage.push(placed);
+    if (model.frosted && i % 3 === 0) deposits.push(placed.clone().translate(0, .006, 0));
   });
   wood.forEach((matrix, i) => {
-    if (i % woodStep === 0) branches.push(twig.clone().applyMatrix4(matrix));
+    const t = THREE.MathUtils.clamp(new THREE.Vector3().setFromMatrixPosition(matrix).y, 0, 1);
+    if (i % woodStep === 0 && t > crown.base) branches.push(twig.clone().applyMatrix4(fit(matrix, t)));
   });
+  void skeleton;
   const leaves = mergeGeometries(foliage);
-  const trunk = new THREE.CylinderGeometry(.004, .022, .94, quality === 'low' ? 6 : 10).translate(0, .47, 0);
-  const parts = [leaves, mergeGeometries([trunk, ...branches])];
-  if (deposits.length) parts.push(mergeGeometries(deposits));
+  // Fût visible seulement sous la couronne (dans la couronne, il traverserait les plans croisés).
+  const bole = Math.min(.94, crown.base + .08);
+  const trunk = new THREE.CylinderGeometry(.016 * (1 - bole) + .003, .016, bole, quality === 'low' ? 6 : 10).translate(0, bole / 2, 0);
+  const parts = crownOnly ? [trunk] : [leaves, mergeGeometries([trunk, ...branches])];
+  if (deposits.length && !crownOnly) parts.push(mergeGeometries(deposits));
+  const shell = crownShell(model, quality);
+  parts.push(shell);
   const geometry = mergeGeometries(parts, true);
+  if (crownOnly) geometry.groups[0].materialIndex = 1;
+  geometry.groups.at(-1).materialIndex = 3;
   [...foliage, ...deposits, ...branches, ...parts, card, trunk, twig].forEach(g => g.dispose());
   geometry.computeBoundingSphere();
   return geometry;
@@ -239,6 +314,25 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       materials.bark.envMapIntensity = throughWindow ? .08 : .5;
       materials.snow.envMapIntensity = throughWindow ? .08 : .5;
       materials.needles.emissive.setRGB(.008, .012, .019);
+      // Paysage d'hiver : neige posée sur le dessus des rameaux, contre-jour lunaire, teinte par arbre.
+      foliageShading(materials.needles, { snow: throughWindow ? .7 : .82, translucency: throughWindow ? .15 : .4,
+        silver: species === 'fir' ? .3 : .12, variation: .18 });
+      // Couronne opaque : masse de ramure peinte (neige comprise), qui cache le fût.
+      materials.crown = new THREE.MeshStandardMaterial({ map: textures.crown?.({ species, seed: 3 }) ?? null, alphaTest: .5,
+        alphaToCoverage: true, roughness: .88, metalness: 0, envMapIntensity: throughWindow ? .08 : .55 });
+      materials.crown.emissive.setRGB(.006, .009, .015);
+      foliageShading(materials.crown, { translucency: throughWindow ? .1 : .3, variation: .2 });
+      const crownHook = materials.crown.onBeforeCompile;
+      materials.crown.onBeforeCompile = (shader, renderer) => {
+        // La teinte propre à chaque arbre ne colore pas la neige peinte dans la texture.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+          #if defined( USE_COLOR )
+            diffuseColor.rgb *= mix(vColor, vec3(1.), smoothstep(.2, .45, dot(diffuseColor.rgb, vec3(.333))));
+          #endif`);
+        crownHook(shader, renderer);
+      };
+      const crownKey = materials.crown.customProgramCacheKey;
+      materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow`;
       speciesMaterials.set(species, materials);
     }
     return speciesMaterials.get(species);
@@ -256,8 +350,8 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
     });
     for (const [model, instances] of batches) {
       const materials = materialsFor(model.species);
-      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality),
-        [materials.needles, materials.bark, materials.snow], instances.length);
+      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality, { crownOnly: throughWindow }),
+        [materials.needles, materials.bark, materials.snow, materials.crown], instances.length);
       mesh.name = `conifer:${model.id}`;
       mesh.castShadow = foreground && !throughWindow;
       mesh.receiveShadow = true;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Ambiances de ciel en luminance linéaire (HDR) : zénith, horizon, lueur résiduelle, brouillard.
 export const skyMoods = {
-  night: { zenith: [.0025, .005, .014], horizon: [.018, .032, .06], glow: [.02, .03, .05], fog: 0x0f1a26, moonLight: 0xb8cdf0, ambient: .35 },
+  night: { zenith: [.0025, .005, .014], horizon: [.018, .032, .06], glow: [.02, .03, .05], fog: 0x253245, moonLight: 0xb8cdf0, ambient: .35 },
   blueHour: { zenith: [.012, .03, .09], horizon: [.12, .18, .32], glow: [.18, .2, .32], fog: 0x34445e, moonLight: 0xa9c0ec, ambient: .8 },
   dusk: { zenith: [.012, .02, .07], horizon: [.42, .2, .11], glow: [.9, .36, .12], fog: 0x4a3a40, moonLight: 0xd8c0b0, ambient: .7 }
 };

@@ -74,7 +74,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   let floor, room = null;
   if (cabin) {
     const floorSet = textures.pbr('planks', { tone: [.4, .26, .15], planks: 8, seed: 3 }, [15/2.4, 12/1.6]);
-    floor = addMesh(root, new THREE.PlaneGeometry(15, 12), new THREE.MeshStandardMaterial({ ...floorSet, roughness: 1 }), 0, 0, 2, { cast: false });
+    // Parquet ciré : légèrement satiné (un vernis clearcoat coûterait un programme de shader de plus).
+    floor = addMesh(root, new THREE.PlaneGeometry(15, 12),
+      new THREE.MeshStandardMaterial({ ...floorSet, roughness: .82 }), 0, 0, 2, { cast: false });
     floor.rotation.x = -Math.PI/2;
   } else {
     room = buildRoom(root, textures, { width: 18, depth: 16, wallZ: -4, window: { x: -4.6, y: 3.4, w: 2.3, h: 2.6 }, quality });
@@ -85,7 +87,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const hearth = new THREE.Group();
   root.add(hearth);
   const setFacing = createHearthFacing(hearth, textures);
-  const sootSet = textures.pbr('stone', { tone: [.09, .07, .06], cells: 9, seed: 17 });
+  // Briques réfractaires noircies : appareil régulier, ≈ 23 × 7,5 cm sur le fond de 2,1 × 2,7 m.
+  const sootSet = textures.pbr('stone', { tone: [.09, .07, .06], cells: 9, rows: 36, bond: true, seed: 17 });
   const soot = new THREE.MeshStandardMaterial({ ...sootSet, roughness: 1 });
   soot.color.multiplyScalar(.26);
   const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });

@@ -4,6 +4,7 @@ import { createCardGeometry, createConiferMaterials, createNeedleShootGeometry, 
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { createDecorMaterials, ribbonGeometry, setGlassTransmission } from './decor-materials.js';
 import { lightLevel } from './lighting.js';
+import { foliageShading } from './surface-detail.js';
 
 // « ultra » est réservé au précalcul photographique (photoDetail) : trop lourd pour le temps réel.
 export const branchBudgets = { low: 480, medium: 960, high: 1600, ultra: 2400 };
@@ -92,6 +93,10 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   if (!Number.isFinite(height) || !(height > 0) || !Number.isInteger(bulbCount) || bulbCount < 2) throw new RangeError('Dimensions ou nombre de lumières du sapin invalides.');
   const root = new THREE.Group(); root.name = 'decorated-tree';
   const materials = createConiferMaterials(textures, 'fir', true);
+  // Revers argenté des aiguilles, transmission de la lumière du feu et teinte propre à chaque pousse.
+  foliageShading(materials.needles, { silver: .55, translucency: .3, variation: .14 });
+  // Tronc et rameaux sont au cœur de la ramure : la lumière qui les atteint est très atténuée.
+  materials.bark.color.multiplyScalar(.5);
   const innerMaterial = new THREE.MeshStandardMaterial({ map: textures.needles({ species: 'fir', fir: true, seed: 9 }),
     color: 0x68745a, alphaTest: .4, side: THREE.DoubleSide, roughness: .9, envMapIntensity: .35 });
   const decor = createDecorMaterials(textures);
