@@ -1,0 +1,68 @@
+name: Précalcul photographique
+
+# Rend chaque scène caméra fixe, image par image (sous-échantillonnage, flou
+# de bougé, boucle raccordée), avec le moteur de l'application dans Chromium.
+# L'artefact « baked » contient public/baked/ ; la publication l'embarque dans
+# l'application, qui diffuse alors ces boucles sans recalcul sur la machine.
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: Préréglage (draft, standard, final)
+        default: standard
+      size:
+        description: Définition de référence (LxH)
+        default: 1920x1080
+  workflow_call:
+    inputs:
+      preset:
+        type: string
+        default: standard
+      size:
+        type: string
+        default: 1920x1080
+
+jobs:
+  scene:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [fireplace, forest, tree, night, photo, cabin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run bake -- --scenes ${{ matrix.scene }} --preset ${{ inputs.preset || 'standard' }} --size ${{ inputs.size || '1920x1080' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked-${{ matrix.scene }}
+          path: public/baked/
+          retention-days: 7
+
+  merge:
+    needs: scene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: baked-*
+          path: public/baked
+          merge-multiple: true
+      - run: npm run bake -- --reindex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked
+          path: public/baked/
+          retention-days: 30

@@ -12,6 +12,10 @@ import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
 import { firePulse } from './lighting.js';
+import { BAKE_PRESETS, aspectMatches, bakeKey, bakeSize, photographicSettings, visualSettings } from './photo-bake.js';
+import { bakeLoop } from './photo-baker.js';
+import { PhotoPlayer } from './photo-player.js';
+import { findCached, findShipped, storeBake } from './photo-store.js';
 
 // Flocons : disque doux ; les flocons proches sont plus grands, plus flous et plus
 // transparents (hors de la profondeur de champ), les lointains plus nets et ténus.
@@ -82,6 +86,8 @@ export class Engine {
     this.sampleStart = 0;
     this.sampleFrames = 0;
     this.measuredFps = null;
+    // Mode photographique : state = off | loading | baking | ready | error.
+    this.photo = { state: 'off', key: null, progress: 0, source: null, player: null, token: 0, abort: null };
     // Le choix du GPU (intégré / dédié) n'est lu qu'à la création du contexte.
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: settings.gpuPreference || 'default',
       stencil: false, preserveDrawingBuffer: false });
@@ -161,20 +167,21 @@ export class Engine {
     if (recipe) this.reference = createReferenceElements(this.scene, this.textures, recipe, {
       quality: settings.treeQuality, fireplace: this.fireplace
     });
-    this.envMood = null;
     this.createSnow();
   }
 
   updateEnvironment(settings) {
     const exterior = !INTERIOR.has(this.sceneKind);
-    const key = exterior ? settings.skyMood : 'interior';
+    const key = exterior ? `sky:${settings.skyMood}` : this.sceneKind === 'cabin' ? 'interior:closed' : 'interior:window';
+    // L'IBL ne dépend que de l'ambiance : il survit aux reconstructions de scène (profil, qualité…).
+    // Le recalculer recompile ses shaders, ce qui coûte des dizaines de secondes sur SwiftShader.
     if (this.envMood !== key) {
       this.envTarget?.dispose();
       this.envTarget = exterior ? exteriorEnvironment(this.renderer, settings.skyMood)
         : interiorEnvironment(this.renderer, { window: this.sceneKind !== 'cabin' });
-      this.scene.environment = this.envTarget.texture;
       this.envMood = key;
     }
+    this.scene.environment = this.envTarget.texture;
     this.scene.environmentIntensity = settings.envIntensity * (exterior ? .6 : .35);
   }
 
@@ -197,9 +204,13 @@ export class Engine {
     this.snow.frustumCulled = false;
     this.scene.add(this.snow);
   }
-  apply(settings) {
+  apply(requested) {
+    const photographic = requested.renderMode === 'photographic';
+    const settings = photographic ? photographicSettings(requested) : requested;
+    this.requested = requested;
     const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
+      this.retainPrograms();
       this.disposeScene();
       this.scene = new THREE.Scene();
       this.sceneId = settings.scene;
@@ -270,6 +281,7 @@ export class Engine {
       this.sceneKind, 0, this.time, settings.snowSpeed, settings.wind, this.snowObstacles);
     this.snowGeometry.attributes.position.needsUpdate = true;
     this.resize(true);
+    this.updatePhotographic(requested);
     this.reportStats();
     this.schedule();
   }
@@ -340,6 +352,7 @@ export class Engine {
     this.burningLogs.glow.emissiveIntensity = on * s.fireStrength * this.combustion * 4;
   }
   resize(force = false) {
+    if (this.baking) return;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
     // Plafond de pixels : borne la mémoire des cibles HDR du post-traitement
@@ -355,9 +368,20 @@ export class Engine {
       this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
+    // Caméra fixe : un léger recadrage est accepté, un changement net de proportion demande un nouveau précalcul.
+    const manifest = this.photo.player?.manifest;
+    if (manifest && !aspectMatches(manifest, w, h, .15)) { this.photo.key = null; this.updatePhotographic(this.requested); }
     if (!this.running && this.visible) this.render();
   }
   render() {
+    if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {
+      this.photo.player.render(this.renderer, this.time, this.canvas.width, this.canvas.height);
+      return;
+    }
+    this.renderFrame();
+  }
+  // Rendu de la scène 3D elle-même (temps réel ou sous-image d'un précalcul).
+  renderFrame() {
     if (this.fire) {
       this.fire.updateWorldMatrix(true, false);
       this.fireMaterial.uniforms.localCamera.value.copy(this.camera.position);
@@ -366,6 +390,7 @@ export class Engine {
     // Un rendu vers une cible explicite (tests, captures) contourne le post-traitement.
     if (this.renderer.getRenderTarget() !== null || !this.post.composer) this.renderer.render(this.scene, this.camera);
     else this.post.render(this.time);
+    this.releaseRetained();
   }
   resizeSnow(count) {
     if (count === this.snowSpeeds.length) return;
@@ -393,7 +418,10 @@ export class Engine {
       fps: this.measuredFps, scale: this.adaptive.scale,
       particles: this.fallingSnowEnabled() ? this.adaptive.particles : 0, snowBytes, firePixelBytes,
       treeBytes: (this.treeScene?.branchMatrixBytes ?? 0) + (this.fireplace?.tree.branchMatrixBytes ?? 0) +
-        (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount
+        (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount,
+      photo: { state: this.photo.state, progress: this.photo.progress, source: this.photo.source,
+        width: this.photo.player?.manifest.width ?? null, height: this.photo.player?.manifest.height ?? null,
+        error: this.photo.error ?? null }
     });
   }
   schedule() {
@@ -415,25 +443,11 @@ export class Engine {
     const interval = 1000/this.settings.fps;
     if (elapsed >= interval) {
       const dt = Math.min((this.lastRendered ? now-this.lastRendered : elapsed)/1000,.1);
-      this.lastRendered = now; this.last = now - (elapsed % interval); this.time += dt;
-      if (this.fireplace) {
-        this.animateFireplace(dt);
-        if (this.cabin) this.cabin.sky.material.uniforms.time.value = this.time;
-      } else if (this.forest) {
-        this.forest.auroraMaterial.uniforms.time.value = this.time;
-        this.forest.starMaterial.uniforms.time.value = this.time;
-        this.forest.sky.material.uniforms.time.value = this.time;
-        if (this.forest.clouds?.visible) this.forest.cloudMaterial.uniforms.time.value = this.time;
-        this.forest.animateTrees(this.time, this.settings.treeMotion ? this.settings.wind : 0);
-      } else if (this.treeScene && this.settings.lights) {
-        this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
-      }
-      this.reference?.animate(this.time, this.settings);
-      if (this.fallingSnowEnabled()) {
-        advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
-          this.sceneKind, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
-        this.snowGeometry.attributes.position.needsUpdate = true;
-      }
+      this.lastRendered = now; this.last = now - (elapsed % interval);
+      // Pendant un précalcul, c'est le précalcul qui fait avancer le temps et rend les images.
+      if (this.photo.state === 'baking') { this.schedule(); return; }
+      if (this.photo.state === 'ready') this.time += dt;
+      else this.advance(dt);
       this.render();
       if (!this.sampleStart) this.sampleStart = now;
       this.sampleFrames++;
@@ -450,6 +464,28 @@ export class Engine {
       }
     }
     this.schedule();
+  }
+  // Une étape de simulation : feu, fumée, braises, lumières, vent, ciel et neige.
+  advance(dt) {
+    this.time += dt;
+    if (this.fireplace) {
+      this.animateFireplace(dt);
+      if (this.cabin) this.cabin.sky.material.uniforms.time.value = this.time;
+    } else if (this.forest) {
+      this.forest.auroraMaterial.uniforms.time.value = this.time;
+      this.forest.starMaterial.uniforms.time.value = this.time;
+      this.forest.sky.material.uniforms.time.value = this.time;
+      if (this.forest.clouds?.visible) this.forest.cloudMaterial.uniforms.time.value = this.time;
+      this.forest.animateTrees(this.time, this.settings.treeMotion ? this.settings.wind : 0);
+    } else if (this.treeScene && this.settings.lights) {
+      this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
+    }
+    this.reference?.animate(this.time, this.settings);
+    if (this.fallingSnowEnabled()) {
+      advanceSnow({ positions: this.snowPositions, speeds: this.snowSpeeds, phases: this.snowPhases },
+        this.sceneKind, dt, this.time, this.settings.snowSpeed, this.settings.wind, this.snowObstacles);
+      this.snowGeometry.attributes.position.needsUpdate = true;
+    }
   }
   animateFireplace(dt) {
     this.combustion = firePulse(this.time);
@@ -488,8 +524,7 @@ export class Engine {
     this.treeScene?.dispose?.();
     this.reference?.dispose(); this.reference = null;
     this.embers?.dispose(); this.embers = null;
-    this.fireSimulation?.dispose(); this.fireSimulation = null;
-    this.envTarget?.dispose(); this.envTarget = null; this.envMood = null;
+    this.retire(this.fireSimulation); this.fireSimulation = null;
     const geometries = new Set(), materials = new Set();
     this.scene.traverse(obj => {
       if (obj.geometry) geometries.add(obj.geometry);
@@ -497,7 +532,7 @@ export class Engine {
       if (obj.isInstancedMesh) obj.dispose();
       if (obj.isLight && obj.shadow) obj.shadow.dispose();
     });
-    geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
+    geometries.forEach(g => g.dispose()); materials.forEach(m => this.retire(m));
     this.textures?.dispose(); this.textures = null;
     this.scene.environment = null;
     this.scene.clear();
@@ -508,10 +543,121 @@ export class Engine {
     this.snowPositions = null; this.snowSpeeds = null; this.snowSizes = null; this.snowPhases = null;
     this.snowObstacles = null;
   }
+  // Une reconstruction (changement de profil, de qualité…) garde les programmes et les matériaux de
+  // l'ancienne scène jusqu'au premier rendu de la nouvelle : three réutilise alors les programmes
+  // dont la clé est inchangée au lieu de les recompiler (≈ 20 s par reconstruction sous SwiftShader).
+  // Les ShaderMaterial doivent rester vivants : la clé de leur programme dépend du cache de leur code.
+  retainPrograms() {
+    this.retained ??= { programs: new Set(), resources: [] };
+    for (const program of this.renderer.info.programs ?? []) {
+      if (this.retained.programs.has(program)) continue;
+      program.usedTimes++;
+      this.retained.programs.add(program);
+    }
+  }
+  retire(resource) {
+    if (!resource) return;
+    if (this.retained) this.retained.resources.push(resource);
+    else resource.dispose();
+  }
+  releaseRetained() {
+    const retained = this.retained;
+    if (!retained) return;
+    this.retained = null;
+    retained.resources.forEach(resource => resource.dispose());
+    // Même libération que WebGLPrograms.releaseProgram (three r180), qui n'est pas exposé.
+    const programs = this.renderer.info.programs;
+    for (const program of retained.programs) {
+      if (--program.usedTimes > 0) continue;
+      const index = programs.indexOf(program);
+      if (index >= 0) { programs[index] = programs[programs.length - 1]; programs.pop(); }
+      program.destroy();
+    }
+  }
+  // Définition du précalcul : celle de l'écran, plafonnée par le préréglage.
+  photoSize(preset) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, this.canvas.clientWidth || 1280) * ratio, height = Math.max(1, this.canvas.clientHeight || 720) * ratio;
+    return bakeSize(width, height, BAKE_PRESETS[preset].megapixels);
+  }
+  updatePhotographic(settings) {
+    if (settings.renderMode !== 'photographic') { this.stopPhoto(); return; }
+    const preset = BAKE_PRESETS[settings.bakeQuality] ? settings.bakeQuality : 'standard';
+    const key = bakeKey(settings, preset);
+    if (this.photo.key === key && this.photo.state !== 'error') return;
+    this.stopPhoto();
+    const token = ++this.photo.token;
+    Object.assign(this.photo, { state: 'loading', key, progress: 0, source: null, error: null });
+    this.loadPhotographic(token, key, preset, this.photoSize(preset), settings).catch(error => {
+      if (token !== this.photo.token || error?.name === 'AbortError') return;
+      Object.assign(this.photo, { state: 'error', error: String(error?.message || error) });
+      this.reportStats();
+      if (!this.running && this.visible) this.render();
+    });
+  }
+  // Cherche le précalcul (cache local, puis CI) ; à défaut, le calcule dans l'application.
+  async loadPhotographic(token, key, preset, size, settings) {
+    const current = () => token === this.photo.token && !this.disposed;
+    let source = await findCached(key, size.width, size.height);
+    if (!source && current()) source = await findShipped(key, size.width, size.height);
+    if (!current()) return;
+    if (!source) {
+      const controller = new AbortController();
+      Object.assign(this.photo, { state: 'baking', abort: controller, source: 'bake' });
+      let reported = 0;
+      const { manifest, blobs } = await bakeLoop(this, preset, {
+        key, width: size.width, height: size.height, settings: visualSettings(settings), signal: controller.signal,
+        onProgress: progress => {
+          this.photo.progress = progress;
+          if (progress === 1 || performance.now() - reported > 500) { reported = performance.now(); this.reportStats(); }
+        }
+      });
+      this.photo.abort = null;
+      if (!current()) return;
+      storeBake(manifest, blobs);
+      source = { manifest, source: 'bake', frame: async index => blobs[index] };
+    }
+    const player = new PhotoPlayer(source);
+    try { await player.ready(); }
+    catch (error) { player.dispose(); throw error; }
+    if (!current()) { player.dispose(); return; }
+    Object.assign(this.photo, { state: 'ready', player, source: source.source, progress: 1 });
+    this.time = 0;
+    this.reportStats();
+    this.render();
+    this.schedule();
+  }
+  stopPhoto() {
+    this.photo.token++;
+    this.photo.abort?.abort();
+    this.photo.player?.dispose();
+    Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, abort: null, error: null });
+  }
+  // Le précalcul rend à sa propre définition, sans toucher à la taille affichée du canevas.
+  beginBake(width, height) {
+    this.baking = true;
+    this.bakeId = (this.bakeId || 0) + 1;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width, height, false);
+    this.post.setSize(width, height, 1);
+    this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
+    this.snow.material.uniforms.viewportHeight.value = height;
+    this.renderer.shadowMap.needsUpdate = true;
+    return this.bakeId;
+  }
+  // Un précalcul annulé ne doit pas rétablir la taille pendant qu'un autre a commencé.
+  endBake(id) {
+    if (id !== this.bakeId) return;
+    this.baking = false;
+    if (!this.disposed) this.resize(true);
+  }
   dispose() {
+    this.disposed = true;
+    this.stopPhoto();
     this.running = false; this.cancelScheduled(); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.onContextLost) this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
-    this.disposeScene(); this.post.dispose(); releasePmrem(this.renderer); this.renderer.dispose();
+    this.disposeScene(); this.releaseRetained(); this.envTarget?.dispose(); this.envTarget = null; this.envMood = null;
+    this.post.dispose(); releasePmrem(this.renderer); this.renderer.dispose();
   }
 }

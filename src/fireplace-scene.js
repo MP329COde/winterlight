@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createFireMaterial } from './fire-shader.js';
 import { createBurningLogs } from './burning-logs.js';
-import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
+import { createDecoratedTree, lightPalettes, treeDetail } from './christmas-tree.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
@@ -226,13 +226,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   garland.add(berries, wire); hearth.add(garland);
 
   const tree = createDecoratedTree({
-    textures, quality, height: 3.1, bulbs: 120, modelName: settings.treeModel,
+    textures, quality: treeDetail(settings, quality), height: 3.1, bulbs: 120, modelName: settings.treeModel,
     palette: settings.ornamentPalette, lightColor: settings.lightColor
   });
-  tree.root.position.set(3.6, .3, -2.2);
+  tree.root.position.set(3.6, .02, -2.2);
   root.add(tree.root);
-  const crate = new THREE.Mesh(new THREE.CylinderGeometry(.36, .3, .34, 24), new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.45, .3, .18], planks: 4, seed: 9 }), roughness: .85 }));
-  crate.position.y = .17 - tree.root.position.y; crate.castShadow = crate.receiveShadow = true; tree.root.add(crate);
   const gifts = createGifts(textures, [[2.4, -1.4, .55, .42, .55, .3, 0], [4.4, -1.1, .42, .32, .42, -.4, 2], [3.3, -.9, .32, .24, .32, .8, 1]]);
   root.add(gifts);
 

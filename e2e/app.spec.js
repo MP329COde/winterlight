@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     let settings = {};
     try { settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {}; } catch {}
-    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ ...settings, language: 'fr', onboarded: true }));
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ renderMode: 'realtime', ...settings, language: 'fr', onboarded: true }));
   });
 });
 
@@ -79,7 +79,7 @@ test('le budget de flocons réduit les tampons du moteur', async ({ page }) => {
   await page.goto('/');
   const sizes = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -121,7 +121,7 @@ test('la neige dans la forêt a des tailles et profondeurs variables et se désa
     expect((await page.locator('#scene').screenshot()).equals(withSnow)).toBe(false);
     const result = await page.evaluate(async () => {
       const { Engine } = await import('/src/engine.js');
-      const { defaults } = await import('/src/settings.js');
+      const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
       const canvas = document.createElement('canvas');
       canvas.style.cssText = 'width:100px;height:100px';
       document.body.append(canvas);
@@ -151,7 +151,7 @@ test('le champ GPU du feu évolue, change de résolution et est libéré', async
     await page.goto('/');
     const result = await page.evaluate(async () => {
       const { Engine } = await import('/src/engine.js');
-      const { defaults } = await import('/src/settings.js');
+      const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
       const canvas = document.createElement('canvas');
       canvas.style.cssText = 'width:100px;height:100px';
       document.body.append(canvas);
@@ -278,7 +278,7 @@ test('le changement de scène libère les ressources et reste stable', async ({ 
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -348,7 +348,7 @@ test('l’adaptation réduit puis rétablit le rendu sans changer les préféren
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const settings = { ...defaults, scene: 'forest', automatic: true };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:200px;height:100px';
@@ -419,7 +419,7 @@ test('la neige de la forêt rencontre les sapins dans le moteur', async ({ page 
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const { snowSurfaceHeight } = await import('/src/snow.js');
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
@@ -450,7 +450,7 @@ test('les fissures des bûches suivent le feu et leurs ressources sont libérée
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -491,7 +491,7 @@ test('le vent déforme le feu et agit sur le champ de combustion', async ({ page
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
     const { FireSimulation } = await import('/src/fire-simulation.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -546,7 +546,7 @@ test('les sapins bougent avec le vent et reviennent au repos si l’animation es
   await expect(page.locator('#treeMotion')).not.toBeChecked();
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -579,7 +579,7 @@ test('les budgets de neige et de feu affichés correspondent aux ressources du m
   await expect(page.locator('#resource-stats')).toContainText('Feu :');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -608,10 +608,17 @@ test('les budgets de neige et de feu affichés correspondent aux ressources du m
 test('le fond de bureau se suspend indépendamment et respecte le mouvement réduit', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
+  // Sous SwiftShader, toutes les pages partagent un même GPU logiciel : l'aperçu principal en pause
+  // laisse le fond de bureau compiler ses shaders (et vérifie au passage qu'il tourne indépendamment).
+  await page.locator('#pause').click();
+  await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
   const wallpaper = await context.newPage();
   await wallpaper.emulateMedia({ reducedMotion: 'no-preference' });
   await wallpaper.goto('/?wallpaper');
   await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true');
+  // Les premières images (compilation des shaders) bloquent le fil principal : on les laisse passer
+  // avant de mesurer la réaction à la pause.
+  await wallpaper.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const setPause = async value => page.evaluate(paused => {
     const key = 'winterlight.settings.v1';
     const settings = JSON.parse(localStorage.getItem(key) || '{}');
@@ -660,7 +667,7 @@ test('le volume du feu présente plusieurs langues distinctes', async ({ page })
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:256px;height:256px';
     document.body.append(canvas);
@@ -739,7 +746,7 @@ test('le détail du sapin réduit et libère effectivement ses instances', async
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -852,7 +859,7 @@ test('la nuit anime les nuages et libère ses ressources en changeant de scène'
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -919,7 +926,7 @@ test('les décors reconstruits animent leurs éléments et libèrent leurs resso
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -988,7 +995,7 @@ test('le chalet libère ses textures et garde la neige à l’extérieur', async
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);

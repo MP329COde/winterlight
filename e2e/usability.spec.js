@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) {
       localStorage.setItem('winterlight.settings.v1', JSON.stringify({
-        language: 'fr', onboarded: true, profile: 'minimal',
+        renderMode: 'realtime', language: 'fr', onboarded: true, profile: 'minimal',
         fps: 10, scale: .35, maxPixels: .5, particles: 0,
         shadows: false, fireQuality: 'low', treeQuality: 'low',
         bloom: false, ao: false, antialias: 'off',

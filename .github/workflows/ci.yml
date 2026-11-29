@@ -17,6 +17,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Fumée du précalcul CI : une courte boucle du sapin, écrite puis indexée.
+      - run: npm run bake -- --scenes tree --preset draft --seconds 0.25 --size 320x180 --out test-results/baked
+      - run: test -f test-results/baked/index.json && ls test-results/baked/*/frame-0000.*
 
   native:
     strategy:

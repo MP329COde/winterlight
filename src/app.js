@@ -25,7 +25,7 @@ setLanguage(resolveLanguage(settings.language));
 const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
   `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
 const treeSwatches = interiorModels.map(model => {
-  const i = treeCatalog.models.indexOf(model);
+  const i = treeCatalog.models.findIndex(item => item.id === model.id);
   const x = (i % treeCatalog.columns) / (treeCatalog.columns - 1) * 100;
   const y = Math.floor(i / treeCatalog.columns) / (treeCatalog.rows - 1) * 100;
   return `<button type="button" class="tree-swatch" data-model="${model.id}" aria-pressed="false"><span aria-hidden="true" style="background-size:${treeCatalog.columns * 100}% ${treeCatalog.rows * 100}%;background-position:${x}% ${y}%"></span>${model.label}</button>`;
@@ -146,7 +146,7 @@ app.innerHTML = `
           <label class="setting-row" data-falling-snow-scenes><span><strong>Neige</strong><small>Flocons animés dans la scène.</small></span><input id="snow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Bougies</strong><small>Flammes et éclairage sur le manteau.</small></span><input id="candles" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-light-scenes><span><strong>Guirlandes lumineuses</strong><small>Lumières décoratives de la scène.</small></span><input id="lights" type="checkbox" role="switch" /></label>
-          <label class="setting-row" data-interior-tree><span><strong>Décorations</strong><small>Boules et étoile du sapin.</small></span><input id="treeOrnaments" type="checkbox" role="switch" /></label>
+          <label class="setting-row" data-interior-tree><span><strong>Décorations</strong><small>Boules, rubans, pommes de pin et étoile.</small></span><input id="treeOrnaments" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-interior-tree><span><strong>Neige sur les branches</strong><small>Touches de neige sur le feuillage.</small></span><input id="treeSnow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-interior-scenes><span><strong>Cadeaux</strong><small>Paquets dans la pièce, avec ou sans sapin.</small></span><input id="treeGifts" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-forest-only hidden><span><strong>Aurore boréale</strong><small>Voiles lumineux dans le ciel.</small></span><input id="aurora" type="checkbox" role="switch" /></label>
@@ -188,6 +188,11 @@ app.innerHTML = `
       <section id="rendu" class="panel render-panel">
         <p class="eyebrow">IMAGE PHOTORÉALISTE</p><h2>Rendu photoréaliste</h2>
         <p class="intro">Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.</p>
+        <div class="photo-mode">
+          <label class="field">Mode de rendu<select id="renderMode"><option value="photographic">Photographique (caméra fixe, précalculé)</option><option value="realtime">Temps réel (interactif)</option></select></label>
+          <label class="field">Qualité du précalcul<select id="bakeQuality"><option value="draft">Brouillon (4 échantillons)</option><option value="standard">Standard (8 échantillons)</option><option value="final">Finale (16 échantillons)</option></select></label>
+          <p id="photo-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
         <details id="advanced-render" class="advanced-render">
           <summary>Réglages avancés de l’image <span>Optique, lumière et textures</span></summary>
         <div class="render-grid">
@@ -276,7 +281,15 @@ const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTem
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
 const desktopChecks = ['pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality'];
+const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'bakeQuality'];
+function photoStatus(photo) {
+  if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
+  if (photo.state === 'loading') return t('Recherche d’un précalcul existant…');
+  if (photo.state === 'baking') return t('Précalcul photographique en cours : {progress}', { progress: percent(photo.progress) });
+  if (photo.state === 'error') return t('Précalcul indisponible, rendu temps réel conservé : {error}', { error: photo.error });
+  const source = { ci: t('livré avec l’application'), cache: t('cache local'), bake: t('calculé sur cet appareil') }[photo.source] ?? '';
+  return t('Diffusion photographique {width} × {height} ({source}).', { width: photo.width, height: photo.height, source });
+}
 const percent = value => number(value, { style: 'percent', maximumFractionDigits: 0 });
 const signed = (value, warm, cold) => Math.abs(value) < .001 ? t('neutre') : `${value > 0 ? '+' : '−'}${percent(Math.abs(value))} ${t(value > 0 ? warm : cold)}`;
 const fpsLabel = value => t('{n} i/s', { n: value });
@@ -473,6 +486,7 @@ try {
     $('preview-fps').hidden = stats.fps === null;
     if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
     const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} Kio`;
+    $('photo-status').textContent = photoStatus(stats.photo);
     $('resource-stats').textContent = `${t('Neige')} : ${kib(stats.snowBytes)} · ${t('Sapin')} : ${kib(stats.treeBytes)} · ${t('Feu')} : ${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript : ${Math.round(performance.memory.usedJSHeapSize / 1048576)} Mio` : ''}.`;
   });
   if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }

@@ -7,7 +7,7 @@ test('changer de cheminée ou la retirer conserve les autres modèles et les dé
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1',
-      JSON.stringify({ language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false }));
+      JSON.stringify({ renderMode: 'realtime', language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false }));
   });
   await page.goto('/');
   await page.locator('.decor-gallery > summary').click();

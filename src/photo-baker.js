@@ -1,0 +1,108 @@
+import { BAKE_PRESETS, accumulate, bakeSize, createManifest, jitterOffsets, loopBlend, rawFrameCount, resolve, shutterTimes } from './photo-bake.js';
+
+// Laisse respirer l'interface entre deux sous-images pendant un précalcul dans l'application.
+const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
+const WARMUP_SECONDS = 2;
+
+function canvas2d(width, height) {
+  const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height)
+    : Object.assign(document.createElement('canvas'), { width, height });
+  return { canvas, context: canvas.getContext('2d', { willReadFrequently: true }) };
+}
+
+async function encode(canvas, type, quality) {
+  if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Encodage impossible.')), type, quality));
+}
+
+// WebP quand le moteur sait l'encoder (Chromium, WebView2), JPEG sinon (WebKit).
+async function encodeFrame(surface, pixels, quality) {
+  surface.context.putImageData(new ImageData(pixels, surface.canvas.width, surface.canvas.height), 0, 0);
+  const webp = await encode(surface.canvas, 'image/webp', quality);
+  if (webp.type === 'image/webp') return webp;
+  return encode(surface.canvas, 'image/jpeg', quality);
+}
+
+async function decodePixels(surface, blob) {
+  const bitmap = await createImageBitmap(blob);
+  surface.context.clearRect(0, 0, surface.canvas.width, surface.canvas.height);
+  surface.context.drawImage(bitmap, 0, 0);
+  bitmap.close?.();
+  return surface.context.getImageData(0, 0, surface.canvas.width, surface.canvas.height).data;
+}
+
+// Précalcule une boucle complète de la scène du moteur, caméra fixe.
+// onFrame(index, blob) reçoit chaque image finale dans l'ordre de lecture.
+export async function bakeLoop(engine, presetName, { key, width: wanted, height: wantedHeight, settings,
+  onProgress = () => {}, onFrame = () => {}, signal } = {}) {
+  const preset = BAKE_PRESETS[presetName];
+  if (!preset) throw new RangeError(`Préréglage de précalcul inconnu : ${presetName}`);
+  const { frames, overlap, total } = rawFrameCount(preset);
+  const { width, height } = bakeSize(wanted, wantedHeight, preset.megapixels);
+  const gl = engine.renderer.getContext();
+  const surface = canvas2d(width, height);
+  const pixels = new Uint8Array(width * height * 4);
+  const linear = new Float32Array(width * height * 4);
+  const output = new Uint8ClampedArray(width * height * 4);
+  const jitters = jitterOffsets(preset.samples);
+  const head = [];
+  const blobs = new Array(frames);
+  let type = null;
+  const check = () => { if (signal?.aborted) throw new DOMException('Précalcul annulé.', 'AbortError'); };
+
+  await engine.textures?.ready();
+  check();
+  const bakeId = engine.beginBake(width, height);
+  try {
+    // Mise en régime : le feu, la fumée et la neige sont établis avant la première image.
+    for (let t = 0; t < WARMUP_SECONDS; t += 1 / preset.fps) engine.advance(1 / preset.fps);
+    let simulated = 0;
+    for (let frame = 0; frame < total; frame++) {
+      linear.fill(0);
+      const times = shutterTimes(frame, preset.fps, preset.samples, preset.shutter);
+      for (let s = 0; s < preset.samples; s++) {
+        check();
+        const target = times[s] + .5 / preset.fps;
+        engine.advance(Math.max(1e-4, target - simulated));
+        simulated = target;
+        const [jx, jy] = jitters[s];
+        engine.camera.setViewOffset(width, height, jx, jy, width, height);
+        engine.renderFrame();
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        accumulate(linear, pixels);
+        engine.camera.clearViewOffset();
+        if (s % 2 === 1) await yieldToBrowser();
+      }
+      resolve(linear, width, height, preset.samples, true, output);
+      let index = frame, final = output;
+      if (frame < overlap) {
+        // Début de boucle : conservé sans perte, il sera fondu avec la suite de la boucle.
+        surface.context.putImageData(new ImageData(output, width, height), 0, 0);
+        head[frame] = await encode(surface.canvas, 'image/png');
+        final = null;
+      } else if (frame >= frames) {
+        // Fondu enchaîné entre la suite de la boucle et son début, en lumière linéaire.
+        index = frame - frames;
+        const [tail, start] = loopBlend(index, frames, overlap);
+        const startPixels = await decodePixels(surface, head[index]);
+        linear.fill(0);
+        accumulate(linear, output, tail.weight);
+        accumulate(linear, startPixels, start.weight);
+        final = resolve(linear, width, height, 1, false, output);
+        head[index] = null;
+      }
+      if (final) {
+        const blob = await encodeFrame(surface, final, preset.quality);
+        type ||= blob.type;
+        blobs[index] = blob;
+        await onFrame(index, blob);
+      }
+      onProgress((frame + 1) / total);
+    }
+  } finally {
+    engine.camera.clearViewOffset();
+    engine.endBake(bakeId);
+  }
+  const manifest = createManifest({ key, scene: settings?.scene ?? engine.sceneId, preset: presetName, width, height, frames, type, settings });
+  return { manifest, blobs };
+}

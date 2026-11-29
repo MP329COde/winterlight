@@ -11,7 +11,8 @@
     "test:native": "node test/native-smoke.mjs",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "bake": "node tools/bake.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

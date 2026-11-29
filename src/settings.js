@@ -1,9 +1,9 @@
-import treeCatalog from './tree-catalog.json' with { type: 'json' };
+import { TREE_MODELS } from './tree-models.js';
 import { decorModels } from './decor-models.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
 export const SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
-export const interiorModels = treeCatalog.models.filter(model => model.interior);
+export const interiorModels = TREE_MODELS.filter(model => model.interior);
 
 // Chaque profil règle aussi la chaîne de rendu photoréaliste : post-traitement,
 // occlusion ambiante, anticrénelage et résolution des ombres.
@@ -71,7 +71,9 @@ const schema = {
   cpuLoadLimit: range(40, 100, true),
   memoryLimit: range(256, 4096, true),
   screensaverMinutes: range(0, 240, true),
-  // Rendu photoréaliste
+  // Rendu photoréaliste ; « photographic » : caméra fixe, images précalculées puis diffusées.
+  renderMode: choice('photographic', 'realtime'),
+  bakeQuality: choice('draft', 'standard', 'final'),
   look: choice('natural', 'cinematic', 'cozy', 'frost', 'vintage', 'custom'),
   toneMapping: choice('agx', 'aces', 'neutral', 'filmic'),
   exposure: range(.3, 2.5),
@@ -105,6 +107,7 @@ export const defaults = {
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,
+  renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
   lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night',

@@ -133,6 +133,14 @@ const mix = (a, b, t) => a + (b - a)*t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
 
 export const generators = {
+  ornament(size, { seed = 73 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const grain = tileNoise(u * 96, v * 96, [96, 96], seed);
+      const polish = tileNoise(u * 8, v * 12, [8, 12], seed + 1);
+      const shade = .93 + .07 * grain;
+      return [shade, shade, shade, grain * .015 + polish * .02, .72 + grain * .23];
+    }, { normalStrength: .35 });
+  },
   wicker(size) {
     return buildPbr(size, (u, v) => {
       const x = u * 12, y = v * 8, even = (Math.floor(x) + Math.floor(y)) % 2 === 0;
@@ -266,22 +274,24 @@ export const generators = {
 };
 
 // Branche de sapin vue de dessus, avec aiguilles : texture alpha pour les cartes de feuillage.
-export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false } = {}) {
+export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false, species = 'fir', channel = 'color' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  // Les variantes relues pixel par pixel restent sur le CPU : la relecture d'un canvas accéléré est très lente.
+  const ctx = canvas.getContext('2d', { willReadFrequently: snowOnly || channel !== 'color' });
   const rand = (() => { let s = seed*9301 + 49297; return () => ((s = (s*9301 + 49297) % 233280) / 233280); })();
   const s = size/256;
   const drawBranch = (x0, y0, angle, length, width, depth) => {
     const x1 = x0 + Math.cos(angle)*length, y1 = y0 + Math.sin(angle)*length;
     ctx.strokeStyle = '#3b2a1c'; ctx.lineWidth = width*s;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    const needles = Math.floor(length/((fir ? 1.25 : 2.2)*s));
+    const pine = species === 'pine', cedar = species === 'cedar', spruce = species === 'spruce';
+    const needles = Math.floor(length/((pine ? 3 : fir ? 1.7 : 2.2)*s));
     for (let i = 0; i < needles; i++) {
       const t = i/needles, px = x0 + (x1-x0)*t, py = y0 + (y1-y0)*t;
       for (const side of [-1, 1]) {
-        const a = angle + side*(fir ? 1.05 + rand()*.3 : .75 + rand()*.35) - .25*side*t;
-        const l = (fir ? 7 + rand()*4 : 9 + rand()*6)*s*(1 - t*.35);
+        const a = angle + side*(pine ? .28 + rand() * .5 : cedar ? .6 + rand() * .25 : fir ? 1.05 + rand()*.3 : .75 + rand()*.35) - .25*side*t;
+        const l = (pine ? 21 + rand() * 18 : cedar ? 5 + rand() * 4 : spruce ? 9 + rand() * 7 : fir ? 7 + rand()*4 : 9 + rand()*6)*s*(1 - t*.35);
         let r, g, b;
         if (fir) {
           // Sapin de Nordmann : vert profond lustré, pousses de l'année plus claires en bout.
@@ -290,18 +300,24 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
           r = 14 + shade*16 + fresh*30; g = 48 + shade*38 + fresh*55; b = 30 + shade*20 + fresh*18;
           if (rand() < .12) { r += 40; g += 50; b += 45; } // revers argenté entrevu
         } else { g = 70 + rand()*55; r = 22 + rand()*25; b = 30 + rand()*30; }
-        ctx.strokeStyle = `rgb(${r|0},${g|0},${b|0})`; ctx.lineWidth = (fir ? 1.6 : 1.3)*s;
+        if (spruce) { r += 19; g += 14; b += 25; }
+        if (pine) { r += 12; g += 12; b -= 5; }
+        ctx.strokeStyle = `rgb(${r|0},${g|0},${b|0})`; ctx.lineWidth = (pine ? .8 : cedar ? 1 : fir ? 1.4 : 1.3)*s;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*l, py + Math.sin(a)*l); ctx.stroke();
+        if (fir) {
+          ctx.strokeStyle = `rgba(171,194,142,${spruce ? .32 : .18})`; ctx.lineWidth = .35*s;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*l*.92, py + Math.sin(a)*l*.92); ctx.stroke();
+        }
       }
     }
-    const forks = fir ? 7 : 5;
+    const forks = pine ? 4 : cedar ? 8 : fir ? 7 : 5;
     if (depth > 0) for (let i = 1; i < forks; i++) {
       const t = i/forks, px = x0 + (x1-x0)*t, py = y0 + (y1-y0)*t;
       for (const side of [-1, 1]) drawBranch(px, py, angle + side*(.55 + rand()*.25), length*(.42 - t*.22), width*.6, depth - 1);
     }
   };
   ctx.lineCap = 'round';
-  drawBranch(size*.5, size*.98, -Math.PI/2, size*.92, 3, 2);
+  drawBranch(size*.5, size*.98, -Math.PI/2, size*.92, 3, fir ? 1 : 2);
   if (snow) {
     // Mode neige seule : la neige est découpée par la silhouette des aiguilles puis
     // superposée à une carte de feuillage, pour un dépôt posé sur le dessus des branches.
@@ -324,9 +340,31 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
       ctx.putImageData(image, 0, 0);
     }
   }
+  if (channel !== 'color') {
+    const image = ctx.getImageData(0, 0, size, size), source = new Uint8ClampedArray(image.data);
+    const height = (x, y) => {
+      const i = (Math.max(0, Math.min(size - 1, y)) * size + Math.max(0, Math.min(size - 1, x))) * 4;
+      return source[i + 3] / 255 * (.4 + source[i + 1] / 425);
+    };
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      if (channel === 'normal') {
+        const dx = height(x + 1, y) - height(x - 1, y), dy = height(x, y + 1) - height(x, y - 1);
+        const length = Math.hypot(dx, dy, 1);
+        image.data[i] = ( .5 - dx / length * .5) * 255;
+        image.data[i + 1] = (.5 + dy / length * .5) * 255;
+        image.data[i + 2] = (.5 + .5 / length) * 255;
+      } else {
+        const roughness = 155 + (1 - source[i + 1] / 255) * 70;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = roughness;
+      }
+      image.data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+  }
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  if (channel === 'color') texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -349,6 +387,7 @@ export class TextureLibrary {
   constructor(quality = 'medium', { onLoad, onError } = {}) {
     this.size = textureSizes[quality] || 512;
     this.items = new Set();
+    this.pending = new Set();
     this.onLoad = onLoad;
     this.onError = onError;
   }
@@ -367,10 +406,14 @@ export class TextureLibrary {
   needles(options = {}) {
     const size = Math.min(512, this.size);
     const key = JSON.stringify([size, options]);
-    if (!canvases.has(key)) canvases.set(key, needleSpray(size, options).image);
+    if (!canvases.has(key)) {
+      const generated = needleSpray(size, options);
+      canvases.set(key, generated.image); generated.dispose();
+      if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
+    }
     const texture = new THREE.CanvasTexture(canvases.get(key));
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    if (!options.channel || options.channel === 'color') texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
     return this.track(texture);
   }
   conifers() {
@@ -381,9 +424,15 @@ export class TextureLibrary {
   }
   photoAtlas(key, url, message) {
     if (!this[key]) {
+      let settle;
+      const loading = new Promise(resolve => { settle = resolve; });
+      this.pending.add(loading);
+      loading.then(() => this.pending.delete(loading));
       const map = new THREE.TextureLoader().load(url.href, () => {
+        settle();
         if (this.items.has(map)) this.onLoad?.();
       }, undefined, () => {
+        settle();
         if (this.items.has(map)) this.onError?.(message);
       });
       map.colorSpace = THREE.SRGBColorSpace;
@@ -392,5 +441,8 @@ export class TextureLibrary {
     return this[key];
   }
   moon() { return this.track(moonTexture(Math.min(512, this.size))); }
+  // Résolue quand toutes les photos de référence sont chargées (ou en échec) : un précalcul
+  // ne doit jamais figer une image dont les textures manquent encore.
+  async ready() { while (this.pending.size) await Promise.all([...this.pending]); }
   dispose() { this.items.forEach(texture => texture.dispose()); this.items.clear(); }
 }

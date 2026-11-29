@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('winterlight.settings.v1',
-    JSON.stringify({ language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', fireQuality: 'low', scale: .5, bloom: false, shadows: false })));
+    JSON.stringify({ renderMode: 'realtime', language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', fireQuality: 'low', scale: .5, bloom: false, shadows: false })));
 });
 
 test('les seize compositions rendent leurs éléments sans erreurs de shader ni fond photographique', async ({ page }) => {
@@ -14,7 +14,7 @@ test('les seize compositions rendent leurs éléments sans erreurs de shader ni 
   await page.goto('/');
   const rendered = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const { referenceScenes } = await import('/src/reference-scenes.js');
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:96px;height:64px';
@@ -54,7 +54,7 @@ test('la neige suit la lumière, les guirlandes fixes restent stables et les omb
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
-    const { defaults } = await import('/src/settings.js');
+    const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:96px;height:64px';
     document.body.append(canvas);
