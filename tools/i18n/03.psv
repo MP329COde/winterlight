@@ -1,0 +1,59 @@
+Dalles de schiste|Slate slabs|Losas de pizarra|Schieferplatten|Lastre di ardesia|Lajes de xisto|板岩石板|スレート板
+Densité du brouillard|Fog density|Densidad de la niebla|Nebeldichte|Densità della nebbia|Densidade do nevoeiro|雾浓度|霧の濃さ
+Dernière cadence observée : {fps}|Last measured frame rate: {fps}|Última cadencia medida: {fps}|Zuletzt gemessene Bildrate: {fps}|Ultima cadenza misurata: {fps}|Última cadência medida: {fps}|最近测得帧率：{fps}|直近のフレームレート：{fps}
+Des compositions en volume inspirées de vos références.|3D compositions inspired by your references.|Composiciones en volumen inspiradas en tus referencias.|Räumliche Kompositionen nach Ihren Vorlagen.|Composizioni in volume ispirate ai tuoi riferimenti.|Composições em volume inspiradas nas suas referências.|受参考图片启发的立体场景。|参考画像をもとにした立体的なシーン。
+Diffusion des sources intenses dans l’optique (bloom).|Lens glow around bright sources (bloom).|Difusión de las fuentes intensas en la óptica (bloom).|Lichthof um helle Quellen (Bloom).|Diffusione delle sorgenti intense nell’ottica (bloom).|Difusão das fontes intensas na ótica (bloom).|强光源的光晕扩散（泛光）。|明るい光源のにじみ（ブルーム）。
+Doré|Gold|Dorado|Gold|Oro|Dourado|金色|ゴールド
+Du rouge profond des braises au jaune vif d’un feu sec.|From deep ember red to the bright yellow of a dry fire.|Del rojo profundo de las brasas al amarillo vivo de un fuego seco.|Vom tiefen Glutrot bis zum hellen Gelb eines trockenen Feuers.|Dal rosso profondo delle braci al giallo vivo di un fuoco secco.|Do vermelho profundo das brasas ao amarelo vivo de um fogo seco.|从余烬深红到干柴明黄。|熾火の深紅から乾いた薪の明るい黄色まで。
+Décor 3D|3D setting|Decorado 3D|3D-Kulisse|Ambientazione 3D|Cenário 3D|3D 场景|3D 背景
+Décorations|Decorations|Decoraciones|Dekorationen|Decorazioni|Decorações|装饰|飾り
+Décorations, neige et cadeaux|Decorations, snow and gifts|Decoraciones, nieve y regalos|Schmuck, Schnee und Geschenke|Decorazioni, neve e regali|Decorações, neve e presentes|装饰、雪与礼物|飾り、雪、プレゼント
+Décors de référence · 3D|Reference settings · 3D|Decorados de referencia · 3D|Referenzkulissen · 3D|Ambientazioni di riferimento · 3D|Cenários de referência · 3D|参考场景 · 3D|参考背景 · 3D
+Décors d’hiver|Winter settings|Decorados de invierno|Winterkulissen|Ambientazioni invernali|Cenários de inverno|冬日场景|冬の背景
+Définir comme écran de veille Windows|Set as Windows screen saver|Definir como salvapantallas de Windows|Als Windows-Bildschirmschoner festlegen|Imposta come salvaschermo di Windows|Definir como proteção de ecrã do Windows|设为 Windows 屏幕保护程序|Windows のスクリーンセーバーに設定
+Démarrage automatique indisponible : {error}|Automatic startup unavailable: {error}|Inicio automático no disponible: {error}|Autostart nicht verfügbar: {error}|Avvio automatico non disponibile: {error}|Arranque automático indisponível: {error}|无法开机自启：{error}|自動起動を利用できません：{error}
+Démarrer après une inactivité de|Start after inactivity of|Iniciar tras una inactividad de|Starten nach Inaktivität von|Avvia dopo un’inattività di|Iniciar após inatividade de|闲置多久后启动|起動までの無操作時間
+Désactiver le bureau|Turn off desktop|Desactivar el escritorio|Desktop deaktivieren|Disattiva il desktop|Desativar a área de trabalho|关闭桌面|デスクトップを無効化
+Désactivez-les pour réduire le travail du GPU.|Turn them off to reduce GPU work.|Desactívalas para reducir el trabajo de la GPU.|Ausschalten entlastet die GPU.|Disattivale per ridurre il lavoro della GPU.|Desative para reduzir o trabalho da GPU.|关闭可减轻 GPU 负担。|オフにすると GPU の負荷を減らせます。
+Désactivé|Off|Desactivado|Aus|Disattivato|Desativado|已关闭|オフ
+Détail des sapins|Tree detail|Detalle de los árboles|Baumdetail|Dettaglio degli alberi|Detalhe das árvores|树木细节|木の詳細度
+Effacer le journal|Clear log|Borrar el registro|Protokoll löschen|Cancella il registro|Limpar o registo|清除日志|ログを消去
+Elle sert d’aperçu, de fond animé et d’écran de veille.|It is used for the preview, the live wallpaper and the screen saver.|Se usa para la vista previa, el fondo animado y el salvapantallas.|Sie dient als Vorschau, Live-Hintergrund und Bildschirmschoner.|Serve per anteprima, sfondo animato e salvaschermo.|Serve de pré-visualização, fundo animado e proteção de ecrã.|用于预览、动态壁纸和屏幕保护。|プレビュー、動く壁紙、スクリーンセーバーに使われます。
+Emballage des cadeaux|Gift wrapping|Envoltorio de regalos|Geschenkverpackung|Carta regalo|Embrulho dos presentes|礼物包装|ラッピング
+En pause|Paused|En pausa|Pausiert|In pausa|Em pausa|已暂停|一時停止中
+En pause · mouvement réduit|Paused · reduced motion|En pausa · movimiento reducido|Pausiert · reduzierte Bewegung|In pausa · movimento ridotto|Em pausa · movimento reduzido|已暂停 · 减少动态效果|一時停止中 · 視差効果を減らす
+Exporter le journal|Export log|Exportar el registro|Protokoll exportieren|Esporta il registro|Exportar o registo|导出日志|ログを書き出す
+Exporter les réglages|Export settings|Exportar ajustes|Einstellungen exportieren|Esporta impostazioni|Exportar definições|导出设置|設定を書き出す
+Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.|Export your preferences or replace them with a Winterlight backup. Sounds stay off at startup.|Exporta tus preferencias o sustitúyelas con una copia de Winterlight. Los sonidos siguen desactivados al iniciar.|Exportieren Sie Ihre Einstellungen oder ersetzen Sie sie durch eine Winterlight-Sicherung. Töne bleiben beim Start aus.|Esporta le preferenze o sostituiscile con un backup di Winterlight. I suoni restano disattivati all’avvio.|Exporte as preferências ou substitua-as por uma cópia do Winterlight. Os sons ficam desligados no arranque.|导出偏好设置或用 Winterlight 备份替换。启动时声音保持关闭。|設定を書き出すか、Winterlight のバックアップで置き換えます。起動時の音はオフのままです。
+Exposition|Exposure|Exposición|Belichtung|Esposizione|Exposição|曝光|露出
+FOND D’ÉCRAN|WALLPAPER|FONDO DE PANTALLA|HINTERGRUND|SFONDO|FUNDO DE ECRÃ|壁纸|壁紙
+FXAA (léger)|FXAA (light)|FXAA (ligero)|FXAA (leicht)|FXAA (leggero)|FXAA (leve)|FXAA（轻量）|FXAA（軽量）
+Fauteuil en velours|Velvet armchair|Sillón de terciopelo|Samtsessel|Poltrona in velluto|Poltrona de veludo|天鹅绒扶手椅|ベルベットの肘掛け椅子
+Favori|Favorite|Favorito|Favorit|Preferito|Favorito|已收藏|お気に入り
+Fermer|Close|Cerrar|Schließen|Chiudi|Fechar|关闭|閉じる
+Fermer la fenêtre garde Winterlight actif dans la zone de notification. Utilisez « Quitter Winterlight » pour l’arrêter.|Closing the window keeps Winterlight running in the notification area. Use “Quit Winterlight” to stop it.|Cerrar la ventana mantiene Winterlight activo en el área de notificación. Usa «Salir de Winterlight» para detenerlo.|Beim Schließen des Fensters läuft Winterlight im Infobereich weiter. Mit „Winterlight beenden“ stoppen Sie es.|Chiudere la finestra lascia Winterlight attivo nell’area di notifica. Usa «Esci da Winterlight» per fermarlo.|Fechar a janela mantém o Winterlight ativo na área de notificação. Use «Sair do Winterlight» para o parar.|关闭窗口后 Winterlight 仍在通知区域运行。使用“退出 Winterlight”来停止。|ウィンドウを閉じても Winterlight は通知領域で動作し続けます。終了するには「Winterlight を終了」を使います。
+Feu|Fire|Fuego|Feuer|Fuoco|Fogo|炉火|炎
+Feu couvant|Smoldering fire|Fuego latente|Schwelendes Feuer|Fuoco che cova|Fogo latente|阴燃之火|くすぶる火
+Feu et vue sur la forêt enneigée|Fire and a view of the snowy forest|Fuego y vista al bosque nevado|Feuer und Blick auf den verschneiten Wald|Fuoco e vista sul bosco innevato|Fogo e vista para a floresta nevada|炉火与雪林景色|炎と雪の森の眺め
+Feu et éclairage|Fire and lighting|Fuego e iluminación|Feuer und Licht|Fuoco e illuminazione|Fogo e iluminação|炉火与照明|炎と照明
+Feu, bougies et sapin|Fire, candles and tree|Fuego, velas y árbol|Feuer, Kerzen und Baum|Fuoco, candele e albero|Fogo, velas e árvore|炉火、蜡烛与圣诞树|炎、キャンドル、ツリー
+Feuillage et baies de houx|Holly leaves and berries|Hojas y bayas de acebo|Stechpalmenblätter und -beeren|Foglie e bacche di agrifoglio|Folhas e bagas de azevinho|冬青叶与浆果|ヒイラギの葉と実
+Fil de cuivre lumineux|Copper fairy lights|Hilo de cobre luminoso|Leuchtender Kupferdraht|Filo di rame luminoso|Fio de cobre luminoso|铜线灯串|銅線ライト
+Filaments d’altitude|High-altitude filaments|Filamentos de altura|Höhenschleier|Filamenti d’alta quota|Filamentos de altitude|高空丝带|高空のたなびき
+Finesse des ombres|Shadow quality|Calidad de las sombras|Schattenqualität|Qualità delle ombre|Qualidade das sombras|阴影精细度|影の品質
+Fixe|Steady|Fijo|Gleichmäßig|Fisso|Fixo|常亮|点灯
+Flambée de bois|Roaring log fire|Hoguera de leña|Lodernde Holzflammen|Fiammata di legna|Fogueira de lenha|熊熊柴火|燃えさかる薪
+Flammes et éclairage sur le manteau.|Flames and lighting on the mantel.|Llamas e iluminación en la repisa.|Flammen und Licht auf dem Sims.|Fiamme e luce sulla mensola.|Chamas e luz no consolo.|壁炉台上的烛火与照明。|マントルピースの炎と照明。
+Flammes procédurales et lumière animée.|Procedural flames and animated light.|Llamas procedurales y luz animada.|Prozedurale Flammen und animiertes Licht.|Fiamme procedurali e luce animata.|Chamas procedurais e luz animada.|程序化火焰与动态光照。|手続き生成の炎と動く光。
+Flammes élancées|Tall flames|Llamas altas|Hohe Flammen|Fiamme slanciate|Chamas altas|高挑火焰|高い炎
+Flocons animés dans la scène.|Animated snowflakes in the scene.|Copos animados en la escena.|Animierte Schneeflocken in der Szene.|Fiocchi animati nella scena.|Flocos animados na cena.|场景中飘落的雪花。|シーンに舞う雪。
+Flocons duveteux|Fluffy flakes|Copos esponjosos|Flauschige Flocken|Fiocchi soffici|Flocos fofos|蓬松雪片|ふわふわの雪
+Flou optique hors du plan de mise au point.|Optical blur outside the focus plane.|Desenfoque óptico fuera del plano de enfoque.|Optische Unschärfe außerhalb der Schärfeebene.|Sfocatura ottica fuori dal piano di messa a fuoco.|Desfoque ótico fora do plano de focagem.|焦平面外的光学模糊。|ピント面外の光学的ぼけ。
+Fond animé|Live wallpaper|Fondo animado|Live-Hintergrund|Sfondo animato|Fundo animado|动态壁纸|動く壁紙
+Fond animé en pause automatique : {reasons}.|Live wallpaper paused automatically: {reasons}.|Fondo animado en pausa automática: {reasons}.|Live-Hintergrund automatisch pausiert: {reasons}.|Sfondo animato in pausa automatica: {reasons}.|Fundo animado em pausa automática: {reasons}.|动态壁纸已自动暂停：{reasons}。|動く壁紙を自動で一時停止：{reasons}。
+Fond animé sur le bureau|Live wallpaper on desktop|Fondo animado en el escritorio|Live-Hintergrund auf dem Desktop|Sfondo animato sul desktop|Fundo animado na área de trabalho|桌面动态壁纸|デスクトップの動く壁紙
+Fond de bureau indisponible dans le navigateur.|Desktop wallpaper is unavailable in the browser.|Fondo de escritorio no disponible en el navegador.|Desktop-Hintergrund im Browser nicht verfügbar.|Sfondo del desktop non disponibile nel browser.|Fundo de ecrã indisponível no navegador.|浏览器中无法使用桌面壁纸。|ブラウザーではデスクトップ壁紙を利用できません。
+Fond d’écran indisponible : {error}|Wallpaper unavailable: {error}|Fondo de pantalla no disponible: {error}|Hintergrund nicht verfügbar: {error}|Sfondo non disponibile: {error}|Fundo de ecrã indisponível: {error}|壁纸不可用：{error}|壁紙を利用できません：{error}
+Forêt|Forest|Bosque|Wald|Bosco|Floresta|森林|森
+Forêt enchantée|Enchanted forest|Bosque encantado|Verzauberter Wald|Bosco incantato|Floresta encantada|魔法森林|魔法の森
+Fumée|Smoke|Humo|Rauch|Fumo|Fumo|烟雾|煙

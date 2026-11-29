@@ -7,6 +7,7 @@ import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
 import { createHearthFacing } from './hearth.js';
 import { selectVariant } from './decor-models.js';
+import { lightLevel } from './lighting.js';
 
 // Flamme de bougie : goutte en révolution, base bleutée, cœur jaune-blanc, émission HDR.
 const candleFlameVertex = `
@@ -239,7 +240,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   const garlandColor = new THREE.Color();
   return {
-    fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
+    hearth, fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
     roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs },
     applyDecor(s) {
       hearth.visible = s.hearthModel !== 'none';
@@ -260,18 +261,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       }
       garland.visible = s.lights && s.garlandModel !== 'none';
       cards.visible = s.garlandModel !== 'wire'; berries.visible = s.garlandModel === 'berries';
-      wire.visible = s.garlandModel === 'wire';
+      wire.visible = s.garlandModel !== 'none';
     },
     animateDecorations(time, mode, strength) {
       tree.animate(time, mode, strength);
       if (!hearth.visible || !garland.visible) return;
       const colors = lightPalettes[settings.lightColor] || lightPalettes.warm;
       for (let i = 0; i < 26; i++) {
-        let level = 1;
-        if (mode === 'twinkle') level = .6 + .4 * Math.max(0, Math.sin(time * (1.1 + i % 5 * .3) + i * 2.1));
-        else if (mode === 'breathe') level = .5 + .5 * (.5 + .5 * Math.sin(time * 1.2));
-        else if (mode === 'chase') level = .2 + .8 * Math.pow(.5 + .5 * Math.sin(i * .6 - time * 3.2), 4);
-        garlandColor.setHex(colors[i % colors.length]).multiplyScalar(3 * level * strength);
+        const level = lightLevel(time, mode, i);
+        garlandColor.setHex(colors[i % colors.length]).multiplyScalar(2.5 * level * strength);
         garlandBulbs.setColorAt(i, garlandColor);
       }
       garlandBulbs.instanceColor.needsUpdate = true;

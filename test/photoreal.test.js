@@ -26,13 +26,13 @@ test('retirer la cheminée enlève les accessoires du manteau, mais ni les cadea
   const visible = () => { const items = []; scene.traverseVisible(o => items.push(o)); return items; };
   room.applyDecor({ ...defaults, hearthModel: 'iron', candleModel: 'votives', basketModel: 'iron', giftModel: 'hatbox' });
   assert.ok(visible().includes(room.roomDetails.candleLights[0]));
-  assert.ok(visible().some(m => m.material?.map === atlas));
+  assert.ok(visible().some(m => m.name === 'hearth-facing'));
   room.applyDecor({ ...defaults, hearthModel: 'none', basketModel: 'iron', giftModel: 'hatbox' });
   const items = visible();
   assert.ok(items.some(m => m.name === 'iron'));
   assert.ok(items.some(m => m.name === 'hatbox'));
   assert.ok(!items.includes(room.fire) && !items.includes(room.fireLight) && !items.includes(room.roomDetails.candleLights[0]));
-  assert.ok(!items.some(m => m.material?.map === atlas));
+  assert.ok(!items.some(m => m.name === 'hearth-facing'));
   room.applyDecor({ ...defaults, garlandModel: 'none', logModel: 'none' });
   assert.ok(visible().includes(room.fire));
   assert.ok(!visible().includes(room.burningLogs.root) && !visible().includes(room.roomDetails.garland));

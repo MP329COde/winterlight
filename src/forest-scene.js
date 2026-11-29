@@ -73,7 +73,7 @@ export function forestGroundHeight(x, z) {
   return snowGroundHeight(x, z) + ripples * Math.min(1, Math.abs(z) * .1) + far * fbm(x*.05+10, -z*.05+10, [40, 40], 3, 9) * 6;
 }
 
-export function createForestScene(scene, { night = false, textures, quality = 'medium' } = {}) {
+export function createForestScene(scene, { night = false, textures, quality = 'medium', seed = 0 } = {}) {
   const fog = new THREE.FogExp2(skyMoods.night.fog, .025);
   scene.fog = fog;
   const hemisphere = new THREE.HemisphereLight(0x8fa8c8, 0x1a2230, .35);
@@ -103,22 +103,23 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   }
   groundGeometry.computeVertexNormals();
   const ground = new THREE.Mesh(groundGeometry, snowMaterial);
+  ground.name = 'snow-ground';
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
 
   // Arbres : premier plan (collisions de neige) puis plusieurs rangées d'arrière-plan.
   const trees = [];
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 64; i++) {
     const side = i%2 ? 1 : -1;
-    const x = side*((night ? 5 : 2.5)+(i%8)*.72+.35*Math.sin(i*3.1));
-    const z = (night ? -6 : -2.5)-Math.floor(i/8)*4.2-(i%3)*.65;
-    const scale = .8+(i%5)*.11;
-    trees.push({ x, z, y: forestGroundHeight(x, z) - .05, scale, rotation: i*.7, seed: i + 1 });
+    const x = side*((night ? 5 : 2.8)+(i%8)*.82+.55*Math.sin(i*3.1 + seed));
+    const z = (night ? -6 : -2.5)-Math.floor(i/16)*4.5-(i%5)*.9;
+    const scale = .65+Math.abs(Math.sin(i*2.17 + seed * .4))*.8;
+    trees.push({ x, z, y: forestGroundHeight(x, z) - .05, scale, rotation: i*.7 + seed, seed: i + 1 + seed * 97 });
   }
   const backTrees = [];
-  for (let i = 0; i < 90; i++) {
-    const row = Math.floor(i / 30);
-    const x = -32 + (i % 30) * 2.2 + Math.sin(i * 7.1) * .9;
-    const z = -22 - row * 5 - Math.abs(Math.sin(i * 3.3)) * 3;
+  for (let i = 0; i < 180; i++) {
+    const row = Math.floor(i / 45);
+    const x = -38 + (i % 45) * 1.75 + Math.sin(i * 7.1 + seed) * .8;
+    const z = -22 - row * 4.5 - Math.abs(Math.sin(i * 3.3)) * 3;
     if (Math.abs(x) < 3 && row === 0 && night) continue;
     backTrees.push({ x, z, y: forestGroundHeight(x, z) - .1, scale: 1.1 + Math.abs(Math.sin(i * 1.9)) * .9, rotation: i, seed: 100 + i });
   }
@@ -209,9 +210,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     setRocks(settings.rockModel);
     auroraMaterial.uniforms.style.value = { curtains: 0, arc: 1, ribbons: 2 }[settings.auroraModel];
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
-    sky.material.uniforms.starsOn.value = settings.stars && settings.skyMood !== 'dusk' ? 1 : 0;
+    sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
     fog.color.setHex(mood.fog);
-    auroraMaterial.uniforms.intensity.value = { night: 1, blueHour: .45, dusk: .2 }[settings.skyMood] ?? 1;
+    auroraMaterial.uniforms.intensity.value = { night: .55, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55;
+    stars.visible = settings.stars && settings.skyMood === 'night';
     moonlight.color.setHex(mood.moonLight);
     moonlight.intensity = 1.6 * settings.moonLight * (settings.skyMood === 'night' ? 1 : .8);
     hemisphere.intensity = .12 + .3 * mood.ambient;

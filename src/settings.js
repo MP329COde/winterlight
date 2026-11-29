@@ -1,25 +1,30 @@
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels } from './decor-models.js';
 
+export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
 export const SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
 export const interiorModels = treeCatalog.models.filter(model => model.interior);
 
 // Chaque profil règle aussi la chaîne de rendu photoréaliste : post-traitement,
 // occlusion ambiante, anticrénelage et résolution des ombres.
+// maxPixels : plafond de pixels rendus (en mégapixels) qui borne la mémoire
+// GPU des cibles de post-traitement, quelle que soit la définition de l'écran.
 export const profiles = {
-  economy: { fps: 15, scale: 0.5, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
+  minimal: { fps: 10, scale: 0.35, maxPixels: .5, particles: 0, shadows: false, fireQuality: 'low', treeQuality: 'low',
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
-  balanced: { fps: 30, scale: 0.75, particles: 120, shadows: false, fireQuality: 'medium', treeQuality: 'medium',
+  economy: { fps: 15, scale: 0.5, maxPixels: .9, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
+    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
+  balanced: { fps: 30, scale: 1, maxPixels: 2.1, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
     bloom: true, ao: false, antialias: 'fxaa', shadowQuality: 'medium', textureQuality: 'medium' },
-  high: { fps: 60, scale: 1, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
+  high: { fps: 60, scale: 1, maxPixels: 3.7, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'high' },
-  ultra: { fps: 60, scale: 1.5, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high',
+  ultra: { fps: 120, scale: 1.25, maxPixels: 8.3, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'msaa', shadowQuality: 'high', textureQuality: 'high' }
 };
 
 // Ambiances d'étalonnage prêtes à l'emploi ; toute retouche manuelle bascule en « custom ».
 export const looks = {
-  natural: { toneMapping: 'agx', exposure: 1, saturation: 1, contrast: 1, colorTemperature: 0, vignette: .25, grain: .08, chromaticAberration: 0, bloomStrength: .55 },
+  natural: { toneMapping: 'agx', exposure: 1.12, saturation: .96, contrast: 1.03, colorTemperature: 0, vignette: .18, grain: .025, chromaticAberration: 0, bloomStrength: .32 },
   cinematic: { toneMapping: 'aces', exposure: 1.05, saturation: .92, contrast: 1.12, colorTemperature: .08, vignette: .45, grain: .18, chromaticAberration: .25, bloomStrength: .7 },
   cozy: { toneMapping: 'agx', exposure: 1.15, saturation: 1.08, contrast: 1.04, colorTemperature: .35, vignette: .35, grain: .1, chromaticAberration: 0, bloomStrength: .8 },
   frost: { toneMapping: 'neutral', exposure: .95, saturation: .85, contrast: 1.06, colorTemperature: -.35, vignette: .3, grain: .06, chromaticAberration: 0, bloomStrength: .5 },
@@ -34,9 +39,11 @@ const schema = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, choice(...Object.keys(spec.choices))])),
   scene: choice(...SCENES),
   photoIndex: range(0, 15, true),
-  profile: choice('economy', 'balanced', 'high', 'ultra', 'custom'),
-  fps: range(10, 60, true),
-  scale: range(0.5, 1.5),
+  profile: choice('minimal', 'economy', 'balanced', 'high', 'ultra', 'custom'),
+  fps: range(5, 144, true),
+  scale: range(0.25, 1.5),
+  maxPixels: range(.3, 8.3),
+  gpuPreference: choice('default', 'low-power', 'high-performance'),
   particles: range(0, 400, true),
   shadows: bool, snow: bool, fire: bool, smoke: bool, embers: bool, candles: bool, lights: bool,
   aurora: bool, stars: bool, clouds: bool, fog: bool,
@@ -49,6 +56,21 @@ const schema = {
   fireQuality: choice('low', 'medium', 'high'), treeQuality: choice('low', 'medium', 'high'),
   automatic: bool, wallpaperPaused: bool,
   theme: choice('midnight', 'snowlight', 'system'),
+  language: choice('auto', ...LANGUAGES),
+  onboarded: bool,
+  // Bureau, multi-écran et économie d'énergie
+  wallpaperEnabled: bool,
+  wallpaperFps: range(5, 144, true),
+  wallpaperScale: range(.25, 1.5),
+  batteryMode: choice('economy', 'pause', 'ignore'),
+  pauseOnFullscreen: bool,
+  pauseOnHeat: bool,
+  gpuTempLimit: range(55, 100, true),
+  cpuTempLimit: range(55, 105, true),
+  pauseOnLoad: bool,
+  cpuLoadLimit: range(40, 100, true),
+  memoryLimit: range(256, 4096, true),
+  screensaverMinutes: range(0, 240, true),
   // Rendu photoréaliste
   look: choice('natural', 'cinematic', 'cozy', 'frost', 'vintage', 'custom'),
   toneMapping: choice('agx', 'aces', 'neutral', 'filmic'),
@@ -78,7 +100,10 @@ export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, theme: 'midnight',
+  automatic: false, wallpaperPaused: false, theme: 'midnight', language: 'auto', onboarded: false,
+  wallpaperEnabled: false, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
+  batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
+  pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
@@ -103,6 +128,8 @@ export function validateSettings(value) {
     }
   }
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
+  result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)
+    ? [...new Set(input.wallpaperMonitors.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128))].slice(0, 16) : [];
   return result;
 }
 

@@ -1,0 +1,63 @@
+Échelle de résolution|Resolution scale|Escala de resolución|Auflösungsskalierung|Scala di risoluzione|Escala de resolução|分辨率缩放|解像度スケール
+Éclairage du chalet|Cabin lighting|Iluminación del chalé|Hüttenbeleuchtung|Illuminazione dello chalet|Iluminação do chalé|小屋照明|山小屋の照明
+Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.|Physical lighting, PBR materials, environment reflections and camera-style grading. Every setting applies instantly.|Iluminación física, materiales PBR, reflejos del entorno y etalonaje de tipo cámara. Cada ajuste se aplica al instante.|Physikalisches Licht, PBR-Materialien, Umgebungsreflexionen und kameraartige Farbkorrektur. Jede Einstellung wirkt sofort.|Luce fisica, materiali PBR, riflessi ambientali e color grading in stile fotocamera. Ogni regolazione si applica subito.|Iluminação física, materiais PBR, reflexos do ambiente e correção de cor tipo câmara. Cada ajuste aplica-se de imediato.|物理光照、PBR 材质、环境反射与相机级调色，每项设置即时生效。|物理ベースの照明、PBR マテリアル、環境反射、カメラ風のカラーグレーディング。設定はすぐに反映されます。
+Économe (GPU intégré)|Power saving (integrated GPU)|Ahorro (GPU integrada)|Sparsam (integrierte GPU)|Risparmio (GPU integrata)|Económico (GPU integrada)|节能（集成显卡）|省電力（内蔵 GPU）
+Économie|Economy|Ahorro|Sparsam|Risparmio|Económico|节能|エコノミー
+Écran de veille|Screen saver|Salvapantallas|Bildschirmschoner|Salvaschermo|Proteção de ecrã|屏幕保护|スクリーンセーバー
+Écran de veille Winterlight|Winterlight screen saver|Salvapantallas Winterlight|Winterlight-Bildschirmschoner|Salvaschermo Winterlight|Proteção de ecrã Winterlight|Winterlight 屏幕保护|Winterlight スクリーンセーバー
+Écran de veille indisponible : {error}|Screen saver unavailable: {error}|Salvapantallas no disponible: {error}|Bildschirmschoner nicht verfügbar: {error}|Salvaschermo non disponibile: {error}|Proteção de ecrã indisponível: {error}|屏幕保护不可用：{error}|スクリーンセーバーを利用できません：{error}
+Écrans|Displays|Pantallas|Bildschirme|Schermi|Ecrãs|显示器|ディスプレイ
+Élevé|High|Alto|Hoch|Elevato|Elevado|高|高
+Élevée|High|Alta|Hoch|Elevata|Elevada|高|高
+Émeraude et cuivre|Emerald and copper|Esmeralda y cobre|Smaragd und Kupfer|Smeraldo e rame|Esmeralda e cobre|翡翠与铜|エメラルドと銅
+Équilibré|Balanced|Equilibrado|Ausgewogen|Bilanciato|Equilibrado|均衡|バランス
+Équilibrée|Balanced|Equilibrada|Ausgewogen|Bilanciata|Equilibrada|均衡|バランス
+Étalonnage|Color grading|Etalonaje|Farbkorrektur|Color grading|Correção de cor|调色|カラーグレーディング
+État indisponible|Status unavailable|Estado no disponible|Status nicht verfügbar|Stato non disponibile|Estado indisponível|状态不可用|状態を取得できません
+Étoiles|Stars|Estrellas|Sterne|Stelle|Estrelas|星星|星
+neutre|neutral|neutro|neutral|neutro|neutro|中性|ニュートラル
+vif|bright|vivo|hell|vivo|vivo|明亮|明るい
+profond|deep|profundo|tief|profondo|profundo|深沉|深い
+chaud|warm|cálido|warm|caldo|quente|暖|暖色
+froid|cool|frío|kalt|freddo|frio|冷|寒色
+principal|primary|principal|primär|principale|principal|主屏|メイン
+actif|active|activo|aktiv|attivo|ativo|已启用|有効
+Processeur|Processor|Procesador|Prozessor|Processore|Processador|处理器|プロセッサー
+Carte graphique|Graphics card|Tarjeta gráfica|Grafikkarte|Scheda grafica|Placa gráfica|显卡|グラフィックカード
+État thermique|Thermal state|Estado térmico|Thermischer Zustand|Stato termico|Estado térmico|散热状态|温度状態
+Mémoire de Winterlight|Winterlight memory|Memoria de Winterlight|Winterlight-Speicher|Memoria di Winterlight|Memória do Winterlight|Winterlight 内存|Winterlight のメモリ
+Alimentation|Power|Alimentación|Stromversorgung|Alimentazione|Alimentação|电源|電源
+nominal|nominal|nominal|normal|nominale|nominal|正常|正常
+correct|fair|aceptable|ordentlich|discreto|razoável|尚可|良好
+sérieux|serious|serio|ernst|serio|sério|严重|深刻
+critique|critical|crítico|kritisch|critico|crítico|危急|危険
+application en plein écran|full-screen app|aplicación a pantalla completa|Vollbild-App|app a schermo intero|aplicação em ecrã inteiro|全屏应用|全画面アプリ
+fonctionnement sur batterie|running on battery|funcionamiento con batería|Akkubetrieb|funzionamento a batteria|funcionamento a bateria|使用电池|バッテリー駆動
+température du GPU|GPU temperature|temperatura de la GPU|GPU-Temperatur|temperatura della GPU|temperatura da GPU|GPU 温度|GPU 温度
+température du CPU|CPU temperature|temperatura de la CPU|CPU-Temperatur|temperatura della CPU|temperatura do CPU|CPU 温度|CPU 温度
+surchauffe signalée par le système|overheating reported by the system|sobrecalentamiento indicado por el sistema|vom System gemeldete Überhitzung|surriscaldamento segnalato dal sistema|sobreaquecimento indicado pelo sistema|系统报告过热|システムが過熱を報告
+processeur très sollicité|processor under heavy load|procesador muy ocupado|Prozessor stark ausgelastet|processore molto impegnato|processador muito ocupado|处理器高负载|CPU 高負荷
+Pause automatique|Automatic pause|Pausa automática|Automatische Pause|Pausa automatica|Pausa automática|自动暂停|自動一時停止
+Activer le fond animé|Turn on live wallpaper|Activar el fondo animado|Live-Hintergrund aktivieren|Attiva lo sfondo animato|Ativar o fundo animado|启用动态壁纸|動く壁紙を有効にする
+Pause en cas de surchauffe|Pause when overheating|Pausa en caso de sobrecalentamiento|Pause bei Überhitzung|Pausa in caso di surriscaldamento|Pausa em caso de sobreaquecimento|过热时暂停|過熱時に一時停止
+GPU au-delà de 85 °C ou alerte thermique du système.|GPU above 85 °C or a system thermal alert.|GPU por encima de 85 °C o alerta térmica del sistema.|GPU über 85 °C oder thermische Systemwarnung.|GPU oltre 85 °C o allarme termico di sistema.|GPU acima de 85 °C ou alerta térmico do sistema.|GPU 超过 85 °C 或系统发出过热警报。|GPU が 85 °C 超、またはシステムの温度警告。
+Pause pendant un jeu ou une vidéo|Pause during games or videos|Pausa durante un juego o un vídeo|Pause bei Spielen oder Videos|Pausa durante giochi o video|Pausa durante jogos ou vídeos|游戏或视频时暂停|ゲームや動画の再生中は一時停止
+Application en plein écran au premier plan.|Full-screen app in the foreground.|Aplicación a pantalla completa en primer plano.|Vollbild-App im Vordergrund.|App a schermo intero in primo piano.|Aplicação em ecrã inteiro em primeiro plano.|前台全屏应用。|最前面の全画面アプリ。
+Winterlight démarre dans la zone de notification.|Winterlight starts in the notification area.|Winterlight se inicia en el área de notificación.|Winterlight startet im Infobereich.|Winterlight si avvia nell’area di notifica.|O Winterlight inicia na área de notificação.|Winterlight 在通知区域启动。|Winterlight は通知領域で起動します。
+Winterlight peut animer le fond d’écran de tous vos écrans.|Winterlight can animate the wallpaper on all your displays.|Winterlight puede animar el fondo de todas tus pantallas.|Winterlight kann den Hintergrund aller Bildschirme beleben.|Winterlight può animare lo sfondo di tutti i tuoi schermi.|O Winterlight pode animar o fundo de todos os seus ecrãs.|Winterlight 可为所有显示器提供动态壁纸。|Winterlight はすべてのディスプレイの壁紙を動かせます。
+Le fond animé n’est pas disponible sur ce système.|Live wallpaper is not available on this system.|El fondo animado no está disponible en este sistema.|Live-Hintergrund ist auf diesem System nicht verfügbar.|Lo sfondo animato non è disponibile su questo sistema.|O fundo animado não está disponível neste sistema.|此系统不支持动态壁纸。|このシステムでは動く壁紙を利用できません。
+Bienvenue|Welcome|Bienvenida|Willkommen|Benvenuto|Boas-vindas|欢迎|ようこそ
+Ambiance|Mood|Ambiente|Stimmung|Atmosfera|Ambiente|氛围|雰囲気
+Bureau|Desktop|Escritorio|Desktop|Desktop|Área de trabalho|桌面|デスクトップ
+Terminé|Done|Listo|Fertig|Fine|Concluído|完成|完了
+SAUVEGARDE|BACKUP|COPIA DE SEGURIDAD|SICHERUNG|BACKUP|CÓPIA DE SEGURANÇA|备份|バックアップ
+Sapin d’intérieur|Indoor tree|Árbol de interior|Baum im Haus|Albero da interno|Árvore de interior|室内圣诞树|室内ツリー
+Le salon d’hiver|The winter lounge|El salón de invierno|Das Winterzimmer|Il salotto d’inverno|A sala de inverno|冬日客厅|冬のリビング
+Une pièce calme, sans sapin d’intérieur.|A quiet room, without an indoor tree.|Una sala tranquila, sin árbol de interior.|Ein ruhiger Raum ohne Baum.|Una stanza tranquilla, senza albero.|Uma sala calma, sem árvore de interior.|安静的房间，没有室内圣诞树。|室内ツリーのない静かな部屋。
+Décor 3D animé, inspiré de la photographie de référence.|Animated 3D setting inspired by the reference photograph.|Decorado 3D animado inspirado en la fotografía de referencia.|Animierte 3D-Kulisse nach dem Referenzfoto.|Ambientazione 3D animata ispirata alla foto di riferimento.|Cenário 3D animado inspirado na fotografia de referência.|受参考照片启发的 3D 动态场景。|参考写真をもとにした動く 3D 背景。
+La synchronisation du bureau a échoué.|Desktop sync failed.|La sincronización del escritorio falló.|Desktop-Synchronisierung fehlgeschlagen.|Sincronizzazione del desktop non riuscita.|A sincronização da área de trabalho falhou.|桌面同步失败。|デスクトップの同期に失敗しました。
+Impossible de conserver les réglages sur cet appareil.|Settings could not be saved on this device.|No se pueden guardar los ajustes en este dispositivo.|Einstellungen konnten nicht gespeichert werden.|Impossibile salvare le impostazioni su questo dispositivo.|Não foi possível guardar as definições neste dispositivo.|无法在本设备保存设置。|このデバイスに設定を保存できません。
+Impossible de vérifier l’état du bureau.|Could not check desktop status.|No se puede comprobar el estado del escritorio.|Desktop-Status konnte nicht geprüft werden.|Impossibile verificare lo stato del desktop.|Não foi possível verificar o estado da área de trabalho.|无法检查桌面状态。|デスクトップの状態を確認できません。
+Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.|3D rendering cannot start. Check that WebGL is available, then reload.|El renderizado 3D no puede iniciarse. Comprueba WebGL y recarga.|3D-Rendering kann nicht starten. WebGL prüfen und neu laden.|Il rendering 3D non può avviarsi. Verifica WebGL e ricarica.|A renderização 3D não pode iniciar. Verifique o WebGL e recarregue.|无法启动 3D 渲染，请检查 WebGL 后重新加载。|3D 描画を開始できません。WebGL を確認して再読み込みしてください。
+Comparer les {n} silhouettes|Compare the {n} silhouettes|Comparar las {n} siluetas|Die {n} Silhouetten vergleichen|Confronta le {n} sagome|Comparar as {n} silhuetas|比较 {n} 种树形|{n} 種類のシルエットを比較
+Aperçu libéré pour économiser la mémoire pendant que le bureau est animé. Reprenez l’aperçu pour l’afficher.|Preview released to save memory while the desktop is animated. Resume the preview to show it.|Vista previa liberada para ahorrar memoria mientras el escritorio está animado. Reanúdala para verla.|Vorschau freigegeben, um Speicher zu sparen, solange der Desktop animiert ist. Setzen Sie die Vorschau fort, um sie anzuzeigen.|Anteprima liberata per risparmiare memoria mentre il desktop è animato. Riprendila per visualizzarla.|Pré-visualização libertada para poupar memória enquanto a área de trabalho está animada. Retome-a para a ver.|桌面动画运行期间已释放预览以节省内存。恢复预览即可显示。|デスクトップのアニメーション中はメモリ節約のためプレビューを解放しています。再開すると表示されます。

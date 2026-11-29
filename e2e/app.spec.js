@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    let settings = {};
+    try { settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {}; } catch {}
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ ...settings, language: 'fr', onboarded: true }));
+  });
+});
+
 test('les profils réduisent le rendu et les choix persistent', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -567,8 +575,8 @@ test('les sapins bougent avec le vent et reviennent au repos si l’animation es
 
 test('les budgets de neige et de feu affichés correspondent aux ressources du moteur', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#resource-stats')).toContainText('Tableaux CPU de neige');
-  await expect(page.locator('#resource-stats')).toContainText('budget théorique');
+  await expect(page.locator('#resource-stats')).toContainText('Neige :');
+  await expect(page.locator('#resource-stats')).toContainText('Feu :');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
     const { defaults } = await import('/src/settings.js');
@@ -594,6 +602,7 @@ test('les budgets de neige et de feu affichés correspondent aux ressources du m
   expect(result.low.firePixelBytes).toBe(48*48*4*2);
   expect(result.off.snowBytes).toBe(0);
   expect(result.off.firePixelBytes).toBe(0);
+  expect(result.high.treeBytes).toBeGreaterThan(0);
 });
 
 test('le fond de bureau se suspend indépendamment et respecte le mouvement réduit', async ({ page, context }) => {
@@ -773,16 +782,16 @@ test('le détail du sapin réduit et libère effectivement ses instances', async
 test('les silhouettes se comparent sans imposer de sapin ni de décorations', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    if (!localStorage.getItem('winterlight.settings.v1')) {
-      localStorage.setItem('winterlight.settings.v1', JSON.stringify({
-        scene: 'tree', textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false,
-        treeOrnaments: false, treeSnow: false, treeGifts: true, lights: false
-      }));
-    }
+    const settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {};
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({
+      ...settings, language: 'fr', onboarded: true,
+      scene: 'tree', textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false,
+      treeOrnaments: false, treeSnow: false, treeGifts: true, lights: false
+    }));
   });
   await page.goto('/');
-  await page.locator('.tree-gallery summary').click();
-  const swatch = page.locator('.tree-swatch').nth(1);
+  await page.locator('[data-interior-scenes] .tree-gallery summary').click();
+  const swatch = page.locator('[data-model]').nth(1);
   const id = await swatch.getAttribute('data-model');
   const before = await page.locator('#scene').screenshot();
   await swatch.click();
@@ -805,7 +814,7 @@ test('les silhouettes se comparent sans imposer de sapin ni de décorations', as
   await expect(page.locator('#treeOrnaments')).not.toBeChecked();
   await page.locator('[data-scene="photo"]').click();
   await expect(page.locator('#treeModel')).toBeHidden();
-  await expect(page.locator('#landscapeTrees')).toBeHidden();
+  await expect(page.locator('#landscapeTrees')).toBeVisible();
   await expect(page.locator('#photoIndex')).toBeVisible();
   await expect(page.locator('#error')).toBeHidden();
 });
@@ -873,24 +882,29 @@ test('la nuit anime les nuages et libère ses ressources en changeant de scène'
   expect(result.materialDisposed).toBe(true);
 });
 
-test('la collection affiche les seize images fixes et conserve la sélection', async ({ page, context }) => {
+test('la collection affiche les seize décors 3D et conserve la sélection', async ({ page, context }) => {
+  test.setTimeout(360000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1',
+      JSON.stringify({ textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false, shadows: false }));
+  });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const firstResponse = page.waitForResponse(response => response.url().includes('.jpeg') && response.status() === 200);
+  const backgrounds = [];
+  page.on('request', request => { if (request.url().includes('.jpeg')) backgrounds.push(request.url()); });
   await page.locator('[data-scene="photo"]').click();
   await expect(page.locator('#photoIndex option')).toHaveCount(16);
-  await expect(page.locator('#snow')).toBeHidden();
-  const first = await firstResponse;
-  expect(first.ok()).toBe(true);
+  await expect(page.locator('#snow')).toBeVisible();
+  await expect(page.locator('#cameraAngle')).toBeVisible();
   for (let i = 1; i < 16; i++) {
-    const response = page.waitForResponse(response => response.url().includes('.jpeg') && response.status() === 200);
     await page.locator('#photoIndex').selectOption(String(i));
-    await response;
+    await expect(page.locator('#error')).toBeHidden();
   }
   await page.reload();
-  await expect(page.locator('#summary-scene')).toHaveText('Images d’hiver');
+  await expect(page.locator('#summary-scene')).toHaveText('Décors d’hiver');
   await expect(page.locator('#photoIndex')).toHaveValue('15');
   const wallpaper = await context.newPage();
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
@@ -898,9 +912,10 @@ test('la collection affiche les seize images fixes et conserve la sélection', a
   await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'photo');
   await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
   expect(errors).toEqual([]);
+  expect(backgrounds).toEqual([]);
 });
 
-test('les images sont chargées à la demande et libérées lors du changement de scène', async ({ page }) => {
+test('les décors reconstruits animent leurs éléments et libèrent leurs ressources', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
@@ -908,28 +923,34 @@ test('les images sont chargées à la demande et libérées lors du changement d
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
-    const engine = new Engine(canvas, { ...defaults, scene: 'photo' }, () => {});
-    const wait = async predicate => {
-      const end = Date.now() + 10000;
-      while (!predicate() && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 20));
-      if (!predicate()) throw new Error('Image non chargée');
-    };
-    await wait(() => !!engine.photoTexture);
-    const first = engine.photoTexture;
+    const settings = { ...defaults, scene: 'photo', treeQuality: 'low', textureQuality: 'low', shadows: false };
+    const engine = new Engine(canvas, settings, () => {});
+    engine.setRunning(false);
+    const first = engine.reference.root.children.find(object => object.isMesh).geometry;
     let firstDisposed = false, secondDisposed = false;
     first.addEventListener('dispose', () => { firstDisposed = true; });
-    engine.apply({ ...defaults, scene: 'photo', photoIndex: 15 });
-    await wait(() => engine.photoTexture !== first);
-    const second = engine.photoTexture;
+    engine.apply({ ...settings, photoIndex: 9 });
+    const lake = engine.reference.root.children.find(object => object.name === 'reflecting-lake');
+    const second = lake.getRenderTarget();
     second.addEventListener('dispose', () => { secondDisposed = true; });
-    const noLoop = !engine.frame && !engine.timer;
+    const noBackgroundImage = !engine.scene.background?.isTexture;
+    engine.running = true;
+    engine.schedule = () => {};
+    engine.last = 100;
+    engine.lastRendered = 100;
+    engine.tick(200);
+    const animated = engine.forest.sky.material.uniforms.time.value > 0;
     const snowBytes = engine.snowPositions.byteLength;
     engine.apply(defaults);
     engine.dispose();
     canvas.remove();
-    return { firstDisposed, secondDisposed, noLoop, snowBytes };
+    return { firstDisposed, secondDisposed, noBackgroundImage, animated, snowBytes };
   });
-  expect(result).toEqual({ firstDisposed: true, secondDisposed: true, noLoop: true, snowBytes: 0 });
+  expect(result.firstDisposed).toBe(true);
+  expect(result.secondDisposed).toBe(true);
+  expect(result.noBackgroundImage).toBe(true);
+  expect(result.animated).toBe(true);
+  expect(result.snowBytes).toBeGreaterThan(0);
 });
 
 test('le chalet possède un feu réglable et se synchronise avec le bureau', async ({ page, context }) => {

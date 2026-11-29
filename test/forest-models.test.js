@@ -7,16 +7,20 @@ import { createCabinEnvironment } from '../src/cabin-scene.js';
 import { createWindowView } from '../src/window-view.js';
 import { snowGroundHeight, snowSurfaceHeight } from '../src/snow.js';
 import { TREE_MODELS } from '../src/tree-models.js';
+import { createConiferGeometry } from '../src/conifer.js';
 
 const atlas = new Texture();
-const textures = { conifers: () => atlas, moon: () => null, pbr: () => ({}) };
+const textures = { needles: () => atlas, moon: () => null, pbr: () => ({}) };
+const isTree = mesh => mesh.name.startsWith('conifer:');
 
 test('la forêt conserve ses essences extérieures entre LOD et réduit réellement le maillage', () => {
   const counts = [], populations = [];
   for (const quality of ['low', 'medium', 'high']) {
     const scene = new Scene(), forest = createForestScene(scene, { quality, textures });
-    const batches = scene.children.filter(mesh => mesh.material?.map === atlas);
-    assert.ok(batches.length <= 12 && batches.every(mesh => mesh.isInstancedMesh && mesh.material.alphaTest > 0));
+    const batches = scene.children.filter(isTree);
+    assert.equal(batches.reduce((n, mesh) => n + mesh.count, 0), 244);
+    assert.ok(batches.every(mesh => mesh.isInstancedMesh && mesh.material[0].alphaTest > 0));
+    assert.equal(new Set(batches.map(mesh => mesh.name)).size, TREE_MODELS.length);
     const profiles = forest.snowObstacles.map(tree => tree.profile);
     assert.ok(new Set(profiles).size > 1);
     assert.ok(profiles.every(profile => TREE_MODELS.some(model => model.profile === profile && model.outdoor)));
@@ -27,6 +31,21 @@ test('la forêt conserve ses essences extérieures entre LOD et réduit réellem
   assert.deepEqual(populations[0], populations[1]);
   assert.deepEqual(populations[1], populations[2]);
   assert.ok(counts[0] < counts[1] && counts[1] < counts[2]);
+});
+
+test('les couronnes ont des rameaux tout autour du tronc, et pas un portrait orienté vers la caméra', () => {
+  for (const model of [TREE_MODELS[0], TREE_MODELS[3], TREE_MODELS[31]]) {
+    const geometry = createConiferGeometry(model, 'medium');
+    const p = geometry.attributes.position;
+    const quadrants = new Set();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.hypot(p.getX(i), p.getZ(i)) > .08) quadrants.add(`${Math.sign(p.getX(i))}:${Math.sign(p.getZ(i))}`);
+    }
+    assert.equal(quadrants.size, 4);
+    assert.ok(geometry.boundingSphere.radius > .4);
+    assert.ok(geometry.groups.length >= 2);
+    geometry.dispose();
+  }
 });
 
 test('les arbres plient sans déplacer leur pied ; cachés, ils ne bougent ni ne retiennent les flocons', () => {
@@ -67,7 +86,7 @@ test('masquer la lisière ne masque pas les fenêtres, le chalet ni le paysage',
     scene => createWinterNightScene(scene, { textures })
   ]) {
     const scene = new Scene(), view = build(scene);
-    const trees = scene.children.filter(object => object.material?.map === atlas);
+    const trees = scene.children.filter(isTree);
     const rest = scene.children.filter(object => !trees.includes(object)).map(object => [object, object.visible]);
     assert.ok(trees.length > 0);
     view.setTreesVisible(false);

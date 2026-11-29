@@ -19,10 +19,12 @@ test('adaptation progressive seulement après deux mesures lentes et dans les bo
   assert.equal(adaptPerformance(slow, 30, 30, limits).slowSamples, 0);
   const reduced = adaptPerformance(slow, 10, 30, limits);
   assert.equal(reduced.scale, .5);
-  const fewer = adaptPerformance(adaptPerformance(reduced, 10, 30, limits), 10, 30, limits);
+  let minimum = reduced;
+  while (minimum.scale > .35) minimum = adaptPerformance(adaptPerformance(minimum, 10, 30, limits), 10, 30, limits);
+  const fewer = adaptPerformance(adaptPerformance(minimum, 10, 30, limits), 10, 30, limits);
   assert.equal(fewer.particles, 40);
-  assert.equal(adaptPerformance({ scale: .5, particles: 0, slowSamples: 1 }, 10, 30, limits).particles, 0);
-  assert.equal(adaptPerformance({ scale: .5, particles: 80, slowSamples: 1 }, 10, 30, { ...limits, snow: false }).particles, 80);
+  assert.equal(adaptPerformance({ scale: .35, particles: 0, slowSamples: 1 }, 10, 30, limits).particles, 0);
+  assert.equal(adaptPerformance({ scale: .35, particles: 80, slowSamples: 1 }, 10, 30, { ...limits, snow: false }).particles, 80);
 });
 
 test('la qualité remonte lentement et ne dépasse jamais les préférences', () => {
@@ -86,8 +88,8 @@ test('la neige s’arrête approximativement sur les sapins plutôt que de les t
 
 test('les réglages invalides sont bornés et les valeurs manquantes restaurées', () => {
   const result = validateSettings({ fps: 500, scale: -1, particles: NaN, theme: 'bad', snow: 'false' });
-  assert.equal(result.fps, 60);
-  assert.equal(result.scale, .5);
+  assert.equal(result.fps, 144);
+  assert.equal(result.scale, .25);
   assert.equal(result.particles, defaults.particles);
   assert.equal(result.theme, defaults.theme);
   assert.equal(result.snow, defaults.snow);

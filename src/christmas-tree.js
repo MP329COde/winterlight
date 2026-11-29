@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
-import { TREE_MODELS, createTreeRelief, crownRadius } from './tree-models.js';
+import { TREE_MODELS, crownRadius } from './tree-models.js';
+import { lightLevel } from './lighting.js';
 
-export const branchBudgets = { low: 420, medium: 820, high: 1500 };
+export const branchBudgets = { low: 640, medium: 1280, high: 2400 };
 
 // Palettes de décorations (sRGB) : brillant, satiné, verre.
 export const ornamentPalettes = {
@@ -14,7 +15,7 @@ export const ornamentPalettes = {
 };
 
 export const lightPalettes = {
-  warm: [0xff9a42],
+  warm: [0xffc27b],
   gold: [0xffc04a],
   cold: [0xc8dcff],
   multicolor: [0xff2a20, 0x20ff4a, 0x2a5cff, 0xffa31a, 0xff3ad0]
@@ -61,7 +62,7 @@ function firBranches({ height, model, cards: budget, seed }) {
     const w = height * (.0013 + .0024 * (1 - t));
     wood.push(new THREE.Matrix4().multiplyMatrices(basis, scale.makeScale(w, length * .92, w)).setPosition(0, y, 0));
     for (let j = 0; j < perBranch && cards.length < budget; j++) {
-      const s = .48 + .5 * (j + .3 + random() * .4) / perBranch;
+      const s = .18 + .8 * (j + .3 + random() * .4) / perBranch;
       const bend = s * s * .22;                                    // pointe relevée
       p.copy(dir).multiplyScalar(length * s * .85); p.y += y + bend * length * .3;
       const lateral = j === perBranch - 1 ? (random() - .5) * .3 : (j % 2 ? 1 : -1) * (.55 + random() * .5);
@@ -70,7 +71,7 @@ function firBranches({ height, model, cards: budget, seed }) {
       side.applyAxisAngle(d, (random() - .5) * .5);                // roulis : rameau légèrement incliné
       normal.crossVectors(side, d).normalize();
       basis.makeBasis(side, d, normal);
-      const size = length * (.22 + random() * .16) * (1 - s * .25);
+      const size = length * (.32 + random() * .22) * (1 - s * .25);
       const m = new THREE.Matrix4().multiplyMatrices(basis, scale.makeScale(size * .85, size, size));
       m.setPosition(p);
       cards.push(m); depth.push(s);
@@ -90,26 +91,6 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.009, height * .029, height * .9, 10), materials.bark);
   trunk.position.y = height * .45; trunk.castShadow = true; root.add(trunk);
 
-  const frost = { value: 0 };
-  const portrait = new THREE.MeshStandardMaterial({
-    map: textures.conifers(), transparent: true, alphaTest: .18, forceSinglePass: true, side: THREE.DoubleSide, roughness: .92
-  });
-  portrait.onBeforeCompile = shader => {
-    shader.uniforms.treeFrost = frost;
-    shader.fragmentShader = 'uniform float treeFrost;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-      #include <map_fragment>
-      // Les plages claires du feuillage correspondent aux pointes exposées.
-      float needles = smoothstep(0.0, 0.016, diffuseColor.g - diffuseColor.r);
-      float tips = smoothstep(0.055, 0.24, diffuseColor.g);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.81, 0.9), treeFrost * needles * tips * 0.86);
-    `).replace('#include <emissivemap_fragment>', `
-      #include <emissivemap_fragment>
-      // La prise de vue contient déjà la lumière diffuse du feuillage profond.
-      totalEmissiveRadiance += diffuseColor.rgb * 0.38;
-    `);
-  };
-  const relief = new THREE.Mesh(new THREE.BufferGeometry(), portrait);
-  relief.scale.setScalar(height); relief.castShadow = relief.receiveShadow = true; root.add(relief);
   const snowBranches = new THREE.Group(); root.add(snowBranches);
   let branches, snowCaps, woodMesh, quality_, currentModel;
   const woodGeometry = new THREE.CylinderGeometry(.6, 1, 1, 5, 1).translate(0, .5, 0);
@@ -126,8 +107,6 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     const model = TREE_MODELS.find(item => item.id === name && item.interior);
     if (quality_ === next && currentModel === model) return;
     const index = TREE_MODELS.indexOf(model);
-    relief.geometry.dispose();
-    relief.geometry = createTreeRelief(model, next);
     if (currentModel !== model) placeDecorations(model, index);
     currentModel = model;
     const count = branchBudgets[next];
@@ -217,7 +196,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     const points = [];
     for (let i = 0; i < bulbCount; i++) {
       const fraction = i / (bulbCount - 1), angle = fraction * Math.PI * 13 + seed;
-      const t = .13 + .78 * fraction - .015 * Math.sin(angle * 2);
+      const t = .13 + .7 * fraction - .015 * Math.sin(angle * 2);
       const r = height * crownRadius(model, t) * .92;
       const p = new THREE.Vector3(Math.cos(angle) * r, t * height, Math.sin(angle) * r);
       points.push(p);
@@ -245,7 +224,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     glowLights.forEach(light => light.color.copy(mean));
   }
 
-  const starMaterial = new THREE.MeshPhysicalMaterial({ color: 0xffc356, metalness: 1, roughness: .22, clearcoat: 1, emissive: 0xffa630, emissiveIntensity: .5, envMapIntensity: 5 });
+  const starMaterial = new THREE.MeshPhysicalMaterial({ color: 0xd6aa51, metalness: 1, roughness: .26, clearcoat: 1, emissive: 0xffb567, emissiveIntensity: .04, envMapIntensity: 1.4 });
   const star = new THREE.Mesh(starGeometry(), starMaterial);
   star.position.y = height + .07; star.castShadow = true; ornaments.add(star);
 
@@ -253,18 +232,15 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   function animate(time, mode = 'twinkle', strength = 1) {
     let sum = 0;
     for (let i = 0; i < bulbCount; i++) {
-      let level = 1;
-      if (mode === 'twinkle') level = .55 + .45 * Math.max(0, Math.sin(time * (1.3 + (i * 37 % 11) * .21) + i * 1.7));
-      else if (mode === 'breathe') level = .45 + .55 * (.5 + .5 * Math.sin(time * 1.2));
-      else if (mode === 'chase') level = .2 + .8 * Math.pow(.5 + .5 * Math.sin(i * .5 - time * 3.2), 4);
-      bulbColor.setHex(bulbColors[i % bulbColors.length]).multiplyScalar(3.2 * level * strength);
+      const level = lightLevel(time, mode, i);
+      bulbColor.setHex(bulbColors[i % bulbColors.length]).multiplyScalar(2.5 * level * strength);
       bulbs.setColorAt(i, bulbColor);
       sum += level;
     }
     bulbs.instanceColor.needsUpdate = true;
     const average = sum / bulbCount;
     glowLights.forEach(light => { light.intensity = 2.4 * average * strength; });
-    starMaterial.emissiveIntensity = (.3 + .35 * average) * Math.max(.4, strength);
+    starMaterial.emissiveIntensity = .04 * average * strength;
   }
 
   setAppearance(quality, modelName);
@@ -279,12 +255,14 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       setPalette(settings.ornamentPalette);
       setLightColor(settings.lightColor);
       lights.visible = settings.lights;
+      starMaterial.emissiveIntensity = settings.lights ? .04 : 0;
       ornaments.visible = settings.treeOrnaments;
       snowBranches.visible = settings.treeSnow;
-      frost.value = Number(settings.treeSnow);
     },
     animate(time, mode, strength) { if (root.visible && lights.visible) animate(time, mode, strength); },
     get branchCount() { return branches?.count ?? 0; },
-    get branchMatrixBytes() { return branches ? branches.instanceMatrix.array.byteLength + snowCaps.instanceMatrix.array.byteLength : 0; }
+    get branchMatrixBytes() {
+      return [branches, snowCaps, woodMesh].reduce((bytes, mesh) => bytes + (mesh?.instanceMatrix.array.byteLength ?? 0), 0);
+    }
   };
 }

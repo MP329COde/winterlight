@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test('changer de cheminée ou la retirer conserve les autres modèles et laisse les fonds fixes intacts', async ({ page }) => {
+test('changer de cheminée ou la retirer conserve les autres modèles et les décors 3D restent réglables', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1',
-      JSON.stringify({ textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false }));
+      JSON.stringify({ language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false }));
   });
   await page.goto('/');
   await page.locator('.decor-gallery > summary').click();
@@ -32,7 +32,8 @@ test('changer de cheminée ou la retirer conserve les autres modèles et laisse 
   await expect(page.locator('#hearthModel')).toBeHidden();
   await page.locator('#ridgeModel').selectOption('none');
   await page.locator('[data-scene="photo"]').click();
-  await expect(page.locator('.decor-gallery')).toBeHidden();
+  await expect(page.locator('.decor-gallery')).toBeVisible();
+  await expect(page.locator('#landscapeTrees')).toBeVisible();
   await expect(page.locator('#photoIndex')).toBeVisible();
   await expect(page.locator('#error')).toBeHidden();
   expect(errors).toEqual([]);

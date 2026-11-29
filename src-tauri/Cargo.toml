@@ -1,18 +1,49 @@
 [package]
 name = "winterlight"
-version = "0.1.0"
+version = "0.2.0"
 description = "Prototype desktop Winterlight"
 edition = "2021"
 
 [features]
+default = ["wayland-layer-shell"]
 native-smoke-test = []
+# Fond animé Wayland via wlr-layer-shell (KDE Plasma, Sway, Hyprland, COSMIC…).
+# Nécessite libgtk-layer-shell-dev ; désactiver avec --no-default-features.
+wayland-layer-shell = ["dep:gtk-layer-shell"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sysinfo = { version = "0.40.4", default-features = false, features = ["system", "component", "gpu"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Power",
+  "Win32_System_SystemInformation",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+gtk-layer-shell = { version = "0.8", optional = true, features = ["v0_6"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

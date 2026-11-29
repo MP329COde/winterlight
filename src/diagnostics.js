@@ -7,7 +7,10 @@ const levels = {
   'storage-failed': 'error',
   'wallpaper-failed': 'error',
   'audio-failed': 'error',
-  'backup-invalid': 'warning'
+  'backup-invalid': 'warning',
+  'autostart-failed': 'error',
+  'screensaver-failed': 'error',
+  'preview-released': 'info'
 };
 const limit = 100;
 const key = 'winterlight.diagnostics.v1';
