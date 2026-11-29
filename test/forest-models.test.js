@@ -48,6 +48,13 @@ test('les couronnes ont des rameaux tout autour du tronc, et pas un portrait ori
   }
 });
 
+test('les arbres vus par une fenêtre se réduisent à la couronne opaque et au fût', () => {
+  const geometry = createConiferGeometry(TREE_MODELS[1], 'medium', { crownOnly: true });
+  assert.deepEqual(geometry.groups.map(group => group.materialIndex), [1, 3]);
+  assert.ok(geometry.attributes.position.array.every(Number.isFinite));
+  geometry.dispose();
+});
+
 test('les arbres plient sans déplacer leur pied ; cachés, ils ne bougent ni ne retiennent les flocons', () => {
   const scene = new Scene(), forest = createForestScene(scene, { textures, quality: 'low' });
   const first = scene.children.find(object => object.isInstancedMesh);

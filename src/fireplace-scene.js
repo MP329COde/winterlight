@@ -73,9 +73,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   let floor, room = null;
   if (cabin) {
     const floorSet = textures.pbr('planks', { tone: [.4, .26, .15], planks: 8, seed: 3 }, [15/2.4, 12/1.6]);
-    // Parquet vitrifié : un vernis (clearcoat) reflète la lueur du feu au-dessus du bois mat.
+    // Parquet ciré : légèrement satiné (un vernis clearcoat coûterait un programme de shader de plus).
     floor = addMesh(root, new THREE.PlaneGeometry(15, 12),
-      new THREE.MeshPhysicalMaterial({ ...floorSet, roughness: 1, clearcoat: .45, clearcoatRoughness: .3 }), 0, 0, 2, { cast: false });
+      new THREE.MeshStandardMaterial({ ...floorSet, roughness: .82 }), 0, 0, 2, { cast: false });
     floor.rotation.x = -Math.PI/2;
   } else {
     room = buildRoom(root, textures, { width: 18, depth: 16, wallZ: -4, window: { x: -4.6, y: 3.4, w: 2.3, h: 2.6 }, quality });

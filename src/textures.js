@@ -310,8 +310,9 @@ export const generators = {
 export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false, species = 'fir', channel = 'color' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  // Les variantes relues pixel par pixel restent sur le CPU : la relecture d'un canvas accéléré est très lente.
-  const ctx = canvas.getContext('2d', { willReadFrequently: snowOnly || channel !== 'color' });
+  // Toutes les variantes sont relues (mipmaps de couverture, normales) : un canevas en mémoire CPU
+  // évite des relectures GPU très lentes, surtout en rendu logiciel.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const rand = (() => { let s = seed*9301 + 49297; return () => ((s = (s*9301 + 49297) % 233280) / 233280); })();
   const s = size/256;
   const drawBranch = (x0, y0, angle, length, width, depth) => {
@@ -408,7 +409,7 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
 export function crownMass(size, { species = 'spruce', seed = 3, snow = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   let state = seed * 9301 + 49297;
   const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
   const s = size / 512;

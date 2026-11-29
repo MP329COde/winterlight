@@ -258,7 +258,9 @@ function crownShell(model, quality) {
 }
 
 // Groupes : 0 aiguilles, 1 bois, 2 dépôts de neige (modèles givrés), 3 couronne opaque.
-export function createConiferGeometry(model, quality = 'medium') {
+// crownOnly : arbres vus à travers une fenêtre, réduits à la couronne opaque et au fût ; la scène
+// intérieure n'a alors pas à compiler les programmes des cartes d'aiguilles et des dépôts de neige.
+export function createConiferGeometry(model, quality = 'medium', { crownOnly = false } = {}) {
   // La couronne opaque porte la masse : les rameaux ne dessinent plus que les pointes et le relief.
   const budget = { low: 90, medium: 240, high: 520 }[quality];
   const card = createCardGeometry(quality === 'high');
@@ -291,11 +293,12 @@ export function createConiferGeometry(model, quality = 'medium') {
   // Fût visible seulement sous la couronne (dans la couronne, il traverserait les plans croisés).
   const bole = Math.min(.94, crown.base + .08);
   const trunk = new THREE.CylinderGeometry(.016 * (1 - bole) + .003, .016, bole, quality === 'low' ? 6 : 10).translate(0, bole / 2, 0);
-  const parts = [leaves, mergeGeometries([trunk, ...branches])];
-  if (deposits.length) parts.push(mergeGeometries(deposits));
+  const parts = crownOnly ? [trunk] : [leaves, mergeGeometries([trunk, ...branches])];
+  if (deposits.length && !crownOnly) parts.push(mergeGeometries(deposits));
   const shell = crownShell(model, quality);
   parts.push(shell);
   const geometry = mergeGeometries(parts, true);
+  if (crownOnly) geometry.groups[0].materialIndex = 1;
   geometry.groups.at(-1).materialIndex = 3;
   [...foliage, ...deposits, ...branches, ...parts, card, trunk, twig].forEach(g => g.dispose());
   geometry.computeBoundingSphere();
@@ -314,7 +317,6 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       // Paysage d'hiver : neige posée sur le dessus des rameaux, contre-jour lunaire, teinte par arbre.
       foliageShading(materials.needles, { snow: throughWindow ? .7 : .82, translucency: throughWindow ? .15 : .4,
         silver: species === 'fir' ? .3 : .12, variation: .18 });
-      foliageShading(materials.bark, { snow: .9, windward: .3, translucency: 0, variation: .25 });
       // Couronne opaque : masse de ramure peinte (neige comprise), qui cache le fût.
       materials.crown = new THREE.MeshStandardMaterial({ map: textures.crown?.({ species, seed: 3 }) ?? null, alphaTest: .5,
         alphaToCoverage: true, roughness: .88, metalness: 0, envMapIntensity: throughWindow ? .08 : .55 });
@@ -348,7 +350,7 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
     });
     for (const [model, instances] of batches) {
       const materials = materialsFor(model.species);
-      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality),
+      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality, { crownOnly: throughWindow }),
         [materials.needles, materials.bark, materials.snow, materials.crown], instances.length);
       mesh.name = `conifer:${model.id}`;
       mesh.castShadow = foreground && !throughWindow;

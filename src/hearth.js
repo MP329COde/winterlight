@@ -71,6 +71,8 @@ export function createHearthFacing(parent, textures) {
     finish.map = surface.map;
     finish.normalMap = surface.normalMap;
     finish.roughnessMap = surface.roughnessMap;
+    // Même détail de surface que les autres maçonneries : programme partagé, pas de compilation en plus.
+    if (surface.onBeforeCompile) { finish.onBeforeCompile = surface.onBeforeCompile; finish.customProgramCacheKey = surface.customProgramCacheKey; }
     finish.color.setHex(color);
     finish.metalness = id === 'iron' ? .75 : 0;
     finish.normalScale.setScalar(index < 2 ? .6 : .22);
