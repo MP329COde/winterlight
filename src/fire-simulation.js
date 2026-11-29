@@ -76,8 +76,14 @@ export class FireSimulation {
     if (this.targets[0]?.width === size) return;
     this.material.uniforms.previous.value = null;
     this.targets.forEach(target => target.dispose());
+    // Demi-flottants si le GPU sait y rendre : en 8 bits, la décroissance de chaleur d'une image
+    // (≈ 2 % à 60 i/s) est inférieure au pas de quantification et laisse des résidus figés.
+    const extensions = this.renderer.extensions;
+    const half = !!this.renderer.capabilities?.isWebGL2 &&
+      !!(extensions?.has('EXT_color_buffer_float') || extensions?.has('EXT_color_buffer_half_float'));
+    this.bytesPerChannel = half ? 2 : 1;
     this.targets = [0, 1].map(() => new THREE.WebGLRenderTarget(size, size, {
-      type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false,
+      type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false,
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
     }));
     this.index = 0;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightLevel, firePulse } from '../src/lighting.js';
-import { snowSurfaceHeight, advanceSnow } from '../src/snow.js';
+import { snowSurfaceHeight, snowHeightField, snowPosition } from '../src/snow.js';
 
 test('les variations du feu sont bornées, continues et reproductibles après une pause', () => {
   for (let i = 0; i < 1000; i++) {
@@ -30,9 +30,13 @@ test('les flocons ne tombent pas sous les toitures, même après un changement d
   assert.equal(snowSurfaceHeight(0, -5, [roof]), 7);
   assert.equal(snowSurfaceHeight(6, -5, [roof]), 5);
   assert.ok(snowSurfaceHeight(7, -5, [roof]) < .2);
+  // Sous la toiture, un flocon est masqué (posé sur le toit) jusqu'à ce qu'il reparte en haut.
+  const field = snowHeightField('night', [roof]);
+  assert.ok(field.floorAt(0, -5) >= 6.9);
   const buffers = { positions: new Float32Array([0, 2, -5]), speeds: new Float32Array([.3]), phases: new Float32Array([0]) };
-  advanceSnow(buffers, 'night', 0, 0, 1, 0, [roof]);
-  assert.ok(buffers.positions[1] > 7);
+  assert.equal(snowPosition(buffers, 0, 'night', { fall: 0, drift: 0, time: 0 }, field.floorAt).visible, false);
+  buffers.positions[1] = 7.3;
+  assert.equal(snowPosition(buffers, 0, 'night', { fall: 0, drift: 0, time: 0 }, field.floorAt).visible, true);
   const rotated = { ...roof, halfWidth: 2, halfDepth: 1, rotation: Math.PI / 2 };
   assert.ok(snowSurfaceHeight(0, -3.5, [rotated]) > 5);
   assert.ok(snowSurfaceHeight(1.5, -5, [rotated]) < .2);

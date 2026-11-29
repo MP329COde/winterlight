@@ -48,6 +48,10 @@ export const GradingShader = {
       color *= mix(1.0, v, vignette);
       float n = hash(vUv * resolution + fract(time * 23.7) * 91.0) - .5;
       color += n * grain * .09 * (1.0 - luma * .6);
+      // Tramage triangulaire de ±1 niveau sur 8 bits : supprime les bandes des dégradés
+      // (ciel, halo du feu, vignettage) même sans grain.
+      vec2 pixel = gl_FragCoord.xy + fract(time * 7.13) * 57.0;
+      color += (hash(pixel) + hash(pixel + 17.31) - 1.0) / 255.0;
       gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
     }`
 };

@@ -1,0 +1,181 @@
+import * as THREE from 'three';
+
+// Flocons rendus comme un objectif photographique les verrait :
+//  - position calculée sur le GPU à partir de graines fixes (voir snow.js, même loi) ;
+//  - défocalisation : cercle de confusion selon l'écart à la distance de mise au point,
+//    énergie conservée (un flocon flou est plus grand mais plus ténu, avec un léger liseré) ;
+//  - flou de mouvement : traînée orientée selon la vitesse à l'écran pendant l'obturation ;
+//  - bord toujours anticrénelé sur au moins un pixel, taille minimale avec atténuation :
+//    jamais de point carré ni de pixel isolé qui scintille ;
+//  - silhouette irrégulière (agrégats) ou cristaux à six branches pour les gros flocons nets.
+export const snowVertex = `
+  attribute float flakeSize;
+  attribute float phase;
+  attribute float speed;
+  uniform float viewportHeight;
+  uniform float sizeScale;
+  uniform float fall;
+  uniform float drift;
+  uniform float time;
+  uniform float fallRate;
+  uniform float driftRate;
+  uniform float shutter;
+  uniform float focusDistance;
+  uniform float aperture;
+  uniform float pixelRatio;
+  uniform vec4 domain;   // minX, largeur, minZ, profondeur
+  uniform vec2 heights;  // haut, bas du volume de chute
+  uniform sampler2D field;
+  uniform float useField;
+  varying float vAlpha;
+  varying float vBlur;
+  varying vec2 vDir;
+  varying float vLength;
+  varying float vRadius;
+  varying float vSize;
+  varying float vSeed;
+  varying float vDepth;
+
+  vec2 sway(float t, float p) {
+    return vec2(.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7), .045 * sin(t * .57 + p * 1.9));
+  }
+  vec2 swayRate(float t, float p) {
+    return vec2(.048 * cos(t * .8 + p) + .04825 * cos(t * 1.93 + p * 2.7), .02565 * cos(t * .57 + p * 1.9));
+  }
+  vec2 toScreen(vec3 p) {
+    vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    // Largeur déduite de la projection (aspect = P[1][1] / P[0][0]) : seule la hauteur est fournie.
+    vec2 size = vec2(viewportHeight * projectionMatrix[1][1] / projectionMatrix[0][0], viewportHeight);
+    return clip.xy / max(clip.w, 1e-4) * .5 * size;
+  }
+
+  void main() {
+    float height = heights.x - heights.y;
+    vec2 s = sway(time, phase);
+    float y = heights.x - mod(heights.x - position.y + fall * speed, height);
+    float x = domain.x + mod(position.x - domain.x + drift + s.x, max(domain.y, 1e-4));
+    float z = position.z + s.y;
+    vec3 p = vec3(x, y, z);
+    float floorY = heights.y;
+    if (useField > .5) floorY = texture2D(field, vec2((x - domain.x) / domain.y, (z - domain.z) / max(domain.w, 1e-4))).r;
+
+    vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * viewPosition;
+    float depth = max(.05, -viewPosition.z);
+    vDepth = depth;
+    vSeed = fract(phase * 7.31);
+
+    // Diamètre net en pixels, puis cercle de confusion de l'objectif.
+    // Projection exacte : pixels par mètre à cette profondeur = P[1][1]·H/2 / profondeur.
+    float sharp = flakeSize * sizeScale * projectionMatrix[1][1] * viewportHeight * .5 / depth;
+    float coc = aperture * abs(1.0 / depth - 1.0 / focusDistance) * viewportHeight;
+    // Plafonné : un disque de flou plus grand coûterait beaucoup de remplissage pour un flocon à peine visible.
+    coc = min(coc, 18.0 * pixelRatio);
+    float diameter = sharp + coc;
+    vBlur = coc / max(diameter, 1e-3);
+
+    // Traînée pendant l'ouverture de l'obturateur (vitesse instantanée du flocon).
+    vec2 rate = swayRate(time, phase);
+    vec3 velocity = vec3(driftRate + rate.x, -fallRate * speed, rate.y);
+    vec2 delta = toScreen(p) - toScreen(p - velocity * shutter);
+    float streak = min(length(delta), 40.0 * pixelRatio);
+    vDir = streak > 1e-3 ? vec2(delta.x, -delta.y) / streak : vec2(0.0, 1.0);
+
+    // Jamais moins de 1,6 px : en dessous, la lumière est étalée sur 1,6 px et atténuée.
+    float minimum = 1.6;
+    float energy = diameter < minimum ? (diameter / minimum) * (diameter / minimum) : 1.0;
+    diameter = max(diameter, minimum);
+    vRadius = diameter * .5;
+    vLength = streak;
+    vSize = diameter + streak + 2.0;
+    gl_PointSize = vSize;
+
+    // Lumière conservée : flou et traînée étalent la même énergie sur une plus grande surface.
+    float spread = (sharp * sharp) / max(diameter * diameter, 1e-3) * diameter / (diameter + streak);
+    vAlpha = energy * clamp(mix(1.0, spread, .85), .05, 1.0);
+    vAlpha *= smoothstep(.25, .9, depth) * (1.0 - smoothstep(16.0, 40.0, depth));
+    vAlpha *= smoothstep(heights.x, heights.x - .35, y);
+    vAlpha *= step(floorY, y);
+  }
+`;
+
+export const snowFragment = `
+  uniform int flakeStyle;
+  uniform vec3 snowLight;
+  uniform vec3 fogColor;
+  uniform float fogDensity;
+  uniform float time;
+  varying float vAlpha;
+  varying float vBlur;
+  varying vec2 vDir;
+  varying float vLength;
+  varying float vRadius;
+  varying float vSize;
+  varying float vSeed;
+  varying float vDepth;
+  void main() {
+    if (vAlpha < .002) discard;
+    // Coordonnées en pixels autour du centre du sprite.
+    vec2 q = (gl_PointCoord - .5) * vSize;
+    float along = clamp(dot(q, vDir), -.5 * vLength, .5 * vLength);
+    vec2 local = q - along * vDir;
+    float d = length(local);
+    float radius = vRadius;
+    float focus = 1.0 - smoothstep(.15, .6, vBlur);
+    // Silhouette d'agrégat irrégulière ou cristal, seulement pour un flocon net et assez gros.
+    float detail = focus * smoothstep(3.0, 9.0, radius * 2.0) * (1.0 - smoothstep(2.0, 8.0, vLength));
+    float angle = atan(local.y, local.x);
+    if (flakeStyle == 0) {
+      radius *= 1.0 + detail * (.16 * sin(3.0 * angle + vSeed * 40.0) + .09 * sin(5.0 * angle + vSeed * 17.0));
+    } else if (flakeStyle == 2) {
+      float arms = pow(abs(cos(3.0 * (angle + vSeed * 6.2832))), 6.0);
+      radius *= mix(1.0, .45 + .75 * arms, detail);
+    }
+    // Bord anticrénelé : au moins un pixel, plus doux si l'image est floue.
+    float soft = max(1.0, radius * mix(.35, .9, vBlur));
+    float coverage = 1.0 - smoothstep(radius - soft, radius + .5, d);
+    // Poudreuse : cœur plus dense, halo diffus.
+    if (flakeStyle == 1) coverage *= 1.0 - .55 * smoothstep(0.0, radius, d);
+    // Disque de flou (bokeh) : intérieur uniforme avec un léger liseré.
+    float bokeh = smoothstep(.25, .8, vBlur);
+    coverage *= mix(1.0, .78 + .3 * smoothstep(.55, .95, d / max(radius, 1e-3)), bokeh);
+    float alpha = coverage * vAlpha;
+    if (alpha < .003) discard;
+    // Diffusion vers l'avant et scintillement discret des cristaux nets.
+    // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9).
+    float scatter = 1.5 + .5 * vSeed;
+    float glint = flakeStyle == 2 ? detail * pow(max(0.0, sin(time * 2.3 + vSeed * 60.0)), 24.0) * .9 : 0.0;
+    float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
+    vec3 color = mix(fogColor, snowLight * (scatter + glint), transmission);
+    gl_FragColor = vec4(color, alpha * .82 * transmission);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+export function createSnowMaterial() {
+  const field = new THREE.DataTexture(new Float32Array([0]), 1, 1, THREE.RedFormat, THREE.FloatType);
+  field.needsUpdate = true;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      viewportHeight: { value: 1 }, pixelRatio: { value: 1 },
+      sizeScale: { value: 1 }, flakeStyle: { value: 0 },
+      fall: { value: 0 }, drift: { value: 0 }, time: { value: 0 }, fallRate: { value: 1 }, driftRate: { value: 0 },
+      shutter: { value: 1 / 60 }, focusDistance: { value: 8 }, aperture: { value: .03 },
+      domain: { value: new THREE.Vector4(0, 1, 0, 1) }, heights: { value: new THREE.Vector2(1, 0) },
+      field: { value: field }, useField: { value: 0 },
+      snowLight: { value: new THREE.Color(.55, .65, .8) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }
+    },
+    vertexShader: snowVertex, fragmentShader: snowFragment,
+    transparent: true, depthWrite: false
+  });
+}
+
+// Carte de hauteurs → texture flottante échantillonnée sans filtrage (WebGL2 : R32F).
+export function snowFieldTexture({ data, size }) {
+  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat, THREE.FloatType);
+  texture.minFilter = texture.magFilter = THREE.NearestFilter;
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}

@@ -157,13 +157,25 @@ test('le champ GPU du feu évolue, change de résolution et est libéré', async
       document.body.append(canvas);
       const engine = new Engine(canvas, { ...defaults, fireQuality: 'low' }, () => {});
       engine.setRunning(false);
+      // Le champ du feu est en demi-flottants quand le GPU le permet : on relit en octets 0–255.
+      const readField = (renderer, target, size) => {
+        const bytes = new Uint8Array(size*size*4);
+        if (target.texture.type === 1016) {
+          const half = new Uint16Array(size*size*4);
+          renderer.readRenderTargetPixels(target, 0, 0, size, size, half);
+          for (let i = 0; i < half.length; i++) {
+            const h = half[i], e = (h >> 10) & 31, m = h & 1023;
+            const value = (e === 0 ? m / 1024 * 2 ** -14 : e === 31 ? 65504 : (1 + m / 1024) * 2 ** (e - 15)) * (h & 32768 ? -1 : 1);
+            bytes[i] = Math.max(0, Math.min(255, Math.round(value * 255)));
+          }
+        } else renderer.readRenderTargetPixels(target, 0, 0, size, size, bytes);
+        return bytes;
+      };
       const simulation = engine.fireSimulation;
       const size = simulation.targets[simulation.index].width;
-      const before = new Uint8Array(size*size*4);
-      engine.renderer.readRenderTargetPixels(simulation.targets[simulation.index], 0, 0, size, size, before);
+      const before = readField(engine.renderer, simulation.targets[simulation.index], size);
       for (let i=0; i<10; i++) simulation.step(.05, i*.05, 1);
-      const after = new Uint8Array(size*size*4);
-      engine.renderer.readRenderTargetPixels(simulation.targets[simulation.index], 0, 0, size, size, after);
+      const after = readField(engine.renderer, simulation.targets[simulation.index], size);
       const changed = before.some((value, i) => value !== after[i]);
       let disposed = false;
       simulation.targets[0].addEventListener('dispose', () => { disposed = true; });
@@ -362,8 +374,6 @@ test('l’adaptation réduit puis rétablit le rendu sans changer les préféren
       now += 6000;
       engine.sampleStart = now-5000;
       engine.sampleFrames = frames-1;
-      engine.last = now-100;
-      engine.lastRendered = now-100;
       engine.tick(now);
     };
     const originalWidth = canvas.width;
@@ -420,7 +430,7 @@ test('la neige de la forêt rencontre les sapins dans le moteur', async ({ page 
   const result = await page.evaluate(async () => {
     const { Engine } = await import('/src/engine.js');
     const defaults = { ...(await import('/src/settings.js')).defaults, renderMode: 'realtime' };
-    const { snowSurfaceHeight } = await import('/src/snow.js');
+    const { snowSurfaceHeight, snowPosition } = await import('/src/snow.js');
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
@@ -428,20 +438,28 @@ test('la neige de la forêt rencontre les sapins dans le moteur', async ({ page 
     engine.setRunning(false);
     const tree = engine.forest.snowObstacles[0];
     const surface = snowSurfaceHeight(tree.x, tree.z, engine.forest.snowObstacles);
-    engine.snowPositions.set([tree.x, surface + .01, tree.z], 0);
-    engine.snowSpeeds[0] = .5;
-    engine.snowPhases[0] = 0;
+    // La carte de hauteurs envoyée au shader contient la ramure du sapin.
+    const fieldHeight = engine.snowField.floorAt(tree.x, tree.z);
+    const buffers = { positions: new Float32Array([tree.x, surface + .01, tree.z]), speeds: new Float32Array([.5]), phases: new Float32Array([0]) };
+    const before = snowPosition(buffers, 0, 'forest', { fall: 0, drift: 0, time: 0 }, engine.snowField.floorAt).visible;
+    const after = snowPosition(buffers, 0, 'forest', { fall: 1, drift: 0, time: 0 }, engine.snowField.floorAt).visible;
+    // Le moteur fait avancer la chute par ses uniformes, sans renvoyer le tampon des flocons.
+    const version = engine.snowGeometry.attributes.position.version;
     engine.running = true;
     engine.schedule = () => {};
-    engine.last = 100;
-    engine.lastRendered = 100;
+    engine.tick(100);
     engine.tick(200);
-    const height = engine.snowPositions[1];
+    const fall = engine.snow.material.uniforms.fall.value;
+    const uploaded = engine.snowGeometry.attributes.position.version !== version;
     engine.dispose();
     canvas.remove();
-    return height;
+    return { surface, fieldHeight, before, after, fall, uploaded };
   });
-  expect(result).toBeCloseTo(7.4, 3);
+  expect(Math.abs(result.fieldHeight - result.surface)).toBeLessThan(.35);
+  expect(result.before).toBe(true);
+  expect(result.after).toBe(false);
+  expect(result.fall).toBeGreaterThan(0);
+  expect(result.uploaded).toBe(false);
 });
 
 test('les fissures des bûches suivent le feu et leurs ressources sont libérées', async ({ page }) => {
@@ -503,10 +521,23 @@ test('le vent déforme le feu et agit sur le champ de combustion', async ({ page
       left.step(.05, i*.05, 1, -1);
       right.step(.05, i*.05, 1, 1);
     }
+    // Le champ du feu est en demi-flottants quand le GPU le permet : on relit en octets 0–255.
+    const readField = (renderer, target, size) => {
+      const bytes = new Uint8Array(size*size*4);
+      if (target.texture.type === 1016) {
+        const half = new Uint16Array(size*size*4);
+        renderer.readRenderTargetPixels(target, 0, 0, size, size, half);
+        for (let i = 0; i < half.length; i++) {
+          const h = half[i], e = (h >> 10) & 31, m = h & 1023;
+          const value = (e === 0 ? m / 1024 * 2 ** -14 : e === 31 ? 65504 : (1 + m / 1024) * 2 ** (e - 15)) * (h & 32768 ? -1 : 1);
+          bytes[i] = Math.max(0, Math.min(255, Math.round(value * 255)));
+        }
+      } else renderer.readRenderTargetPixels(target, 0, 0, size, size, bytes);
+      return bytes;
+    };
     const size = left.targets[0].width;
-    const a = new Uint8Array(size*size*4), b = new Uint8Array(size*size*4);
-    engine.renderer.readRenderTargetPixels(left.targets[left.index], 0, 0, size, size, a);
-    engine.renderer.readRenderTargetPixels(right.targets[right.index], 0, 0, size, size, b);
+    const a = readField(engine.renderer, left.targets[left.index], size);
+    const b = readField(engine.renderer, right.targets[right.index], size);
     let leftVelocity = 0, rightVelocity = 0;
     for (let i=0; i<a.length; i+=4) { leftVelocity += a[i]; rightVelocity += b[i]; }
     left.dispose(); right.dispose(); engine.dispose(); canvas.remove();
@@ -562,8 +593,6 @@ test('les sapins bougent avec le vent et reviennent au repos si l’animation es
     const version = mesh.instanceMatrix.version;
     engine.running = true;
     engine.schedule = () => {};
-    engine.last = 100;
-    engine.lastRendered = 100;
     engine.tick(200);
     const stationary = mesh.instanceMatrix.version === version;
     engine.dispose();
@@ -584,22 +613,26 @@ test('les budgets de neige et de feu affichés correspondent aux ressources du m
     canvas.style.cssText = 'width:100px;height:100px';
     document.body.append(canvas);
     let stats;
+    const { FLAKES_PER_PARTICLE } = await import('/src/snow.js');
     const settings = { ...defaults, particles: 120, fireQuality: 'high' };
     const engine = new Engine(canvas, settings, () => {}, value => { stats = value; });
     engine.setRunning(false);
     const high = { ...stats };
+    const bytesPerChannel = engine.fireSimulation.bytesPerChannel;
     engine.apply({ ...settings, particles: 40, fireQuality: 'low' });
     const low = { ...stats };
     engine.apply({ ...settings, snow: false, fire: false });
     const off = { ...stats };
     engine.dispose();
     canvas.remove();
-    return { high, low, off };
+    return { high, low, off, flakes: FLAKES_PER_PARTICLE, bytesPerChannel };
   });
-  expect(result.high.snowBytes).toBe(120*24);
-  expect(result.low.snowBytes).toBe(40*24);
-  expect(result.high.firePixelBytes).toBe(160*160*4*2);
-  expect(result.low.firePixelBytes).toBe(48*48*4*2);
+  // Chaque unité de densité anime plusieurs flocons sur le GPU (24 octets de graines par flocon).
+  expect(result.high.snowBytes).toBe(120*result.flakes*24);
+  expect(result.low.snowBytes).toBe(40*result.flakes*24);
+  // Champ du feu en demi-flottants quand le GPU le permet (2 cibles RGBA).
+  expect(result.high.firePixelBytes).toBe(160*160*4*result.bytesPerChannel*2);
+  expect(result.low.firePixelBytes).toBe(48*48*4*result.bytesPerChannel*2);
   expect(result.off.snowBytes).toBe(0);
   expect(result.off.firePixelBytes).toBe(0);
   expect(result.high.treeBytes).toBeGreaterThan(0);
@@ -685,8 +718,21 @@ test('le volume du feu présente plusieurs langues distinctes', async ({ page })
     const target = engine.fireSimulation.targets[1-engine.fireSimulation.index];
     engine.renderer.setRenderTarget(target);
     engine.render();
-    const pixels = new Uint8Array(160*160*4);
-    engine.renderer.readRenderTargetPixels(target, 0, 0, 160, 160, pixels);
+    // Le champ du feu est en demi-flottants quand le GPU le permet : on relit en octets 0–255.
+    const readField = (renderer, target, size) => {
+      const bytes = new Uint8Array(size*size*4);
+      if (target.texture.type === 1016) {
+        const half = new Uint16Array(size*size*4);
+        renderer.readRenderTargetPixels(target, 0, 0, size, size, half);
+        for (let i = 0; i < half.length; i++) {
+          const h = half[i], e = (h >> 10) & 31, m = h & 1023;
+          const value = (e === 0 ? m / 1024 * 2 ** -14 : e === 31 ? 65504 : (1 + m / 1024) * 2 ** (e - 15)) * (h & 32768 ? -1 : 1);
+          bytes[i] = Math.max(0, Math.min(255, Math.round(value * 255)));
+        }
+      } else renderer.readRenderTargetPixels(target, 0, 0, size, size, bytes);
+      return bytes;
+    };
+    const pixels = readField(engine.renderer, target, 160);
     let separated = false;
     for (let y=65; y<100; y++) {
       let run = 0, segments = 0;
@@ -871,7 +917,6 @@ test('la nuit anime les nuages et libère ses ressources en changeant de scène'
     cloud.geometry.addEventListener('dispose', () => { geometryDisposed = true; });
     cloud.material.addEventListener('dispose', () => { materialDisposed = true; });
     engine.running = true;
-    engine.last = 100;
     engine.tick(200);
     engine.setRunning(false);
     const animated = cloud.material.uniforms.time.value > 0;
@@ -943,8 +988,6 @@ test('les décors reconstruits animent leurs éléments et libèrent leurs resso
     const noBackgroundImage = !engine.scene.background?.isTexture;
     engine.running = true;
     engine.schedule = () => {};
-    engine.last = 100;
-    engine.lastRendered = 100;
     engine.tick(200);
     const animated = engine.forest.sky.material.uniforms.time.value > 0;
     const snowBytes = engine.snowPositions.byteLength;

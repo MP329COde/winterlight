@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults, profiles, validateSettings, loadSettings, saveSettings, exportSettings, importSettings } from '../src/settings.js';
 import { adaptPerformance } from '../src/performance.js';
-import { advanceSnow, createSnowBuffers, snowGroundHeight, snowSurfaceHeight } from '../src/snow.js';
+import { createSnowBuffers, snowGroundHeight, snowSurfaceHeight, snowPosition, snowHeightField, snowDomain } from '../src/snow.js';
 
 test('les profils réduisent réellement les budgets du rendu', () => {
   assert.ok(profiles.economy.fps < profiles.balanced.fps);
@@ -63,14 +63,39 @@ test('la neige varie en profondeur et repart au-dessus du terrain', () => {
   assert.ok(Math.min(...depths) < -10);
   assert.ok(Math.max(...depths) > 0);
   assert.ok(new Set(snow.sizes).size > 1);
-  snow.positions[0] = 2;
-  snow.positions[2] = -4;
-  snow.positions[1] = snowGroundHeight(2, -4) + .051;
-  advanceSnow(snow, 'forest', .1, 0, 1, 0);
-  assert.ok(Math.abs(snow.positions[1] - 7.4) < .001);
+  // Loi de chute (identique au vertex shader) : un flocon qui passe sous le sol repart en haut.
+  const { top, bottom } = snowDomain('forest');
+  snow.positions.set([2, bottom + .01, -4], 0);
+  snow.speeds[0] = .5; snow.phases[0] = 0;
+  const still = { fall: 0, drift: 0, time: 0 };
+  assert.ok(Math.abs(snowPosition(snow, 0, 'forest', still).y - (bottom + .01)) < 1e-6);
+  const wrapped = snowPosition(snow, 0, 'forest', { ...still, fall: .04 });
+  assert.ok(Math.abs(wrapped.y - (top - .01)) < 1e-6);
+  // Le vent fait dériver les flocons, qui reviennent de l'autre côté du volume.
   snow.positions[0] = 7.99;
-  advanceSnow(snow, 'forest', .1, 0, 0, 1);
-  assert.equal(snow.positions[0], -8);
+  const drifted = snowPosition(snow, 0, 'forest', { ...still, drift: .02 });
+  assert.ok(drifted.x < -7.9 && drifted.x >= -8);
+  // Sur le terrain : un flocon sous la surface de neige n'est pas affiché (posé).
+  const field = snowHeightField('forest', []);
+  snow.positions.set([2, snowGroundHeight(2, -4) - .05, -4], 0);
+  assert.equal(snowPosition(snow, 0, 'forest', still, field.floorAt).visible, false);
+});
+
+test('la neige animée sur le GPU ne dépend que de ses graines et d’accumulateurs globaux', () => {
+  const snow = createSnowBuffers(50, undefined, undefined, 'cabin');
+  const state = { fall: 3.7, drift: -1.2, time: 12.5 };
+  const before = snow.positions.slice();
+  const a = snowPosition(snow, 7, 'cabin', state), b = snowPosition(snow, 7, 'cabin', state);
+  assert.deepEqual(a, b);
+  assert.deepEqual(snow.positions, before);
+  const domain = snowDomain('cabin');
+  for (let i = 0; i < 50; i++) {
+    const p = snowPosition(snow, i, 'cabin', state);
+    assert.ok(p.y <= domain.top && p.y >= domain.bottom && p.x >= domain.minX && p.x <= domain.maxX);
+  }
+  // Mouvement continu : un petit pas de temps déplace peu le flocon (pas de saut).
+  const p0 = snowPosition(snow, 3, 'cabin', state), p1 = snowPosition(snow, 3, 'cabin', { ...state, fall: state.fall + .01, time: state.time + 1 / 60 });
+  if (p1.y < p0.y) assert.ok(p0.y - p1.y < .02);
 });
 
 test('la neige s’arrête approximativement sur les sapins plutôt que de les traverser', () => {
@@ -78,12 +103,18 @@ test('la neige s’arrête approximativement sur les sapins plutôt que de les t
   const surface = snowSurfaceHeight(2, -4, trees);
   assert.ok(surface > 3);
   assert.equal(snowSurfaceHeight(10, -4, trees), snowGroundHeight(10, -4) + .05);
+  // La carte de hauteurs du shader reproduit la surface du sapin : un flocon qui la franchit
+  // disparaît (posé) au lieu de traverser l'arbre.
+  const field = snowHeightField('forest', trees);
+  assert.ok(Math.abs(field.floorAt(2, -4) - surface) < .35);
   const snow = {
     positions: new Float32Array([2, surface + .01, -4]),
     speeds: new Float32Array([.5]), phases: new Float32Array([0])
   };
-  advanceSnow(snow, 'forest', .1, 0, 1, 0, trees);
-  assert.ok(Math.abs(snow.positions[1]-7.4) < .001);
+  const state = { fall: 0, drift: 0, time: 0 };
+  const floorAt = (x, z) => snowSurfaceHeight(x, z, trees);
+  assert.equal(snowPosition(snow, 0, 'forest', state, floorAt).visible, true);
+  assert.equal(snowPosition(snow, 0, 'forest', { ...state, fall: .1 }, floorAt).visible, false);
 });
 
 test('les réglages invalides sont bornés et les valeurs manquantes restaurées', () => {
