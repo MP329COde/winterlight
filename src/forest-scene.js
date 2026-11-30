@@ -49,12 +49,18 @@ const auroraFragment = `
     float edge = smoothstep(-.006, .012, y);
     float height = y / reach;
     float body = edge * (exp(-max(height, 0.0) * 2.2) * .8 + .2 * exp(-max(height, 0.0) * .6)) * (1.0 - smoothstep(.75, 1.4, height));
+    // Sous le bord : la lumière du voile, diffusée par l'air et la brume, fond progressivement vers
+    // le bas (pas d'aplat sombre à bord net sous l'aurore).
+    body += (1.0 - edge) * (.34 * exp(max(y, -1.0) * 6.0) + .14 * exp(max(y, -1.0) * 1.8));
+    // Liseré lumineux : c'est le bord inférieur de l'aurore qui est net, et il brille.
+    body += edge * .55 * exp(-max(height, 0.0) * 22.0);
     // Pli vu par la tranche : la lumière traverse plus de voile.
     float folds = 1.0 + 1.6 * smoothstep(.15, 1.2, abs(slope));
     // Rayons fins verticaux qui glissent le long du voile.
     float drift = T * (.25 + .1 * seed);
     float rays = .35 + .65 * noise(uv.x*230.0 + seed*40.0 + drift*8.0) * (.5 + .5*noise(uv.x*61.0 - drift*3.0 + seed*9.0));
     rays = mix(rays, 1.0, .25 * smoothstep(0.0, .1, -y + .1));
+    rays = mix(1.0, rays, edge);
     // Chaque voile n'occupe qu'une partie du ciel : il naît, s'étire et s'efface le long de l'horizon.
     float presence = smoothstep(.28, .62, noise(x * .9 + seed * 5.3 + T * .015));
     return vec2(body * folds * rays * presence, max(height, 0.0));
@@ -68,15 +74,18 @@ const auroraFragment = `
     if (style == 1) {
       float arc = uv.y - .5 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(T*.12);
       float above = max(arc, 0.0);
-      a = smoothstep(-.008, .01, arc) * exp(-above*9.0) * (.6 + .4*noise(uv.x*180.0 + T*.6)) * .9;
+      float lit = smoothstep(-.008, .01, arc);
+      a = (lit * exp(-above*9.0) * (.6 + .4*noise(uv.x*180.0 + T*.6)) + (1.0 - lit) * (.3 * exp(max(arc, -1.0) * 6.0) + .12 * exp(max(arc, -1.0) * 1.8))) * .9;
       h = above * 4.0;
     }
     // Pulsation lente, décalée le long du voile.
     a *= .72 + .28 * sin(T*.31 + uv.x*4.0) * sin(T*.17 + 1.3);
-    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.8, 1.0, uv0.y));
+    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.8, 1.0, uv0.y)) * smoothstep(0.0, .2, uv0.y);
     // Extinction par la brume vers l'horizon (hauteur angulaire vue depuis la caméra).
     float elevation = normalize(vWorld - cameraPosition).y;
-    fade *= smoothstep(.0, .16, elevation);
+    // Près de l'horizon, le voile s'éteint mais sa lumière diffuse subsiste en lueur douce.
+    float clear = smoothstep(.0, .16, elevation);
+    a = mix(min(a, .25) * .5, a, clear);
     vec3 green = vec3(.1, 1.0, .42);
     vec3 red = vec3(.7, .08, .42);
     vec3 color = mix(green * primary, red * secondary, smoothstep(.25, 1.0, h));
