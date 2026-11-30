@@ -43,10 +43,10 @@ export const TREE_PARAM_INFO = {
   frosted: { label: 'Givré', description: 'Ajoute davantage de dépôts de neige sur les branches.' },
   outdoor: { label: 'En forêt', description: 'Le modèle peut aussi peupler les forêts des scènes extérieures.' },
   tint: { label: 'Teinte', description: 'Couleur moyenne des aiguilles (rouge, vert, bleu entre 0 et 1).' },
-  branchDensity: { label: 'Densité des branches', description: 'Multiplie le nombre d’étages de branches (1 = inchangé).' },
+  branchDensity: { label: 'Densité des branches', description: 'Multiplie le nombre de branches et de rameaux par étage, sans changer les étages (1 = inchangé).' },
   needleLength: { label: 'Longueur des aiguilles', description: 'Allonge ou raccourcit les rameaux d’aiguilles (1 = inchangé).' },
   crownWidth: { label: 'Largeur de la couronne', description: 'Élargit ou affine toute la silhouette (1 = inchangé).' },
-  trunkHeight: { label: 'Hauteur du fût', description: 'Part de tronc nu sous la couronne, en fraction de la hauteur (enregistré, pas encore rendu).' }
+  trunkHeight: { label: 'Hauteur du fût', description: 'Part de tronc nu sous la couronne, en fraction de la hauteur : la silhouette est ramenée au-dessus (0 = inchangé).' }
 };
 
 // Architecture botanique des modèles intégrés :
@@ -184,10 +184,23 @@ export function serializeTreeModel(raw, options) {
   return `${JSON.stringify(sorted, null, 2)}\n`;
 }
 
+// Fût nu : la silhouette est comprimée au-dessus de trunkHeight (rayon nul en dessous), pour que
+// branches, décorations, relief et obstacles suivent la même couronne surélevée.
+function liftProfile(profile, trunkHeight) {
+  const last = profile.length - 1, rows = Math.max(profile.length, 48);
+  return Array.from({ length: rows }, (_, i) => {
+    const t = i / (rows - 1);
+    if (t < trunkHeight) return 0;
+    const row = (t - trunkHeight) / (1 - trunkHeight) * last, j = Math.min(Math.floor(row), last);
+    return profile[j] + (profile[Math.min(j + 1, last)] - profile[j]) * (row - j);
+  });
+}
+
 // Modèle prêt pour le rendu (champs lus par conifer.js, christmas-tree.js, scene-overlay.js…).
 // Sans paramètres optionnels, le résultat est identique à l'ancienne table codée en dur.
 export function buildTreeModel(def, { seed = 0, custom = false } = {}) {
   const crownWidth = def.crownWidth ?? 1, branchDensity = def.branchDensity ?? 1, needleLength = def.needleLength ?? 1;
+  const trunkHeight = def.trunkHeight ?? 0;
   const peak = Math.max(...def.profile);
   // Les dernières rangées de la vignette contiennent la flèche nue : compléter
   // progressivement sa couronne sans transformer le bas propre à chaque modèle.
@@ -198,15 +211,15 @@ export function buildTreeModel(def, { seed = 0, custom = false } = {}) {
   });
   return {
     id: def.id, label: def.name.fr, name: def.name, outdoor: def.outdoor ?? true,
-    profile, tint: def.tint ?? DEFAULT_TINT,
+    profile: trunkHeight > 0 ? liftProfile(profile, trunkHeight) : profile, tint: def.tint ?? DEFAULT_TINT,
     interior: true, frosted: def.frosted ?? false,
     species: def.species,
-    tiers: branchDensity === 1 ? def.tiers : Math.max(2, Math.round(def.tiers * branchDensity)),
-    droop: def.droop,
-    shoot: needleLength === 1 ? def.shoot : def.shoot * needleLength,
+    // branchDensity, needleLength et trunkHeight sont appliqués par conifer.js (branches par
+    // étage, échelle des cartes d'aiguilles, base de la couronne) : étages et pousses restent bruts.
+    tiers: def.tiers, droop: def.droop, shoot: def.shoot,
     irregularity: def.irregularity, base: def.base,
     seed: def.seed ?? seed,
-    branchDensity, needleLength, crownWidth, trunkHeight: def.trunkHeight ?? 0,
+    branchDensity, needleLength, crownWidth, trunkHeight,
     custom, builtin: BUILTIN_TREE_IDS.has(def.id)
   };
 }

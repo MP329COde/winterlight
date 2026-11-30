@@ -89,11 +89,19 @@ test('la fusion remplace un intégré de même id, ajoute les nouveaux et ignore
 
 test('les paramètres optionnels modulent le modèle rendu', () => {
   const plain = buildTreeModel(valid);
-  const tuned = buildTreeModel({ ...valid, crownWidth: 1.5, branchDensity: 2, needleLength: .5, trunkHeight: .2 });
+  const tuned = buildTreeModel({ ...valid, crownWidth: 1.5, branchDensity: 2, needleLength: .5 });
   assert.ok(tuned.profile.every((r, i) => Math.abs(r - Math.min(1, plain.profile[i] * 1.5)) < 1e-12));
-  assert.equal(tuned.tiers, 36);
-  assert.equal(tuned.shoot, .2);
-  assert.equal(tuned.trunkHeight, .2);
+  // Étages et pousses restent bruts : densité et longueur d'aiguilles sont appliquées par conifer.js.
+  assert.equal(tuned.tiers, 18);
+  assert.equal(tuned.shoot, .4);
+  assert.equal(tuned.branchDensity, 2);
+  assert.equal(tuned.needleLength, .5);
+  const bare = buildTreeModel({ ...valid, trunkHeight: .25 });
+  assert.equal(bare.trunkHeight, .25);
+  const last = bare.profile.length - 1;
+  assert.ok(bare.profile.every((r, i) => i / last >= .25 || r === 0), 'rayon nul sous le fût');
+  assert.equal(bare.profile[last], plain.profile.at(-1));
+  assert.ok(Math.max(...bare.profile) - Math.max(...plain.profile) < 1e-12);
 });
 
 async function withServer(run) {

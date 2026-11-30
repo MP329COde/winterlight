@@ -255,7 +255,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       shootGeometry.dispose(); shootGeometry = createNeedleShootGeometry(model.species, next); shootSpecies = model.species; shootQuality = next;
     }
     const [r, g, b] = model.tint; materials.needles.color.setRGB(r / g, 1, b / g);
-    const count = branchBudgets[next], { cards, depth, wood, skeleton } = treeBranchMatrices(model, height, count);
+    const count = treeCardBudget(model, branchBudgets[next]), { cards, depth, wood, skeleton } = treeBranchMatrices(model, height, count);
     if (currentModel !== model) placeDecorations(model, skeleton);
     bases.setModel(model.base);
     const newBranches = new THREE.InstancedMesh(shootGeometry, materials.needles, count);

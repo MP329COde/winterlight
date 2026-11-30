@@ -146,12 +146,26 @@ export function branchPoint(branch, reach, target = new THREE.Vector3()) {
     Math.sin(angle) * length * reach);
 }
 
+// Budget de cartes d'un modèle : branchDensity multiplie les rameaux, dans la limite d'un
+// plafond temps réel (×1,6 au plus, 3 600 cartes au total). À appeler par chaque appelant de
+// treeBranchMatrices qui dimensionne ses instances sur le budget.
+export const MAX_TREE_CARDS = 3600;
+export function treeCardBudget(model, budget) {
+  const density = model.branchDensity ?? 1;
+  if (density === 1) return budget;
+  return Math.max(16, Math.min(Math.round(budget * Math.min(density, 1.6)), Math.max(budget, MAX_TREE_CARDS)));
+}
+
 // Squelette stable entre niveaux de détail : les suspensions ne flottent pas au changement de LOD.
+// trunkHeight : les étages (en nombre inchangé) occupent la couronne au-dessus du fût nu ;
+// branchDensity : plus ou moins de branches par étage.
 export function treeSkeleton(model, height = 1) {
   const random = rng(model.seed * 7919 + 3), branches = [];
+  const bare = model.trunkHeight ?? 0, density = model.branchDensity ?? 1;
   for (let tier = 0; tier < model.tiers; tier++) {
-    const t = .12 + .85 * tier / model.tiers;
-    const count = Math.round(5 + (1 - t) * (model.species === 'pine' ? 3 : 6));
+    const t = bare + (1 - bare) * (.12 + .85 * tier / model.tiers);
+    const natural = Math.round(5 + (1 - t) * (model.species === 'pine' ? 3 : 6));
+    const count = density === 1 ? natural : Math.max(2, Math.round(natural * density));
     for (let j = 0; j < count; j++) {
       const angle = j / count * Math.PI * 2 + tier * 2.399963 + random() * .25;
       const level = t + (random() - .5) * .018;
@@ -169,6 +183,7 @@ export function treeSkeleton(model, height = 1) {
 
 export function treeBranchMatrices(model, height, budget) {
   const skeleton = treeSkeleton(model, height), random = rng(model.seed * 3571 + 11);
+  const needle = model.needleLength ?? 1, spread = Math.sqrt(needle);
   const cards = [], depth = [], wood = [];
   const up = new THREE.Vector3(0, 1, 0), direction = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3();
   const basis = new THREE.Matrix4(), scale = new THREE.Matrix4(), p = new THREE.Vector3(), end = new THREE.Vector3();
@@ -195,7 +210,11 @@ export function treeBranchMatrices(model, height, budget) {
       basis.makeBasis(side, direction, normal);
       const length = Math.max(height * .025 * Math.min(1, (1 - branch.t) / .1),
         branch.length * model.shoot * (1.2 - reach * .45) * (.85 + random() * .3));
-      cards.push(new THREE.Matrix4().multiplyMatrices(basis, scale.makeScale(length * .82, length, length)).setPosition(p));
+      // needleLength : cartes allongées dans l'axe du rameau, élargies d'autant moins (aiguilles plus longues,
+      // rameau à peine plus épais).
+      if (needle === 1) cards.push(new THREE.Matrix4().multiplyMatrices(basis, scale.makeScale(length * .82, length, length)).setPosition(p));
+      else cards.push(new THREE.Matrix4().multiplyMatrices(basis,
+        scale.makeScale(length * .82 * spread, length * needle, length * spread)).setPosition(p));
       depth.push(reach);
     }
   });
@@ -209,7 +228,9 @@ export function treeBranchMatrices(model, height, budget) {
 export function forestCrown(model) {
   const peak = Math.max(...model.profile);
   const radius = THREE.MathUtils.clamp(peak * .68, .16, model.species === 'pine' ? .25 : .22);
-  const base = [.02, .05, .09, .14, .2][model.seed % 5] + (model.species === 'pine' ? .18 : 0);
+  const natural = [.02, .05, .09, .14, .2][model.seed % 5] + (model.species === 'pine' ? .18 : 0);
+  // Fût nu (trunkHeight) : la base de couronne naturelle est reportée au-dessus, comme le profil.
+  const bare = model.trunkHeight ?? 0, base = bare > 0 ? bare + (1 - bare) * natural : natural;
   return { radius, base, at(t) {
     if (t < base) return 0;
     const s = (t - base) / (1 - base);
@@ -268,7 +289,7 @@ export function createConiferGeometry(model, quality = 'medium', { crownOnly = f
   // Rameaux ouverts (sans bouchons) : invisibles à distance, ils doublaient le coût des arbres extérieurs.
   const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' ? 5 : 3, 1, true).translate(0, .5, 0);
   const woodStep = { low: 4, medium: 3, high: 2 }[quality];
-  const { cards, wood, skeleton } = treeBranchMatrices(model, 1, budget);
+  const { cards, wood, skeleton } = treeBranchMatrices(model, 1, treeCardBudget(model, budget));
   // Les rameaux suivent l'enveloppe de forêt : resserrés horizontalement sur la couronne opaque,
   // ils n'en dépassent que par leurs pointes ; ceux sous la base de la couronne sont rabattus.
   const crown = forestCrown(model), squeeze = new THREE.Matrix4(), point = new THREE.Vector3();
