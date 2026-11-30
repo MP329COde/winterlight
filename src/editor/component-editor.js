@@ -255,8 +255,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: 'Cadrer le composant (ou la vue de la scène s’il n’est pas localisable)' });
   const overview = el('button', { type: 'button', className: 'ed-tool', textContent: 'Vue de la scène', title: 'Revenir au cadrage de la scène' });
   const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Avant / après', title: 'Afficher le modèle de base seul (paramètres neutres) pour comparer' });
-  const compareTag = el('span', { className: 'te-frozen', textContent: 'AVANT : modèle de base seul',
-    style: 'top:auto;bottom:var(--space-3);right:auto;left:var(--space-3);background:var(--accent-primary);color:var(--bg-window)' });
+  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: 'AVANT : modèle de base seul' });
   const timing = el('small', { className: 'te-timing' });
   const frozen = el('span', { className: 'te-frozen', textContent: 'Aperçu figé : modèle invalide' });
   const placeholder = el('p', { className: 'ce-placeholder', textContent: 'L’aperçu démarre quand l’onglet est affiché.' });

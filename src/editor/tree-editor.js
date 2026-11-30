@@ -309,21 +309,21 @@ function createSilhouette({ getProfile, getEffective, onInput }) {
   // Point sélectionné : saisie exacte.
   const prev = el('button', { type: 'button', className: 'ed-tool', textContent: '‹', title: 'Point précédent (vers le pied)' });
   const next = el('button', { type: 'button', className: 'ed-tool', textContent: '›', title: 'Point suivant (vers la pointe)' });
-  const pointLabel = el('span', { className: 'te-count', style: 'min-width:auto' });
-  const radiusInput = el('input', { type: 'number', min: 0, max: 1, step: .005, style: 'width:76px', title: 'Rayon du point sélectionné, en fraction de la hauteur du sapin (0 à 1)' });
-  const heightLabel = el('small', { style: 'color:var(--text-muted);font-size:11px;white-space:nowrap' });
+  const pointLabel = el('span', { className: 'te-count te-point-label' });
+  const radiusInput = el('input', { type: 'number', min: 0, max: 1, step: .005, className: 'te-point-radius', title: 'Rayon du point sélectionné, en fraction de la hauteur du sapin (0 à 1)' });
+  const heightLabel = el('small', { className: 'te-point-height' });
   const deletePoint = el('button', { type: 'button', className: 'ed-tool', textContent: 'Retirer', title: 'Retirer ce point (Suppr)' });
-  const pointRow = el('div', { className: 'te-silhouette-tools', style: 'justify-content:flex-start;gap:6px' },
+  const pointRow = el('div', { className: 'te-silhouette-tools te-point-row' },
     el('span', { className: 'te-stepper' }, prev, pointLabel, next),
-    el('label', { className: 'te-inline-switch', style: 'cursor:default' }, el('span', { textContent: 'Rayon' }), radiusInput),
+    el('label', { className: 'te-inline-switch te-point-field' }, el('span', { textContent: 'Rayon' }), radiusInput),
     heightLabel, deletePoint);
   const element = el('div', { className: 'te-silhouette' },
     el('div', { className: 'te-silhouette-frame' }, canvas),
     pointRow,
     el('div', { className: 'te-silhouette-tools' }, smooth.label, grid.label, mirror.label),
-    el('div', { className: 'te-silhouette-tools' }, el('small', { className: 'te-help', style: 'margin:0', textContent: 'Points' }), el('span', { className: 'te-stepper' }, remove, count, add)),
+    el('div', { className: 'te-silhouette-tools' }, el('small', { className: 'te-help te-flush', textContent: 'Points' }), el('span', { className: 'te-stepper' }, remove, count, add)),
     el('div', { className: 'te-presets' }, ...presets, smoothAll),
-    el('p', { className: 'te-help', style: 'margin:0', textContent: 'Glisser un point pour changer le rayon · double-clic : ajouter un point · clic droit : le retirer.' }));
+    el('p', { className: 'te-help te-flush', textContent: 'Glisser un point pour changer le rayon · double-clic : ajouter un point · clic droit : le retirer.' }));
 
   let drag = null, hover = -1, focus = 0, range = .45, layout = null, gesture = 0;
   const css = name => getComputedStyle(canvas).getPropertyValue(name).trim() || '#888';
@@ -578,10 +578,8 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   const modeDecorated = el('button', { type: 'button', className: 'ed-tool', textContent: 'Décoré', title: 'Sapin d’intérieur avec boules, guirlande et étoile' });
   const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: 'Cadrer le sapin (double-clic dans l’aperçu)' });
   const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Avant / après', title: 'Afficher la version de référence (enregistrée, ou modèle de départ d’un brouillon) pour comparer' });
-  const compareTag = el('span', { className: 'te-frozen', textContent: 'AVANT : version de référence',
-    style: 'top:auto;bottom:var(--space-3);right:auto;left:var(--space-3);background:var(--accent-primary);color:var(--bg-window)' });
-  const hint = el('small', { className: 'te-timing te-hint', textContent: 'Glisser : tourner · Molette : zoom · Clic droit : déplacer',
-    style: 'right:auto;left:var(--space-3);bottom:var(--space-2)' });
+  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: 'AVANT : version de référence' });
+  const hint = el('small', { className: 'te-timing te-hint', textContent: 'Glisser : tourner · Molette : zoom · Clic droit : déplacer' });
   const timing = el('small', { className: 'te-timing' });
   const frozen = el('span', { className: 'te-frozen', textContent: 'Aperçu figé : modèle invalide' });
   const stage = el('div', { className: 'te-stage' },

@@ -52,7 +52,7 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
   let current = value, apply = () => {};
   const reset = defaultValue === undefined ? null : el('button', { type: 'button', className: 'ed-reset', textContent: '↺',
     title: resetTitle ?? `Revenir à ${describeValue({ ...rule, unit }, defaultValue)}`, ariaLabel: `Réinitialiser ${label}` });
-  const sync = () => { if (reset) reset.style.visibility = same(current, defaultValue) ? 'hidden' : 'visible'; };
+  const sync = () => { reset?.classList.toggle('is-default', same(current, defaultValue)); };
   const emit = (v, commit = true) => { current = v; sync(); onInput?.(v); if (commit) onCommit?.(v); };
   if (reset) reset.addEventListener('click', event => {
     event.preventDefault(); event.stopPropagation();
@@ -65,8 +65,8 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
     input.addEventListener('change', () => emit(input.checked));
     apply = v => { input.checked = !!v; };
     wrap.classList.add('ed-switch');
+    if (reset) wrap.classList.add('has-reset');
     wrap.append(caption, ...(reset ? [reset] : []), input);
-    if (reset) wrap.style.gridTemplateColumns = '1fr auto auto';
     sync();
     return wrap;
   }
@@ -88,7 +88,6 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
     select.addEventListener('change', () => emit(select.value));
     apply = v => { select.value = v; };
     wrap.append(reset ? el('span', { className: 'ed-field-head' }, caption, reset) : caption, select);
-    if (reset) reset.style.marginLeft = 'auto';
     sync();
     return wrap;
   }
@@ -119,10 +118,9 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
     else if (event.key === 'Enter') number.blur();
   });
   wrap.classList.add('ed-number');
-  const unitTag = unit ? el('small', { className: 'ed-unit', textContent: unit, style: 'opacity:.7;margin-left:4px;font-size:11px;white-space:nowrap' }) : null;
+  const unitTag = unit ? el('small', { className: 'ed-unit', textContent: unit }) : null;
   wrap.append(el('span', { className: 'ed-field-head' }, caption, ...(reset ? [reset] : []),
-    unitTag ? el('span', { style: 'display:inline-flex;align-items:center' }, number, unitTag) : number), range);
-  if (reset) reset.style.marginLeft = 'auto';
+    unitTag ? el('span', { className: 'ed-number-unit' }, number, unitTag) : number), range);
   sync();
   return wrap;
 }
