@@ -10,31 +10,51 @@ npm run editor            # ouvre http://127.0.0.1:5174/editor.html
 npm run editor -- --port 5180 --no-open
 ```
 
-La vue 3D utilise le moteur de l'application : ce que vous voyez est ce que l'application affichera.
+La vue 3D utilise le moteur de l'application : ce que vous voyez est ce que l'application affichera (« Aperçu final » donne la qualité du précalcul).
+
+## Se repérer
+
+L'éditeur a deux onglets : **Scène** (bibliothèque et hiérarchie à gauche, vue 3D au centre, inspecteur à droite) et **Modèles** (ateliers Sapins et Décors). Au premier lancement, une **visite guidée** de six étapes présente la bibliothèque, la vue, l'inspecteur, l'onglet Modèles, « Précalculer » et « Enregistrer » ; elle est mémorisée dans le navigateur (`localStorage`, clé `winterlight.editor.tour`) et se relance depuis l'aide. Le bouton **?** de la barre (ou F1) ouvre l'aide intégrée ([`src/editor/help.js`](../src/editor/help.js), à tenir à jour avec ce document) ; la touche **?** affiche tous les raccourcis.
+
+Les colonnes s'adaptent à la fenêtre (de 1024 à 2560 px de large) et se redimensionnent en glissant leur bord : double-clic pour revenir à la largeur par défaut, flèches au clavier. Les largeurs sont mémorisées (`winterlight.editor.layout`). Sous 1480 px, la barre d'outils passe aux libellés courts ; plus étroite, elle passe sur deux lignes.
 
 | Action | Commande |
 |---|---|
 | Sélectionner un objet | clic dans la vue ou dans la hiérarchie |
+| Sélection multiple, pièce exacte | Maj+clic, Alt+clic |
+| Tout sélectionner (éléments ajoutés) | Ctrl+A |
 | Tourner / déplacer / zoomer la vue | glisser / clic droit / molette |
-| Déplacer, tourner, mettre à l'échelle | W, E, R (ou les boutons de la barre) |
+| Déplacer, tourner, mettre à l'échelle | G, R, S (W et E restent valables) ou les boutons de la barre |
 | Aimantation (5 cm, 15°) | bouton « Aimanter » |
-| Cadrer la sélection | F |
+| Cadrer la sélection | F (ou double-clic dans la hiérarchie) |
+| Masquer ou afficher | H |
 | Dupliquer, supprimer | Ctrl+D, Suppr |
-| Annuler, rétablir | Ctrl+Z, Ctrl+Maj+Z |
-| Enregistrer | Ctrl+S |
+| Désélectionner | Échap |
+| Annuler, rétablir | Ctrl+Z, Ctrl+Maj+Z (ou Ctrl+Y) |
+| Enregistrer | Ctrl+S (la scène, ou le modèle dans l'onglet Modèles) |
 | Voir depuis la caméra du précalcul | P |
+| Raccourcis, aide | ?, F1 |
 
-L'inspecteur, à droite, affiche les champs de l'élément sélectionné : position, rotation en degrés et échelle, puis ses paramètres (silhouette et hauteur du sapin, décorations, guirlande, forme et papier d'un cadeau, cire et flamme d'une bougie, couleur, intensité et portée d'une lumière, matériau d'une forme ou d'un modèle). Sans sélection, il affiche les propriétés de la scène : nom, caméra du précalcul et ambiance (ciel, étalonnage, neige, brume, guirlandes, feu…). Une ambiance modifiée est marquée ↺ ; ce bouton rétablit la valeur par défaut.
+L'inspecteur, à droite, affiche les champs de l'élément sélectionné : position, rotation en degrés et échelle, puis ses paramètres (silhouette et hauteur du sapin, décorations, guirlande, forme et papier d'un cadeau, cire et flamme d'une bougie, couleur, intensité et portée d'une lumière, matériau d'une forme ou d'un modèle). Un ↺ ramène un champ à sa valeur par défaut ; un double-clic sur un curseur fait de même. Avec plusieurs objets sélectionnés, la poignée agit sur le groupe autour de son centre. Sans sélection, l'inspecteur affiche les propriétés de la scène : nom, caméra du précalcul (« Utiliser la vue actuelle ») et ambiance (ciel, étalonnage, neige, brume, guirlandes, feu…). Une ambiance propre à la scène est marquée ↺.
 
 ## Modifier une scène existante
 
 Choisissez la scène dans la liste en haut à gauche : les cinq ambiances et les seize décors 3D sont modifiables. Les modifications sont enregistrées dans `content/scenes/<id>.json` (par exemple `content/scenes/tree.json` ou `content/scenes/photo-3.json`) ; la scène procédurale d'origine reste intacte et le fichier ne contient que les différences :
 
-- les éléments ajoutés ;
-- les objets d'origine masqués (`remove`) : œil dans la hiérarchie ;
+- les éléments ajoutés : sapin décoré, cadeau, bougie, lumière, forme simple, modèle 3D et, pour l'extérieur, traces dans la neige, congère, bonhomme de neige, lanterne, tas de bûches, luge. « Disperser… » en place d'un coup de nombreux, tous différents (graine par élément), dans une zone rectangulaire ou circulaire avec un espacement minimal ;
+- les objets d'origine masqués (`remove`) : œil dans la hiérarchie, H ou Suppr ;
 - les objets d'origine déplacés (`overrides`) : sélectionnez-les puis utilisez la poignée ; « Rétablir la position d'origine » annule le déplacement.
 
-Les objets nommés `famille:variante` (conifères de la fenêtre, variantes de décor…) sont regroupés et repliés dans la hiérarchie.
+Les objets nommés `famille:variante` (conifères de la fenêtre, variantes de décor…) sont regroupés et repliés dans la hiérarchie ; ▸ déplie les sous-objets.
+
+## Ateliers de modèles (onglet « Modèles »)
+
+Deux ateliers créent des modèles réutilisables ; un modèle enregistré est aussitôt proposé dans les scènes.
+
+- **Sapins** (`content/trees/<id>.json`) : essence, pied, étages, retombée, volume, aiguilles, teinte, graine. La **silhouette** (rayon de la couronne, du pied à la pointe) se dessine point par point : glisser un point, double-clic pour en ajouter, clic droit pour en retirer ; ↑↓ choisissent un point et ←→ l'ajustent (Maj : ×5) ; le panneau du point donne son rayon exact. Formes prédéfinies (Cône, Colonne, Étages, Ogive), « Adoucir », « Symétrie » (deux moitiés, ou demi-silhouette agrandie) et « Grille ». L'aperçu montre le sapin « Nu » ou « Décoré ».
+- **Décors** (`content/components/<famille>/<id>.json`) : cheminée, feu, neige, nuages, aurore, bougies, guirlande, bûches, réserve de bois, cadeaux, tapis, assise, suspension, rochers, montagnes. Choisissez la famille et un modèle de base intégré, puis ajustez ses paramètres ; « Tout à neutre » revient au modèle de base. L'aperçu affiche le décor dans une scène qui l'utilise (« Vue de la scène » revient à son cadrage).
+
+Dans les deux ateliers : « Avant / après » affiche la version de référence (enregistrée, ou modèle de départ) pour comparer ; « Varier » tire une variante plausible ; « Recadrer » (ou double-clic dans l'aperçu) recentre ; annuler et rétablir (Ctrl+Z, Ctrl+Maj+Z) sont propres à l'atelier ; « Tout annuler » abandonne les modifications. La liste propose Nouveau, Dupliquer, Renommer et, pour un modèle intégré remplacé, « Rétablir l'original » ; un point • signale un modèle non enregistré.
 
 ## Créer un nouveau fond
 
@@ -54,7 +74,15 @@ Les modèles de `content/models/` sont inclus au build de l'application.
 
 ## Précalculer
 
-« Précalculer » enregistre la scène puis lance `node tools/bake.mjs --variants <id> --gpu` en priorité basse ; la progression s'affiche en bas à droite. Le build local précalcule de toute façon les variantes manquantes du catalogue. Pour une publication, lancez ensuite le workflow « Précalcul » sur GitHub : le build de la CI ne précalcule jamais et échoue si une boucle manque (voir la section précalcul du README).
+« Précalculer » enregistre la scène puis lance `node tools/bake.mjs --variants <id> --gpu` en priorité basse ; la progression s'affiche dans la vue. La **file planifiée** ([`tools/bake-queue.mjs`](../tools/bake-queue.mjs)) précalcule plus tard, dans une plage horaire choisie (par exemple la nuit), avec pause sur batterie ou quand la machine est utilisée ; le précalcul est incrémental : un élément arrêté reprend là où il en était. Le build local précalcule de toute façon les variantes manquantes du catalogue. Pour une publication, lancez ensuite le workflow « Précalcul » sur GitHub : le build de la CI ne précalcule jamais et échoue si une boucle manque (voir la section précalcul du README).
+
+## Partager une création
+
+La bibliothèque GitHub (à ne pas confondre avec la colonne « Bibliothèque » de l'éditeur) publie une scène terminée, avec ses modèles, ses sapins et sa boucle précalculée, comme *release* d'un dépôt dédié : `node tools/library.mjs publish <scène>`, puis `list` et `install <étiquette>` chez les autres. Voir [bibliotheque.md](bibliotheque.md).
+
+## Publication
+
+Les fichiers de `content/` sont versionnés : commitez-les pour les livrer. Avant une version, si le rendu ou le contenu a changé, lancez le workflow « Précalcul », puis `npm run release -- <version>` (voir le README, « Installateurs et mises à jour »).
 
 ## Format des fichiers
 
@@ -76,7 +104,7 @@ Les modèles de `content/models/` sont inclus au build de l'application.
 }
 ```
 
-Types d'éléments : `tree`, `gift`, `candle`, `light`, `primitive`, `model`. Les paramètres, leurs bornes et leurs valeurs par défaut sont définis dans [`src/scene-data.js`](../src/scene-data.js) ; un fichier invalide est refusé à l'enregistrement avec la liste complète des erreurs, et ignoré par l'application avec un message dans la console. Les rotations sont en degrés ; l'origine des éléments est à leur pied.
+Types d'éléments : `tree`, `gift`, `candle`, `light`, `primitive`, `model`, et pour l'extérieur `tracks`, `snowdrift`, `snowman`, `lantern`, `logpile`, `sled`. Les paramètres, leurs bornes et leurs valeurs par défaut sont définis dans [`src/scene-data.js`](../src/scene-data.js) ; un fichier invalide est refusé à l'enregistrement avec la liste complète des erreurs, et ignoré par l'application avec un message dans la console. Les rotations sont en degrés ; l'origine des éléments est à leur pied.
 
 ## Sécurité
 

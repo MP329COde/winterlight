@@ -1,6 +1,7 @@
 // Structure de la page de l'éditeur, raccourcis clavier, glisser-déposer et boîtes de dialogue.
 import logoUrl from '../../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { el } from './fields.js';
+import { mountHelp } from './help.js';
 
 const tool = (label, title, extra = {}) => el('button', { type: 'button', className: 'ed-tool', textContent: label, title, ...extra });
 
@@ -25,6 +26,7 @@ export function buildShell(root) {
   ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: 'Voir la scène depuis sa caméra fixe du précalcul (P)' }, ...label('Caméra du précalcul', 'Caméra fixe'));
   ui.quality = el('select', { id: 'ed-quality', title: 'Qualité de l’aperçu' },
     el('option', { value: 'edit', textContent: 'Aperçu rapide' }), el('option', { value: 'final', textContent: 'Aperçu final' }));
+  ui.helpButton = el('button', { type: 'button', className: 'ed-tool', id: 'ed-help-button', textContent: '?', title: 'Aide, raccourcis (?) et visite guidée (F1)', ariaLabel: 'Aide' });
   ui.bake = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Précalculer', id: 'ed-bake', title: 'Précalcule cette scène pour la livrer avec l’application' });
   ui.save = el('button', { type: 'button', className: 'ed-button primary', id: 'ed-save', title: 'Enregistrer (Ctrl+S)' }, 'Enregistrer');
   ui.dirty = el('span', { className: 'ed-dirty', textContent: 'Modifications non enregistrées', hidden: true });
@@ -58,7 +60,7 @@ export function buildShell(root) {
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
       el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.quality),
       el('div', { className: 'ed-spacer' }),
-      ui.bake, ui.save),
+      ui.helpButton, ui.bake, ui.save),
     el('aside', { className: 'ed-left' },
       el('div', { className: 'ed-panel' }, el('p', { className: 'ed-eyebrow', textContent: 'BIBLIOTHÈQUE' }), ui.library),
       el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy), leftSplit),
@@ -78,7 +80,16 @@ export function buildShell(root) {
     }
   }).observe(ui.trees, { childList: true, subtree: true });
 
+  ui.helpPanel = mountHelp(ui);
+  ui.helpButton.addEventListener('click', () => ui.helpPanel.open());
+
   ui.bind = ed => {
+    // Visite guidée au premier lancement, une fois la scène chargée (hiérarchie remplie).
+    const waitForScene = (tries = 0) => {
+      if (ui.hierarchy.childElementCount) setTimeout(() => ui.helpPanel.startIfFirstRun(), 700);
+      else if (tries < 120) setTimeout(() => waitForScene(tries + 1), 500);
+    };
+    waitForScene();
       ui.tabs.forEach(button => button.addEventListener('click', () => ed.setTab(button.dataset.tab)));
       ui.tabs[0].setAttribute('aria-pressed', 'true');
     ui.sceneSelect.addEventListener('change', () => ed.loadScene(ui.sceneSelect.value));
