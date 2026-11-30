@@ -12,6 +12,9 @@
 //   npm run bake -- --variants tree --preset draft --seconds 1 --size 640x360 --out /tmp/baked
 //   npm run bake -- --scenes tree,forest             compatibilité : variantes ad hoc par scène
 //   npm run bake -- --reindex                        reconstruit l'index après fusion d'artefacts CI
+//   npm run bake -- --stale                          ids des variantes absentes ou périmées (rien n'est calculé)
+//   npm run bake -- --stale --manifests-only --out d   idem en ne lisant que les manifestes (sans vidéos)
+//   npm run bake -- --check                          échoue si une variante est absente ou périmée
 //   npm run bake -- --hash                           affiche l'empreinte du code de rendu
 //   npm run bake -- --hash --variants tree           « id codeHash contentHash » par variante (contentHash « - » si aucune dépendance)
 import { createHash } from 'node:crypto';
@@ -129,10 +132,10 @@ export async function variantContentHash(contentDir, variant, settings) {
   return hash.digest('hex').slice(0, 16);
 }
 
-async function readManifest(dir) {
+async function readManifest(dir, { requireVideo = true } = {}) {
   try {
     const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
-    return validManifest(manifest) && existsSync(join(dir, manifest.video)) ? manifest : null;
+    return validManifest(manifest) && (!requireVideo || existsSync(join(dir, manifest.video))) ? manifest : null;
   } catch { return null; }
 }
 
@@ -182,6 +185,9 @@ const { values } = parseArgs({ options: {
   'keep-frames': { type: 'boolean', default: false },
   reindex: { type: 'boolean', default: false },
   hash: { type: 'boolean', default: false },
+  stale: { type: 'boolean', default: false },
+  check: { type: 'boolean', default: false },
+  'manifests-only': { type: 'boolean', default: false },
   list: { type: 'boolean', default: false }
 } });
 const out = resolve(root, values.out);
@@ -236,13 +242,22 @@ for (const variant of variants) {
   const key = visualKey(settings);
   const contentHash = await variantContentHash(contentDir, variant, settings);
   const dir = join(out, variant.id);
-  const existing = values.force || seconds ? null : await readManifest(dir);
+  const existing = values.force || seconds ? null : await readManifest(dir, { requireVideo: !values['manifests-only'] });
   if (existing && existing.key === key && existing.preset === preset && bakeFresh(existing, { codeHash, contentHash }) &&
       existing.width === size.width && existing.height === size.height) {
-    console.log(`${variant.id} : déjà à jour (${existing.width}×${existing.height}, ${preset})`);
+    if (!values.stale) console.log(`${variant.id} : déjà à jour (${existing.width}×${existing.height}, ${preset})`);
     continue;
   }
   jobs.push({ variant, settings, key, dir, contentHash });
+}
+// --stale : ids à (re)calculer, un par ligne (planification CI) ; --check : échec si une boucle manque.
+if (values.stale) { for (const { variant } of jobs) console.log(variant.id); process.exit(0); }
+if (values.check) {
+  if (!jobs.length) { console.log(`${variants.length} boucle(s) à jour.`); process.exit(0); }
+  console.error(`Boucles absentes ou périmées : ${jobs.map(job => job.variant.id).join(', ')}.\n` +
+    'En CI : lancez d’abord le workflow « Précalcul » (Actions → Précalcul → Run workflow).\n' +
+    'En local : npm run bake (GPU de la machine) ou npm run bake:pull (boucles publiées par la CI).');
+  process.exit(1);
 }
 
 if (jobs.length) {

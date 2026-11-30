@@ -54,7 +54,7 @@ Les modèles de `content/models/` sont inclus au build de l'application.
 
 ## Précalculer
 
-« Précalculer » enregistre la scène puis lance `node tools/bake.mjs --catalog --variants <id>` ; la progression s'affiche en bas à droite. Le build de l'application précalcule de toute façon toutes les variantes du catalogue (voir la section précalcul du README).
+« Précalculer » enregistre la scène puis lance `node tools/bake.mjs --variants <id> --gpu` en priorité basse ; la progression s'affiche en bas à droite. Le build local précalcule de toute façon les variantes manquantes du catalogue. Pour une publication, lancez ensuite le workflow « Précalcul » sur GitHub : le build de la CI ne précalcule jamais et échoue si une boucle manque (voir la section précalcul du README).
 
 ## Format des fichiers
 

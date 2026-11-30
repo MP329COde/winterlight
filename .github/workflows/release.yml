@@ -14,13 +14,35 @@ permissions:
   contents: write
 
 jobs:
-  # Toutes les boucles du catalogue (content/bake-catalog.json) sont précalculées au
-  # build puis embarquées : l'application installée ne précalcule jamais.
-  bake:
-    uses: ./.github/workflows/bake.yml
+  # La publication ne précalcule pas : les boucles viennent du workflow « Précalcul »,
+  # lancé à la main avant (Actions → Précalcul → Run workflow). Si une boucle du
+  # catalogue (content/bake-catalog.json) est absente ou périmée, la publication échoue ici.
+  baked:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Boucles publiées par le précalcul manuel, toutes à jour
+        run: |
+          if ! node tools/bake-release.mjs pull --out baked || ! node tools/bake.mjs --check; then
+            echo "::error title=Précalcul manquant::Lancez d'abord le workflow « Précalcul » (Actions → Précalcul → Run workflow), puis relancez la publication."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked
+          path: baked/
+          retention-days: 3
 
   publish:
-    needs: bake
+    needs: baked
     strategy:
       fail-fast: false
       matrix:
@@ -61,6 +83,8 @@ jobs:
         run: node tools/bake.mjs --reindex && node -e "const i = require('./baked/index.json'); if (!i.entries.length) process.exit(1); console.log(i.entries.length + ' boucles embarquées')"
       - uses: tauri-apps/tauri-action@v0
         env:
+          # Les boucles sont déjà là (job « baked ») : le build ne précalcule rien.
+          WINTERLIGHT_SKIP_BAKE: '1'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

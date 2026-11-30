@@ -1,41 +1,43 @@
-name: Précalcul photographique
+name: Précalcul
 
-# Rend chaque variante du catalogue (content/bake-catalog.json) caméra fixe, image
-# par image (sous-échantillonnage, flou de bougé, boucle raccordée), avec le moteur
-# de l'application dans Chromium (SwiftShader), puis l'encode en vidéo H.264.
-# L'artefact « baked » contient baked/ ; la publication l'embarque comme ressource
-# de l'application, qui diffuse alors ces boucles sans aucun calcul sur la machine.
+# Précalcul MANUEL des boucles vidéo, à lancer avant une publication
+# (Actions → Précalcul → Run workflow). La publication ne précalcule jamais :
+# elle échoue tant qu'une boucle du catalogue est absente ou périmée.
 #
-# Les variantes sont réparties entre `shards` jobs parallèles. Chaque boucle est
-# mise en cache (actions/cache) selon l'empreinte du code de rendu et du catalogue :
-# seules les variantes dont le rendu a changé sont recalculées.
+# Incrémental : le job « plan » compare les manifestes déjà publiés (Release
+# « baked-loops ») au code de rendu et au contenu actuels ; seules les variantes
+# absentes ou périmées sont rendues (SwiftShader), réparties sur jusqu'à
+# `shards` machines, puis publiées une archive par variante.
+# En local, un développeur peut précalculer lui-même (npm run bake, sur son GPU)
+# ou récupérer ces boucles (npm run bake:pull).
 on:
   workflow_dispatch:
     inputs:
-      preset:
-        description: Préréglage (vide = celui du catalogue ; draft, standard, final)
-        default: ''
-      size:
-        description: Définition de référence LxH (vide = celle du catalogue)
-        default: ''
-  workflow_call:
-    inputs:
-      preset:
-        type: string
-        default: ''
-      size:
-        type: string
-        default: ''
+      shards:
+        description: Machines en parallèle (au plus)
+        default: '7'
+      force:
+        description: Tout recalculer, même les boucles à jour
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bake
+  cancel-in-progress: false
 
 env:
-  SHARDS: 7
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
-      hash: ${{ steps.hash.outputs.hash }}
-      shards: ${{ steps.hash.outputs.shards }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,17 +45,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: hash
+      - id: plan
         run: |
-          echo "hash=$(node tools/bake.mjs --hash)-${{ hashFiles('content/bake-catalog.json') }}-${{ inputs.preset }}-${{ inputs.size }}" >> "$GITHUB_OUTPUT"
-          echo "shards=$(node -e "console.log(JSON.stringify(Array.from({length: Number(process.env.SHARDS)}, (_, i) => i + 1)))")" >> "$GITHUB_OUTPUT"
+          plan=$(node tools/bake-release.mjs plan --shards "${{ inputs.shards }}" ${{ inputs.force && '--all' || '' }})
+          echo "matrix=$(node -p "JSON.stringify(JSON.parse(process.argv[1]).matrix)" "$plan")" >> "$GITHUB_OUTPUT"
+          count=$(node -p "JSON.parse(process.argv[1]).stale.length" "$plan")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "### $count boucle(s) à précalculer" >> "$GITHUB_STEP_SUMMARY"
+          node -p "JSON.parse(process.argv[1]).stale.map(id => '- ' + id).join('\n')" "$plan" >> "$GITHUB_STEP_SUMMARY"
 
   shard:
     needs: plan
+    if: needs.plan.outputs.count != '0'
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -63,30 +70,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Boucles déjà calculées pour ce code de rendu
+      - name: Navigateur de rendu (mis en cache)
         uses: actions/cache@v4
         with:
-          path: baked/
-          key: baked-${{ needs.plan.outputs.hash }}-${{ matrix.shard }}-of-${{ env.SHARDS }}
-          restore-keys: |
-            baked-${{ needs.plan.outputs.hash }}-${{ matrix.shard }}-of-
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      - name: Précalcul et encodage vidéo
-        run: >-
-          npm run bake -- --shard ${{ matrix.shard }}/${{ env.SHARDS }}
-          ${{ inputs.preset && format('--preset {0}', inputs.preset) || '' }}
-          ${{ inputs.size && format('--size {0}', inputs.size) || '' }}
+      - name: Précalcul ${{ matrix.variants }}
+        run: npm run bake -- --variants "${{ matrix.variants }}" ${{ inputs.force && '--force' || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: baked-${{ matrix.shard }}
           path: |
             baked/
             !baked/.frames-*
-          include-hidden-files: false
-          retention-days: 7
+          retention-days: 3
 
-  merge:
-    needs: shard
+  publish:
+    needs: [plan, shard]
+    if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,20 +102,8 @@ jobs:
           pattern: baked-*
           path: baked
           merge-multiple: true
-      - run: npm run bake -- --reindex
-      - name: Contrôle des boucles livrées
+      - run: node tools/bake-release.mjs push --out baked
+      - name: Toutes les boucles publiées sont à jour
         run: |
-          node -e "
-            const index = require('./baked/index.json');
-            const catalog = require('./content/bake-catalog.json');
-            const ids = new Set(index.entries.map(entry => entry.id));
-            const missing = catalog.variants.filter(variant => !ids.has(variant.id)).map(variant => variant.id);
-            if (missing.length) { console.error('Boucles manquantes : ' + missing.join(', ')); process.exit(1); }
-            const total = index.entries.reduce((sum, entry) => sum + (entry.bytes || 0), 0);
-            console.log(index.entries.length + ' boucles, ' + (total / 1048576).toFixed(0) + ' Mio');
-          "
-      - uses: actions/upload-artifact@v4
-        with:
-          name: baked
-          path: baked/
-          retention-days: 30
+          node tools/bake-release.mjs status | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(node tools/bake-release.mjs plan | node -p "JSON.parse(require('fs').readFileSync(0)).stale.length")" = "0"

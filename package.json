@@ -14,6 +14,10 @@
     "desktop:build": "tauri build",
     "preview": "vite preview --host 127.0.0.1",
     "bake": "node tools/bake.mjs",
+    "bake:check": "node tools/bake.mjs --check",
+    "bake:pull": "node tools/bake-release.mjs pull",
+    "bake:push": "node tools/bake-release.mjs push",
+    "bake:status": "node tools/bake-release.mjs status",
     "predesktop": "node tools/bake.mjs --reindex",
     "editor": "node tools/editor.mjs",
     "new-scene": "node tools/new-scene.mjs"
