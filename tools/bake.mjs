@@ -48,7 +48,7 @@ async function files(dir, skip = () => false) {
 export async function renderCodeHash() {
   const hash = createHash('sha256');
   const sources = [
-    ...await files(join(root, 'src'), (path, entry) => entry.isDirectory() ? entry.name === 'locales' : UI_ONLY.has(entry.name)),
+    ...await files(join(root, 'src'), (path, entry) => entry.isDirectory() ? ['locales', 'editor'].includes(entry.name) : UI_ONLY.has(entry.name)),
     ...await files(join(root, 'content'), (path, entry) => entry.name === 'bake-catalog.json' ||
       (entry.isDirectory() && relative(join(root, 'content'), path).split(/[\\/]/).length === 1 && PER_VARIANT.has(entry.name))),
     join(root, 'tools', 'bake.mjs')
