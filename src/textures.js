@@ -211,6 +211,51 @@ export const generators = {
       return [...c, height, roughness];
     }, { normalStrength: 3.2 });
   },
+  // Briques réfractaires d'un foyer (23 × 7,6 cm, joints de 5 mm) : une tuile couvre 1,84 m
+  // (8 briques sur 24 rangs) pour que la répétition ne se voie pas sur un fond de 2 m.
+  // Rangs légèrement ondulés, joints verticaux décalés au hasard, arêtes émoussées, éclats,
+  // fines fissures et teintes chamois à brun brûlé d'une brique à l'autre. La suie est posée
+  // par la géométrie (couleurs de sommets) selon la position dans le foyer, pas ici.
+  firebrick(size, { seed = 41 } = {}) {
+    const columns = 8, rows = 24, tile = 1.84;
+    const rowHeight = tile / rows, brickLength = tile / columns;
+    return buildPbr(size, (u, v) => {
+      // Ondulation des rangs (en fraction de rang) : un maçon ne pose jamais au cordeau parfait.
+      const wave = (fbm(u * 3, v * 2, [3, 2], 3, seed) - .5) * .22;
+      const y = v * rows + wave, row = ((Math.floor(y) % rows) + rows) % rows, fy = y - Math.floor(y);
+      const shift = (row % 2) * .5 + (hash2(row, 7, seed) - .5) * .18;
+      const x = u * columns + shift + (fbm(u * 2, v * 6, [2, 6], 2, seed + 3) - .5) * .05;
+      const column = ((Math.floor(x) % columns) + columns) % columns, fx = x - Math.floor(x);
+      // Distance au joint en mètres, joints d'épaisseur légèrement variable.
+      const dx = Math.min(fx, 1 - fx) * brickLength, dy = Math.min(fy, 1 - fy) * rowHeight;
+      const id = hash2(column, row, seed), id2 = hash2(column, row, seed + 1);
+      const joint = .0022 + .0012 * hash2(column, row, seed + 2) + .0008 * tileNoise(u * 90, v * 90, [90, 90], seed + 4);
+      const edge = Math.min(dx, dy);
+      const brick = smooth(joint, joint + .0018, edge);
+      // Arête émoussée (chanfrein de quelques millimètres) et éclats sur les bords.
+      const chip = smooth(.6, .82, tileNoise(u * 70, v * 70, [70, 70], seed + 5)) * (1 - smooth(.004, .014, edge));
+      const bevel = smooth(joint, joint + .009, edge) * (1 - chip * .8);
+      const n = fbm(u * 10, v * 10, [10, 10], 5, seed + 6);
+      const grain = tileNoise(u * 300, v * 300, [300, 300], seed + 7);
+      const pores = smooth(.7, .86, tileNoise(u * 180, v * 180, [180, 180], seed + 8));
+      // Fissures fines : lignes de bruit ridgé, rares.
+      const crackField = Math.abs(fbm(u * 14 + id * 3, v * 14, [14, 14], 4, seed + 9) - .5);
+      const crack = (1 - smooth(.0, .012, crackField)) * smooth(.55, .8, id2) * brick;
+      // Teinte : chamois clair à brun brûlé, quelques briques plus cuites (presque violacées).
+      const fired = id2 > .88 ? .55 : 0;
+      const value = .78 + .32 * id + .18 * (n - .5);
+      const base = [.62 - fired * .2, .47 - fired * .18, .33 - fired * .08].map(c => c * value);
+      // Dépôts de suie en taches et coulures verticales (plus marqués sous chaque joint horizontal).
+      const smudge = smooth(.4, .8, fbm(u * 3, v * 14, [3, 14], 5, seed + 10)) * .45 + (1 - fy) * .12;
+      const brickColor = base.map(c => c * (1 - smudge) * (.88 + .18 * grain) * (1 - .35 * pores) * (1 - .6 * crack));
+      const mortarColor = [.3, .28, .25].map(c => c * (.6 + .5 * grain) * (.75 + .3 * n));
+      const c = brickColor.map((x, i) => mix(mortarColor[i], x, brick));
+      const height = bevel * (.8 + .06 * (n - .5)) + .05 * grain * brick - .08 * pores * brick - .25 * crack - .3 * chip * brick
+        + (1 - brick) * .08 * grain;
+      const roughness = mix(.97, .82 + .1 * grain, brick);
+      return [...c, height, roughness];
+    }, { normalStrength: 2.6 });
+  },
   // Papier peint ancien : rayures larges ton sur ton, filet fin, médaillons imprimés légèrement
   // satinés (encre) et fibres du papier. Une tuile couvre douze rayures et huit rangs de motifs.
   wallpaper(size, { tone = [.64, .56, .45], ink = [.74, .6, .4], seed = 9 } = {}) {

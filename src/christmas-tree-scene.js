@@ -23,7 +23,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   }
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 1, 1), plaster);
   wall.position.set(0, height/2, wallZ); wall.receiveShadow = true; scene.add(wall);
-  const panelSet = textures.pbr('planks', { tone: [.42, .28, .16], planks: 3, seed: 5 }, [6, 1]);
+  const panelSet = textures.pbr('planks', { tone: [.5, .34, .2], planks: 3, seed: 5 }, [6, 1]);
   const panelMaterial = new THREE.MeshStandardMaterial({ ...panelSet, roughness: .8 });
   const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width, 1.25, .05), panelMaterial);
   wainscot.position.set(0, .625, wallZ + .025); wainscot.receiveShadow = true; scene.add(wainscot);
@@ -146,7 +146,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const hemisphere = new THREE.HemisphereLight(0xffe2c0, 0x2a1a10, .25);
   scene.add(hemisphere);
   // Lumière principale : lampe chaude hors champ, ombres douces.
-  const keyLight = new THREE.SpotLight(0xffd2a0, 60, 20, .62, .9, 2);
+  const keyLight = new THREE.SpotLight(0xffd2a0, 60, 20, .8, .9, 2);
   keyLight.position.set(-4, 6.5, 6);
   keyLight.target.position.set(0, 1.5, 0);
   keyLight.castShadow = true;
