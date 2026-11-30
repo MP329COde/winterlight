@@ -1,61 +1,53 @@
-const hearths = ['fireplace', 'cabin'];
-const interiors = ['fireplace', 'cabin', 'tree'];
-const outdoors = ['forest', 'night'];
+import { BUILTIN_DECOR_MODELS, COMPONENT_PRESETS, resolveComponent } from './component-models.js';
 
-// Le premier choix est aussi la valeur à utiliser pour une ancienne sauvegarde.
-export const decorModels = {
-  hearthModel: { label: 'Cheminée', scenes: hearths, choices: {
-    granite: 'Moellons de granit', brick: 'Brique rouge', limestone: 'Calcaire crème',
-    carved: 'Pierre sculptée', oak: 'Chêne à caissons', iron: 'Marbre et fonte',
-    walnut: 'Noyer ouvragé', marble: 'Marbre veiné', none: 'Sans cheminée'
-  } },
-  flameModel: { label: 'Allure du feu', scenes: hearths, choices: {
-    wood: 'Flambée de bois', low: 'Feu couvant', lively: 'Flammes élancées'
-  } },
-  flakeModel: { label: 'Neige tombante', scenes: [...hearths, ...outdoors], choices: {
-    flakes: 'Flocons duveteux', powder: 'Poudre fine', crystals: 'Cristaux étoilés'
-  } },
-  cloudModel: { label: 'Nuages', scenes: ['night'], choices: {
-    bank: 'Bancs de nuages', cirrus: 'Filaments d’altitude', billows: 'Nuages en rouleaux'
-  } },
-  auroraModel: { label: 'Aurore boréale', scenes: outdoors, choices: {
-    curtains: 'Rideaux verts', arc: 'Arc diffus', ribbons: 'Rubans pourpres'
-  } },
-  candleModel: { label: 'Bougies', scenes: hearths, choices: {
-    pillars: 'Piliers de cire', tapers: 'Chandelles en laiton', votives: 'Photophores ambrés'
-  } },
-  garlandModel: { label: 'Guirlande du manteau', scenes: hearths, choices: {
-    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
-  } },
-  logModel: { label: 'Bois dans le foyer', scenes: hearths, choices: {
-    stack: 'Bûches empilées', crossed: 'Rondins croisés', kindling: 'Petit bois', none: 'Sans bûches'
-  } },
-  basketModel: { label: 'Réserve de bois', scenes: hearths, choices: {
-    wicker: 'Panier en osier', iron: 'Porte-bûches en acier', crate: 'Caisse à lattes', none: 'Sans réserve'
-  } },
-  giftModel: { label: 'Emballage des cadeaux', scenes: interiors, choices: {
-    parcel: 'Paquets enrubannés', hatbox: 'Boîtes à chapeau', pouch: 'Sachets de fête'
-  } },
-  rugModel: { label: 'Tapis', scenes: ['tree', 'cabin'], choices: {
-    woven: 'Laine à médaillon', oval: 'Ovale tressé', runner: 'Chemin de sol à franges', none: 'Sans tapis'
-  } },
-  seatModel: { label: 'Assise du chalet', scenes: ['cabin'], choices: {
-    sofa: 'Canapé en laine', armchair: 'Fauteuil en velours', bench: 'Banc de chêne', none: 'Sans assise'
-  } },
-  lampModel: { label: 'Suspension du chalet', scenes: ['cabin'], choices: {
-    frosted: 'Vasque en verre dépoli', brass: 'Cloche en laiton', lantern: 'Lanterne à montants', none: 'Sans suspension'
-  } },
-  rockModel: { label: 'Rochers', scenes: outdoors, choices: {
-    granite: 'Blocs de granit', slate: 'Dalles de schiste', moraine: 'Galets de moraine', none: 'Sans rochers'
-  } },
-  ridgeModel: { label: 'Montagnes', scenes: ['night'], choices: {
-    alpine: 'Sommets alpins', foothills: 'Collines ondulées', needles: 'Aiguilles rocheuses', none: 'Sans montagnes'
-  } }
-};
+// Familles du décor (table intégrée : src/component-models.js) et leurs choix, modèles
+// personnalisés de content/components/<famille>/ compris (libellé = name.fr). Le premier
+// choix est aussi la valeur à utiliser pour une ancienne sauvegarde.
+export const decorModels = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {
+  label: spec.label, scenes: spec.scenes,
+  choices: Object.fromEntries(COMPONENT_PRESETS[family].map(preset => [preset.id, preset.name.fr]))
+}]));
+
+// Modèle intégré dont le builder construit ce choix (un choix intégré est sa propre base).
+export function decorBase(family, id) {
+  return resolveComponent(family, id).base;
+}
+
+// Réglages où chaque famille du décor vaut sa base : les builders, qui comparent aux ids
+// intégrés ('granite', 'tapers'…), construisent ainsi les modèles personnalisés.
+// Contrat des builders : chaque famille *Model vaut l'id de sa base intégrée (que le code de construction
+// sait dessiner) et decorParams[famille] porte les paramètres du modèle choisi (défauts neutres si absent).
+export function resolveDecorSettings(settings) {
+  if (settings?.decorParams) return settings;
+  const result = { ...settings }, decorParams = {};
+  for (const family of Object.keys(decorModels)) {
+    if (!(family in result)) continue;
+    decorParams[family] = resolveComponent(family, result[family]).params;
+    result[family] = decorBase(family, result[family]);
+  }
+  result.decorParams = decorParams;
+  return result;
+}
+
+// Paramètres du modèle choisi pour une famille, depuis des réglages résolus ou non.
+export function decorParams(settings, family) {
+  return settings?.decorParams?.[family] ?? resolveComponent(family, settings?.[family]).params;
+}
+
+// Id personnalisé → bases possibles (toutes familles), pour selectVariant qui ne connaît pas la famille.
+const customBases = new Map();
+for (const list of Object.values(COMPONENT_PRESETS)) {
+  for (const preset of list) if (preset.custom && preset.base !== preset.id) customBases.set(preset.id, [...(customBases.get(preset.id) ?? []), preset.base]);
+}
 
 // Les géométries partagent leurs matériaux et restent attachées à la scène :
 // son parcours de libération couvre aussi les variantes masquées.
+// Un id personnalisé affiche la variante de sa base (ambiguïté entre familles : la base
+// présente dans le groupe l'emporte ; resolveDecorSettings en amont lève toute ambiguïté).
 export function selectVariant(group, id) {
+  // Un intégré remplacé par un fichier de base différente suit aussi sa nouvelle base.
+  const base = customBases.get(id)?.find(name => group.children.some(child => child.name === name));
+  if (base) id = base;
   group.visible = id !== 'none';
   for (const child of group.children) child.visible = child.name === id;
 }

@@ -1,0 +1,394 @@
+// Modèles de composants du décor (cheminée, bougies, guirlande, feu, neige, nuages, rochers…)
+// décrits en données, sur le modèle des sapins (tree-model-data.js + tree-models.js) :
+//  - chaque famille de src/decor-models.js a un schéma de paramètres typés ;
+//  - chaque choix intégré devient un « preset » intégré (base = son id, params neutres) ;
+//  - content/components/<famille>/<id>.json ajoute un preset personnalisé, ou remplace
+//    l'intégré de même id. Un preset se construit avec le builder de sa `base`.
+// Module sans DOM ni WebGL : application, éditeur, serveur Node et tests.
+//
+// Convention de neutralité : les paramètres par défaut ne changent rien au rendu de la base.
+//  - nombres « facteur » : 1 = inchangé ; nombres « compte » : 0 = automatique (celui de la base) ;
+//  - couleurs : teinte multiplicative, #ffffff = inchangé ;
+//  - booléens : false = inchangé ; énumérations : 'auto' = inchangé.
+// Paramètres effectivement lus par les builders : AUCUN pour l'instant (voir READ_BY_BUILDERS).
+import { ID_PATTERN } from './scene-data.js';
+
+export const COMPONENT_ID_MAX = 40;
+export const COMPONENT_DIR = 'components';
+
+// Le premier choix est aussi la valeur à utiliser pour une ancienne sauvegarde.
+// (Libellés repris tels quels de l'ancienne table de decor-models.js : ils sont traduits par src/locales.)
+const hearths = ['fireplace', 'cabin'];
+const interiors = ['fireplace', 'cabin', 'tree'];
+const outdoors = ['forest', 'night'];
+export const BUILTIN_DECOR_MODELS = {
+  hearthModel: { label: 'Cheminée', scenes: hearths, choices: {
+    granite: 'Moellons de granit', brick: 'Brique rouge', limestone: 'Calcaire crème',
+    carved: 'Pierre sculptée', oak: 'Chêne à caissons', iron: 'Marbre et fonte',
+    walnut: 'Noyer ouvragé', marble: 'Marbre veiné', none: 'Sans cheminée'
+  } },
+  flameModel: { label: 'Allure du feu', scenes: hearths, choices: {
+    wood: 'Flambée de bois', low: 'Feu couvant', lively: 'Flammes élancées'
+  } },
+  flakeModel: { label: 'Neige tombante', scenes: [...hearths, ...outdoors], choices: {
+    flakes: 'Flocons duveteux', powder: 'Poudre fine', crystals: 'Cristaux étoilés'
+  } },
+  cloudModel: { label: 'Nuages', scenes: ['night'], choices: {
+    bank: 'Bancs de nuages', cirrus: 'Filaments d’altitude', billows: 'Nuages en rouleaux'
+  } },
+  auroraModel: { label: 'Aurore boréale', scenes: outdoors, choices: {
+    curtains: 'Rideaux verts', arc: 'Arc diffus', ribbons: 'Rubans pourpres'
+  } },
+  candleModel: { label: 'Bougies', scenes: hearths, choices: {
+    pillars: 'Piliers de cire', tapers: 'Chandelles en laiton', votives: 'Photophores ambrés'
+  } },
+  garlandModel: { label: 'Guirlande du manteau', scenes: hearths, choices: {
+    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
+  } },
+  logModel: { label: 'Bois dans le foyer', scenes: hearths, choices: {
+    stack: 'Bûches empilées', crossed: 'Rondins croisés', kindling: 'Petit bois', none: 'Sans bûches'
+  } },
+  basketModel: { label: 'Réserve de bois', scenes: hearths, choices: {
+    wicker: 'Panier en osier', iron: 'Porte-bûches en acier', crate: 'Caisse à lattes', none: 'Sans réserve'
+  } },
+  giftModel: { label: 'Emballage des cadeaux', scenes: interiors, choices: {
+    parcel: 'Paquets enrubannés', hatbox: 'Boîtes à chapeau', pouch: 'Sachets de fête'
+  } },
+  rugModel: { label: 'Tapis', scenes: ['tree', 'cabin'], choices: {
+    woven: 'Laine à médaillon', oval: 'Ovale tressé', runner: 'Chemin de sol à franges', none: 'Sans tapis'
+  } },
+  seatModel: { label: 'Assise du chalet', scenes: ['cabin'], choices: {
+    sofa: 'Canapé en laine', armchair: 'Fauteuil en velours', bench: 'Banc de chêne', none: 'Sans assise'
+  } },
+  lampModel: { label: 'Suspension du chalet', scenes: ['cabin'], choices: {
+    frosted: 'Vasque en verre dépoli', brass: 'Cloche en laiton', lantern: 'Lanterne à montants', none: 'Sans suspension'
+  } },
+  rockModel: { label: 'Rochers', scenes: outdoors, choices: {
+    granite: 'Blocs de granit', slate: 'Dalles de schiste', moraine: 'Galets de moraine', none: 'Sans rochers'
+  } },
+  ridgeModel: { label: 'Montagnes', scenes: ['night'], choices: {
+    alpine: 'Sommets alpins', foothills: 'Collines ondulées', needles: 'Aiguilles rocheuses', none: 'Sans montagnes'
+  } }
+};
+
+// --- Briques de schéma ---------------------------------------------------------------
+const factor = (label, help, min = .5, max = 1.5, step = .05) => ({ type: 'number', min, max, step, default: 1, label, help: `${help} (1 = inchangé).` });
+const count = (label, help, max, min = 0) => ({ type: 'number', min, max, step: 1, integer: true, default: 0, label, help: `${help} (0 = automatique, celui du modèle de base).` });
+const tint = (label, help) => ({ type: 'color', default: '#ffffff', label, help: `${help} (blanc = couleur d’origine).` });
+const flag = (label, help) => ({ type: 'bool', default: false, label, help });
+const pick = (label, help, values) => ({ type: 'enum', values: { auto: 'Comme le modèle de base', ...values }, default: 'auto', label, help });
+
+const FAMILY_INFO = {
+  hearthModel: {
+    description: 'Cheminée du salon et du chalet : maçonnerie, manteau et foyer.',
+    params: {
+      width: factor('Largeur', 'Largeur de la cheminée', .6, 1.6),
+      height: factor('Hauteur', 'Hauteur de la cheminée, manteau compris', .6, 1.6),
+      depth: factor('Profondeur', 'Avancée de la cheminée dans la pièce', .6, 1.6),
+      stoneTint: tint('Teinte de la pierre', 'Couleur multipliée sur la maçonnerie'),
+      roughness: factor('Rugosité', 'Aspect mat (plus) ou poli (moins) de la pierre', .3, 2),
+      mantelThickness: factor('Épaisseur du manteau', 'Épaisseur de la tablette au-dessus du foyer', .5, 2),
+      soot: flag('Suie', 'Noircit l’intérieur du foyer et le bord de l’ouverture.')
+    }
+  },
+  flameModel: {
+    description: 'Allure des flammes du foyer (forme, vitesse, couleur).',
+    params: {
+      height: factor('Hauteur des flammes', 'Hauteur des langues de feu', .3, 2),
+      width: factor('Largeur des flammes', 'Étalement du feu sur les bûches', .5, 1.8),
+      speed: factor('Vitesse', 'Vitesse d’ondulation des flammes', .3, 2.5),
+      intensity: factor('Intensité', 'Éclat du feu et de la lumière qu’il projette', .3, 2),
+      color: tint('Couleur', 'Teinte multipliée sur les flammes')
+    }
+  },
+  flakeModel: {
+    description: 'Neige qui tombe devant la scène.',
+    params: {
+      size: factor('Taille des flocons', 'Taille moyenne des flocons', .4, 2.5),
+      density: factor('Densité', 'Nombre de flocons à l’écran', .2, 3),
+      fallSpeed: factor('Vitesse de chute', 'Vitesse de descente', .3, 2.5),
+      sway: factor('Balancement', 'Amplitude des oscillations latérales', 0, 3),
+      color: tint('Couleur', 'Teinte des flocons')
+    }
+  },
+  cloudModel: {
+    description: 'Nuages du ciel nocturne.',
+    params: {
+      coverage: factor('Couverture', 'Part du ciel couverte', .2, 2),
+      opacity: factor('Opacité', 'Épaisseur visuelle des nuages', .2, 1.5),
+      speed: factor('Vitesse', 'Vitesse de défilement', 0, 3),
+      altitude: factor('Altitude', 'Hauteur des nuages dans le ciel', .5, 1.5),
+      tint: tint('Teinte', 'Couleur multipliée sur les nuages')
+    }
+  },
+  auroraModel: {
+    description: 'Aurore boréale des scènes extérieures.',
+    params: {
+      intensity: factor('Intensité', 'Luminosité de l’aurore', 0, 3),
+      height: factor('Hauteur', 'Étendue verticale des voiles', .4, 2),
+      speed: factor('Vitesse', 'Vitesse d’ondulation', 0, 3),
+      primary: tint('Couleur principale', 'Teinte du bas des voiles'),
+      secondary: tint('Couleur secondaire', 'Teinte du haut des voiles')
+    }
+  },
+  candleModel: {
+    description: 'Bougies posées sur le manteau de la cheminée.',
+    params: {
+      count: count('Nombre', 'Nombre de bougies', 12),
+      heightMin: factor('Hauteur minimale', 'Hauteur de la plus petite bougie', .3, 2.5),
+      heightMax: factor('Hauteur maximale', 'Hauteur de la plus grande bougie', .3, 2.5),
+      waxColor: tint('Couleur de la cire', 'Teinte multipliée sur la cire'),
+      flameIntensity: factor('Intensité de la flamme', 'Éclat des flammes et de leur lumière', 0, 3),
+      drips: flag('Coulures', 'Ajoute des coulures de cire sur les bougies.')
+    }
+  },
+  garlandModel: {
+    description: 'Guirlande suspendue au manteau de la cheminée.',
+    params: {
+      density: factor('Densité du feuillage', 'Quantité de branches le long de la guirlande', .3, 2.5),
+      bulbCount: count('Nombre d’ampoules', 'Nombre d’ampoules', 200),
+      bulbColor: tint('Couleur des ampoules', 'Teinte multipliée sur les ampoules'),
+      foliageTint: tint('Teinte du feuillage', 'Couleur multipliée sur les branches'),
+      sag: factor('Retombée', 'Profondeur des festons', 0, 2.5)
+    }
+  },
+  logModel: {
+    description: 'Bois qui brûle dans le foyer.',
+    params: {
+      count: count('Nombre de bûches', 'Nombre de bûches', 12),
+      length: factor('Longueur', 'Longueur des bûches', .5, 1.5),
+      thickness: factor('Épaisseur', 'Diamètre des bûches', .5, 2),
+      barkTint: tint('Teinte de l’écorce', 'Couleur multipliée sur l’écorce'),
+      embers: factor('Braises', 'Lueur des braises sous les bûches', 0, 3)
+    }
+  },
+  basketModel: {
+    description: 'Réserve de bois à côté de la cheminée.',
+    params: {
+      scale: factor('Taille', 'Taille du contenant', .5, 1.8),
+      fill: factor('Remplissage', 'Quantité de bûches rangées', 0, 1.5),
+      tint: tint('Teinte', 'Couleur multipliée sur le contenant'),
+      side: pick('Côté', 'Côté de la cheminée où poser la réserve.', { left: 'À gauche', right: 'À droite' })
+    }
+  },
+  giftModel: {
+    description: 'Cadeaux au pied du sapin et près de la cheminée.',
+    params: {
+      count: count('Nombre', 'Nombre de cadeaux', 24),
+      scale: factor('Taille', 'Taille moyenne des paquets', .5, 1.8),
+      paperTint: tint('Teinte du papier', 'Couleur multipliée sur l’emballage'),
+      ribbonTint: tint('Teinte du ruban', 'Couleur multipliée sur les rubans'),
+      snowDusted: flag('Saupoudrés de neige', 'Pose une fine couche de neige sur les paquets.')
+    }
+  },
+  rugModel: {
+    description: 'Tapis au sol.',
+    params: {
+      width: factor('Largeur', 'Largeur du tapis', .5, 2),
+      length: factor('Longueur', 'Longueur du tapis', .5, 2),
+      tint: tint('Teinte', 'Couleur multipliée sur le tapis'),
+      pile: factor('Épaisseur de la laine', 'Relief du tissage', 0, 2)
+    }
+  },
+  seatModel: {
+    description: 'Assise du chalet (canapé, fauteuil, banc).',
+    params: {
+      scale: factor('Taille', 'Taille du meuble', .7, 1.4),
+      fabricTint: tint('Teinte du tissu', 'Couleur multipliée sur le tissu'),
+      woodTint: tint('Teinte du bois', 'Couleur multipliée sur le bois'),
+      cushions: count('Coussins', 'Nombre de coussins', 6)
+    }
+  },
+  lampModel: {
+    description: 'Suspension lumineuse du chalet.',
+    params: {
+      drop: factor('Hauteur de suspension', 'Longueur de la tige ou de la chaîne', .3, 2),
+      scale: factor('Taille', 'Taille de la suspension', .5, 1.8),
+      intensity: factor('Intensité', 'Puissance de l’éclairage', 0, 3),
+      lightColor: tint('Couleur de la lumière', 'Teinte multipliée sur la lumière émise')
+    }
+  },
+  rockModel: {
+    description: 'Rochers des scènes extérieures.',
+    params: {
+      density: factor('Densité', 'Nombre de rochers', 0, 3),
+      scale: factor('Taille', 'Taille moyenne des blocs', .3, 2.5),
+      tint: tint('Teinte', 'Couleur multipliée sur la roche'),
+      snowCover: factor('Neige', 'Quantité de neige posée sur les rochers', 0, 2),
+      layout: pick('Répartition', 'Disposition des rochers.', { clustered: 'En amas', scattered: 'Éparpillés' })
+    }
+  },
+  ridgeModel: {
+    description: 'Chaîne de montagnes à l’horizon des scènes de nuit.',
+    params: {
+      height: factor('Hauteur', 'Hauteur des sommets', .3, 2),
+      roughness: factor('Relief', 'Découpage des crêtes', .3, 2),
+      tint: tint('Teinte', 'Couleur multipliée sur la roche et la neige'),
+      snowLine: factor('Limite des neiges', 'Altitude de la neige (moins : plus enneigé)', .3, 2)
+    }
+  }
+};
+
+// Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
+export const READ_BY_BUILDERS = Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []]));
+
+// Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
+export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {
+  label: spec.label,
+  description: FAMILY_INFO[family].description,
+  scenes: spec.scenes,
+  params: FAMILY_INFO[family].params,
+  presets: Object.fromEntries(Object.entries(spec.choices).map(([id, label]) => [id, { name: { fr: label }, base: id, params: {} }]))
+}]));
+
+export const isComponentFamily = family => typeof family === 'string' && Object.hasOwn(COMPONENT_FAMILIES, family);
+export const builtinBases = family => Object.keys(BUILTIN_DECOR_MODELS[family].choices).filter(id => id !== 'none');
+
+export function defaultParams(family) {
+  return Object.fromEntries(Object.entries(COMPONENT_FAMILIES[family].params).map(([key, rule]) => [key, rule.default]));
+}
+
+// --- Validation ----------------------------------------------------------------------
+export class ComponentModelError extends Error {
+  constructor(errors) {
+    super(`Modèle de composant invalide :\n- ${errors.join('\n- ')}`);
+    this.name = 'ComponentModelError';
+    this.status = 400;
+    this.errors = errors;
+  }
+}
+
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const fr = list => list.map(value => `« ${value} »`).join(', ');
+const COLOR = /^#[0-9a-f]{6}$/;
+const KEYS = new Set(['id', 'name', 'base', 'params']);
+// Les libellés sont insérés tels quels dans les menus de l'interface : pas de balisage.
+const MARKUP = /[<>&"]/;
+
+function validateName(raw, errors) {
+  if (!isObject(raw) || typeof raw.fr !== 'string' || !raw.fr.trim()) { errors.push('name.fr (nom français) est obligatoire.'); return; }
+  const extra = Object.keys(raw).filter(key => key !== 'fr' && key !== 'en');
+  if (extra.length) { errors.push(`name : langue inconnue ${fr(extra)} (fr et en seulement).`); return; }
+  for (const lang of ['fr', 'en']) {
+    if (raw[lang] === undefined) continue;
+    if (typeof raw[lang] !== 'string' || raw[lang].length > 80) { errors.push(`name.${lang} doit être un texte de 80 caractères au plus.`); return; }
+    if (MARKUP.test(raw[lang])) { errors.push(`name.${lang} ne doit contenir ni <, >, & ni guillemets droits.`); return; }
+  }
+  return raw.en?.trim() ? { fr: raw.fr.trim(), en: raw.en.trim() } : { fr: raw.fr.trim() };
+}
+
+export function validateParam(rule, value) {
+  if (rule.type === 'number') {
+    return typeof value === 'number' && Number.isFinite(value) && value >= rule.min && value <= rule.max && (!rule.integer || Number.isInteger(value));
+  }
+  if (rule.type === 'color') return typeof value === 'string' && COLOR.test(value.toLowerCase());
+  if (rule.type === 'bool') return typeof value === 'boolean';
+  if (rule.type === 'enum') return typeof value === 'string' && Object.hasOwn(rule.values, value);
+  return false;
+}
+
+function describe(rule) {
+  if (rule.type === 'number') return `${rule.integer ? 'un entier' : 'un nombre'} entre ${rule.min} et ${rule.max}`;
+  if (rule.type === 'color') return 'une couleur #rrggbb';
+  if (rule.type === 'bool') return 'true ou false';
+  return `une valeur parmi ${fr(Object.keys(rule.values))}`;
+}
+
+// Valide et normalise { id, name:{fr,en?}, base, params? } ; lève ComponentModelError avec
+// la liste complète des problèmes. Les paramètres absents restent absents (défauts à la résolution).
+export function validateComponentModel(family, raw, { expectedId } = {}) {
+  if (!isComponentFamily(family)) throw new ComponentModelError([`famille « ${family} » inconnue (valeurs : ${fr(Object.keys(COMPONENT_FAMILIES))}).`]);
+  if (!isObject(raw)) throw new ComponentModelError(['le fichier doit contenir un objet JSON.']);
+  const errors = [], data = {};
+  for (const key of Object.keys(raw)) if (!KEYS.has(key)) errors.push(`clé inconnue « ${key} » (id, name, base, params).`);
+
+  if (typeof raw.id !== 'string' || !ID_PATTERN.test(raw.id) || raw.id.length > COMPONENT_ID_MAX) {
+    errors.push(`id « ${raw.id} » invalide (minuscules, chiffres et tirets, ${COMPONENT_ID_MAX} caractères au plus).`);
+  } else if (raw.id === 'none') errors.push('l’id « none » est réservé (absence du composant).');
+  else if (expectedId !== undefined && raw.id !== expectedId) errors.push(`l’id « ${raw.id} » ne correspond pas au fichier « ${expectedId} ».`);
+  else data.id = raw.id;
+
+  const name = validateName(raw.name, errors);
+  if (name) data.name = name;
+
+  const bases = builtinBases(family);
+  if (!bases.includes(raw.base)) errors.push(`base « ${raw.base} » inconnue pour ${family} (valeurs : ${fr(bases)}).`);
+  else data.base = raw.base;
+
+  if (raw.params !== undefined) {
+    if (!isObject(raw.params)) errors.push('params doit être un objet { paramètre: valeur }.');
+    else {
+      const schema = COMPONENT_FAMILIES[family].params;
+      data.params = {};
+      for (const [key, value] of Object.entries(raw.params)) {
+        const rule = schema[key];
+        if (!rule) { errors.push(`paramètre inconnu « ${key} » (valeurs : ${fr(Object.keys(schema))}).`); continue; }
+        if (!validateParam(rule, value)) errors.push(`params.${key} doit être ${describe(rule)} (reçu : ${JSON.stringify(value)}).`);
+        else data.params[key] = rule.type === 'color' ? value.toLowerCase() : value;
+      }
+    }
+  }
+  if (errors.length) throw new ComponentModelError(errors);
+  return data;
+}
+
+export function serializeComponentModel(family, raw, options) {
+  const data = validateComponentModel(family, raw, options);
+  const ordered = { id: data.id, name: data.name, base: data.base };
+  if (data.params && Object.keys(data.params).length) {
+    // Ordre du schéma, pour des fichiers stables et lisibles.
+    ordered.params = Object.fromEntries(Object.keys(COMPONENT_FAMILIES[family].params).filter(key => key in data.params).map(key => [key, data.params[key]]));
+  }
+  return `${JSON.stringify(ordered, null, 2)}\n`;
+}
+
+// --- Fusion intégrés + personnalisés ---------------------------------------------------
+// files : liste de [famille, id du fichier, JSON brut]. Un fichier de même id remplace
+// l'intégré à sa place ; les autres s'ajoutent (triés par id) avant « none ».
+// Résultat : { famille: [{ id, name, base, params, builtin, custom }] } dans l'ordre des menus.
+export function mergeComponentPresets(files = [], { onError } = {}) {
+  const result = {};
+  for (const [family, spec] of Object.entries(COMPONENT_FAMILIES)) {
+    result[family] = Object.entries(spec.presets).map(([id, preset]) => ({ id, ...preset, params: { ...preset.params }, builtin: true, custom: false }));
+  }
+  const sorted = [...files].sort(([fa, a], [fb, b]) => fa.localeCompare(fb) || a.localeCompare(b));
+  for (const [family, fileId, raw] of sorted) {
+    let data;
+    try { data = validateComponentModel(family, raw, { expectedId: fileId }); }
+    catch (error) { onError?.(family, fileId, error); continue; }
+    const list = result[family];
+    const entry = { id: data.id, name: data.name, base: data.base, params: data.params ?? {}, custom: true };
+    const index = list.findIndex(item => item.id === data.id);
+    if (index >= 0) list[index] = { ...entry, builtin: true };
+    else {
+      const none = list.findIndex(item => item.id === 'none');
+      list.splice(none >= 0 ? none : list.length, 0, { ...entry, builtin: false });
+    }
+  }
+  return result;
+}
+
+// Personnalisés de content/components/<famille>/<id>.json, inclus par Vite à la compilation.
+// import.meta.env n'existe que sous Vite (absent sous node:test) : la liste est alors vide,
+// et le serveur de l'éditeur lit lui-même le disque (tools/scene-files.mjs).
+const customFiles = import.meta.env
+  ? Object.entries(import.meta.glob('/content/components/*/*.json', { eager: true, import: 'default' }))
+    .map(([path, data]) => { const parts = path.split('/'); return [parts.at(-2), parts.at(-1).replace(/\.json$/, ''), data]; })
+  : [];
+
+export const COMPONENT_PRESETS = mergeComponentPresets(customFiles, {
+  onError: (family, id, error) => console.error(`content/components/${family}/${id}.json ignoré : ${error.message}`)
+});
+
+// { base, params } prêts pour le builder : params = défauts neutres du schéma + ceux du preset.
+// Un id inconnu retombe sur le premier choix de la famille (comme la validation des réglages).
+export function resolveComponent(family, id, presets = COMPONENT_PRESETS) {
+  if (!isComponentFamily(family)) throw new ComponentModelError([`famille « ${family} » inconnue.`]);
+  const list = presets[family];
+  const preset = list.find(item => item.id === id) ?? list[0];
+  return {
+    id: preset.id, base: preset.base, name: preset.name,
+    params: { ...defaultParams(family), ...preset.params },
+    builtin: preset.builtin, custom: preset.custom
+  };
+}

@@ -10,6 +10,10 @@
 //   PUT    /__editor/trees/:id         enregistre content/trees/<id>.json (validé ; remplace un intégré de même id)
 //   POST   /__editor/trees/:id         crée (409 si le fichier existe)
 //   DELETE /__editor/trees/:id         supprime un modèle personnalisé (un intégré remplacé revient à l'origine)
+//   GET    /__editor/components        familles du décor : schéma des paramètres, presets intégrés et personnalisés
+//   PUT    /__editor/components/:famille/:id  enregistre content/components/<famille>/<id>.json (validé ; remplace un intégré de même id)
+//   POST   /__editor/components/:famille/:id  crée (409 si le fichier existe)
+//   DELETE /__editor/components/:famille/:id  supprime un modèle personnalisé
 //   GET    /__editor/catalog           catalogue de précalcul
 //   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
 //   GET    /content/models/<fichier>   sert les modèles du dossier de contenu
@@ -21,7 +25,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  MAX_MODEL_BYTES, contentDir, deleteScene, deleteTree, listModels, listScenes, listTrees, modelPath, readCatalog, readScene, saveModel, saveScene,
+  MAX_MODEL_BYTES, contentDir, deleteComponent, deleteScene, listComponents, saveComponent, deleteTree, listModels, listScenes, listTrees, modelPath, readCatalog, readScene, saveModel, saveScene,
   saveTree
 } from './scene-files.mjs';
 
@@ -102,6 +106,18 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
           return;
         }
         if (req.method === 'DELETE') { send(res, (await deleteTree(dir, id)) ? 200 : 404, { id }); return; }
+      }
+      if (resource === 'components') {
+        const [, , , family, item] = url.pathname.split('/');
+        if (!family && req.method === 'GET') { send(res, 200, await listComponents(dir)); return; }
+        if (family && item) {
+          if (req.method === 'PUT' || req.method === 'POST') {
+            const raw = JSON.parse((await readBody(req, MAX_JSON_BYTES)).toString('utf8'));
+            send(res, req.method === 'POST' ? 201 : 200, await saveComponent(dir, family, raw, { id: item, create: req.method === 'POST' }));
+            return;
+          }
+          if (req.method === 'DELETE') { send(res, (await deleteComponent(dir, family, item)) ? 200 : 404, { family, id: item }); return; }
+        }
       }
       if (resource === 'catalog' && req.method === 'GET') { send(res, 200, await readCatalog(dir)); return; }
       if (resource === 'bake' && id && req.method === 'POST') {

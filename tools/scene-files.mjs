@@ -7,6 +7,9 @@ import {
   ID_PATTERN, MODEL_EXTENSIONS, defaultCatalog, isBaseId, removeVariant, serializeSceneData, upsertVariant,
   validateCatalog, validateSceneData
 } from '../src/scene-data.js';
+import {
+  COMPONENT_DIR, COMPONENT_FAMILIES, isComponentFamily, mergeComponentPresets, serializeComponentModel, validateComponentModel
+} from '../src/component-models.js';
 import { BUILTIN_TREE_DEFINITIONS, BUILTIN_TREE_IDS, mergeTreeDefinitions, serializeTreeModel, validateTreeModel } from '../src/tree-model-data.js';
 
 export const MAX_MODEL_BYTES = 64 * 1024 * 1024;
@@ -168,6 +171,66 @@ export async function deleteTree(dir, id) {
   const path = inside(dir, 'trees', `${checkId(id)}.json`);
   if (!existsSync(path)) {
     if (BUILTIN_TREE_IDS.has(id)) throw Object.assign(new Error(`« ${id} » est un modèle intégré : seuls les modèles personnalisés se suppriment.`), { status: 400 });
+    return false;
+  }
+  await rm(path);
+  return true;
+}
+
+// Modèles de composants du décor : intégrés (src/component-models.js) et personnalisés
+// (content/components/<famille>/<id>.json), même principe que les sapins.
+function checkFamily(family) {
+  if (!isComponentFamily(family)) throw Object.assign(new Error(`Famille de composants inconnue : « ${family} ».`), { status: 404 });
+  return family;
+}
+
+async function readComponentFiles(dir) {
+  const root = inside(dir, COMPONENT_DIR);
+  if (!existsSync(root)) return [];
+  const files = [];
+  for (const family of Object.keys(COMPONENT_FAMILIES)) {
+    const folder = inside(root, family);
+    if (!existsSync(folder)) continue;
+    for (const name of (await readdir(folder)).filter(file => file.endsWith('.json')).sort()) {
+      const id = name.slice(0, -5);
+      try { files.push([family, id, JSON.parse(await readFile(join(folder, name), 'utf8'))]); }
+      catch (error) { files.push([family, id, null, error]); }
+    }
+  }
+  return files;
+}
+
+// Toutes les familles : libellé, description, schéma des paramètres et presets fusionnés
+// (drapeaux builtin/custom) ; les fichiers invalides sont listés dans `invalid` avec leur erreur.
+export async function listComponents(dir) {
+  const files = await readComponentFiles(dir), invalid = {};
+  const report = (family, id, error) => (invalid[family] ??= []).push({ id, custom: true, builtin: Object.hasOwn(COMPONENT_FAMILIES[family].presets, id), error: error.message, details: error.errors });
+  const valid = files.filter(([family, id, , error]) => { if (error) { report(family, id, error); return false; } return true; });
+  const merged = mergeComponentPresets(valid, { onError: report });
+  return Object.fromEntries(Object.entries(COMPONENT_FAMILIES).map(([family, spec]) => [family, {
+    label: spec.label, description: spec.description, scenes: spec.scenes, params: spec.params,
+    presets: merged[family], invalid: invalid[family] ?? []
+  }]));
+}
+
+export async function saveComponent(dir, family, raw, { id = raw?.id, create = false } = {}) {
+  checkFamily(family); checkId(id);
+  if (raw?.id !== undefined && raw.id !== id) throw Object.assign(new Error(`L’id « ${raw.id} » ne correspond pas à l’adresse « ${id} ».`), { status: 400 });
+  const text = serializeComponentModel(family, { ...raw, id }, { expectedId: id });
+  const folder = inside(dir, COMPONENT_DIR, family);
+  await mkdir(folder, { recursive: true });
+  const path = inside(folder, `${id}.json`);
+  if (create && existsSync(path)) throw Object.assign(new Error(`Le modèle « ${id} » existe déjà dans ${family}.`), { status: 409 });
+  await writeAtomic(path, text);
+  return { ...validateComponentModel(family, JSON.parse(text)), builtin: Object.hasOwn(COMPONENT_FAMILIES[family].presets, id), custom: true };
+}
+
+// Supprime un fichier personnalisé ; un intégré remplacé retrouve alors sa version d'origine.
+export async function deleteComponent(dir, family, id) {
+  checkFamily(family);
+  const path = inside(dir, COMPONENT_DIR, family, `${checkId(id)}.json`);
+  if (!existsSync(path)) {
+    if (Object.hasOwn(COMPONENT_FAMILIES[family].presets, id)) throw Object.assign(new Error(`« ${id} » est un modèle intégré : seuls les modèles personnalisés se suppriment.`), { status: 400 });
     return false;
   }
   await rm(path);
