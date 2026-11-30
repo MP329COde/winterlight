@@ -10,7 +10,7 @@
 //  - nombres « facteur » : 1 = inchangé ; nombres « compte » : 0 = automatique (celui de la base) ;
 //  - couleurs : teinte multiplicative, #ffffff = inchangé ;
 //  - booléens : false = inchangé ; énumérations : 'auto' = inchangé.
-// Paramètres effectivement lus par les builders : AUCUN pour l'instant (voir READ_BY_BUILDERS).
+// Paramètres effectivement lus par le rendu : voir READ_BY_BUILDERS (les autres sont enregistrés, sans effet).
 import { ID_PATTERN } from './scene-data.js';
 
 export const COMPONENT_ID_MAX = 40;

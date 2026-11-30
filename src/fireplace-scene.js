@@ -7,7 +7,8 @@ import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
 import { createHearthFacing } from './hearth.js';
-import { selectVariant } from './decor-models.js';
+import { selectVariant, decorParams } from './decor-models.js';
+import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -42,7 +43,7 @@ function flameGeometry() {
 // l'échelle), sommet creusé par la fonte avec un rebord irrégulier, quelques coulures figées
 // sur le flanc. L'attribut `waxGlow` porte la lueur de la flamme à travers la cire : forte au
 // sommet, éteinte à quelques centimètres en dessous (diffusion dans une cire translucide).
-function candleBodyGeometry(height, seed) {
+function candleBodyGeometry(height, seed, extraDrips = false) {
   const r = .06, points = [];
   const profile = [[0, 0], [r * 1.04, 0], [r * 1.05, .004], [r * 1.02, height * .5], [r, height - .006],
     [r * .985, height - .001], [r * .94, height], [r * .8, height - .007], [r * .45, height - .012], [0, height - .011]];
@@ -61,10 +62,13 @@ function candleBodyGeometry(height, seed) {
   const parts = [body.toNonIndexed()];
   let state = seed * 9301 + 49297;
   const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
-  const drips = 3 + Math.floor(rand() * 3);
-  for (let k = 0; k < drips; k++) {
+  // candleModel.drips : coulures supplémentaires, plus longues (tirées après les coulures
+  // d'origine : la bougie neutre reste identique).
+  const drips = 3 + Math.floor(rand() * 3), total = drips + (extraDrips ? 5 : 0);
+  for (let k = 0; k < total; k++) {
     // Coulure : capsule étirée collée au flanc, partant du rebord.
-    const length = .025 + rand() * Math.min(.14, height * .45), width = .006 + rand() * .005;
+    const reach = k < drips ? Math.min(.14, height * .45) : Math.min(.3, height * .8);
+    const length = .025 + rand() * reach, width = .006 + rand() * .005;
     const drip = new THREE.CapsuleGeometry(width, length, 4, 8);
     drip.scale(.6, 1, 1);
     const a = rand() * Math.PI * 2;
@@ -299,7 +303,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     addMesh(rack, new THREE.BoxGeometry(.045,.045,.58), iron, x, .45, 0);
     addMesh(basketCrate, new THREE.BoxGeometry(.05,.4,.52), crateWood, x, .2, 0);
   }
-  const spare = createBurningLogs(textures, { count: 3, burning: false });
+  // Cinq bûches construites, trois visibles par défaut (basketModel.fill règle le nombre affiché).
+  const spare = createBurningLogs(textures, { count: 5, burning: false });
   spare.root.scale.setScalar(.45);
   spare.root.position.set(-2.6, .12, -1.25);
   root.add(spare.root);
@@ -320,26 +325,60 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const candleBodies = [];
   const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
   const amber = new THREE.MeshPhysicalMaterial({ color: 0xda9a59, transparent: true, opacity: .48, roughness: .13, side: THREE.DoubleSide, depthWrite: false });
-  [[-1.55, .34], [-1.3, .46], [-1.06, .26], [1.4, .38]].forEach(([x, height], index) => {
-    const candle = new THREE.Group();
-    const body = new THREE.Mesh(candleBodyGeometry(height, index * 3 + 1), wax);
-    body.position.y = height/2; body.castShadow = true; body.receiveShadow = true; candle.add(body);
-    const thread = new THREE.Mesh(wickGeo, wick);
-    thread.position.y = height - .008; candle.add(thread);
-    const flame = new THREE.Mesh(flameGeo, flameMaterial);
-    flame.position.y = height + .012; flame.userData.noAO = true;
-    const glow = new THREE.Sprite(halo);
-    glow.scale.setScalar(.32); glow.position.y = .05; glow.userData.noAO = true;
-    flame.add(glow);
-    candle.add(flame); candleFlames.push(flame);
-    candle.position.set(x, 3.7, -2.5); candles.add(candle);
-    const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
-    light.position.set(x, 3.7 + height + .1, -2.35);
-    candleLights.push(light); candles.add(light);
-    const foot = addMesh(candle, new THREE.CylinderGeometry(.052,.09,.08,24), brass, 0,.04,0);
-    const cup = addMesh(candle, new THREE.CylinderGeometry(.11,.085,.19,32,1,true), amber, 0,.095,0);
-    candleBodies.push({ body, thread, flame, foot, cup, light, height });
-  });
+  const footGeo = new THREE.CylinderGeometry(.052,.09,.08,24), cupGeo = new THREE.CylinderGeometry(.11,.085,.19,32,1,true);
+  const waxBase = wax.color.clone();
+  // Intensité des flammes (candleModel.flameIntensity) : le moteur réécrit l'échelle de la flamme
+  // et l'intensité de sa lumière à chaque image ; la taille passe donc par un support, la lumière
+  // par un facteur appliqué juste avant le rendu de la flamme (sans cumul).
+  let flameFactor = 1;
+  const original = [[-1.55, .34], [-1.3, .46], [-1.06, .26], [1.4, .38]];
+  // Disposition : celle d'origine par défaut ; sinon deux groupes (gauche plus fourni) sur le manteau.
+  function candleLayout(n) {
+    if (!n || n === original.length) return original;
+    const left = Math.ceil(n * .6), list = [];
+    for (let i = 0; i < n; i++) {
+      const inLeft = i < left, j = inLeft ? i : i - left, k = inLeft ? left : n - left;
+      const x = inLeft ? -1.55 + j * Math.min(.25, 1 / Math.max(1, k - 1)) : 1.4 - (k - 1) * .125 + j * .25;
+      list.push([x, .26 + .2 * ((i * 7 + 3) % 5) / 4]);
+    }
+    return list;
+  }
+  function buildCandles(n, heightMin, heightMax, drips) {
+    for (const { candle, body } of candleBodies) { candles.remove(candle); body.geometry.dispose(); }
+    candleBodies.length = candleFlames.length = candleLights.length = 0;
+    for (const light of candles.children.filter(child => child.isLight)) { candles.remove(light); light.dispose(); }
+    candleLayout(n).forEach(([x, baseHeight], index) => {
+      // Hauteurs : l'intervalle d'origine (0,26–0,46 m) remappé entre les facteurs min et max.
+      const u = (baseHeight - .26) / .2, height = THREE.MathUtils.lerp(.26 * heightMin, .46 * heightMax, u);
+      const candle = new THREE.Group();
+      const body = new THREE.Mesh(candleBodyGeometry(height, index * 3 + 1, drips), wax);
+      body.position.y = height/2; body.castShadow = true; body.receiveShadow = true; candle.add(body);
+      const thread = new THREE.Mesh(wickGeo, wick);
+      thread.position.y = height - .008; candle.add(thread);
+      const holder = new THREE.Group();
+      holder.position.y = height + .012;
+      const flame = new THREE.Mesh(flameGeo, flameMaterial);
+      flame.userData.noAO = true;
+      const glow = new THREE.Sprite(halo);
+      glow.scale.setScalar(.32); glow.position.y = .05; glow.userData.noAO = true;
+      flame.add(glow);
+      holder.add(flame); candle.add(holder); candleFlames.push(flame);
+      candle.position.set(x, 3.7, -2.5); candles.add(candle);
+      const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
+      light.position.set(x, 3.7 + height + .1, -2.35);
+      let written = NaN, base = light.intensity;
+      flame.onBeforeRender = () => {
+        if (light.intensity !== written) base = light.intensity;
+        written = light.intensity = base * flameFactor;
+      };
+      candleLights.push(light); candles.add(light);
+      const foot = addMesh(candle, footGeo, brass, 0,.04,0);
+      const cup = addMesh(candle, cupGeo, amber, 0,.095,0);
+      candleBodies.push({ candle, body, thread, flame: holder, foot, cup, light, height });
+    });
+  }
+  buildCandles(0, 1, 1, false);
+  let candleKey = '0|1|1|false';
   hearth.add(candles);
 
   // Guirlande de sapin sur le manteau : corde dense de rameaux (cartes d'aiguilles disposées en
@@ -351,34 +390,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     new THREE.Vector3(-2.15, 3.66, -2.2), new THREE.Vector3(-.8, 3.25, -2.1),
     new THREE.Vector3(.8, 3.25, -2.1), new THREE.Vector3(2.15, 3.66, -2.2));
   const garlandMaterials = createConiferMaterials(textures, 'fir');
-  const sprigs = 640;
-  const cards = new THREE.InstancedMesh(createCardGeometry(true), garlandMaterials.needles, sprigs);
+  // Capacités maximales (garlandModel.density ≤ 2,5 ; bulbCount ≤ 200) : on ne change que `count`.
+  const SPRIGS = 640, BULBS = 26, MAX_SPRIGS = Math.ceil(SPRIGS * 2.5), MAX_BULBS = 200;
+  const cards = new THREE.InstancedMesh(createCardGeometry(true), garlandMaterials.needles, MAX_SPRIGS);
   const dir = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), m = new THREE.Matrix4();
   const tangent = new THREE.Vector3(), radial = new THREE.Vector3(), up = new THREE.Vector3(), point = new THREE.Vector3();
-  const scale = new THREE.Vector3(), needleTint = new THREE.Color();
-  let seed = 11;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < sprigs; i++) {
-    const u = Math.min(1, (i + random()) / sprigs);
-    curve.getPoint(u, point); curve.getTangent(u, tangent);
-    up.set(0, 1, 0); side.crossVectors(tangent, up).normalize(); up.crossVectors(side, tangent).normalize();
-    // Angle autour de la corde, surtout vers le haut et l'avant (le dos touche le manteau).
-    const a = -Math.PI * .15 + random() * Math.PI * 1.3;
-    radial.copy(up).multiplyScalar(Math.sin(a)).addScaledVector(side, -Math.cos(a));
-    const offset = .02 + random() * .05;
-    point.addScaledVector(radial, offset);
-    // Rameau : vers l'extérieur, incliné dans le sens de la pose (les rameaux se chevauchent).
-    dir.copy(radial).multiplyScalar(.75).addScaledVector(tangent, (random() < .5 ? 1 : -1) * (.45 + random() * .35))
-      .add(normal.set(random() - .5, random() - .5, random() - .5).multiplyScalar(.35)).normalize();
-    normal.copy(radial).cross(dir).normalize();
-    if (normal.lengthSq() < .01) normal.set(0, 0, 1);
-    side.crossVectors(dir, normal).normalize();
-    const s = .13 + random() * .09;
-    m.makeBasis(side, dir, normal).scale(scale.set(s * .75, s, 1)).setPosition(point);
-    cards.setMatrixAt(i, m);
-    needleTint.setRGB(.78 + random() * .3, .85 + random() * .25, .75 + random() * .25);
-    cards.setColorAt(i, needleTint);
-  }
+  const scale = new THREE.Vector3(), needleTint = new THREE.Color(), foliage = new THREE.Color();
   cards.castShadow = true;
   garland.add(cards);
   // Ampoule miniature : verre en goutte orienté vers le bas, douille sombre.
@@ -387,33 +404,74 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const socketGeometry = new THREE.CylinderGeometry(.0075, .0085, .016, 10);
   socketGeometry.translate(0, .011, 0);
   const garlandMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const garlandBulbs = new THREE.InstancedMesh(bulbGeometry, garlandMaterial, 26);
+  const garlandBulbs = new THREE.InstancedMesh(bulbGeometry, garlandMaterial, MAX_BULBS);
   const wireMaterial = new THREE.MeshStandardMaterial({ color: 0x18261a, roughness: .5, metalness: .1 });
-  const sockets = new THREE.InstancedMesh(socketGeometry, wireMaterial, 26);
-  for (let i = 0; i < 26; i++) {
-    const u = (i + .5) / 26;
-    t.position.copy(curve.getPoint(u)); t.position.z += .09; t.position.y -= .045;
-    t.rotation.set(.35 + Math.sin(i * 1.7) * .25, 0, Math.sin(i * 2.3) * .35); t.scale.setScalar(1); t.updateMatrix();
-    garlandBulbs.setMatrixAt(i, t.matrix);
-    sockets.setMatrixAt(i, t.matrix);
-  }
+  const sockets = new THREE.InstancedMesh(socketGeometry, wireMaterial, MAX_BULBS);
   garlandBulbs.userData.noAO = true;
   garland.add(garlandBulbs, sockets);
   const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.032, 12, 8),
     new THREE.MeshPhysicalMaterial({ color: 0xa12725, clearcoat: .8, roughness: .38 }), 75);
-  for (let i=0; i<berries.count; i++) {
-    t.position.copy(curve.getPoint((Math.floor(i/3)+.5)/25));
-    t.position.x += .048*Math.cos(i*2.1); t.position.y += .035*Math.sin(i*2.1); t.position.z += .11;
-    t.rotation.set(0, 0, 0); t.updateMatrix(); berries.setMatrixAt(i, t.matrix);
+  const wire = new THREE.Mesh(new THREE.BufferGeometry(), wireMaterial);
+  // Construit rameaux, ampoules, baies et fil pour une densité, un nombre d'ampoules, une
+  // retombée (sag : creux du feston, 1 = 0,41 m) et une teinte du feuillage donnés.
+  function buildGarland(density, bulbCount, sag, foliageTint) {
+    curve.v1.y = curve.v2.y = 3.66 - .41 * sag;
+    foliage.set(foliageTint);
+    const sprigs = Math.min(MAX_SPRIGS, Math.max(1, Math.round(SPRIGS * density)));
+    let seed = 11;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < sprigs; i++) {
+      const u = Math.min(1, (i + random()) / sprigs);
+      curve.getPoint(u, point); curve.getTangent(u, tangent);      up.set(0, 1, 0); side.crossVectors(tangent, up).normalize(); up.crossVectors(side, tangent).normalize();
+      // Angle autour de la corde, surtout vers le haut et l'avant (le dos touche le manteau).
+      const a = -Math.PI * .15 + random() * Math.PI * 1.3;
+      radial.copy(up).multiplyScalar(Math.sin(a)).addScaledVector(side, -Math.cos(a));
+      const offset = .02 + random() * .05;
+      point.addScaledVector(radial, offset);
+      // Rameau : vers l'extérieur, incliné dans le sens de la pose (les rameaux se chevauchent).
+      dir.copy(radial).multiplyScalar(.75).addScaledVector(tangent, (random() < .5 ? 1 : -1) * (.45 + random() * .35))
+        .add(normal.set(random() - .5, random() - .5, random() - .5).multiplyScalar(.35)).normalize();
+      normal.copy(radial).cross(dir).normalize();
+      if (normal.lengthSq() < .01) normal.set(0, 0, 1);
+      side.crossVectors(dir, normal).normalize();
+      const s = .13 + random() * .09;
+      m.makeBasis(side, dir, normal).scale(scale.set(s * .75, s, 1)).setPosition(point);
+      cards.setMatrixAt(i, m);
+      needleTint.setRGB(.78 + random() * .3, .85 + random() * .25, .75 + random() * .25).multiply(foliage);
+      cards.setColorAt(i, needleTint);
+    }
+    cards.count = sprigs;
+    cards.instanceMatrix.needsUpdate = true; cards.instanceColor.needsUpdate = true;
+    cards.computeBoundingSphere();
+    const bulbs = Math.min(MAX_BULBS, Math.round(bulbCount) || BULBS);
+    for (let i = 0; i < bulbs; i++) {
+      const u = (i + .5) / bulbs;
+      t.position.copy(curve.getPoint(u)); t.position.z += .09; t.position.y -= .045;
+      t.rotation.set(.35 + Math.sin(i * 1.7) * .25, 0, Math.sin(i * 2.3) * .35); t.scale.setScalar(1); t.updateMatrix();
+      garlandBulbs.setMatrixAt(i, t.matrix);
+      sockets.setMatrixAt(i, t.matrix);
+    }
+    garlandBulbs.count = sockets.count = bulbs;
+    garlandBulbs.instanceMatrix.needsUpdate = sockets.instanceMatrix.needsUpdate = true;
+    garlandBulbs.computeBoundingSphere(); sockets.computeBoundingSphere();
+    for (let i = 0; i < berries.count; i++) {
+      t.position.copy(curve.getPoint((Math.floor(i/3)+.5)/25));
+      t.position.x += .048*Math.cos(i*2.1); t.position.y += .035*Math.sin(i*2.1); t.position.z += .11;
+      t.rotation.set(0, 0, 0); t.updateMatrix(); berries.setMatrixAt(i, t.matrix);
+    }
+    berries.instanceMatrix.needsUpdate = true; berries.computeBoundingSphere();
+    // Fil de la guirlande lumineuse : festonné entre les ampoules, posé sur les rameaux.
+    const wirePoints = [];
+    for (let i = 0; i <= bulbs * 2; i++) {
+      const u = i / (bulbs * 2), p = curve.getPoint(u);
+      p.z += .085; p.y -= .03 + .012 * Math.abs(Math.sin(u * bulbs * Math.PI));
+      wirePoints.push(p);
+    }
+    wire.geometry.dispose();
+    wire.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePoints), Math.max(160, bulbs * 6), .0035, 5, false);
   }
-  // Fil de la guirlande lumineuse : festonné entre les ampoules, posé sur les rameaux.
-  const wirePoints = [];
-  for (let i = 0; i <= 52; i++) {
-    const u = i / 52, p = curve.getPoint(u);
-    p.z += .085; p.y -= .03 + .012 * Math.abs(Math.sin(u * 26 * Math.PI));
-    wirePoints.push(p);
-  }
-  const wire = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePoints), 160, .0035, 5, false), wireMaterial);
+  buildGarland(1, 0, 1, '#ffffff');
+  let garlandKey = '1|0|1|#ffffff';
   garland.add(berries, wire); hearth.add(garland);
 
   const tree = createDecoratedTree({
@@ -427,27 +485,118 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   const cabinEnvironment = cabin ? createCabinEnvironment(scene, { floor, textures, quality }) : null;
 
-  const garlandColor = new THREE.Color();
+  // --- Paramètres des modèles de composants (hearthModel, candleModel, garlandModel, basketModel, logModel) ---
+  const params = (s, family) => ({ ...defaultParams(family), ...decorParams(s, family) });
+  const facing = hearth.children.filter(child => child.name === 'hearth-facing');
+  const finish = facing[0].material;
+  const hood = hearth.children.find(child => child.isMesh && child.material !== finish && child.geometry.type === 'CylinderGeometry'
+    && child.geometry.parameters.radialSegments === 4);
+  // Tablette du manteau (4,4 × 0,3 m posée à y = 3,55) : la seule pièce de la façade à cette hauteur.
+  const shelf = facing.find(mesh => Math.abs(mesh.position.y - 3.55) < 1e-3);
+  const shelfY = shelf.position.y;
+  const facingBase = { color: new THREE.Color(), hood: new THREE.Color(), roughness: 1 };
+  const stoneTint = new THREE.Color(), tintColor = new THREE.Color();
+  const sootBase = soot.color.clone(), slateBase = slate.color.clone();
+  // Suie sur le bord de l'ouverture : voile noir dégradé posé sur la façade, au-dessus du foyer.
+  const smudge = (() => {
+    const w = 64, h = 32, data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = (x + .5) / w * 2 - 1, v = (y + .5) / h;
+      const spread = .55 + .35 * v, a = Math.exp(-(u * u) / (2 * spread * spread * .35)) * Math.pow(1 - v, 1.6);
+      data[(y * w + x) * 4 + 3] = Math.round(255 * Math.min(1, a * .85 * (.85 + .15 * Math.sin(x * 1.3 + y * .7))));
+    }
+    const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+    texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1), new THREE.MeshBasicMaterial({ color: 0x050302, map: texture,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    mesh.position.set(0, 2.38 + .5, -2.522); mesh.visible = false; mesh.userData.noAO = true;
+    hearth.add(mesh);
+    return mesh;
+  })();
+  const coalEmission = { factor: 1, written: NaN, base: 0 };
+  coals.onBeforeRender = () => {
+    // logModel.embers : le moteur réécrit l'intensité à chaque image ; facteur appliqué sans cumul
+    // (le lit de cendres recopie ensuite cette valeur).
+    if (emberMaterial.emissiveIntensity !== coalEmission.written) coalEmission.base = emberMaterial.emissiveIntensity;
+    coalEmission.written = emberMaterial.emissiveIntensity = coalEmission.base * coalEmission.factor;
+  };
+  // Réserve de bois : chaque contenant a sa matière (le porte-bûches ne partage plus la fonte des chenets).
+  const rackIron = iron.clone();
+  rack.traverse(child => { if (child.isMesh) child.material = rackIron; });
+  const basketMaterials = [[wicker, wicker.color.clone()], [crateWood, crateWood.color.clone()], [rackIron, rackIron.color.clone()]];
+  let facingId, hearthKey, basketKey, logKey;
+
+  const garlandColor = new THREE.Color(), bulbTint = new THREE.Color();
   return {
     hearth, fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
     roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs },
     applyDecor(s) {
+      const hp = params(s, 'hearthModel'), cp = params(s, 'candleModel'), gp = params(s, 'garlandModel');
+      const bp = params(s, 'basketModel'), lp = params(s, 'logModel');
       hearth.visible = s.hearthModel !== 'none';
       setFacing(s.hearthModel);
-      burningLogs.setModel(s.logModel);
-      selectVariant(baskets, s.basketModel); spare.root.visible = s.basketModel !== 'none';
+      if (s.hearthModel !== 'none' && facingId !== s.hearthModel) {
+        // Teinte et rugosité d'origine de la finition, relues après chaque changement de base.
+        facingBase.color.copy(finish.color); facingBase.hood.copy(hood.material.color); facingBase.roughness = finish.roughness;
+        facingId = s.hearthModel; hearthKey = null;
+      }
+      // Cheminée : dimensions par la mise à l'échelle du groupe autour du mur du fond (z = −3,675),
+      // les bougies gardent leurs proportions ; la tablette s'épaissit vers le haut.
+      const key = [facingId, hp.width, hp.height, hp.depth, hp.stoneTint, hp.roughness, hp.mantelThickness, hp.soot].join('|');
+      if (key !== hearthKey) {
+        hearth.scale.set(hp.width, hp.height, hp.depth);
+        hearth.position.z = -3.675 * (1 - hp.depth);
+        stoneTint.set(hp.stoneTint);
+        finish.color.copy(facingBase.color).multiply(stoneTint);
+        hood.material.color.copy(facingBase.hood).multiply(stoneTint);
+        finish.roughness = Math.min(1, facingBase.roughness * hp.roughness);
+        shelf.scale.y = hp.mantelThickness;
+        shelf.position.y = shelfY + .15 * (hp.mantelThickness - 1);
+        const lift = .3 * (hp.mantelThickness - 1);
+        candles.position.y = garland.position.y = lift;
+        soot.color.copy(sootBase).multiplyScalar(hp.soot ? .45 : 1);
+        slate.color.copy(slateBase).multiplyScalar(hp.soot ? .7 : 1);
+        smudge.visible = hp.soot;
+        hearthKey = key;
+      }
+      burningLogs.setModel(s.logModel, lp);
+      coalEmission.factor = lp.embers;
+      const bkey = [s.basketModel, bp.scale, bp.fill, bp.tint, bp.side, hp.width].join('|');
+      if (bkey !== basketKey) {
+        selectVariant(baskets, s.basketModel); spare.root.visible = s.basketModel !== 'none';
+        // Côté : gauche par défaut ; la réserve s'écarte quand la cheminée s'élargit (bord à x = 1,98 m).
+        const sign = bp.side === 'right' ? -1 : 1, x = -(2.6 + 1.98 * (hp.width - 1)) * sign;
+        baskets.position.x = x; baskets.scale.setScalar(bp.scale);
+        spare.root.position.x = x; spare.root.scale.setScalar(.45 * bp.scale);
+        const logs = Math.min(spare.root.children.length, Math.round(3 * bp.fill));
+        spare.root.children.forEach((log, i) => { log.visible = i < logs; });
+        tintColor.set(bp.tint);
+        for (const [material, base] of basketMaterials) material.color.copy(base).multiply(tintColor);
+        basketKey = bkey;
+      }
       gifts.setModel(s.giftModel);
       candles.visible = s.candles;
-      for (const { body, thread, flame, foot, cup, light, height } of candleBodies) {
+      const ckey = [cp.count, cp.heightMin, cp.heightMax, cp.drips].join('|');
+      if (ckey !== candleKey) { buildCandles(cp.count, cp.heightMin, cp.heightMax, cp.drips); candleKey = ckey; }
+      wax.color.copy(waxBase).multiply(tintColor.set(cp.waxColor));
+      flameFactor = cp.flameIntensity;
+      // Les bougies gardent leurs proportions quelle que soit la taille de la cheminée.
+      const inverse = [1 / hp.width, 1 / hp.height, 1 / hp.depth];
+      for (const { candle, body, thread, flame, foot, cup, light, height } of candleBodies) {
         const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
         const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
+        candle.scale.set(...inverse);
         foot.visible = taper; cup.visible = votive;
         body.scale.set(radius, sy, radius);
         body.position.y = height*sy/2 + (taper ? .06 : 0);
         const top = body.position.y + height*sy/2;
         thread.position.y = top-.008; flame.position.y = top+.012;
-        light.position.y = 3.7+top+.1;
+        flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
+        light.position.y = 3.7 + (top + .1) / hp.height;
       }
+      const gkey = [gp.density, gp.bulbCount, gp.sag, gp.foliageTint].join('|');
+      if (gkey !== garlandKey) { buildGarland(gp.density, gp.bulbCount, gp.sag, gp.foliageTint); garlandKey = gkey; }
+      bulbTint.set(gp.bulbColor);
       garland.visible = s.lights && s.garlandModel !== 'none';
       cards.visible = s.garlandModel !== 'wire'; berries.visible = s.garlandModel === 'berries';
       wire.visible = sockets.visible = s.garlandModel !== 'none';
@@ -456,9 +605,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       tree.animate(time, mode, strength);
       if (!hearth.visible || !garland.visible) return;
       const colors = lightPalettes[settings.lightColor] || lightPalettes.warm;
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < garlandBulbs.count; i++) {
         const level = lightLevel(time, mode, i);
-        garlandColor.setHex(colors[i % colors.length]).multiplyScalar(2.5 * level * strength);
+        garlandColor.setHex(colors[i % colors.length]).multiply(bulbTint).multiplyScalar(2.5 * level * strength);
         garlandBulbs.setColorAt(i, garlandColor);
       }
       garlandBulbs.instanceColor.needsUpdate = true;

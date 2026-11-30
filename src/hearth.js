@@ -5,8 +5,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 const finishes = [
   ['granite', 0x82766a, .86], ['brick', 0x996953, .92],
   ['limestone', 0xd5c4a4, .64], ['carved', 0xc3bfb3, .64],
-  ['oak', 0x785034, .48], ['iron', 0xc9c6bc, .36],
-  ['walnut', 0x664630, .44], ['marble', 0xdcd6c7, .32]
+  ['oak', 0xf4e4cc, .6], ['iron', 0xc9c6bc, .36],
+  ['walnut', 0xd9a688, .38], ['marble', 0xdcd6c7, .32]
 ];
 
 export function createHearthFacing(parent, textures) {
@@ -65,7 +65,9 @@ export function createHearthFacing(parent, textures) {
     const wooden = ['oak', 'walnut'].includes(id);
     // Un motif couvre 0,9 m : moellons de granite ≈ 30 × 18 cm, briques ≈ 22 × 6,5 cm, pierre de taille ≈ 45 × 30 cm.
     if (!surfaces.has(id)) surfaces.set(id, textures.pbr(wooden ? 'planks' : 'stone',
-      wooden ? { planks: 3, seed: index + 70 } : index === 1 ? { cells: 4, rows: 14, bond: true, seed: index + 70 }
+      // Chêne clair à larges planches, fil marqué ; noyer brun chaud, lames plus fines et serrées.
+      id === 'oak' ? { planks: 3, seed: index + 70, tone: [.8, .62, .4] }
+        : id === 'walnut' ? { planks: 6, seed: index + 70, tone: [.44, .26, .15] } : index === 1 ? { cells: 4, rows: 14, bond: true, seed: index + 70 }
         : { cells: index === 0 ? 3 : 2, rows: index === 0 ? 5 : 3, seed: index + 70 }));
     const surface = surfaces.get(id);
     finish.map = surface.map;
@@ -74,18 +76,21 @@ export function createHearthFacing(parent, textures) {
     // Même détail de surface que les autres maçonneries : programme partagé, pas de compilation en plus.
     if (surface.onBeforeCompile) { finish.onBeforeCompile = surface.onBeforeCompile; finish.customProgramCacheKey = surface.customProgramCacheKey; }
     finish.color.setHex(color);
+    // Teinte du bois portée par `tone` (texture neutre partagée) : multipliée à la finition.
+    if (surface.color) finish.color.multiply(surface.color);
     finish.metalness = id === 'iron' ? .75 : 0;
-    finish.normalScale.setScalar(index < 2 ? .6 : .22);
+    finish.normalScale.setScalar(index < 2 ? .6 : id === 'oak' ? .7 : id === 'walnut' ? .45 : .22);
     finish.needsUpdate = true;
     for (const { uv, local, extents } of pieces) {
       for (let i = 0; i < uv.count; i++) {
-        if (wooden) uv.setXY(i, local[i*2] * .7, local[i*2+1] * 3);
+        if (wooden) uv.setXY(i, local[i*2] * (id === 'oak' ? .7 : 1.1), local[i*2+1] * (id === 'oak' ? 3 : 2));
         else uv.setXY(i, local[i*2] * extents[i*2] / .9, local[i*2+1] * extents[i*2+1] / .9);
       }
       uv.needsUpdate = true;
     }
     hood.visible = index < 2;
-    arch.visible = ['granite', 'brick', 'limestone', 'iron'].includes(id);
+    // Le noyer ouvragé reçoit l'arc chantourné ; le chêne garde le linteau droit des caissons.
+    arch.visible = ['granite', 'brick', 'limestone', 'iron', 'walnut'].includes(id);
     flat.visible = !arch.visible;
     cornice.visible = index >= 2;
     hoodMaterial.color.setHex(color);
