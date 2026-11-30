@@ -16,8 +16,9 @@
 //   DELETE /__editor/components/:famille/:id  supprime un modèle personnalisé
 //   GET    /__editor/catalog           catalogue de précalcul
 //   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
+//   GET    /__editor/bake-status       état des boucles du catalogue : fresh (à jour) | stale (périmée) | absent
 //   GET    /content/models/<fichier>   sert les modèles du dossier de contenu
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
 import { createLibraryMiddleware } from './library.mjs';
@@ -71,7 +72,19 @@ function stopBake(job, graceMs = 15_000) {
   job.killTimer.unref?.();
 }
 
-export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand } = {}) {
+// État des boucles : bake.mjs --stale liste les variantes absentes ou périmées (empreintes du code
+// et du contenu) ; une variante listée dont le manifeste existe est « périmée », sinon « absente ».
+function runStale(command, args) {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, { cwd: projectRoot, timeout: 120_000, maxBuffer: 1 << 20, env: { ...process.env, FORCE_COLOR: '0' } }, (error, stdout, stderr) => {
+      if (error) reject(new Error(`État des boucles indisponible : ${(stderr || error.message).trim().split('\n').pop()}`));
+      else resolve(stdout.split(/\r?\n/).map(line => line.trim()).filter(Boolean));
+    });
+  });
+}
+
+export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand, bakeOut = join(projectRoot, 'baked'),
+  staleCommand = () => [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--stale', '--content', dir, '--out', bakeOut] } = {}) {
   let baking = null;
   // Fermeture du serveur de l'éditeur : aucun précalcul (ni Chromium) ne doit lui survivre.
   const onExit = () => { if (baking) baking.child.kill('SIGTERM'); };
@@ -135,6 +148,19 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
         }
       }
       if (resource === 'catalog' && req.method === 'GET') { send(res, 200, await readCatalog(dir)); return; }
+      if (resource === 'bake-status' && !id && req.method === 'GET') {
+        const catalog = await readCatalog(dir);
+        const [command, ...args] = staleCommand();
+        const stale = new Set(await runStale(command, args));
+        send(res, 200, {
+          baking: baking?.variant ?? null,
+          variants: catalog.variants.map(variant => ({
+            id: variant.id, scene: variant.scene, label: variant.label ?? variant.id,
+            state: !stale.has(variant.id) ? 'fresh' : existsSync(join(bakeOut, variant.id, 'manifest.json')) ? 'stale' : 'absent'
+          }))
+        });
+        return;
+      }
       if (resource === 'bake' && id && req.method === 'POST') {
         if (baking) { send(res, 409, { error: `Un précalcul est déjà en cours (« ${baking.variant} »). Attendez sa fin avant d’en lancer un autre.` }); return; }
         const variant = (await readCatalog(dir)).variants.find(item => item.id === id || item.scene === id);

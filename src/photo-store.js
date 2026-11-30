@@ -94,11 +94,18 @@ export async function findShipped(settings) {
       continue;
     }
     return {
-      manifest, source: 'ci', exact: choice.exact, variant: entry.id,
+      manifest, source: 'ci', exact: choice.exact, variant: entry.id, dir,
       video, poster: manifest.poster ? await bakedUrl(`${dir}/${manifest.poster}`) : null
     };
   }
   return null;
+}
+
+// La lecture de cette boucle a échoué (vidéo corrompue, codec refusé, délai dépassé) : elle n'est
+// plus proposée pendant la session ; le moteur rend la scène en temps réel ou prend une autre boucle.
+export function markBroken(source) {
+  const dir = typeof source === 'string' ? source : source?.dir;
+  if (typeof dir === 'string' && SAFE.test(dir)) broken.add(dir);
 }
 
 // Pour les tests : oublie l'index chargé.

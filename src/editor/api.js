@@ -33,8 +33,9 @@ export const api = {
   createComponent: (family, data) => call('POST', `/__editor/components/${family}/${data.id}`, data),
   deleteComponent: (family, id) => call('DELETE', `/__editor/components/${family}/${id}`),
   // Précalcul : la réponse arrive au fil de l'eau ; onText reçoit chaque morceau de journal.
-  async bake(id, onText) {
-    const response = await fetch(`/__editor/bake/${id}`, { method: 'POST', headers });
+  // signal (AbortController) : annule ; le serveur arrête alors bake.mjs (Chromium, ffmpeg, images).
+  async bake(id, onText, { signal } = {}) {
+    const response = await fetch(`/__editor/bake/${id}`, { method: 'POST', headers, signal });
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
     const reader = response.body.getReader(), decoder = new TextDecoder();
     let log = '';
@@ -45,5 +46,18 @@ export const api = {
       log += text; onText(text, log);
     }
     return log;
+  },
+  // État des boucles du catalogue (à jour / périmée / absente).
+  bakeStatus: () => call('GET', '/__editor/bake-status'),
+  // File de précalcul planifiée (tools/bake-queue.mjs) ; queueEvents : flux SSE de l'état complet.
+  queue: () => call('GET', '/__editor/queue'),
+  queueAdd: variant => call('POST', '/__editor/queue', { variant }),
+  queueCancel: id => call('POST', `/__editor/queue/${encodeURIComponent(id)}/cancel`),
+  queueRunNow: () => call('POST', '/__editor/queue/run-now'),
+  queueSettings: patch => call('PUT', '/__editor/queue/settings', patch),
+  queueEvents: onState => {
+    const source = new EventSource('/__editor/queue/events');
+    source.onmessage = event => { try { onState(JSON.parse(event.data)); } catch { /* message illisible ignoré */ } };
+    return () => source.close();
   }
 };

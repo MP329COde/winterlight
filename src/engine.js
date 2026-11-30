@@ -17,7 +17,7 @@ import { referenceFor, sceneKind, createReferenceElements } from './reference-sc
 import { firePulse } from './lighting.js';
 import { visualKey } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
-import { findShipped } from './photo-store.js';
+import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
 import { decorParams, resolveDecorSettings } from './decor-models.js';
@@ -524,6 +524,10 @@ export class Engine {
   }
   render() {
     if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {
+      // La scène 3D n'est pas rendue pendant la lecture d'une boucle : les programmes et matériaux
+      // gardés pour la reconstruction (retainPrograms) ne serviraient pas et s'accumuleraient à
+      // chaque changement de scène.
+      this.releaseRetained();
       this.photo.player.render(this.renderer, this.canvas.width, this.canvas.height);
       return;
     }
@@ -774,7 +778,7 @@ export class Engine {
     }
     const player = new PhotoPlayer(source, { onFrame: () => { if (this.photo.player === player && this.visible) this.render(); } });
     try { await player.ready(); }
-    catch (error) { player.dispose(); throw error; }
+    catch (error) { player.dispose(); markBroken(source); throw error; }
     if (!current()) { player.dispose(); return; }
     this.cancelScheduled();
     Object.assign(this.photo, { state: 'ready', player, source: source.source, exact: source.exact, variant: source.variant, progress: 1 });

@@ -197,3 +197,44 @@ test('application : manifeste incohérent ou vidéo tronquée → autre boucle, 
     assert.equal(await probeVideo('/absente.mp4', 100), false);
   } finally { restore(); }
 });
+
+// --- Panneau de précalcul de l'éditeur : lecture du journal, état des boucles ----------------
+test('journal de précalcul : étape, pourcentage, fin, échec et temps restant', async () => {
+  const { parseBakeLog, createEstimator, formatDuration } = await import('../src/editor/bake-log.js');
+  let state = parseBakeLog('Précalcul de « tree » lancé…\nDémarrage du serveur de rendu…\ntree : construction de la scène et des textures…\n');
+  assert.equal(state.stage, 'construction de la scène et des textures…');
+  assert.equal(state.percent, null);
+  state = parseBakeLog('tree : 3 %\ntree : 47 %\n');
+  assert.deepEqual([state.percent, state.stage, state.done], [47, 'rendu des images', null]);
+  state = parseBakeLog('tree : 100 %\ntree : encodage vidéo…\ntree : 24 images 640×360 en 5 s\n1 boucle(s) indexée(s) dans x\n\n[terminé : code 0]\n');
+  assert.deepEqual(state.done, { code: 0, cancelled: false });
+  assert.equal(state.failure, null);
+  state = parseBakeLog('tree : 12 %\n0 boucle(s) indexée(s)\n\nÉchec du précalcul de 1 variante(s) sur 1 :\n  - tree : toutes les images sont noires\n\n[terminé : code 1]\n');
+  assert.match(state.failure, /^Échec du précalcul[\s\S]*images sont noires$/);
+  assert.equal(parseBakeLog('tree : 5 %\n[terminé : code 130] (annulé)').failure, 'Précalcul annulé.');
+  let t = 0;
+  const estimator = createEstimator(() => t);
+  assert.equal(estimator.update(0), null);
+  t = 10_000; assert.equal(estimator.update(10), 90_000);
+  t = 11_000; assert.equal(estimator.update(2), null, 'nouvel essai : estimation remise à zéro');
+  assert.equal(formatDuration(65_000), '1 min 05 s');
+  assert.equal(formatDuration(42_000), '42 s');
+});
+
+test('éditeur : état des boucles à jour / périmée / absente', async () => {
+  const dir = await temp('bake-status'), out = await temp('bake-status-out');
+  try {
+    await writeFile(join(dir, 'bake-catalog.json'), JSON.stringify({ format: 1, preset: 'draft', size: '640x360',
+      variants: ['tree', 'cabin', 'night'].map(id => ({ id, scene: id, settings: {} })) }));
+    await mkdir(join(out, 'tree'), { recursive: true });
+    await writeFile(join(out, 'tree', 'manifest.json'), '{}');
+    const middleware = createEditorMiddleware({ dir, bakeOut: out, staleCommand: () => [process.execPath, '-e', "console.log('tree'); console.log('cabin')"] });
+    const server = createServer((req, res) => middleware(req, res, () => { res.statusCode = 404; res.end(); }));
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const data = await (await fetch(`http://127.0.0.1:${server.address().port}/__editor/bake-status`)).json();
+      assert.deepEqual(Object.fromEntries(data.variants.map(variant => [variant.id, variant.state])), { tree: 'stale', cabin: 'absent', night: 'fresh' });
+      assert.equal(data.baking, null);
+    } finally { middleware.stop(); server.close(); }
+  } finally { await rm(dir, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
+});
