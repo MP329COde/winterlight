@@ -83,7 +83,8 @@ export const surfaceProfiles = {
   fabric: { macro: .05, micro: .06, frequency: 40 },
   wool: { macro: .07, micro: .08, frequency: 30 },
   wicker: { macro: .08, micro: .08, frequency: 20 },
-  paper: { macro: .03, micro: .04, frequency: 30 }
+  paper: { macro: .03, micro: .04, frequency: 30 },
+  wallpaper: { macro: .06, micro: .05, frequency: 26 }
 };
 
 // Ombrage du feuillage des conifères :

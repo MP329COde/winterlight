@@ -7,11 +7,13 @@ import { selectVariant } from './decor-models.js';
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
 
-export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium' } = {}) {
+export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: 1, envMapIntensity: .8 }));
+  // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: .68, envMapIntensity: 1 }));
   floor.rotation.x = -Math.PI/2; floor.position.z = wallZ + depth/2; floor.receiveShadow = true; scene.add(floor);
-  const plasterSet = textures.pbr('plaster', { tone: [.62, .58, .5] }, [5, 2]);
+  // Papier peint (tuiles de 3 m) ou enduit chaulé.
+  const plasterSet = wallpaper ? textures.pbr('wallpaper', {}, [width / 3, height / 3]) : textures.pbr('plaster', { tone: [.62, .58, .5] }, [5, 2]);
   const plaster = new THREE.MeshStandardMaterial({ ...plasterSet });
   for (const sx of [-width/2, width/2]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), plaster);
@@ -64,6 +66,81 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   return { floor, wall, plaster, view };
 }
 
+// Lampadaire : pied en laiton, abat-jour en tissu éclairé de l'intérieur. La lumière de la
+// pièce vient de la lampe ponctuelle placée dans l'abat-jour (voir createChristmasTreeScene).
+function createFloorLamp() {
+  const lamp = new THREE.Group(); lamp.name = 'floor-lamp';
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a4e, metalness: .85, roughness: .32 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.17, .2, .035, 40), brass);
+  base.position.y = .018;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.014, .016, 1.5, 16), brass);
+  pole.position.y = .78;
+  // Abat-jour en lin : diffusant, lumineux de l'intérieur (émission chaude), ouvert en haut et en bas.
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(.2, .28, .34, 48, 1, true), new THREE.MeshStandardMaterial({
+    color: 0xeadcc2, emissive: 0xffb466, emissiveIntensity: 1.6, roughness: .95, side: THREE.DoubleSide
+  }));
+  shade.position.y = 1.56; shade.userData.noAO = true;
+  lamp.add(base, pole, shade);
+  lamp.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = mesh !== shade; });
+  return lamp;
+}
+
+// Tableau : paysage d'hiver peint (ciel crépusculaire, montagnes, sapins), cadre doré.
+function paintingTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768; canvas.height = 544;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 340);
+  sky.addColorStop(0, '#2f3d57'); sky.addColorStop(.6, '#8d7c86'); sky.addColorStop(1, '#d9a978');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 768, 544);
+  let state = 17;
+  const rand = () => ((state = (state * 9301 + 49297) % 233280) / 233280);
+  const ridge = (base, amplitude, color, roughness) => {
+    ctx.beginPath(); ctx.moveTo(0, 544);
+    for (let x = 0; x <= 768; x += 8) ctx.lineTo(x, base - amplitude * (Math.sin(x * .011 + base) * .6 + Math.sin(x * .031) * .3 + rand() * roughness));
+    ctx.lineTo(768, 544); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  };
+  ridge(300, 90, '#6f7891', .3); ridge(350, 55, '#4c566d', .25);
+  // Champ de neige et sapins en silhouettes.
+  const snow = ctx.createLinearGradient(0, 360, 0, 544);
+  snow.addColorStop(0, '#c9cdd6'); snow.addColorStop(1, '#8d93a6');
+  ctx.fillStyle = snow; ctx.fillRect(0, 380, 768, 164);
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * 768, y = 380 + rand() * 60, h = 50 + rand() * 90, w = h * .38;
+    ctx.fillStyle = `rgba(${28 + rand() * 12}, ${42 + rand() * 12}, ${38 + rand() * 10}, .95)`;
+    ctx.beginPath(); ctx.moveTo(x, y - h);
+    for (let k = 1; k <= 5; k++) { const t = k / 5; ctx.lineTo(x + w * t * .5, y - h + h * t); ctx.lineTo(x + w * t * .3, y - h + h * t); }
+    for (let k = 5; k >= 1; k--) { const t = k / 5; ctx.lineTo(x - w * t * .3, y - h + h * t); ctx.lineTo(x - w * t * .5, y - h + h * t); }
+    ctx.closePath(); ctx.fill();
+  }
+  // Touches de pinceau : grain de toile et coups de brosse légers.
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = `rgba(${rand() > .5 ? '255,245,230' : '20,18,24'}, ${.03 + rand() * .04})`;
+    ctx.fillRect(rand() * 768, rand() * 544, 6 + rand() * 18, 1.5 + rand() * 2);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function createPainting(width = 1.15, height = .82) {
+  const painting = new THREE.Group(); painting.name = 'wall-painting';
+  const canvasMaterial = new THREE.MeshStandardMaterial({ map: paintingTexture(), roughness: .72 });
+  const canvas = new THREE.Mesh(new THREE.PlaneGeometry(width, height), canvasMaterial);
+  canvas.position.z = .03;
+  const gilt = new THREE.MeshStandardMaterial({ color: 0x9c7a3c, metalness: .8, roughness: .38 });
+  const frame = .075;
+  for (const [w, h, x, y] of [[width + frame * 2, frame, 0, (height + frame) / 2], [width + frame * 2, frame, 0, -(height + frame) / 2],
+    [frame, height, (width + frame) / 2, 0], [frame, height, -(width + frame) / 2, 0]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, .06), gilt);
+    bar.position.set(x, y, .03); painting.add(bar);
+  }
+  painting.add(canvas);
+  painting.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true; });
+  return painting;
+}
+
 export function createChristmasTreeScene(scene, initialQuality, { textures, settings } = {}) {
   scene.background = new THREE.Color(0x0c0a08);
   const hemisphere = new THREE.HemisphereLight(0xffe2c0, 0x2a1a10, .25);
@@ -80,10 +157,15 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const moon = new THREE.DirectionalLight(0x9db4dc, .5);
   moon.position.set(-8, 8, -12);
   scene.add(moon);
-  const lamp = new THREE.PointLight(0xffb070, 18, 14, 2);
-  lamp.position.set(4.5, 3.2, 2.5); scene.add(lamp);
+  // Lampadaire près du mur : flaque de lumière chaude sur le papier peint, contre-jour doux.
+  const floorLamp = createFloorLamp();
+  floorLamp.position.set(4.3, 0, -4.35); scene.add(floorLamp);
+  const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
+  lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
 
-  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality });
+  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true });
+  const painting = createPainting();
+  painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);
   scene.add(rug);
 
@@ -93,6 +175,12 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   });
   decorated.root.position.y = .025;
   scene.add(decorated.root);
+  // Lueur de la guirlande sur le mur : l'une des deux lampes de lueur du sapin passe derrière
+  // la ramure, côté mur (les ampoules du dos du sapin éclairent le papier peint).
+  const glows = [];
+  decorated.lights.traverse(object => { if (object.isPointLight) glows.push(object); });
+  const rearGlow = glows[1];
+  if (rearGlow) { rearGlow.position.set(.2, 3.6 * .5, -3.6 * .3); rearGlow.distance = 9; }
 
   const gifts = createGifts(textures, [
     [-1.15, 1.05, .5, .34, .5, -.3, 0], [-.35, 1.35, .38, .46, .38, .2, 1],
@@ -106,6 +194,11 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
     dispose() { room.view?.dispose(); },
     get branchCount() { return decorated.branchCount; },
     get branchMatrixBytes() { return decorated.branchMatrixBytes; },
-    animate(time, mode, strength) { decorated.animate(time, mode, strength); }
+    animate(time, mode, strength) {
+      decorated.animate(time, mode, strength);
+      // Le mur est à près de 4 m : la lueur arrière doit porter plus loin que celle du devant.
+      // (animate ne recalcule l'intensité que si la guirlande est visible : pas d'emballement.)
+      if (rearGlow && decorated.root.visible && decorated.lights.visible) rearGlow.intensity *= 4;
+    }
   };
 }

@@ -211,6 +211,28 @@ export const generators = {
       return [...c, height, roughness];
     }, { normalStrength: 3.2 });
   },
+  // Papier peint ancien : rayures larges ton sur ton, filet fin, médaillons imprimés légèrement
+  // satinés (encre) et fibres du papier. Une tuile couvre douze rayures et huit rangs de motifs.
+  wallpaper(size, { tone = [.64, .56, .45], ink = [.74, .6, .4], seed = 9 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const x = u * 12, stripe = Math.floor(x) % 2, fx = x - Math.floor(x);
+      const pin = 1 - smooth(.0, .018, Math.min(fx, 1 - fx));
+      const fy = v * 8 - Math.floor(v * 8);
+      const cx = fx - .5, cy = (fy - .5) * .75;
+      const angle = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
+      // Médaillon à quatre lobes et cœur, seulement dans les rayures claires.
+      const lobes = .19 + .06 * Math.cos(angle * 4) + .02 * Math.cos(angle * 8);
+      const medallion = stripe ? 0 : smooth(.012, -.012, r - lobes) * (1 - .6 * smooth(.075, .055, r)) + smooth(.04, .02, r);
+      const motif = Math.min(1, medallion);
+      const n = fbm(u * 8, v * 8, [8, 8], 4, seed);
+      const fibre = tileNoise(u * 256, v * 256, [256, 256], seed + 1);
+      const s = (stripe ? .955 : 1) * (.93 + .07 * n) * (.97 + .03 * fibre) * (1 - .18 * pin);
+      const base = tone.map(c => c * s);
+      // Impression discrète : l'encre se lit surtout par son léger satiné, pas par un contraste fort.
+      const c = base.map((x, i) => mix(x, ink[i] * (.9 + .1 * n), motif * .16));
+      return [...c, motif * .07 + fibre * .05 + n * .08 - pin * .06, .82 - motif * .2 + fibre * .05];
+    }, { normalStrength: .8 });
+  },
   // Enduit chaulé légèrement irrégulier.
   plaster(size, { tone = [.74, .69, .61], seed = 7 } = {}) {
     return buildPbr(size, (u, v) => {
