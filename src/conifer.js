@@ -64,18 +64,59 @@ export function createConiferMaterials(textures, species = null, volumetric = fa
   });
   const snow = new THREE.MeshStandardMaterial({
     map: textures.needles({ ...options, snow: true, snowOnly: true }), alphaTest: species ? .3 : .35, alphaToCoverage: !!species, side: THREE.DoubleSide,
-    roughness: .55, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2
+    roughness: .78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2
   });
   snow.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 wlSnowPos;')
+      .replace('#include <color_vertex>', `
       #ifdef USE_COLOR_ALPHA
         vColor = vec4(1.0);
       #elif defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
         vColor = vec3(1.0);
       #endif
-    `);
+    `)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 wlSnowP = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          wlSnowP = instanceMatrix * wlSnowP;
+        #endif
+        wlSnowPos = (modelMatrix * wlSnowP).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 wlSnowPos;
+        float wlSnowHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+        float wlSnowNoise3(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(mix(wlSnowHash(i), wlSnowHash(i + vec3(1, 0, 0)), f.x), mix(wlSnowHash(i + vec3(0, 1, 0)), wlSnowHash(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(wlSnowHash(i + vec3(0, 0, 1)), wlSnowHash(i + vec3(1, 0, 1)), f.x), mix(wlSnowHash(i + vec3(0, 1, 1)), wlSnowHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }`)
+      .replace('#include <alphatest_fragment>', `
+        // La neige ne tient que sur les faces tournées vers le ciel : la normale monde (côté vu)
+        // efface le dépôt sur les faces verticales et dessous, avec un bord irrégulier et doux.
+        vec3 wlSnowN = normalize(vNormal) * (gl_FrontFacing ? 1. : -1.);
+        float wlSnowUp = (vec4(wlSnowN, 0.) * viewMatrix).y;
+        float wlSnowNoise = wlSnowNoise3(wlSnowPos * 26.) * .65 + wlSnowNoise3(wlSnowPos * 8.) * .35;
+        float wlSnowHold = smoothstep(-.35, .3, wlSnowUp + (wlSnowNoise - .5) * .45);
+        // Paquets : le dépôt ne suit pas tout le rameau, il s'accroche par plaques aux bords fondus.
+        diffuseColor.a *= wlSnowHold * smoothstep(.36, .62, wlSnowNoise);
+        // Blanc légèrement bleuté (la neige n'est jamais blanc pur), un peu plus dense au cœur du dépôt.
+        diffuseColor.rgb *= vec3(.8, .85, .93) * (.88 + .12 * wlSnowHold);
+        #include <alphatest_fragment>`)
+      .replace('#include <opaque_fragment>', `
+        {
+          // Diffusion sous la surface : la lumière ressort bleutée, adoucit l'ombre propre du dépôt.
+          vec3 wlLit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          outgoingLight += diffuseColor.rgb * vec3(.5, .68, 1.) * wlLit * .22;
+          // Paillettes : quelques grains de glace renvoient la lumière directe, selon l'angle de vue.
+          vec3 wlCell = floor(wlSnowPos * 90.);
+          vec3 wlView = normalize(cameraPosition - wlSnowPos);
+          float wlGlint = smoothstep(.994, 1., wlSnowHash(wlCell + floor(wlView * 7.)));
+          outgoingLight += wlGlint * reflectedLight.directDiffuse * 5.;
+        }
+        #include <opaque_fragment>`);
   };
-  snow.customProgramCacheKey = () => 'untinted-tree-snow';
+  snow.customProgramCacheKey = () => 'untinted-tree-snow-v2';
   const barkSet = textures.pbr('bark', {}, [2, 3]);
   const bark = new THREE.MeshStandardMaterial({ ...barkSet, roughness: 1 });
   return { needles, snow, bark };
@@ -338,6 +379,17 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       // Paysage d'hiver : neige posée sur le dessus des rameaux, contre-jour lunaire, teinte par arbre.
       foliageShading(materials.needles, { snow: throughWindow ? .7 : .82, translucency: throughWindow ? .15 : .4,
         silver: species === 'fir' ? .3 : .12, variation: .18 });
+      // Neige des rameaux : plutôt que de blanchir tout un rameau tourné vers le ciel, elle tient en
+      // paquets (bruit fin en espace monde) et garde un blanc bleuté plus sourd que le blanc pur.
+      const needleHook = materials.needles.onBeforeCompile, needleKey = materials.needles.customProgramCacheKey();
+      materials.needles.onBeforeCompile = (shader, renderer) => {
+        needleHook(shader, renderer);
+        shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .96), snowMask);', `
+          float wlClump = smoothstep(.42, .66, wlFNoise(wlFoliagePos * 34.) * .65 + wlPatch * .35);
+          snowMask *= wlClump;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .9) * (.92 + .08 * wlClump), snowMask);`);
+      };
+      materials.needles.customProgramCacheKey = () => `${needleKey}|snow-clumps`;
       // Couronne opaque : masse de ramure peinte (neige comprise), qui cache le fût.
       materials.crown = new THREE.MeshStandardMaterial({ map: textures.crown?.({ species, seed: 3 }) ?? null, alphaTest: .5,
         alphaToCoverage: true, roughness: .88, metalness: 0, envMapIntensity: throughWindow ? .08 : .55 });
@@ -346,14 +398,36 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       const crownHook = materials.crown.onBeforeCompile;
       materials.crown.onBeforeCompile = (shader, renderer) => {
         // La teinte propre à chaque arbre ne colore pas la neige peinte dans la texture.
+        // La neige peinte (texels clairs) est reprise ici : teinte bleutée et non blanc pur, dessus du
+        // coussin plus clair, lèvre inférieure arrondie dans sa propre ombre (bords doux), paillettes.
         shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+          float wlSnowCover = 0.;
+          #ifdef USE_MAP
+            vec2 wlGx = dFdx(vMapUv), wlGy = dFdy(vMapUv);
+            float wlDv = max(length(vec2(wlGx.y, wlGy.y)), 1. / 2048.) * 1.6;
+            wlSnowCover = smoothstep(.2, .45, dot(diffuseColor.rgb, vec3(.333)));
+            if (wlSnowCover > .01) {
+              vec4 wlAbove = textureGrad(map, vMapUv + vec2(0., wlDv), wlGx, wlGy);
+              vec4 wlBelow = textureGrad(map, vMapUv - vec2(0., wlDv * 1.5), wlGx, wlGy);
+              float wlTop = 1. - smoothstep(.2, .45, dot(wlAbove.rgb, vec3(.333))) * step(.3, wlAbove.a);
+              float wlLip = 1. - smoothstep(.2, .45, dot(wlBelow.rgb, vec3(.333))) * step(.3, wlBelow.a);
+              vec3 wlSnow = diffuseColor.rgb * vec3(.8, .85, .93) * (1. + .14 * wlTop - .4 * wlLip);
+              diffuseColor.rgb = mix(diffuseColor.rgb, wlSnow, wlSnowCover);
+            }
+          #endif
           #if defined( USE_COLOR )
-            diffuseColor.rgb *= mix(vColor, vec3(1.), smoothstep(.2, .45, dot(diffuseColor.rgb, vec3(.333))));
-          #endif`);
+            diffuseColor.rgb *= mix(vColor, vec3(1.), wlSnowCover);
+          #endif`).replace('#include <opaque_fragment>', `
+          if (wlSnowCover > 0.) {
+            vec3 wlView = normalize(cameraPosition - wlFoliagePos);
+            float wlH = fract(sin(dot(floor(wlFoliagePos * 60.) + floor(wlView * 6.), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+            outgoingLight += smoothstep(.995, 1., wlH) * wlSnowCover * reflectedLight.directDiffuse * 5.;
+          }
+          #include <opaque_fragment>`);
         crownHook(shader, renderer);
       };
       const crownKey = materials.crown.customProgramCacheKey;
-      materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow`;
+      materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow-v2`;
       speciesMaterials.set(species, materials);
     }
     return speciesMaterials.get(species);

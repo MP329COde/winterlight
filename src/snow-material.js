@@ -30,6 +30,8 @@ export const snowVertex = `
   uniform vec2 heights;  // haut, bas du volume de chute
   uniform sampler2D field;
   uniform float useField;
+  uniform vec3 snowLight;
+  varying vec3 vLight;
   varying float vAlpha;
   varying float vBlur;
   varying vec2 vDir;
@@ -39,11 +41,33 @@ export const snowVertex = `
   varying float vSeed;
   varying float vDepth;
 
+  // Même loi que snowSway() (snow.js) : balancement propre à chaque flocon, hélice, rafales.
+  // Lumières de la scène (material.lights) : un flocon est éclairé là où il se trouve.
+  #if NUM_DIR_LIGHTS > 0
+    struct DirectionalLight { vec3 direction; vec3 color; };
+    uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
+  #endif
+  #if NUM_POINT_LIGHTS > 0
+    struct PointLight { vec3 position; vec3 color; float distance; float decay; };
+    uniform PointLight pointLights[NUM_POINT_LIGHTS];
+  #endif
+  // Diffusion par un flocon (rapportée à une diffusion isotrope) : la glace diffuse surtout vers
+  // l'avant. Large lobe de Henyey-Greenstein (g = 0,55) mêlé à une part isotrope, plus un halo
+  // étroit (g = 0,92) : face à la lune ou à une lampe, les flocons s'allument ; dos à elles, ils restent ternes.
+  float hg(float g, float c) { return (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-4), 1.5); }
+  float scatterPhase(float c) { return .7 + .3 * hg(.55, c) + .004 * hg(.92, c); }
+
   vec2 sway(float t, float p) {
-    return swayScale * vec2(.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7), .045 * sin(t * .57 + p * 1.9));
+    float amplitude = .55 + .9 * fract(p * 3.17);
+    float spin = 2.6 + 1.6 * sin(p * 4.3);
+    float gust = pow(.5 + .5 * sin(t * .19 + .3 * sin(p)), 4.0);
+    return swayScale * vec2(
+      amplitude * (.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7)) + .012 * sin(t * spin + p * 5.1) + .22 * gust,
+      amplitude * .045 * sin(t * .57 + p * 1.9) + .012 * cos(t * spin + p * 5.1) + .05 * gust);
   }
+  // Vitesse latérale (dérivée centrée) : sert à la traînée de l'obturateur.
   vec2 swayRate(float t, float p) {
-    return swayScale * vec2(.048 * cos(t * .8 + p) + .04825 * cos(t * 1.93 + p * 2.7), .02565 * cos(t * .57 + p * 1.9));
+    return (sway(t + .02, p) - sway(t - .02, p)) * 25.0;
   }
   vec2 toScreen(vec3 p) {
     vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -66,6 +90,36 @@ export const snowVertex = `
     gl_Position = projectionMatrix * viewPosition;
     float depth = max(.05, -viewPosition.z);
     vDepth = depth;
+
+    // Éclairage par flocon, évalué une fois par sommet : lumière d'ambiance de la scène (snowLight)
+    // modulée par la diffusion vers l'avant de la lumière principale, plus les sources ponctuelles
+    // proches (feu, lampes, lanternes) avec leur atténuation réelle.
+    vec3 viewDir = normalize(viewPosition.xyz);
+    float phaseSum = 0.0, phaseWeight = 0.0;
+    #if NUM_DIR_LIGHTS > 0
+      for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+        float w = dot(directionalLights[i].color, vec3(.2126, .7152, .0722));
+        phaseSum += w * scatterPhase(dot(viewDir, directionalLights[i].direction));
+        phaseWeight += w;
+      }
+    #endif
+    vec3 light = snowLight * (phaseWeight > 0.0 ? phaseSum / phaseWeight : 1.0);
+    #if NUM_POINT_LIGHTS > 0
+      vec3 warm = vec3(0.0);
+      for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+        vec3 toLight = pointLights[i].position - viewPosition.xyz;
+        float dist = max(length(toLight), .05);
+        float attenuation = 1.0 / max(pow(dist, pointLights[i].decay), .01);
+        if (pointLights[i].distance > 0.0) {
+          float k = clamp(1.0 - pow(dist / pointLights[i].distance, 4.0), 0.0, 1.0);
+          attenuation *= k * k;
+        }
+        warm += pointLights[i].color * attenuation * scatterPhase(dot(viewDir, toLight / dist));
+      }
+      // Albédo ≈ 0,9, réflexion diffuse (ρ/π), la diffusion propre au flocon s'y ajoute au fragment.
+      light += min(warm * .16, vec3(3.0));
+    #endif
+    vLight = light;
     vSeed = fract(phase * 7.31);
 
     // Diamètre net en pixels, puis cercle de confusion de l'objectif.
@@ -100,6 +154,9 @@ export const snowVertex = `
     float spread = (sharp * sharp) / max(diameter * diameter, 1e-3) * diameter / (diameter + streak);
     vAlpha = energy * clamp(mix(1.0, spread, .85), .05, 1.0);
     vAlpha *= smoothstep(.25, .9, depth) * (1.0 - smoothstep(16.0, 40.0, depth));
+    // Au loin, un flocon n'est plus qu'un grain ténu, pas une étoile : la lumière d'un sous-pixel
+    // se perd aussi dans la diffusion de l'air chargé de neige.
+    vAlpha *= mix(1.0, .75, smoothstep(6.0, 22.0, depth));
     vAlpha *= smoothstep(heights.x, heights.x - .35, y);
     vAlpha *= step(floorY, y);
   }
@@ -112,6 +169,7 @@ export const snowFragment = `
   uniform vec3 fogColor;
   uniform float fogDensity;
   uniform float time;
+  varying vec3 vLight;
   varying float vAlpha;
   varying float vBlur;
   varying vec2 vDir;
@@ -126,41 +184,55 @@ export const snowFragment = `
     vec2 q = (gl_PointCoord - .5) * vSize;
     float along = clamp(dot(q, vDir), -.5 * vLength, .5 * vLength);
     vec2 local = q - along * vDir;
-    float d = length(local);
     float radius = vRadius;
     float focus = 1.0 - smoothstep(.15, .6, vBlur);
     // Silhouette d'agrégat irrégulière ou cristal, seulement pour un flocon net et assez gros.
     float detail = focus * smoothstep(3.0, 9.0, radius * 2.0) * (1.0 - smoothstep(2.0, 8.0, vLength));
-    float angle = atan(local.y, local.x);
+    // Le flocon tournoie en tombant : rotation lente propre à chacun, et léger aplatissement
+    // quand il se présente de biais (plaquette vue par la tranche).
+    float spin = time * (vSeed - .5) * 2.4 + vSeed * 40.0;
+    float cs = cos(spin), sn = sin(spin);
+    vec2 turned = mat2(cs, sn, -sn, cs) * local;
+    turned.y /= mix(1.0, .62 + .38 * abs(cos(time * (.9 + vSeed) + vSeed * 17.0)), detail);
+    float d = length(turned);
+    float angle = atan(turned.y, turned.x);
     if (flakeStyle == 0) {
       // Agrégat : contour presque rond, finement irrégulier. Des lobes à 3 ou 5 harmoniques
       // marqués dessinaient des trèfles et des cœurs.
-      radius *= 1.0 + detail * (.05 * sin(5.0 * angle + vSeed * 40.0) + .04 * sin(7.0 * angle + vSeed * 17.0)
-        + .025 * sin(11.0 * angle + vSeed * 29.0));
+      radius *= 1.0 + detail * (.07 * sin(5.0 * angle + vSeed * 40.0) + .05 * sin(7.0 * angle + vSeed * 17.0)
+        + .03 * sin(11.0 * angle + vSeed * 29.0));
     } else if (flakeStyle == 2) {
       // Plaquette : contour à peine hexagonal, plus petit que l'enveloppe des branches.
-      radius *= 1.0 - detail * (.3 - .05 * cos(6.0 * (angle + vSeed * 6.2832)));
+      radius *= 1.0 - detail * (.3 - .05 * cos(6.0 * angle));
     }
+    float r = d / max(radius, 1e-3);
     // Bord anticrénelé : au moins un pixel, plus doux si l'image est floue.
     // Un flocon est un agrégat translucide : même net, son bord se fond sur près de la moitié du rayon.
-    float soft = max(1.0, radius * mix(.45, .9, vBlur));
+    float soft = max(1.0, radius * mix(.5, .95, vBlur));
     float coverage = 1.0 - smoothstep(radius - soft, radius + .5, d);
+    // Agrégat net : un amas de cristaux, pas un disque plein. Densité inégale (grumeaux) et
+    // cœur plus dense que la frange, que la lumière traverse.
+    float clumps = .5 + .5 * sin(angle * 3.0 + vSeed * 23.0 + r * 5.0) * sin(angle * 2.0 - vSeed * 11.0 + r * 7.0);
+    coverage *= mix(1.0, (.55 + .45 * clumps) * (1.0 - .35 * smoothstep(.2, 1.0, r)), detail);
     // Poudreuse : cœur plus dense, halo diffus.
     if (flakeStyle == 1) coverage *= 1.0 - .55 * smoothstep(0.0, radius, d);
     if (flakeStyle == 2) {
       // Six branches d'un demi-pixel, translucides : on les devine sur un cristal proche et net,
       // elles disparaissent dès qu'il est flou ou lointain. Distance au plus proche des trois axes.
-      float axis = d * abs(sin(3.0 * (angle + vSeed * 6.2832)));
+      float axis = d * abs(sin(3.0 * angle));
       float arm = (1.0 - smoothstep(.25, .9, axis)) * (1.0 - smoothstep(vRadius * .8, vRadius, d));
       coverage = max(coverage, .28 * detail * arm);
     }
-    // Disque de flou (bokeh) : intérieur uniforme avec un léger liseré.
+    // Défocalisation : tache douce et translucide, à peine plus claire sur son pourtour (comme
+    // l'aberration sphérique d'un objectif), et nuancée à l'intérieur — jamais un disque plat.
     float bokeh = smoothstep(.25, .8, vBlur);
-    coverage *= mix(1.0, .78 + .3 * smoothstep(.55, .95, d / max(radius, 1e-3)), bokeh);
+    float rim = smoothstep(.5, .92, r) * (1.0 - smoothstep(.92, 1.1, r));
+    float mottle = .9 + .1 * sin(q.x * .35 + vSeed * 31.0) * sin(q.y * .29 - vSeed * 19.0);
+    coverage *= mix(1.0, (.62 + .3 * rim) * mottle, bokeh);
     float alpha = coverage * vAlpha;
     if (alpha < .003) discard;
-    // Diffusion vers l'avant et scintillement discret des cristaux nets.
-    // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9).
+    // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9) ;
+    // vLight porte déjà la diffusion directionnelle et les sources proches.
     float scatter = 1.5 + .5 * vSeed;
     // Cristal : bref éclat spéculaire (≈ 1/20 du temps, quelques images) quand une facette s'aligne
     // sur la lumière. Au loin, simple point qui scintille ; de près, l'éclat reste concentré au cœur.
@@ -170,8 +242,10 @@ export const snowFragment = `
       glint = facet * 3.2 * mix(1.0, 1.0 - smoothstep(0.0, radius * .6, d), detail);
       scatter *= .85;
     }
+    // La glace et l'air piégé diffusent un peu plus le bleu : un flocon n'est jamais blanc pur.
+    vec3 albedo = snowTint * vec3(.93, .96, 1.0);
     float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
-    vec3 color = mix(fogColor, snowLight * snowTint * (scatter + glint), transmission);
+    vec3 color = mix(fogColor, vLight * albedo * (scatter + glint), transmission);
     gl_FragColor = vec4(color, alpha * .82 * transmission);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -182,7 +256,10 @@ export function createSnowMaterial() {
   const field = new THREE.DataTexture(new Float32Array([0]), 1, 1, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
   return new THREE.ShaderMaterial({
+    // lights : les flocons reçoivent les lumières de la scène (diffusion vers la lune, lueur du feu).
+    lights: true,
     uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       viewportHeight: { value: 1 }, pixelRatio: { value: 1 },
       sizeScale: { value: 1 }, swayScale: { value: 1 }, flakeStyle: { value: 0 }, snowTint: { value: new THREE.Color(1, 1, 1) },
       fall: { value: 0 }, drift: { value: 0 }, time: { value: 0 }, fallRate: { value: 1 }, driftRate: { value: 0 },

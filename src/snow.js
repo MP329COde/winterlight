@@ -48,7 +48,7 @@ export function snowSurfaceHeight(x, z, trees = []) {
 
 // Chaque unité du réglage « particules » correspond à plusieurs flocons : animés sur le GPU,
 // ils ne coûtent presque rien, et une chute de neige crédible en demande des milliers.
-export const FLAKES_PER_PARTICLE = 12;
+export const FLAKES_PER_PARTICLE = 20;
 
 // Volume de chute par type de scène : x et z bornés, flocons recyclés en haut.
 export function snowDomain(scene) {
@@ -56,6 +56,16 @@ export function snowDomain(scene) {
   if (scene === 'cabin') return { minX: -7, maxX: 7, minZ: -12.5, maxZ: -4.5, top: 6.2, bottom: .1 };
   // Cheminée : la neige tombe dehors, derrière le mur (z = -4) ; on ne la voit que par la fenêtre.
   return { minX: -12, maxX: -1.5, minZ: -12, maxZ: -4.4, top: 7, bottom: -.4 };
+}
+
+// Taille (diamètre en mètres) d'un flocon : une chute de neige réelle est faite surtout de petits
+// flocons (petits, ~78 %), de flocons moyens (~18 %) et de rares gros agrégats (~4 %, jusqu'à 3-5 cm)
+// qui, près de l'objectif, deviennent de larges taches floues.
+export function flakeSize(large = true, r = Math.random(), t = Math.random()) {
+  const k = large ? 1 : .62;
+  if (r < .78) return k * (.008 + t ** 1.5 * .013);
+  if (r < .96) return k * (.021 + t * .017);
+  return k * (.038 + t ** 1.4 * .032);
 }
 
 export function createSnowBuffers(count, oldPositions = new Float32Array(), oldSpeeds = new Float32Array(), scene = 'fireplace', oldSizes = new Float32Array(), oldPhases = new Float32Array()) {
@@ -75,23 +85,35 @@ export function createSnowBuffers(count, oldPositions = new Float32Array(), oldS
     positions[i*3+1] = domain.bottom + Math.random() * (domain.top - domain.bottom);
     // Plus dense près de la caméra (côté maxZ) : ce sont les flocons proches qui se voient.
     positions[i*3+2] = domain.maxZ - Math.random() ** 1.7 * (domain.maxZ - domain.minZ);
-    speeds[i] = .15 + Math.random()*.35;
   }
   for (let i = 0; i < count; i++) {
-    // Distribution des tailles biaisée vers les petits flocons, quelques gros agrégats.
-    if (i >= oldSizes.length) sizes[i] = large ? .01 + Math.random() ** 2.2 * .034 : .008 + Math.random() ** 2.2 * .02;
+    if (i >= oldSizes.length) sizes[i] = flakeSize(large);
     if (i >= oldPhases.length) phases[i] = Math.random()*Math.PI*2;
+    // Vitesse de chute : poussière fine lente et très dispersée, gros agrégats un peu plus rapides
+    // mais plus réguliers (vitesse limite d'un flocon : 0,5 à 1,5 m/s, presque indépendante de sa taille).
+    if (i >= preserved) {
+      const coarse = Math.min(1, sizes[i] / (large ? .05 : .035));
+      speeds[i] = .14 + Math.random() * (.34 - .14 * coarse) + .1 * coarse;
+    }
   }
   return { positions, speeds, sizes, phases };
 }
 
 const positive = (value, period) => ((value % period) + period) % period;
 
-// Oscillation latérale douce : deux fréquences incommensurables, sans zigzag mécanique.
+// Mouvement latéral d'un flocon (déplacement en mètres, axes x et z) :
+//  - balancement lent, d'amplitude propre à chaque flocon (deux fréquences incommensurables) ;
+//  - petite hélice rapide (flocon qui tournoie en tombant) ;
+//  - rafales : une enveloppe lente qui pousse tous les flocons dans le même sens, avec un léger
+//    décalage d'un flocon à l'autre (le front de la rafale traverse le volume).
 export function snowSway(time, phase) {
+  const amplitude = .55 + .9 * (((phase * 3.17) % 1 + 1) % 1);
+  const spin = 2.6 + 1.6 * Math.sin(phase * 4.3);
+  const gust = Math.pow(.5 + .5 * Math.sin(time * .19 + .3 * Math.sin(phase)), 4);
   return [
-    .06 * Math.sin(time * .8 + phase) + .025 * Math.sin(time * 1.93 + phase * 2.7),
-    .045 * Math.sin(time * .57 + phase * 1.9)
+    amplitude * (.06 * Math.sin(time * .8 + phase) + .025 * Math.sin(time * 1.93 + phase * 2.7))
+      + .012 * Math.sin(time * spin + phase * 5.1) + .22 * gust,
+    amplitude * .045 * Math.sin(time * .57 + phase * 1.9) + .012 * Math.cos(time * spin + phase * 5.1) + .05 * gust
   ];
 }
 
