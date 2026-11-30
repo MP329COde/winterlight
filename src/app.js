@@ -3,7 +3,7 @@ import './theme.css';
 import { icon } from './icons.js';
 import { Engine } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
-import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number } from './i18n.js';
+import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
 import { pauseReasons } from './host-rules.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
@@ -28,8 +28,8 @@ setLanguage(resolveLanguage(settings.language));
 // Fonds créés avec l'éditeur (content/scenes) : ajoutés à la galerie et au sélecteur rapide.
 const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sceneLanguage = resolveLanguage(settings.language);
-const customSceneCards = customScenes().map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong>${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small>${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || 'Fond personnalisé')}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
-const customSceneOptions = customScenes().length ? `<optgroup label="Fonds personnalisés">${customScenes().map(data => `<option value="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
+const customSceneCards = customScenes().map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || t('Fond personnalisé'))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
+const customSceneOptions = customScenes().length ? `<optgroup label="Fonds personnalisés">${customScenes().map(data => `<option value="${data.id}" data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
 // Case d'atlas d'un choix du décor : celle de sa base intégrée (un modèle personnalisé n'a pas de case propre).
 const atlasIndex = (family, id) => builtinBases(family).indexOf(decorBase(family, id));
 const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label]) => {
@@ -231,7 +231,6 @@ app.innerHTML = `
             <label class="setting-row"><span><strong>Profondeur de champ</strong><small>Flou optique hors du plan de mise au point.</small></span><input id="dof" type="checkbox" role="switch" /></label>
             <label class="field">Ouverture <output id="dofAperture-value"></output><input id="dofAperture" type="range" min="0" max="1" step="0.05" /></label>
           </div>
-          </details>
           <div>
             <h3>Étalonnage</h3>
             <label class="field">Température de couleur <output id="colorTemperature-value"></output><input id="colorTemperature" type="range" min="-1" max="1" step="0.05" /></label>
@@ -249,6 +248,7 @@ app.innerHTML = `
             <button id="reset-render" type="button" class="button secondary">Rétablir l’ambiance naturelle</button>
           </div>
         </div>
+        </details>
       </section>
       <section id="audio" class="panel audio-panel">
         <p class="eyebrow">AMBIANCE SONORE</p><h2>Une atmosphère à écouter</h2>
@@ -267,7 +267,7 @@ app.innerHTML = `
         <p class="eyebrow">VOS PRÉFÉRENCES</p><h2>Sauvegarde des réglages</h2>
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
         <button id="export-settings" type="button" class="button secondary">Exporter les réglages</button>
-        <label class="field">Restaurer et remplacer les réglages<input id="import-settings" type="file" accept=".json,application/json" /></label>
+        <button id="import-settings-button" type="button" class="button secondary">Restaurer et remplacer les réglages</button><input id="import-settings" type="file" accept=".json,application/json" hidden />
         <p id="backup-status" class="hint" role="status"></p>
       </section>
       <section id="diagnostics" class="panel backup-panel">
@@ -314,11 +314,14 @@ function photoStatus(photo) {
   return t('Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.', { width: photo.width, height: photo.height });
 }
 const percent = value => number(value, { style: 'percent', maximumFractionDigits: 0 });
+// Ponctuation et unités selon la langue : « Neige : 12 Kio » en français, « Snow: 12 KiB » ailleurs.
+const colon = () => ({ fr: ' : ', zh: '：', ja: '：' })[language()] ?? ': ';
+const unit = name => language() === 'fr' ? name : ({ Kio: 'KiB', Mio: 'MiB', Gio: 'GiB' })[name] ?? name;
 const signed = (value, warm, cold) => Math.abs(value) < .001 ? t('neutre') : `${value > 0 ? '+' : '−'}${percent(Math.abs(value))} ${t(value > 0 ? warm : cold)}`;
 const fpsLabel = value => t('{n} i/s', { n: value });
 const desktopFormats = {
   wallpaperFps: fpsLabel, wallpaperScale: percent, gpuTempLimit: v => `${v} °C`, cpuTempLimit: v => `${v} °C`,
-  cpuLoadLimit: v => `${v} %`, memoryLimit: v => v >= 1024 ? `${number(v / 1024, { maximumFractionDigits: 2 })} Gio` : `${v} Mio`,
+  cpuLoadLimit: v => percent(v / 100), memoryLimit: v => v >= 1024 ? `${number(v / 1024, { maximumFractionDigits: 2 })} ${unit('Gio')}` : `${v} ${unit('Mio')}`,
   maxPixels: v => `${number(v, { maximumFractionDigits: 1 })} Mpx`
 };
 const formats = {
@@ -336,11 +339,25 @@ const scenes = {
   cabin: { name: 'Chalet d’hiver', title: 'Au cœur du chalet', description: 'Un feu chaleureux face à la forêt enneigée.' },
   photo: { name: 'Décors d’hiver', title: 'Décors d’hiver', description: 'Des compositions en volume inspirées de vos références.' }
 };
-for (const data of customScenes()) {
-  const name = sceneLabel(data, sceneLanguage);
-  scenes[data.id] = { name, title: name, description: data.description?.[sceneLanguage] || data.description?.fr || 'Fond personnalisé' };
+// Fonds personnalisés : libellés propres à chaque langue (repli sur le français), recalculés
+// à chaque changement de langue (ils ne passent pas par les dictionnaires).
+function localizeCustomScenes(language) {
+  for (const data of customScenes()) {
+    const name = sceneLabel(data, language);
+    const description = data.description?.[language] || data.description?.fr || 'Fond personnalisé';
+    scenes[data.id] = { name, title: name, description };
+    document.querySelectorAll(`[data-custom-name="${data.id}"]`).forEach(element => { element.textContent = name; });
+    document.querySelectorAll(`[data-custom-description="${data.id}"]`).forEach(element => { element.textContent = t(description); });
+  }
 }
+localizeCustomScenes(sceneLanguage);
 
+// Textes fixes renvoyés par le processus natif (français) : traduits comme ceux de l'interface.
+function nativeText(text) {
+  const x11 = /^Fond animé X11 sous les icônes \((.*)\)\.$/.exec(String(text ?? ''));
+  if (x11) return t('Fond animé X11 sous les icônes ({desktop}).', { desktop: x11[1] === 'bureau inconnu' ? t('bureau inconnu') : x11[1] });
+  return t(String(text ?? ''));
+}
 function showError(message, code) {
   if (code) diagnostics.record(code);
   $('error').textContent = t(message); $('error').hidden = false;
@@ -384,17 +401,17 @@ function update(save = true) {
     : 'Réduit la résolution puis les flocons si la cadence reste faible, et les rétablit progressivement.');
   for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(`${key}-value`).textContent = percent(settings[key]);
   $('summary-profile').textContent = t(labels[settings.profile]);
-  $('summary-scene').textContent = t(scenes[settings.scene].name);
+  $('summary-scene').textContent = recipe ? `${t(scenes.photo.name)} · ${t(recipe.name)}` : t(scenes[settings.scene].name);
   const emptyRoom = settings.scene === 'tree' && settings.treeModel === 'none';
   $('scene-title').textContent = t(recipe?.name ?? (emptyRoom ? 'Le salon d’hiver' : scenes[settings.scene].title));
   $('scene-description').textContent = t(recipe ? 'Décor 3D animé, inspiré de la photographie de référence.' : emptyRoom ? 'Une pièce calme, sans sapin d’intérieur.' : scenes[settings.scene].description);
-  $('scene').setAttribute('aria-label', `${t('Aperçu 3D')} : ${t(scenes[settings.scene].name)}`);
+  $('scene').setAttribute('aria-label', `${t('Aperçu 3D')}${colon()}${t(scenes[settings.scene].name)}`);
   document.querySelectorAll('[data-scene]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scene === settings.scene)));
   document.querySelectorAll('[data-favorite]').forEach(button => {
     const scene = button.dataset.favorite;
     const favorite = settings.favorites.includes(scene);
     button.setAttribute('aria-pressed', String(favorite));
-    button.setAttribute('aria-label', `${t(favorite ? 'Retirer des favoris' : 'Ajouter aux favoris')} : ${t(scenes[scene].name)}`);
+    button.setAttribute('aria-label', `${t(favorite ? 'Retirer des favoris' : 'Ajouter aux favoris')}${colon()}${t(scenes[scene].name)}`);
     button.textContent = favorite ? `★ ${t('Favori')}` : `☆ ${t('Ajouter aux favoris')}`;
   });
   document.querySelectorAll('[data-scene-card]').forEach(card => { card.hidden = favoritesOnly && !settings.favorites.includes(card.dataset.sceneCard); });
@@ -473,6 +490,18 @@ function updateLanguage() {
   if (next === renderedLanguage) return;
   renderedLanguage = next;
   translateTree(document.body);
+  // translateTree ne traduit pas l'attribut label des groupes d'options.
+  document.querySelectorAll('optgroup[label]').forEach(group => {
+    group.dataset.i18nLabel ??= group.label;
+    group.label = t(group.dataset.i18nLabel);
+  });
+  localizeCustomScenes(next);
+  // Textes posés par le code (textContent) : translateTree ne connaît plus leur source.
+  if (!$('pause').disabled) $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
+  if (desktopState) {
+    $('platform-note').textContent = nativeText(desktopState.reason);
+    $('desktop-intro').textContent = t('Animez le bureau sur un ou plusieurs écrans, réglez les pauses automatiques et l’écran de veille.');
+  }
   $('tree-compare').textContent = t('Comparer les {n} silhouettes', { n: interiorModels.length });
   updateSection();
   if (native) invoke('set_tray_state', { paused: settings.wallpaperPaused, labels: {
@@ -509,12 +538,12 @@ addEventListener('scroll', () => { sectionFrame ||= requestAnimationFrame(trackS
 try {
   engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
     const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
-    $('stats').textContent = `${cadence} · ${t('résolution effective')} : ${percent(stats.scale)} · ${t('flocons')} : ${stats.particles}.`;
+    $('stats').textContent = `${cadence} · ${t('résolution effective')}${colon()}${percent(stats.scale)} · ${t('flocons')}${colon()}${stats.particles}.`;
     $('preview-fps').hidden = stats.fps === null;
     if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
-    const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} Kio`;
+    const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('Kio')}`;
     $('photo-status').textContent = photoStatus(stats.photo);
-    $('resource-stats').textContent = `${t('Neige')} : ${kib(stats.snowBytes)} · ${t('Sapin')} : ${kib(stats.treeBytes)} · ${t('Feu')} : ${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript : ${Math.round(performance.memory.usedJSHeapSize / 1048576)} Mio` : ''}.`;
+    $('resource-stats').textContent = `${t('Neige')}${colon()}${kib(stats.snowBytes)} · ${t('Sapin')}${colon()}${kib(stats.treeBytes)} · ${t('Feu')}${colon()}${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript${colon()}${Math.round(performance.memory.usedJSHeapSize / 1048576)} ${unit('Mio')}` : ''}.`;
   });
   if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
 } catch {
@@ -608,18 +637,20 @@ $('export-diagnostics').addEventListener('click', () => {
   $('diagnostics-status').textContent = t('Journal exporté.');
 });
 $('clear-diagnostics').addEventListener('click', () => {
-  $('diagnostics-status').textContent = diagnostics.clear()
-    ? 'Journal local effacé.' : 'Journal effacé en mémoire, mais le stockage local est indisponible.';
+  $('diagnostics-status').textContent = t(diagnostics.clear()
+    ? 'Journal local effacé.' : 'Journal effacé en mémoire, mais le stockage local est indisponible.');
 });
 $('export-settings').addEventListener('click', () => {
   downloadJson(exportSettings(settings), 'winterlight-reglages.json');
   $('backup-status').textContent = t('Sauvegarde des réglages exportée.');
 });
+// Bouton du thème plutôt que le sélecteur natif, dont le libellé suit la langue du système.
+$('import-settings-button').addEventListener('click', () => $('import-settings').click());
 $('import-settings').addEventListener('change', async event => {
   const input = event.target;
   const file = input.files[0];
   if (!file) return;
-  input.disabled = true;
+  input.disabled = $('import-settings-button').disabled = true;
   try {
     if (file.size > 65536) throw new Error('Le fichier dépasse la limite de 64 Ko.');
     const restored = importSettings(await file.text());
@@ -629,9 +660,9 @@ $('import-settings').addEventListener('change', async event => {
   } catch (error) {
     diagnostics.record('backup-invalid');
     $('backup-status').textContent = error instanceof SyntaxError
-      ? 'Fichier JSON invalide. Les réglages actuels sont inchangés.'
-      : `${error.message} Les réglages actuels sont inchangés.`;
-  } finally { input.value = ''; input.disabled = false; }
+      ? t('Fichier JSON invalide. Les réglages actuels sont inchangés.')
+      : `${t(error.message)} ${t('Les réglages actuels sont inchangés.')}`;
+  } finally { input.value = ''; input.disabled = $('import-settings-button').disabled = false; }
 });
 $('fireQuality').addEventListener('change', event => { settings = { ...settings, fireQuality: event.target.value, profile: 'custom' }; update(); });
 $('treeQuality').addEventListener('change', event => { settings = { ...settings, treeQuality: event.target.value, profile: 'custom' }; update(); });
@@ -707,7 +738,7 @@ function updateHostView() {
     ['Processeur', `${load(hostState.cpuLoad)} · ${temp(hostState.cpuTemp)}`],
     ['Carte graphique', `${load(hostState.gpuLoad)} · ${temp(hostState.gpuTemp)}`],
     ...(hostState.thermal != null ? [['État thermique', t(thermal[hostState.thermal])]] : []),
-    ['Mémoire de Winterlight', hostState.memoryMb == null ? unknown : `${hostState.memoryMb} Mio / ${desktopFormats.memoryLimit(settings.memoryLimit)}`],
+    ['Mémoire de Winterlight', hostState.memoryMb == null ? unknown : `${hostState.memoryMb} ${unit('Mio')} / ${desktopFormats.memoryLimit(settings.memoryLimit)}`],
     ['Alimentation', t(hostState.onBattery ? 'Batterie' : 'Secteur')]
   ];
   const list = $('host-stats');
@@ -914,7 +945,7 @@ async function initializeDesktop() {
   $('desktop-intro').textContent = t('Animez le bureau sur un ou plusieurs écrans, réglez les pauses automatiques et l’écran de veille.');
   $('quit-app').hidden = false;
   $('app-version').textContent = `v${desktopState.version}`;
-  $('platform-note').textContent = t(desktopState.reason);
+  $('platform-note').textContent = nativeText(desktopState.reason);
   $('autostart').checked = desktopState.autostart;
   $('system-screensaver').hidden = !desktopState.systemScreensaver;
   $('check-update').hidden = !desktopState.updater;
@@ -935,12 +966,12 @@ async function initializeDesktop() {
   $('all-monitors').addEventListener('change', async event => {
     if (event.target.checked) {
       settings = { ...settings, wallpaperMonitors: [] }; update();
-      if (desktopActive) await applyWallpaper(true, []).catch(error => showError(String(error), 'wallpaper-failed'));
+      if (desktopActive) await applyWallpaper(true, []).catch(error => showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'));
       renderMonitors();
     } else {
       const primary = desktopState.monitors.find(monitor => monitor.primary) ?? desktopState.monitors[0];
       settings = { ...settings, wallpaperMonitors: primary ? [primary.id] : [] }; update();
-      if (desktopActive) await applyWallpaper(true).catch(error => showError(String(error), 'wallpaper-failed'));
+      if (desktopActive) await applyWallpaper(true).catch(error => showError(t('Fond d’écran indisponible : {error}', { error: String(error) }), 'wallpaper-failed'));
       renderMonitors();
     }
   });

@@ -1,6 +1,6 @@
 // Assistant de première configuration : langue et thème, ambiance, qualité
 // recommandée selon le matériel détecté, puis intégration au bureau.
-import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, LANGUAGE_NAMES } from './i18n.js';
+import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, LANGUAGE_NAMES, language } from './i18n.js';
 import { LANGUAGES, profiles } from './settings.js';
 
 /** Estimation locale du matériel ; rien n'est transmis. */
@@ -19,12 +19,24 @@ export async function detectHardware() {
     if (/swiftshader|llvmpipe|software/i.test(info.gpu)) info.software = true;
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { /* WebGL indisponible */ }
-  // Fréquence d'affichage mesurée sur une demi-seconde.
+  // Fréquence d'affichage mesurée sur une demi-seconde. L'aperçu 3D se charge en même
+  // temps et retarde des images : la moyenne sous-estimerait l'écran (20 Hz au lieu de
+  // 120). Le quart le plus court des intervalles reflète la vraie cadence de l'écran.
   info.refresh = await new Promise(resolve => {
-    let frames = 0; const start = performance.now();
-    const step = now => { frames++; if (now - start < 500) requestAnimationFrame(step); else resolve(Math.round(frames * 1000 / (now - start) / 10) * 10); };
+    const deltas = []; let last = 0; const start = performance.now();
+    const done = () => {
+      const sorted = deltas.filter(d => d > 2).sort((a, b) => a - b);
+      const interval = sorted[Math.floor(sorted.length / 4)];
+      const hz = interval ? Math.round(1000 / interval / 10) * 10 : 60;
+      resolve(hz >= 30 && hz <= 500 ? hz : 60);
+    };
+    const step = now => {
+      if (last) deltas.push(now - last);
+      last = now;
+      if (now - start < 500 || deltas.length < 8) requestAnimationFrame(step); else done();
+    };
     requestAnimationFrame(step);
-    setTimeout(() => resolve(60), 1500);
+    setTimeout(done, 1500);
   });
   return info;
 }
@@ -62,7 +74,9 @@ export function startOnboarding({ settings, native, desktop, apply }) {
   const draft = {
     language: settings.language, theme: settings.theme, scene: ['fireplace', 'forest', 'tree', 'night', 'cabin'].includes(settings.scene) ? settings.scene : 'fireplace',
     profile: settings.profile === 'custom' ? 'balanced' : settings.profile, wallpaper: !!settings.wallpaperEnabled,
-    autostart: !!desktop()?.autostart, screensaverMinutes: settings.screensaverMinutes || (native ? 10 : 0),
+    autostart: !!desktop()?.autostart,
+    // Première configuration : 10 min proposées ; ensuite, le choix existant (« Jamais » compris) est conservé.
+    screensaverMinutes: settings.onboarded ? settings.screensaverMinutes : (native ? 10 : 0),
     batteryMode: settings.batteryMode, pauseOnHeat: settings.pauseOnHeat, pauseOnFullscreen: settings.pauseOnFullscreen
   };
   let hardware = null;
@@ -97,7 +111,7 @@ export function startOnboarding({ settings, native, desktop, apply }) {
       <p class="eyebrow">${t('PERFORMANCES')}</p><h2 id="onboarding-title">${t('Qualité graphique')}</h2>
       <p class="intro">${t('Recommandation calculée sur cet appareil. Le profil règle la cadence, la résolution et les effets.')}</p>
       ${choices(qualities, draft.profile, 'profile', value => `<span class="data">${profiles[value].fps} ${t('i/s')} · ${Math.round(profiles[value].scale * 100)} %</span>${value === recommended ? `<span class="recommended">${t('Recommandé')}</span>` : ''}`)}
-      <p class="hardware" data-i18n-skip>${hardware ? `${hardware.gpu || 'GPU ?'} · ${hardware.cores} ${t('cœurs')}${hardware.memory ? ` · ≥ ${hardware.memory} Gio` : ''} · ${hardware.refresh} Hz` : t('Analyse du matériel…')}</p>`;
+      <p class="hardware" data-i18n-skip>${hardware ? `${hardware.gpu || 'GPU ?'} · ${hardware.cores} ${t('cœurs')}${hardware.memory ? ` · ≥ ${hardware.memory} ${language() === 'fr' ? 'Gio' : 'GiB'}` : ''} · ${hardware.refresh} Hz` : t('Analyse du matériel…')}</p>`;
     },
     Bureau: () => {
       const state = desktop();
@@ -110,11 +124,11 @@ export function startOnboarding({ settings, native, desktop, apply }) {
       ${toggle('ob-heat', 'Pause en cas de surchauffe', 'GPU au-delà de 85 °C ou alerte thermique du système.', draft.pauseOnHeat)}
       ${toggle('ob-fullscreen', 'Pause pendant un jeu ou une vidéo', 'Application en plein écran au premier plan.', draft.pauseOnFullscreen)}
       <label class="field">${t('Sur batterie')}<select id="ob-battery">${[['economy', 'Passer en mode économie'], ['pause', 'Mettre en pause'], ['ignore', 'Ne rien changer']].map(([v, l]) => `<option value="${v}" ${draft.batteryMode === v ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>
-      <label class="field">${t('Écran de veille Winterlight')}<select id="ob-screensaver">${[[0, 'Jamais'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes']].map(([v, l]) => `<option value="${v}" ${draft.screensaverMinutes === v ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>`;
+      <label class="field">${t('Écran de veille Winterlight')}<select id="ob-screensaver">${[[0, 'Jamais'], [1, '1 minute'], [3, '3 minutes'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 heure']].map(([v, l]) => `<option value="${v}" ${draft.screensaverMinutes === v ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>`;
     },
     Terminé: () => `
       <p class="eyebrow">${t('C’EST PRÊT')}</p><h2 id="onboarding-title">${t('Bonnes fêtes d’hiver.')}</h2>
-      <p class="intro">${t('Fermer la fenêtre garde Winterlight actif dans la zone de notification. Utilisez « Quitter Winterlight » pour l’arrêter.')}</p>
+      ${native ? `<p class="intro">${t('Fermer la fenêtre garde Winterlight actif dans la zone de notification. Utilisez « Quitter Winterlight » pour l’arrêter.')}</p>` : ''}
       <p class="intro">${t('Relancez cet assistant à tout moment depuis Apparence.')}</p>`
   };
 

@@ -149,6 +149,8 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 @media (max-width: 850px) {
   .sidebar { width: 72px; flex-basis: 72px; padding: var(--space-6) var(--space-2); }
   nav a { justify-content: center; }
+  /* La règle de base (display: grid) ci-dessus l'emporterait sur celle de style.css. */
+  .sidebar-note { display: none; }
   .desktop-grid { grid-template-columns: 1fr; }
   .onboarding__dialog { grid-template-columns: 1fr; }
   .onboarding__aside { display: none; }
