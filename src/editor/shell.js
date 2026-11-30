@@ -37,7 +37,7 @@ export function buildShell(root) {
   root.className = 'ed';
   root.append(
     el('header', { className: 'ed-top' },
-      el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', {}, 'Winterlight ', el('em', { textContent: 'Éditeur' }))),
+      el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.newScene),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo),
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
