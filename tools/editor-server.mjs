@@ -10,6 +10,7 @@
 //   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
 //   GET    /content/models/<fichier>   sert les modèles du dossier de contenu
 import { spawn } from 'node:child_process';
+import os from 'node:os';
 import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -91,11 +92,13 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
         if (baking) { send(res, 409, { error: 'Un précalcul est déjà en cours.' }); return; }
         const variant = (await readCatalog(dir)).variants.find(item => item.id === id || item.scene === id);
         if (!variant) { send(res, 404, { error: `Aucune variante « ${id} » dans content/bake-catalog.json.` }); return; }
-        const [command, ...args] = bakeCommand?.(variant.id) ?? [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--catalog', '--variants', variant.id];
+        const [command, ...args] = bakeCommand?.(variant.id) ?? [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--variants', variant.id, '--gpu'];
         res.statusCode = 200;
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         baking = spawn(command, args, { cwd: projectRoot, env: { ...process.env, FORCE_COLOR: '0' } });
+        // Priorité basse : le précalcul ne doit pas rendre la machine (ni l'éditeur) poussive.
+        try { os.setPriority(baking.pid, 15); } catch { /* plateforme sans priorités : ignoré */ }
         const forward = chunk => res.write(chunk);
         baking.stdout.on('data', forward); baking.stderr.on('data', forward);
         baking.on('error', error => { res.write(`\nÉchec du lancement : ${error.message}\n`); });
