@@ -7,6 +7,7 @@ import {
   ID_PATTERN, MODEL_EXTENSIONS, defaultCatalog, isBaseId, removeVariant, serializeSceneData, upsertVariant,
   validateCatalog, validateSceneData
 } from '../src/scene-data.js';
+import { BUILTIN_TREE_DEFINITIONS, BUILTIN_TREE_IDS, mergeTreeDefinitions, serializeTreeModel, validateTreeModel } from '../src/tree-model-data.js';
 
 export const MAX_MODEL_BYTES = 64 * 1024 * 1024;
 
@@ -122,4 +123,53 @@ export async function saveModel(dir, name, bytes) {
 
 export function modelPath(dir, name) {
   return inside(dir, 'models', modelFileName(name));
+}
+
+// Modèles de sapins : intégrés (src/tree-catalog.json) et personnalisés (content/trees/<id>.json).
+async function readTreeFiles(dir) {
+  const folder = inside(dir, 'trees');
+  if (!existsSync(folder)) return [];
+  const names = (await readdir(folder)).filter(name => name.endsWith('.json')).sort();
+  return Promise.all(names.map(async name => {
+    const id = name.slice(0, -5);
+    try { return [id, JSON.parse(await readFile(join(folder, name), 'utf8'))]; }
+    catch (error) { return [id, null, error]; }
+  }));
+}
+
+// Liste fusionnée, comme l'application la charge : chaque entrée porte builtin (id d'un modèle
+// intégré) et custom (fichier dans content/trees). Les fichiers invalides sont listés avec leur erreur.
+export async function listTrees(dir) {
+  const files = await readTreeFiles(dir), invalid = [];
+  const valid = files.filter(([id, raw, error]) => {
+    if (error) { invalid.push({ id, custom: true, builtin: BUILTIN_TREE_IDS.has(id), error: error.message }); return false; }
+    return true;
+  });
+  const merged = mergeTreeDefinitions(BUILTIN_TREE_DEFINITIONS, valid, {
+    onError: (id, error) => invalid.push({ id, custom: true, builtin: BUILTIN_TREE_IDS.has(id), error: error.message, details: error.errors })
+  });
+  return [...merged.map(({ def, custom }) => ({ ...def, builtin: BUILTIN_TREE_IDS.has(def.id), custom })), ...invalid];
+}
+
+export async function saveTree(dir, raw, { id = raw?.id, create = false } = {}) {
+  checkId(id);
+  if (raw?.id !== undefined && raw.id !== id) throw Object.assign(new Error(`L’id « ${raw.id} » ne correspond pas à l’adresse « ${id} ».`), { status: 400 });
+  const text = serializeTreeModel({ ...raw, id }, { expectedId: id });
+  const folder = inside(dir, 'trees');
+  await mkdir(folder, { recursive: true });
+  const path = inside(folder, `${id}.json`);
+  if (create && existsSync(path)) throw Object.assign(new Error(`Le modèle de sapin « ${id} » existe déjà.`), { status: 409 });
+  await writeAtomic(path, text);
+  return { ...validateTreeModel(JSON.parse(text)), builtin: BUILTIN_TREE_IDS.has(id), custom: true };
+}
+
+// Supprime un fichier personnalisé ; un modèle intégré remplacé retrouve alors sa version d'origine.
+export async function deleteTree(dir, id) {
+  const path = inside(dir, 'trees', `${checkId(id)}.json`);
+  if (!existsSync(path)) {
+    if (BUILTIN_TREE_IDS.has(id)) throw Object.assign(new Error(`« ${id} » est un modèle intégré : seuls les modèles personnalisés se suppriment.`), { status: 400 });
+    return false;
+  }
+  await rm(path);
+  return true;
 }

@@ -6,16 +6,22 @@
 //   DELETE /__editor/scenes/:id        supprime une scène et sa variante de précalcul
 //   GET    /__editor/models            modèles glTF disponibles
 //   POST   /__editor/models?name=x.glb importe un modèle (corps binaire)
+//   GET    /__editor/trees             modèles de sapins (intégrés et personnalisés : drapeaux builtin/custom)
+//   PUT    /__editor/trees/:id         enregistre content/trees/<id>.json (validé ; remplace un intégré de même id)
+//   POST   /__editor/trees/:id         crée (409 si le fichier existe)
+//   DELETE /__editor/trees/:id         supprime un modèle personnalisé (un intégré remplacé revient à l'origine)
 //   GET    /__editor/catalog           catalogue de précalcul
 //   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
 //   GET    /content/models/<fichier>   sert les modèles du dossier de contenu
 import { spawn } from 'node:child_process';
 import os from 'node:os';
+import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
 import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  MAX_MODEL_BYTES, contentDir, deleteScene, listModels, listScenes, modelPath, readCatalog, readScene, saveModel, saveScene
+  MAX_MODEL_BYTES, contentDir, deleteScene, deleteTree, listModels, listScenes, listTrees, modelPath, readCatalog, readScene, saveModel, saveScene,
+  saveTree
 } from './scene-files.mjs';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,6 +93,15 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
         send(res, 201, await saveModel(dir, url.searchParams.get('name'), await readBody(req, MAX_MODEL_BYTES + 1)));
         return;
       }
+      if (resource === 'trees' && !id && req.method === 'GET') { send(res, 200, await listTrees(dir)); return; }
+      if (resource === 'trees' && id) {
+        if (req.method === 'PUT' || req.method === 'POST') {
+          const raw = JSON.parse((await readBody(req, MAX_JSON_BYTES)).toString('utf8'));
+          send(res, req.method === 'POST' ? 201 : 200, await saveTree(dir, raw, { id, create: req.method === 'POST' }));
+          return;
+        }
+        if (req.method === 'DELETE') { send(res, (await deleteTree(dir, id)) ? 200 : 404, { id }); return; }
+      }
       if (resource === 'catalog' && req.method === 'GET') { send(res, 200, await readCatalog(dir)); return; }
       if (resource === 'bake' && id && req.method === 'POST') {
         if (baking) { send(res, 409, { error: 'Un précalcul est déjà en cours.' }); return; }
@@ -120,7 +135,14 @@ export function editorPlugin(options = {}) {
   return {
     name: 'winterlight-editor',
     apply: 'serve',
-    configureServer(server) { server.middlewares.use(createEditorMiddleware({ ...options, dir })); },
+    configureServer(server) {
+      // File de précalcul planifiée (plage horaire, batterie, priorité basse) : avant le
+      // middleware principal, qui répond 404 à toute route /__editor/ qu'il ne connaît pas.
+      const bakeQueue = createBakeQueue({ root: projectRoot }).start();
+      server.middlewares.use(createBakeQueueMiddleware(bakeQueue));
+      server.httpServer?.once('close', () => bakeQueue.stop());
+      server.middlewares.use(createEditorMiddleware({ ...options, dir }));
+    },
     // Les enregistrements de l'éditeur ne doivent pas recharger la page en cours d'édition.
     handleHotUpdate({ file }) { if (file.startsWith(dir)) return []; }
   };
