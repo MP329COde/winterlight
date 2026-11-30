@@ -6,6 +6,7 @@ import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
 import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
+import { createHaze, moonlitHaze } from './window-view.js';
 
 const LOG = .34; // diamètre des rondins
 
@@ -93,7 +94,7 @@ function frostTexture() {
   for (const [x0, x1, y0, y1] of cells) {
     // Buée : voile plus dense vers le bas du carreau.
     const g = ctx.createLinearGradient(0, y1, 0, y1 - (y1 - y0) * .35);
-    g.addColorStop(0, 'rgba(235,242,250,.16)'); g.addColorStop(1, 'rgba(235,242,250,0)');
+    g.addColorStop(0, 'rgba(220,230,245,.14)'); g.addColorStop(1, 'rgba(220,230,245,0)');
     ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     // Givre : cristaux en éventail depuis les deux coins bas.
     for (const [cx, dir] of [[x0, 1], [x1, -1]]) {
@@ -126,8 +127,12 @@ function glassFresnel(material) {
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       {
+        // Givre : teinte propre, neutre et froide, à peine lumineuse ; il ne prend ni la lumière
+        // chaude de la pièce ni le reflet spéculaire (sinon taches orangées et halo du bloom).
+        float wlFrost = saturate((diffuseColor.a - .07) / .45);
+        outgoingLight = mix(outgoingLight, vec3(.035, .042, .055), wlFrost);
         float wlF = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 4.);
-        diffuseColor.a = saturate(diffuseColor.a + wlF * .45 + .03);
+        diffuseColor.a = saturate(diffuseColor.a + wlF * .45 * (1. - wlFrost) + .03);
       }
       #include <opaque_fragment>`);
   };
@@ -496,7 +501,11 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const sky = createSky(scene, textures.moon(), { radius: 60 });
   sky.material.uniforms.moonDirection.value.set(-.3, .25, -1).normalize();
   const outside = new THREE.DirectionalLight(0xb8cdf0, 1.2);
-  outside.position.set(-6, 10, -18); outside.target.position.set(0, 0, -10);
+  // Lumière lunaire alignée sur la lune visible dans le ciel (contre-jour, ombres vers le chalet).
+  outside.target.position.set(0, 0, -12);
+  // (même azimut que la lune, un peu plus haute : rasante, elle fuyait sous le bas des rondins).
+  const moonAzimuth = sky.material.uniforms.moonDirection.value.clone().setY(.75).normalize();
+  outside.position.copy(outside.target.position).addScaledVector(moonAzimuth, 30);
   outside.castShadow = true;
   outside.shadow.mapSize.set(1024, 1024);
   Object.assign(outside.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 65 });
@@ -527,6 +536,13 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const forest = createConiferForest({ textures, stands: [{ trees, quality, foreground: true }], throughWindow: true });
   scene.add(...forest.meshes);
   scene.fog = new THREE.FogExp2(0x101a26, .018);
+  // Brume au ras de la neige, de plus en plus dense avec la distance (perspective atmosphérique).
+  const haze = createHaze(scene, { x: 0, width: 80, color: moonlitHaze(0x101a26), layers: [
+    { z: -11, y: -.4, height: 3, opacity: .22 },
+    { z: -17, y: -.3, height: 5, opacity: .3 },
+    { z: -24, y: 0, height: 8, opacity: .4 },
+    { z: -33, y: .6, height: 12, opacity: .5 }
+  ] });
 
   return {
     interiorLight, sky, outside, architecture: { logs: instanced, ceiling, beams, glazing }, seats,
@@ -560,6 +576,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
       sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
       scene.fog.color.setHex(mood.fog);
+      haze.setColor(moonlitHaze(mood.fog));
       outside.color.setHex(mood.moonLight);
       outside.intensity = 1.2 * settings.moonLight;
       const power = lamp.visible ? LAMP_POWER * settings.cabinLight * lampParams.intensity : 0;
