@@ -5,7 +5,6 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 
@@ -18,27 +17,56 @@ export const toneMappings = {
 
 // Étalonnage appliqué après le mappage tonal, dans l'espace d'affichage :
 // balance des blancs, contraste, saturation, aberration chromatique, vignettage et grain.
+// Fusionné avec la sortie (mappage tonal + encodage sRGB, comme OutputPass) : une seule passe
+// plein écran au lieu de deux, sans écrire puis relire toute l'image HDR dans un tampon.
 export const GradingShader = {
   uniforms: {
-    tDiffuse: { value: null }, time: { value: 0 }, resolution: { value: new THREE.Vector2(1, 1) },
+    tDiffuse: { value: null }, toneMappingExposure: { value: 1 }, time: { value: 0 }, resolution: { value: new THREE.Vector2(1, 1) },
     saturation: { value: 1 }, contrast: { value: 1 }, temperature: { value: 0 },
     vignette: { value: .25 }, grain: { value: .08 }, aberration: { value: 0 }
   },
-  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
+    precision highp float;
     uniform sampler2D tDiffuse;
     uniform float time, saturation, contrast, temperature, vignette, grain, aberration;
     uniform vec2 resolution;
+    #include <tonemapping_pars_fragment>
+    #include <colorspace_pars_fragment>
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    // Couleur affichable d'un texel HDR : mêmes définitions que l'OutputShader de three.
+    vec3 display(vec2 uv) {
+      vec4 color = texture2D(tDiffuse, uv);
+      #if defined( LINEAR_TONE_MAPPING )
+        color.rgb = LinearToneMapping(color.rgb);
+      #elif defined( REINHARD_TONE_MAPPING )
+        color.rgb = ReinhardToneMapping(color.rgb);
+      #elif defined( CINEON_TONE_MAPPING )
+        color.rgb = CineonToneMapping(color.rgb);
+      #elif defined( ACES_FILMIC_TONE_MAPPING )
+        color.rgb = ACESFilmicToneMapping(color.rgb);
+      #elif defined( AGX_TONE_MAPPING )
+        color.rgb = AgXToneMapping(color.rgb);
+      #elif defined( NEUTRAL_TONE_MAPPING )
+        color.rgb = NeutralToneMapping(color.rgb);
+      #elif defined( CUSTOM_TONE_MAPPING )
+        color.rgb = CustomToneMapping(color.rgb);
+      #endif
+      #ifdef SRGB_TRANSFER
+        color = sRGBTransferOETF(color);
+      #endif
+      return color.rgb;
+    }
     void main() {
       vec2 centered = vUv - .5;
       float radius = dot(centered, centered);
-      vec2 shift = centered * radius * aberration * .035;
-      vec3 color = vec3(
-        texture2D(tDiffuse, vUv - shift).r,
-        texture2D(tDiffuse, vUv).g,
-        texture2D(tDiffuse, vUv + shift).b);
+      vec3 color = display(vUv);
+      // Aberration : chaque canal est lu, mappé et encodé à sa propre position, comme avant la fusion.
+      if (aberration > 0.0) {
+        vec2 shift = centered * radius * aberration * .035;
+        color.r = display(vUv - shift).r;
+        color.b = display(vUv + shift).b;
+      }
       color *= vec3(1.0 + temperature * .12, 1.0 + temperature * .015, 1.0 - temperature * .14);
       float luma = dot(color, vec3(.2126, .7152, .0722));
       color = mix(vec3(luma), color, saturation);
@@ -56,7 +84,19 @@ export const GradingShader = {
     }`
 };
 
+export class GradedOutputPass extends OutputPass {
+  constructor() {
+    super();
+    // Le matériau d'OutputPass partage cet objet d'uniformes : on y ajoute ceux de l'étalonnage.
+    Object.assign(this.uniforms, THREE.UniformsUtils.clone(GradingShader.uniforms));
+    this.material.fragmentShader = GradingShader.fragmentShader;
+    this.material.name = 'GradedOutputShader';
+  }
+}
+
 const skipReflectionUpdate = () => {};
+// Couleur de fond sauvegardée par les passes (réutilisée : aucune allocation par image).
+const savedClear = new THREE.Color();
 
 function suspendReflectionUpdates(scene, cache) {
   scene.traverseVisible(object => {
@@ -86,16 +126,29 @@ function patchAoVisibility(pass) {
       }
     });
   };
+  // Occlusion calculée à mi-définition : G-buffer (un second rendu de toute la scène), GTAO et
+  // débruitage coûtent quatre fois moins ; l'occlusion est un signal très basse fréquence, son
+  // agrandissement bilinéaire ne se voit pas. Elle est ensuite appliquée sur place à l'image
+  // (multiplication par mélange) au lieu de recopier toute l'image HDR dans un autre tampon.
+  const setSize = pass.setSize;
+  pass.setSize = function (width, height) {
+    setSize.call(this, Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)));
+  };
+  pass.output = GTAOPass.OUTPUT.Off;
+  pass.needsSwap = false;
   const render = pass.render;
-  pass.render = function (renderer, ...args) {
+  pass.render = function (renderer, writeBuffer, readBuffer, ...args) {
     const override = this.scene.overrideMaterial;
-    const color = renderer.getClearColor(new THREE.Color());
+    const color = renderer.getClearColor(savedClear);
     const alpha = renderer.getClearAlpha(), autoClear = renderer.autoClear;
     const target = renderer.getRenderTarget();
     const reflections = [];
     try {
       suspendReflectionUpdates(this.scene, reflections);
-      return render.call(this, renderer, ...args);
+      render.call(this, renderer, writeBuffer, readBuffer, ...args);
+      this.blendMaterial.uniforms.intensity.value = this.blendIntensity;
+      this.blendMaterial.uniforms.tDiffuse.value = this.pdRenderTarget.texture;
+      this._renderPass(renderer, this.blendMaterial, this.renderToScreen ? null : readBuffer);
     } finally {
       restoreReflectionUpdates(reflections);
       this._restoreVisibility();
@@ -155,7 +208,7 @@ export class AlphaDepthBokehPass extends BokehPass {
     const scene = this.scene;
     const override = scene.overrideMaterial;
     const background = scene.background;
-    const color = renderer.getClearColor(new THREE.Color());
+    const color = renderer.getClearColor(savedClear);
     const alpha = renderer.getClearAlpha(), autoClear = renderer.autoClear;
     const target = renderer.getRenderTarget();
     const objects = [], reflections = [], used = new Set();
@@ -244,7 +297,6 @@ export class PostPipeline {
     if (settings.ao) {
       this.ao = new GTAOPass(scene, camera, this.width, this.height);
       patchAoVisibility(this.ao);
-      this.ao.output = GTAOPass.OUTPUT.Default;
       this.ao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 });
       this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       this.composer.addPass(this.ao);
@@ -257,8 +309,7 @@ export class PostPipeline {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(this.width, this.height), settings.bloomStrength, .35, .95);
       this.composer.addPass(this.bloom);
     }
-    this.composer.addPass(new OutputPass());
-    this.grading = new ShaderPass(GradingShader);
+    this.grading = new GradedOutputPass();
     this.composer.addPass(this.grading);
     if (settings.antialias === 'fxaa') this.composer.addPass(new FXAAPass());
     else if (settings.antialias === 'smaa') this.composer.addPass(new SMAAPass());

@@ -383,7 +383,8 @@ test('l’adaptation réduit puis rétablit le rendu sans changer les préféren
     sample(50); sample(50);
     const reducedWidth = canvas.width;
     const reducedScale = engine.adaptive.scale;
-    for (let i=0; i<12; i++) sample(150);
+    // 300 images en 5 s = 60 i/s : la cadence visée par défaut est atteinte.
+    for (let i=0; i<12; i++) sample(300);
     const restoredWidth = canvas.width;
     const restoredScale = engine.adaptive.scale;
     const savedScale = engine.settings.scale;
