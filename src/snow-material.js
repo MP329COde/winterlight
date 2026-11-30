@@ -14,6 +14,7 @@ export const snowVertex = `
   attribute float speed;
   uniform float viewportHeight;
   uniform float sizeScale;
+  uniform float swayScale; // amplitude des oscillations latérales (1 = inchangé)
   uniform float fall;
   uniform float drift;
   uniform float time;
@@ -37,10 +38,10 @@ export const snowVertex = `
   varying float vDepth;
 
   vec2 sway(float t, float p) {
-    return vec2(.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7), .045 * sin(t * .57 + p * 1.9));
+    return swayScale * vec2(.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7), .045 * sin(t * .57 + p * 1.9));
   }
   vec2 swayRate(float t, float p) {
-    return vec2(.048 * cos(t * .8 + p) + .04825 * cos(t * 1.93 + p * 2.7), .02565 * cos(t * .57 + p * 1.9));
+    return swayScale * vec2(.048 * cos(t * .8 + p) + .04825 * cos(t * 1.93 + p * 2.7), .02565 * cos(t * .57 + p * 1.9));
   }
   vec2 toScreen(vec3 p) {
     vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -102,6 +103,7 @@ export const snowVertex = `
 export const snowFragment = `
   uniform int flakeStyle;
   uniform vec3 snowLight;
+  uniform vec3 snowTint; // teinte multiplicative des flocons (blanc = inchangé)
   uniform vec3 fogColor;
   uniform float fogDensity;
   uniform float time;
@@ -148,9 +150,9 @@ export const snowFragment = `
     // Diffusion vers l'avant et scintillement discret des cristaux nets.
     // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9).
     float scatter = 1.5 + .5 * vSeed;
-    float glint = flakeStyle == 2 ? detail * pow(max(0.0, sin(time * 2.3 + vSeed * 60.0)), 24.0) * .9 : 0.0;
+    float glint = flakeStyle == 2 ? detail * pow(max(0.0, sin(time * 2.3 + vSeed * 60.0)), 16.0) * 1.6 : 0.0;
     float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
-    vec3 color = mix(fogColor, snowLight * (scatter + glint), transmission);
+    vec3 color = mix(fogColor, snowLight * snowTint * (scatter + glint), transmission);
     gl_FragColor = vec4(color, alpha * .82 * transmission);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -163,7 +165,7 @@ export function createSnowMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
       viewportHeight: { value: 1 }, pixelRatio: { value: 1 },
-      sizeScale: { value: 1 }, flakeStyle: { value: 0 },
+      sizeScale: { value: 1 }, swayScale: { value: 1 }, flakeStyle: { value: 0 }, snowTint: { value: new THREE.Color(1, 1, 1) },
       fall: { value: 0 }, drift: { value: 0 }, time: { value: 0 }, fallRate: { value: 1 }, driftRate: { value: 0 },
       shutter: { value: 1 / 60 }, focusDistance: { value: 8 }, aperture: { value: .03 },
       domain: { value: new THREE.Vector4(0, 1, 0, 1) }, heights: { value: new THREE.Vector2(1, 0) },

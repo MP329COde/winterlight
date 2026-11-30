@@ -34,7 +34,8 @@ test('chaque famille du décor a un schéma documenté et un preset intégré ne
       assert.ok(['number', 'color', 'enum', 'bool'].includes(rule.type));
       assert.ok(validateParam(rule, rule.default), `${family}.${key} : défaut hors bornes`);
     }
-    assert.deepEqual(READ_BY_BUILDERS[family], []);
+    // Les paramètres déclarés comme lus par le rendu existent dans le schéma de la famille.
+    for (const key of READ_BY_BUILDERS[family] ?? []) assert.ok(Object.hasOwn(spec.params, key), `${family}.${key} lu mais absent du schéma`);
   }
 });
 

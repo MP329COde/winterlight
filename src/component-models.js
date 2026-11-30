@@ -230,7 +230,7 @@ const FAMILY_INFO = {
 };
 
 // Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
-export const READ_BY_BUILDERS = Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []]));
+export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperTint', 'ribbonTint', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'] };
 
 // Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
 export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {

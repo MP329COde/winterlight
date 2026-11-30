@@ -23,6 +23,9 @@ export const fireFragment = `
   uniform float brightness;
   uniform float temperature;
   uniform vec3 flameShape; // hauteur, largeur et rapidité des langues de feu
+  uniform float flameSpread; // étalement de la flambée le long des bûches (1 = inchangé)
+  uniform vec3 flameTint;    // teinte multiplicative des flammes (blanc = inchangé)
+  uniform float flameIntensity; // éclat des flammes (1 = inchangé)
 
   // Hachage sans sinus (stable en précision float, pas de motifs ni de bandes).
   float hash(vec3 p) {
@@ -94,7 +97,7 @@ export const fireFragment = `
       float ridge = noise(vec3(q.x * 4.2 / flameShape.y + 3.0, t * .32, 1.0));
       float ridge2 = noise(vec3(q.x * 9.5 / flameShape.y - 7.0, t * .55, 5.0));
       // Extrémités de la flambée irrégulières : leur position varie avec la hauteur et le temps.
-      float ends = .35 + .1 * noise(vec3(height * 2.6 - t * 1.1, sign(q.x) * 3.7, t * .2));
+      float ends = min((.35 + .1 * noise(vec3(height * 2.6 - t * 1.1, sign(q.x) * 3.7, t * .2))) * flameSpread, .46);
       float curtain = 1.0 - smoothstep(ends - .1, ends + .02, abs(q.x));
       float tip = (.44 + .62 * ridge * sqrt(ridge) + .16 * ridge2) * (.72 + .28 * strength) * (.85 + .3 * field.b) * mix(.45, 1.0, curtain);
       float rel = height / max(tip, .05);
@@ -117,10 +120,10 @@ export const fireFragment = `
       // Radiance raide : le corps reste un orange saturé (le rendu des tons AgX/ACES délave en
       // pêche un orange trop lumineux), seuls les cœurs les plus chauds montent au jaune-blanc.
       float kelvin = 900.0 + 1800.0 * heat + 220.0 * temperature;
-      vec3 flame = blackbody(kelvin) * brightness * (.06 + .9 * heat * heat * heat);
+      vec3 flame = blackbody(kelvin) * brightness * flameIntensity * (.06 + .9 * heat * heat * heat);
       // Pré-compensation de la désaturation du rendu des tons pour les fortes luminances :
       // orange vif et jaune légèrement brûlé, comme sur une photographie de feu.
-      flame = max(mix(vec3(dot(flame, vec3(.2126, .7152, .0722))), flame, 1.4), 0.0);
+      flame = max(mix(vec3(dot(flame, vec3(.2126, .7152, .0722))), flame, 1.4), 0.0) * flameTint;
       // Base bleutée de la combustion (radicaux CH) juste au-dessus des bûches.
       float blue = body * (1.0 - smoothstep(.02, .1, height)) * smoothstep(.0, .02, height);
       flame += vec3(.12, .22, .9) * blue * brightness * .45;
@@ -146,7 +149,8 @@ export function createFireMaterial() {
     uniforms: {
       time: { value: 0 }, localCamera: { value: new THREE.Vector3() }, steps: { value: 24 }, smokeEnabled: { value: 1 },
       strength: { value: 1 }, wind: { value: 0 }, fluid: { value: null }, brightness: { value: 2.3 }, temperature: { value: 0 },
-      flameShape: { value: new THREE.Vector3(1,1,1) }
+      flameShape: { value: new THREE.Vector3(1,1,1) }, flameSpread: { value: 1 }, flameTint: { value: new THREE.Color(1, 1, 1) },
+      flameIntensity: { value: 1 }
     },
     vertexShader: fireVertex, fragmentShader: fireFragment,
     transparent: true, depthWrite: false, fog: false

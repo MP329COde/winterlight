@@ -20,6 +20,21 @@ import { PhotoPlayer } from './photo-player.js';
 import { findShipped } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
+import { decorParams, resolveDecorSettings } from './decor-models.js';
+
+// Identité de chaque neige intégrée (facteurs sur les réglages ; « flakes » = rendu de référence) :
+// poudre = nombreux petits flocons fins et rapides, cristaux = moins nombreux, plus gros et scintillants.
+const FLAKE_LOOKS = {
+  flakes: { size: 1, density: 1, fallSpeed: 1, sway: 1 },
+  powder: { size: .5, density: 2, fallSpeed: 1.6, sway: .6 },
+  crystals: { size: 1.8, density: .45, fallSpeed: .75, sway: 1.3 }
+};
+// Paramètres effectifs de la neige : base intégrée × paramètres du modèle choisi.
+function flakeLook(settings) {
+  const params = decorParams(settings, 'flakeModel'), look = FLAKE_LOOKS[settings.flakeModel] ?? FLAKE_LOOKS.flakes;
+  return { size: look.size * params.size, density: look.density * params.density,
+    fallSpeed: look.fallSpeed * params.fallSpeed, sway: look.sway * params.sway, color: params.color };
+}
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
 const INTERIOR = new Set(['fireplace', 'cabin', 'tree']);
@@ -27,6 +42,10 @@ const INTERIOR = new Set(['fireplace', 'cabin', 'tree']);
 export class Engine {
   constructor(canvas, settings, onError, onStats = () => {}) {
     this.canvas = canvas;
+    // Modèles du décor résolus une fois : chaque famille vaut sa base intégrée, decorParams porte
+    // les paramètres du modèle (un id personnalisé se construit exactement comme sa base).
+    const requested = settings;
+    settings = resolveDecorSettings(settings);
     this.settings = settings;
     this.onError = onError;
     this.onStats = onStats;
@@ -58,7 +77,7 @@ export class Engine {
     this.camera.lookAt(this.cameraTarget);
     try {
       this.buildSelectedScene(settings);
-      this.apply(settings);
+      this.apply(requested);
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(canvas);
       this.onVisibility = () => {
@@ -208,7 +227,11 @@ export class Engine {
   }
   // Densité affichée (adaptation de qualité) sans réallouer les tampons.
   setSnowDensity(particles) {
-    this.snowGeometry.setDrawRange(0, Math.min(this.snowSpeeds.length, particles * FLAKES_PER_PARTICLE));
+    this.snowGeometry.setDrawRange(0, Math.min(this.snowSpeeds.length, this.snowCount(particles)));
+  }
+  // Nombre de flocons pour un niveau de particules, densité du modèle de neige comprise.
+  snowCount(particles) {
+    return Math.round(particles * FLAKES_PER_PARTICLE * flakeLook(this.settings).density);
   }
   apply(requested) {
     // Réglages propres à une scène décrite en JSON (éditeur) : ils complètent ceux de l'utilisateur.
@@ -216,7 +239,9 @@ export class Engine {
     if (sceneSettings && Object.keys(sceneSettings).length) requested = { ...requested, ...sceneSettings };
     // En mode photographique, la scène 3D n'est qu'un repli (aucune boucle livrée) : elle garde la
     // qualité temps réel de l'utilisateur. La qualité maximale est réservée au précalcul du build.
-    const settings = requested;
+    // `requested` (ids choisis, personnalisés compris) reste celui que l'éditeur réapplique ;
+    // scènes et builders reçoivent les réglages résolus (bases intégrées + decorParams).
+    const settings = resolveDecorSettings(requested);
     this.requested = requested;
     const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
@@ -280,7 +305,10 @@ export class Engine {
     // d'ombre ne sont recalculées qu'après un changement de réglage.
     this.renderer.shadowMap.autoUpdate = !!this.forest && settings.landscapeTrees && settings.treeMotion && settings.wind !== 0;
     this.renderer.shadowMap.needsUpdate = true;
-    this.snow.material.uniforms.sizeScale.value = settings.snowSize;
+    const flake = flakeLook(settings);
+    this.snow.material.uniforms.sizeScale.value = settings.snowSize * flake.size;
+    this.snow.material.uniforms.swayScale.value = flake.sway;
+    this.snow.material.uniforms.snowTint.value.set(flake.color);
     this.snow.material.uniforms.flakeStyle.value = { flakes: 0, powder: 1, crystals: 2 }[settings.flakeModel];
     const source = this.cabin?.outside || this.moon;
     const snowUniforms = this.snow.material.uniforms;
@@ -288,7 +316,7 @@ export class Engine {
     snowUniforms.fogDensity.value = this.scene.fog?.density ?? 0;
     if (this.scene.fog) snowUniforms.fogColor.value.copy(this.scene.fog.color);
     this.snow.visible = this.fallingSnowEnabled();
-    this.resizeSnow(this.fallingSnowEnabled() ? settings.particles * FLAKES_PER_PARTICLE : 0);
+    this.resizeSnow(this.fallingSnowEnabled() ? this.snowCount(settings.particles) : 0);
     this.setSnowDensity(this.adaptive.particles);
     this.snowObstacles = [...(this.forest?.snowObstacles ?? []), ...(this.reference?.snowObstacles ?? [])];
     this.updateSnowField();
@@ -387,8 +415,19 @@ export class Engine {
     if (settings.flameModel === 'low') shape.set(.52, 1.18, .66);
     else if (settings.flameModel === 'lively') shape.set(1.14, .72, 1.45);
     else shape.set(1,1,1);
-    // La couleur de la lumière suit la température de la flamme.
-    this.fireLight.color.setRGB(1, .42 + .14 * settings.fireColor, .14 + .16 * Math.max(0, settings.fireColor) );
+    // Paramètres du modèle de feu (neutres : 1 et blanc). Plus haut que la base, la boîte du feu
+    // grandit vers le haut (base fixe) pour que les langues ne soient pas coupées.
+    const flame = decorParams(settings, 'flameModel');
+    const base = this.fire.userData.baseBox ??= { scaleY: this.fire.scale.y, y: this.fire.position.y };
+    const grow = Math.max(1, flame.height);
+    this.fire.scale.y = base.scaleY * grow;
+    this.fire.position.y = base.y + base.scaleY * (grow - 1) / 2;
+    shape.set(shape.x * flame.height / grow, shape.y * flame.width, shape.z * flame.speed);
+    uniforms.flameSpread.value = flame.width;
+    uniforms.flameTint.value.set(flame.color);
+    uniforms.flameIntensity.value = flame.intensity;
+    // La couleur de la lumière suit la température de la flamme (et la teinte du modèle).
+    this.fireLight.color.setRGB(1, .42 + .14 * settings.fireColor, .14 + .16 * Math.max(0, settings.fireColor) ).multiply(uniforms.flameTint.value);
     this.fireLight.visible = lit;
     this.fireLight.castShadow = lit && settings.shadows;
     this.fireplace.tree.apply(settings);
@@ -398,7 +437,7 @@ export class Engine {
   }
   updateFireLighting() {
     const s = this.settings, on = this.fire.visible ? 1 : 0;
-    this.fireLight.intensity = on * this.fireIntensity() * s.fireStrength;
+    this.fireLight.intensity = on * this.fireIntensity() * s.fireStrength * decorParams(s, 'flameModel').intensity;
     this.emberMaterial.emissiveIntensity = on * s.fireStrength * this.combustion * 1.6;
     this.burningLogs.glow.emissiveIntensity = on * s.fireStrength * this.combustion * 4;
   }
@@ -537,7 +576,8 @@ export class Engine {
   // Accumulateurs de la loi de chute (voir snowPosition) : aucun tampon n'est renvoyé.
   updateSnowMotion(dt) {
     const uniforms = this.snow.material.uniforms, settings = this.settings;
-    this.snowState.fall += dt * settings.snowSpeed;
+    const fallRate = settings.snowSpeed * flakeLook(settings).fallSpeed;
+    this.snowState.fall += dt * fallRate;
     this.snowState.drift += dt * settings.wind * .3;
     // Les accumulateurs sont repliés sur une période commune pour garder la précision float32.
     if (this.snowState.fall > 1e4) this.snowState.fall %= 1e4;
@@ -545,7 +585,7 @@ export class Engine {
     uniforms.fall.value = this.snowState.fall;
     uniforms.drift.value = this.snowState.drift;
     uniforms.time.value = this.time % 3600;
-    uniforms.fallRate.value = settings.snowSpeed;
+    uniforms.fallRate.value = fallRate;
     uniforms.driftRate.value = settings.wind * .3;
     // Obturateur à 180° en temps réel ; le précalcul fait son propre flou de bougé.
     uniforms.shutter.value = this.baking ? 0 : Math.min(dt, 1 / 20) * .5;
