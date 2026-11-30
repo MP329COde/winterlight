@@ -93,12 +93,12 @@ export class Engine {
     this.textures = new TextureLibrary(settings.textureQuality, {
       onLoad: () => {
         this.renderer.shadowMap.needsUpdate = true;
-        if (!this.running && this.visible) this.render();
       },
       onError: this.onError
     });
     this.builtKey = this.buildKey(settings);
     this.sceneKind = sceneKind(settings);
+    this.needsWarmup = true;
     const options = { textures: this.textures, quality: settings.treeQuality, settings,
       seed: settings.scene === 'photo' ? settings.photoIndex + 1 : 0 };
     if (this.sceneKind === 'forest') {
@@ -295,9 +295,43 @@ export class Engine {
     this.updateSnowMotion(0);
     this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
     this.resize(true);
+    if (this.needsWarmup) this.warmup();
     this.updatePhotographic(requested);
     this.reportStats();
     this.schedule();
+  }
+  // Nouvelle scène : ses shaders sont compilés en parallèle (KHR_parallel_shader_compile) pendant
+  // que la boucle continue sans dessiner ; l'écran garde la dernière image au lieu de geler le fil
+  // principal pendant la compilation synchrone du premier rendu (jusqu'à plusieurs secondes).
+  // La cible courante est celle du post-traitement : les programmes compilés ont la même clé
+  // (sans mappage tonal) que ceux du rendu réel et sont réutilisés tels quels.
+  warmup() {
+    this.needsWarmup = false;
+    const token = this.warmToken = (this.warmToken || 0) + 1;
+    const renderer = this.renderer, previous = renderer.getRenderTarget();
+    let programs;
+    try {
+      renderer.setRenderTarget(this.post.composer?.renderTarget1 ?? null);
+      programs = [...renderer.compile(this.scene, this.camera)]
+        .map(material => renderer.properties.get(material).currentProgram).filter(Boolean);
+    } catch {
+      return;
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    this.warming = true;
+    const started = performance.now();
+    // Sondage non bloquant (COMPLETION_STATUS_KHR). Une reconstruction ou la libération du moteur
+    // l'interrompt ; au-delà de 8 s, le rendu reprend et compile le reste de façon synchrone.
+    const poll = () => {
+      if (token !== this.warmToken || this.disposed) return;
+      if (programs.every(program => program.isReady()) || performance.now() - started > 8000) {
+        this.warming = false;
+        return;
+      }
+      this.warmTimer = setTimeout(poll, 16);
+    };
+    poll();
   }
   setCamera(x, y, z, tx, ty, tz) {
     // Dans l'éditeur, la vue est libre : la caméra fixe de la scène n'est pas imposée.
@@ -377,10 +411,15 @@ export class Engine {
     const wanted = Math.min(window.devicePixelRatio || 1, 2) * this.adaptive.scale;
     const budget = (this.settings.maxPixels || 8.3) * 1e6;
     const ratio = Math.max(.1, Math.min(wanted, Math.sqrt(budget / (w * h))));
-    if (force || w !== this.renderWidth || h !== this.renderHeight || ratio !== this.renderRatio) {
+    const changed = w !== this.renderWidth || h !== this.renderHeight || ratio !== this.renderRatio;
+    if (force || changed) {
       this.renderWidth = w; this.renderHeight = h; this.renderRatio = ratio;
-      this.renderer.setPixelRatio(ratio);
-      this.renderer.setSize(w,h,false);
+      // Redimensionner le canevas l'efface : seulement si la taille change réellement, pour que
+      // la dernière image reste affichée pendant une reconstruction (compilation des shaders).
+      if (changed || this.renderer.getPixelRatio() !== ratio) {
+        this.renderer.setPixelRatio(ratio);
+        this.renderer.setSize(w,h,false);
+      }
       this.post.setSize(w, h, ratio);
       this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
     }
@@ -457,7 +496,9 @@ export class Engine {
     if (dt > 0) {
       if (this.photo.state === 'ready') return;
       this.advance(dt);
-      this.render();
+      // Pendant la compilation des shaders d'une nouvelle scène, la simulation avance mais
+      // l'écran garde la dernière image (voir warmup).
+      if (!this.warming) this.render();
       if (!this.sampleStart) this.sampleStart = now;
       this.sampleFrames++;
       if (now - this.sampleStart >= 5000) {
@@ -656,6 +697,8 @@ export class Engine {
   beginBake(width, height) {
     this.baking = true;
     this.bakeId = (this.bakeId || 0) + 1;
+    // La définition affichée devra être rétablie à la fin du précalcul.
+    this.renderRatio = null;
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.post.setSize(width, height, 1);
@@ -672,6 +715,7 @@ export class Engine {
   }
   dispose() {
     this.disposed = true;
+    clearTimeout(this.warmTimer);
     this.stopPhoto();
     this.running = false; this.cancelScheduled(); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);

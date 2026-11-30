@@ -39,6 +39,16 @@ test('la cadence est régulière quel que soit le rapport entre écran et plafon
   }
 });
 
+test('une forte gigue des horodatages rAF ne fait pas sauter d’image', () => {
+  // ±2 ms observés sous Chrome (fenêtre composée, écran ProMotion 120 Hz).
+  for (const [hz, fps, expected] of [[120, 60, 2], [60, 60, 1], [144, 60, 2], [120, 30, 4]]) {
+    const { gaps } = simulate(hz, fps, { jitter: 4 });
+    const settled = gaps.slice(20);
+    const regular = settled.filter(gap => gap === expected).length / settled.length;
+    assert.ok(regular > .99, `${hz} Hz / ${fps} i/s : ${JSON.stringify(histogram(settled))}`);
+  }
+});
+
 test('le pas de temps est un multiple de la période d’affichage (pas de gigue de mouvement)', () => {
   const { steps, vsync } = simulate(120, 60);
   for (const dt of steps.slice(20)) {
