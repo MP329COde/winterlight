@@ -91,3 +91,33 @@ export function createSnowCapGeometry(boulder, { thickness = .2 } = {}) {
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// Emplacements des blocs [x, z, taille] (scène forêt/nuit). Paramètres du modèle de rochers :
+// density (facteur du nombre de blocs, 1 = les 9 d'origine), layout ('auto' = disposition
+// d'origine, 'clustered' = regroupés en amas, 'scattered' = éparpillés). Les valeurs neutres
+// rendent exactement la liste d'origine. Déterministe : les blocs ajoutés sont toujours les mêmes.
+export const BOULDER_SPOTS = [[-1.6, -4.5, .45], [2.2, -7.5, .35], [-3.8, -10, .7], [4.6, -3.2, .3], [.8, -12, .55],
+  [-6.5, -6, .6], [6.5, -12.5, .8], [-1, -15, .5], [3.3, -1.5, .22]];
+export const MAX_BOULDERS = BOULDER_SPOTS.length * 3;
+const CLUSTERS = [[-3.2, -7], [3.6, -9.5], [.2, -13.5]];
+const unit = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+
+export function boulderSpots({ density = 1, layout = 'auto' } = {}) {
+  const total = Math.max(0, Math.min(MAX_BOULDERS, Math.round(BOULDER_SPOTS.length * density)));
+  const spots = BOULDER_SPOTS.slice(0, total);
+  for (let i = spots.length; i < total; i++) {
+    spots.push([(unit(i) * 2 - 1) * 8, -2 - unit(i + 40) * 14, .2 + unit(i + 80) * .45]);
+  }
+  if (layout === 'clustered') {
+    return spots.map(([x, z, s], i) => {
+      const [cx, cz] = CLUSTERS[i % CLUSTERS.length];
+      return [cx + (x - cx) * .3 + (unit(i + 120) - .5) * 1.2, cz + (z - cz) * .3 + (unit(i + 160) - .5) * 1.2, s];
+    });
+  }
+  if (layout === 'scattered') {
+    return spots.map(([x, z, s], i) => [
+      Math.max(-11, Math.min(11, x * 1.7 + (unit(i + 200) - .5) * 3)),
+      Math.max(-19, Math.min(-1.2, -1.2 + (z + 1.2) * 1.25 + (unit(i + 240) - .5) * 2)), s]);
+  }
+  return spots;
+}

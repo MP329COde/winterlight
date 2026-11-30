@@ -4,7 +4,8 @@ import { createSky, skyMoods } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
-import { createBoulderGeometry, createSnowCapGeometry } from './boulders.js';
+import { createBoulderGeometry, createSnowCapGeometry, boulderSpots, MAX_BOULDERS } from './boulders.js';
+import { decorParams, resolveDecorSettings } from './decor-models.js';
 
 // Aurore : rideaux à rayons verticaux, bord inférieur net, émission HDR (vert de l'oxygène
 // à 557,7 nm en bas, rouge-violet de l'azote en altitude).
@@ -20,29 +21,33 @@ const auroraFragment = `
   uniform float time;
   uniform float intensity;
   uniform int style;
+  // Modèle d'aurore : vitesse d'ondulation, teintes du bas (primary) et du haut (secondary).
+  uniform float auroraSpeed;
+  uniform vec3 primary, secondary;
+  #define T (time * auroraSpeed)
   float hash(float n) { return fract(sin(n) * 43758.5453); }
   float noise(float x) { float i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(hash(i), hash(i+1.0), f); }
   float curtain(vec2 uv, float offset, float speed) {
     float x = uv.x * 3.0 + offset;
-    float base = .22 + .14*sin(x*1.7 + time*speed) + .07*sin(x*4.3 - time*speed*1.6) + .04*noise(x*9.0 + time*.2);
+    float base = .22 + .14*sin(x*1.7 + T*speed) + .07*sin(x*4.3 - T*speed*1.6) + .04*noise(x*9.0 + T*.2);
     float y = uv.y - base;
     float edge = smoothstep(-.015, .02, y) * exp(-max(y, 0.0) * 3.2);
-    float rays = .45 + .55*noise(uv.x*180.0 + offset*30.0 + time*.6) * noise(uv.x*47.0 - time*.3);
+    float rays = .45 + .55*noise(uv.x*180.0 + offset*30.0 + T*.6) * noise(uv.x*47.0 - T*.3);
     return edge * rays;
   }
   void main() {
     vec2 uv = uv0;
-    if (style == 2) uv = vec2(uv.x*1.4, uv.y + .06*sin(uv.x*27.0+time*.09));
+    if (style == 2) uv = vec2(uv.x*1.4, uv.y + .06*sin(uv.x*27.0+T*.09));
     float a = curtain(uv, 0.0, .11) + .7*curtain(uv, 2.7, .08) + .45*curtain(uv, 5.1, .13);
     if (style == 1) {
-      float arc = uv.y - .38 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(time*.12);
-      a = .83*exp(-abs(arc)*15.0) * (.8+.2*noise(uv.x*66.0+time*.1));
+      float arc = uv.y - .38 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(T*.12);
+      a = .83*exp(-abs(arc)*15.0) * (.8+.2*noise(uv.x*66.0+T*.1));
     }
     float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.75, 1.0, uv0.y));
     vec3 green = vec3(.12, 1.0, .45);
     vec3 violet = vec3(.55, .12, .65);
-    vec3 color = mix(green, violet, smoothstep(.35, .8, uv0.y));
-    if (style == 2) color = mix(vec3(.69,.12,.48),vec3(.22,.15,.65),uv0.y);
+    vec3 color = mix(green * primary, violet * secondary, smoothstep(.35, .8, uv0.y));
+    if (style == 2) color = mix(vec3(.69,.12,.48) * primary,vec3(.22,.15,.65) * secondary,uv0.y);
     gl_FragColor = vec4(color * a * fade * .55 * intensity, 1.0);
   }
 `;
@@ -134,46 +139,78 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   const stoneSet = textures.pbr('stone', { tone: [.36, .35, .34], cells: 3, seed: 13 }, [1, 1]);
   const rockMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...stoneSet, roughness: .95 }), { snowCover: .3 });
   const rockGeometry = createBoulderGeometry({ detail: quality === 'low' ? 8 : 14 });
-  const capGeometry = createSnowCapGeometry(rockGeometry);
-  // Même grain que le sol (texture de neige répétée 30 fois sur 90 m).
-  const capUv = capGeometry.attributes.uv;
-  for (let i = 0; i < capUv.count; i++) capUv.setXY(i, capUv.getX(i) * .006, capUv.getY(i) * .006);
-  const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, 9);
-  const rockSnow = new THREE.InstancedMesh(capGeometry, snowMaterial, 9);
+  // Calotte de neige : reconstruite seulement si l'épaisseur (paramètre snowCover) change.
+  function buildCap(thickness) {
+    const geometry = createSnowCapGeometry(rockGeometry, { thickness });
+    // Même grain que le sol (texture de neige répétée 30 fois sur 90 m).
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .006, uv.getY(i) * .006);
+    return geometry;
+  }
+  const capGeometry = buildCap(.2);
+  // Capacité pour la densité maximale ; seuls `count` blocs sont dessinés (9 par défaut).
+  const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, MAX_BOULDERS);
+  const rockSnow = new THREE.InstancedMesh(capGeometry, snowMaterial, MAX_BOULDERS);
   rocks.name = 'rocks'; rockSnow.name = 'rocks-snow';
   const t = new THREE.Object3D();
-  [[-1.6, -4.5, .45], [2.2, -7.5, .35], [-3.8, -10, .7], [4.6, -3.2, .3], [.8, -12, .55], [-6.5, -6, .6], [6.5, -12.5, .8], [-1, -15, .5], [3.3, -1.5, .22]]
-    .forEach(([x, z, s], i) => {
-      t.position.set(x, forestGroundHeight(x, z) - s * .1, z);
-      t.rotation.set(.07 * Math.sin(i * 2.3), i * 1.3, .06 * Math.cos(i * 1.7));
-      t.scale.set(s * (1.15 + .25 * Math.sin(i * 3.1)), s * (.9 + .2 * Math.cos(i * 2.2)), s * (1 + .2 * Math.sin(i * 1.4)));
-      t.updateMatrix(); rocks.setMatrixAt(i, t.matrix); rockSnow.setMatrixAt(i, t.matrix);
-    });
+  // Matrice du bloc i : disposition d'origine (granit), puis allure de la base choisie.
+  function placeRock(i, [x, z, s], id, scale) {
+    s *= scale;
+    const groundY = forestGroundHeight(x, z);
+    t.position.set(x, groundY - s * .1, z);
+    t.rotation.set(.07 * Math.sin(i * 2.3), i * 1.3, .06 * Math.cos(i * 1.7));
+    t.scale.set(s * (1.15 + .25 * Math.sin(i * 3.1)), s * (.9 + .2 * Math.cos(i * 2.2)), s * (1 + .2 * Math.sin(i * 1.4)));
+    t.updateMatrix();
+    if (id === 'slate' || id === 'moraine') {
+      t.matrix.decompose(t.position, t.quaternion, t.scale);
+      if (id === 'slate') {
+        // Dalle : écrasée puis posée d'après sa hauteur finale (assise à -0,28 dans le bloc
+        // unitaire) : enfoncée d'un tiers environ, elle ne se réduit plus à une lamelle noyée.
+        t.scale.multiply(new THREE.Vector3(1.7,.6,.92)); t.rotation.z = .08*Math.sin(i+1);
+        t.position.y = groundY + t.scale.y * .17;
+      } else {
+        t.scale.multiply(new THREE.Vector3(.84,1.3,1.14)); t.rotation.y += i*.45;
+      }
+      t.updateMatrix();
+    }
+    rocks.setMatrixAt(i, t.matrix); rockSnow.setMatrixAt(i, t.matrix);
+  }
+  function layoutRocks(id, { density, scale, layout }) {
+    const spots = boulderSpots({ density, layout });
+    spots.forEach((spot, i) => placeRock(i, spot, id, scale));
+    rocks.count = rockSnow.count = spots.length;
+    rocks.instanceMatrix.needsUpdate = rockSnow.instanceMatrix.needsUpdate = true;
+    rocks.computeBoundingSphere(); rockSnow.computeBoundingSphere();
+  }
+  layoutRocks('granite', { density: 1, scale: 1, layout: 'auto' });
   rocks.castShadow = rocks.receiveShadow = true;
   rockSnow.castShadow = rockSnow.receiveShadow = true;
   scene.add(rocks, rockSnow);
-  const graniteMatrices = rocks.instanceMatrix.array.slice();
-  const baseMatrix = new THREE.Matrix4();
-  let rockStyle = 'granite';
-  function setRocks(id) {
-    if (rockStyle === id) return;
-    rocks.visible = rockSnow.visible = id !== 'none';
-    if (rocks.visible) {
-      for (let i=0; i<rocks.count; i++) {
-        baseMatrix.fromArray(graniteMatrices, i*16).decompose(t.position, t.quaternion, t.scale);
-        if (id === 'slate') {
-          t.scale.multiply(new THREE.Vector3(1.7,.45,.92)); t.rotation.z = .08*Math.sin(i+1);
-        } else if (id === 'moraine') {
-          t.scale.multiply(new THREE.Vector3(.84,1.3,1.14)); t.rotation.y += i*.45;
-        }
-        t.updateMatrix(); rocks.setMatrixAt(i, t.matrix); rockSnow.setMatrixAt(i, t.matrix);
-      }
-      rocks.instanceMatrix.needsUpdate = rockSnow.instanceMatrix.needsUpdate = true;
-      rocks.computeBoundingSphere(); rockSnow.computeBoundingSphere();
-      rockMaterial.color.setHex({ granite: 0xffffff, slate: 0x7d8c99, moraine: 0xcfbfa2 }[id]);
+  // Ne refait que ce qui change : matrices (base, densité, taille, répartition), matériau
+  // (base, teinte, neige) et calotte (épaisseur de neige).
+  const rockState = { layout: 'granite|1|1|auto', look: 'granite|#ffffff|1', cap: 1 };
+  const rockSnowUniform = rockMaterial.userData.enhanced.snowCover;
+  function setRocks(id, params) {
+    const visible = id !== 'none';
+    rocks.visible = visible;
+    rockSnow.visible = visible && params.snowCover > 0;
+    if (!visible) return;
+    const layoutKey = `${id}|${params.density}|${params.scale}|${params.layout}`;
+    if (rockState.layout !== layoutKey) { layoutRocks(id, params); rockState.layout = layoutKey; }
+    const lookKey = `${id}|${params.tint}|${params.snowCover}`;
+    if (rockState.look !== lookKey) {
+      rockMaterial.color.setHex({ granite: 0xffffff, slate: 0x9aa7b3, moraine: 0xcfbfa2 }[id]).multiply(new THREE.Color(params.tint));
       rockMaterial.roughness = id === 'moraine' ? .69 : .95;
+      rockSnowUniform.value = .3 * params.snowCover;
+      rockState.look = lookKey;
     }
-    rockStyle = id;
+    if (params.snowCover > 0 && rockState.cap !== params.snowCover) {
+      const previous = rockSnow.geometry;
+      rockSnow.geometry = buildCap(.2 * params.snowCover);
+      previous.dispose();
+      rockSnow.computeBoundingSphere();
+      rockState.cap = params.snowCover;
+    }
   }
   // Étoiles brillantes au premier plan du dôme ; le champ stellaire fin est dans le ciel.
   const count = 260;
@@ -200,7 +237,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(stars);
 
   const auroraMaterial = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, intensity: { value: 1 }, style: { value: 0 } }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
+    uniforms: {
+      time: { value: 0 }, intensity: { value: 1 }, style: { value: 0 }, auroraSpeed: { value: 1 },
+      primary: { value: new THREE.Color(1, 1, 1) }, secondary: { value: new THREE.Color(1, 1, 1) }
+    }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
     // Dessinée avec le ciel, avant les objets opaques (le mélange additif reste actif) : les montagnes,
     // dessinées ensuite, la masquent. En transparence, elle passait devant la chaîne la plus lointaine,
     // teintait la roche en vert et n'en laissait dépasser que des éclats sombres sur la crête.
@@ -211,13 +251,23 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   aurora.renderOrder = -8; aurora.userData.noAO = true;
   scene.add(aurora);
 
-  function applySettings(settings) {
-    setRocks(settings.rockModel);
+  // Hauteur de l'aurore : le voile s'étire vers le haut, son bord inférieur reste en place.
+  const auroraBase = { y: aurora.position.y, z: aurora.position.z, half: 15 };
+  function applySettings(rawSettings) {
+    const settings = resolveDecorSettings(rawSettings);
+    setRocks(settings.rockModel, decorParams(settings, 'rockModel'));
+    const auroraParams = decorParams(settings, 'auroraModel');
+    aurora.scale.y = auroraParams.height;
+    aurora.position.y = auroraBase.y + auroraBase.half * (auroraParams.height - 1) * Math.cos(aurora.rotation.x);
+    aurora.position.z = auroraBase.z - auroraBase.half * (auroraParams.height - 1) * Math.sin(aurora.rotation.x);
+    auroraMaterial.uniforms.auroraSpeed.value = auroraParams.speed;
+    auroraMaterial.uniforms.primary.value.set(auroraParams.primary);
+    auroraMaterial.uniforms.secondary.value.set(auroraParams.secondary);
     auroraMaterial.uniforms.style.value = { curtains: 0, arc: 1, ribbons: 2 }[settings.auroraModel];
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
     sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
     fog.color.setHex(mood.fog);
-    auroraMaterial.uniforms.intensity.value = { night: .55, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55;
+    auroraMaterial.uniforms.intensity.value = ({ night: .55, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
     stars.visible = settings.stars && settings.skyMood === 'night';
     moonlight.color.setHex(mood.moonLight);
     moonlight.intensity = 1.6 * settings.moonLight * (settings.skyMood === 'night' ? 1 : .8);
