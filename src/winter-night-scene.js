@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createForestScene } from './forest-scene.js';
+import { createForestScene, mountainGeometry } from './forest-scene.js';
 import { enhanceMaterial } from './materials.js';
 import { fbm } from './textures.js';
 import { decorParams, resolveDecorSettings } from './decor-models.js';
@@ -52,69 +52,6 @@ const cloudFragment = `
   }
 `;
 
-// Lissage 3 × 3 des hauteurs d'une grille : supprime les pics d'un seul sommet, qui formaient
-// sur la crête des triangles effilés et sombres (le bruit avait plus de détail que la grille).
-function smoothHeights(attribute, columns, rows, passes) {
-  const next = new Float32Array(attribute.count);
-  for (let pass = 0; pass < passes; pass++) {
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
-      let sum = 0, weight = 0;
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        const rr = r + dr, cc = c + dc;
-        if (rr < 0 || rr >= rows || cc < 0 || cc >= columns) continue;
-        const w = dr || dc ? 1 : 4;
-        sum += attribute.getY(rr * columns + cc) * w; weight += w;
-      }
-      next[r * columns + c] = sum / weight;
-    }
-    for (let i = 0; i < attribute.count; i++) attribute.setY(i, next[i]);
-  }
-}
-
-// roughness : découpage des crêtes (1 = inchangé) ; règle la décroissance des octaves en
-// conservant l'amplitude totale.
-function mountainGeometry(width, depth, peak, seed, roughness = 1) {
-  const gain = Math.min(.85, .5 * roughness);
-  const sum = g => 1 + g + g*g + g**3 + g**4;
-  const norm = sum(.5) / sum(gain);
-  const segmentsX = 220, segmentsZ = 90;
-  const geometry = new THREE.PlaneGeometry(width, depth, segmentsX, segmentsZ);
-  geometry.rotateX(-Math.PI/2);
-  const p = geometry.attributes.position;
-  const hills = p.clone(), spires = p.clone();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i);
-    const u = x / width + .5, v = z / depth + .5;
-    // Bruit « ridged » : arêtes vives, vallées érodées. Cinq octaves : la sixième
-    // (≈ 160 périodes sur la largeur) était plus fine que la grille de 220 segments.
-    let h = 0, amp = 1, freq = 1, weight = 1;
-    for (let o = 0; o < 5; o++) {
-      const n = 1 - Math.abs(fbm(u * 4 * freq + seed, v * 2 * freq + seed, [400, 400], 2, seed + o) * 2 - 1);
-      const r = n * n * weight;
-      weight = Math.min(1, r * 2);
-      h += r * amp; amp *= gain; freq *= 2.1;
-    }
-    h *= norm;
-    const mask = Math.sin(Math.PI * Math.min(1, Math.max(0, v))) * (1 - Math.pow(Math.abs(u - .5) * 2, 4));
-    p.setY(i, Math.max(0, h * peak * mask - 1));
-    const roll = .68 + .23*Math.cos(u*14 + seed) + .09*Math.sin(u*29 + v*3);
-    // Collines : assez hautes pour dépasser la lisière de la forêt (à .72 elles restaient cachées).
-    hills.setY(i, (.16*h + roll) * peak * mask * 1.25);
-    const fault = fbm(u*8 + seed, v*5, [20, 20], 3, seed);
-    const outcrops = Math.max(0, 1 - 2.6*Math.abs(Math.sin(u*19 + v*2 + seed + fault*2)));
-    spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask);
-  }
-  for (const attribute of [p, hills, spires]) smoothHeights(attribute, segmentsX + 1, segmentsZ + 1, 2);
-  geometry.computeVertexNormals();
-  geometry.morphAttributes.position = [hills, spires];
-  geometry.morphAttributes.normal = [hills, spires].map(position => {
-    const surface = new THREE.BufferGeometry();
-    surface.setIndex(geometry.index); surface.setAttribute('position', position); surface.computeVertexNormals();
-    return surface.attributes.normal;
-  });
-  return geometry;
-}
-
 export function createWinterNightScene(scene, options = {}) {
   const landscape = createForestScene(scene, { ...options, night: true });
   const { textures } = options;
@@ -132,7 +69,20 @@ export function createWinterNightScene(scene, options = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace('uniform float snowCover,', 'uniform float snowFloor, snowBoost;\n        uniform float snowCover,')
       .replace('return snowCover * smoothstep(.3, .72, normalize(vWorldNormal).y + n);',
-        'return snowCover * smoothstep(.3 - snowBoost, .72 - snowBoost, normalize(vWorldNormal).y + n) * smoothstep(snowFloor - 1.5, snowFloor + 1.5, vWorldPos.y);');
+        'return snowCover * smoothstep(.3 - snowBoost, .72 - snowBoost, normalize(vWorldNormal).y + n) * smoothstep(snowFloor - 1.5, snowFloor + 1.5, vWorldPos.y);')
+      // Perspective aérienne étagée : le brouillard exponentiel noyait les chaînes à 90 % (silhouettes
+      // plates). La brume reste dense au pied, plus claire que la nuit (lumière lunaire diffusée),
+      // et s'amincit avec l'altitude : les sommets enneigés se détachent à nouveau.
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+          #ifdef FOG_EXP2
+            float fogFactor = 1.0 - exp(- fogDensity * fogDensity * vFogDepth * vFogDepth);
+          #else
+            float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+          #endif
+          float hazeLift = smoothstep(1.0, 15.0, vWorldPos.y);
+          fogFactor *= mix(1.0, .68, hazeLift);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * mix(1.25, 1.0, hazeLift), fogFactor);
+        #endif`);
   };
   rock.customProgramCacheKey = () => `${enhancedKey.call(rock)}|snowline`;
   const rockSnowColor = rock.userData.enhanced.snowColor.value.clone();

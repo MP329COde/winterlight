@@ -16,8 +16,16 @@ function noise3(x, y, z, octaves, seed) {
 // Faces de diaclase : plans qui aplatissent doucement le bloc (granit fracturé puis émoussé).
 const JOINTS = [[.82, .35, .45, .78], [-.6, .25, .75, .8], [.1, .9, -.4, .62], [-.45, .3, -.85, .84], [.7, -.1, -.7, .86]]
   .map(([x, y, z, d]) => ({ normal: new THREE.Vector3(x, y, z).normalize(), d }));
+// Variantes : chaque graine tourne le réseau de diaclases et en déplace les plans, pour que
+// les blocs d'une même scène n'aient plus tous la même silhouette.
+function jointsFor(seed) {
+  if (seed === 21) return JOINTS;
+  const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(seed) * .5, seed * 2.4, Math.cos(seed * 1.7) * .4));
+  return JOINTS.map(({ normal, d }, i) => ({ normal: normal.clone().applyQuaternion(spin), d: d - .1 + .14 * Math.abs(Math.sin(seed * 3.1 + i)) }));
+}
 
 export function createBoulderGeometry({ detail = 14, seed = 21 } = {}) {
+  const joints = jointsFor(seed);
   let geometry = new THREE.IcosahedronGeometry(1, detail);
   geometry.deleteAttribute('normal'); geometry.deleteAttribute('uv');
   geometry = mergeVertices(geometry);
@@ -26,12 +34,15 @@ export function createBoulderGeometry({ detail = 14, seed = 21 } = {}) {
     d.fromBufferAttribute(p, i).normalize();
     // Masse arrondie, bosses douces puis grain fin.
     const n = noise3(d.x * 1.4, d.y * 1.4, d.z * 1.4, 3, seed) - .5;
+    const mid = noise3(d.x * 3.2, d.y * 3.2, d.z * 3.2, 2, seed + 17) - .5;
     const fine = noise3(d.x * 7, d.y * 7, d.z * 7, 2, seed + 30) - .5;
-    v.copy(d).multiplyScalar(1 + n * .55 + fine * .05);
-    for (const { normal, d: distance } of JOINTS) {
+    // Fissures : sillons étroits (bruit « ridged ») qui cassent la surface de galet poli.
+    const crack = Math.pow(1 - Math.min(1, Math.abs(noise3(d.x * 2.6, d.y * 2.6, d.z * 2.6, 2, seed + 50) - .5) * 9), 3);
+    v.copy(d).multiplyScalar(1 + n * .55 + mid * .12 + fine * .07 - crack * .035);
+    for (const { normal, d: distance } of joints) {
       const over = v.dot(normal) - distance;
-      // Aplatissement progressif : l'arête du plan reste arrondie.
-      if (over > 0) v.addScaledVector(normal, -over * .85 * (1 - Math.exp(-over * 6)));
+      // Aplatissement net : faces de diaclase franches, arêtes émoussées sur quelques centimètres.
+      if (over > 0) v.addScaledVector(normal, -over * .95 * (1 - Math.exp(-over * 14)));
     }
     v.y *= .8;
     if (v.y < -.28) v.y = -.28 + (v.y + .28) * .25;   // assise aplatie, cachée sous la neige
@@ -64,14 +75,31 @@ export function createSnowCapGeometry(boulder, { thickness = .2 } = {}) {
   const geometry = boulder.clone();
   const p = geometry.attributes.position, normal = geometry.attributes.normal;
   const weight = new Float32Array(p.count), v = new THREE.Vector3(), n = new THREE.Vector3();
+  // La calotte commence à mi-hauteur de la partie émergée (sol vers y = .1), quelle que soit
+  // la hauteur du bloc : un bloc bas n'est plus noyé sous un monticule.
+  let top = -Infinity;
+  for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+  const capFrom = .1 + (top - .1) * .42, capTo = .1 + (top - .1) * .7;
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i); n.fromBufferAttribute(normal, i);
     const drift = noise3(v.x * 2.2, v.y * 2.2, v.z * 2.2, 2, 61) - .5;
     // Seul le dessus est coiffé : les flancs raides gardent la roche apparente.
-    const w = THREE.MathUtils.smoothstep(n.y + drift * .35, .45, .85);
+    // Et seulement la partie haute du bloc : au moins un tiers de roche reste visible
+    // au-dessus du manteau (le sol est vers y = .1, le sommet vers y = .7).
+    const w = THREE.MathUtils.smoothstep(n.y + drift * .35, .6, .92) * THREE.MathUtils.smoothstep(v.y + drift * .1, capFrom, capTo);
     weight[i] = w;
     if (w > 0) v.addScaledVector(n, .012).y += thickness * w * (1 + drift * .5);
-    else v.multiplyScalar(.9);
+    else {
+      // Bourrelet au pied : la neige soufflée s'adosse au bloc (le sol est vers y = .1) puis
+      // rejoint le manteau ; sans lui, le bloc semblait posé sur la neige.
+      // Congère surtout sous le vent (côté +x) : le bourrelet n'entoure pas tout le bloc.
+      const lee = THREE.MathUtils.smoothstep(n.x * .6 + drift, -.25, .25);
+      const skirt = (1 - THREE.MathUtils.smoothstep(v.y, .03, .15)) * (1 - Math.abs(n.y)) * (.35 + .65 * lee);
+      if (skirt > .02) {
+        const out = Math.max(0, .16 - v.y) * .26 * skirt;
+        v.x += n.x * out + n.x * .015; v.z += n.z * out + n.z * .015;
+      } else v.multiplyScalar(.9);
+    }
     p.setXYZ(i, v.x, v.y, v.z);
   }
   // Lissage limité à la calotte : la neige arrondit les aspérités de la roche.
