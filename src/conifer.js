@@ -122,7 +122,6 @@ export function createConiferMaterials(textures, species = null, volumetric = fa
   return { needles, snow, bark };
 }
 
-const outdoorModels = TREE_MODELS.filter(model => model.outdoor);
 
 export function createNeedleShootGeometry(species, quality = 'high') {
   const positions = [], colors = [], indices = [];
@@ -434,6 +433,8 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
   }
   const meshes = [], movingMeshes = [], obstacles = [];
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), tint = new THREE.Color();
+  // Relu à chaque construction : l'éditeur met TREE_MODELS à jour à chaud.
+  const outdoorModels = TREE_MODELS.filter(model => model.outdoor);
   for (const { trees, quality, foreground = false } of stands) {
     const random = rng(trees[0]?.seed ?? 1);
     const offset = Math.floor(random() * outdoorModels.length);
