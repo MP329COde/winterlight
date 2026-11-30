@@ -111,6 +111,89 @@ function restoreReflectionUpdates(cache) {
   for (const [object, callback] of cache) object.onBeforeRender = callback;
 }
 
+// Partage du rendu principal en deux temps : les surfaces opaques, que l'occlusion assombrit,
+// puis les transparents et émissifs (feu, flammes, halos, flocons, vitres), dessinés après le
+// mélange de l'AO pour qu'il ne les touche jamais. Le masquage passe par material.visible :
+// object.visible masquerait aussi les enfants (la flamme d'une bougie opaque, par exemple).
+// userData.noAO vaut pour tout le sous-arbre (il est souvent posé sur un groupe).
+function isAoDeferredObject(object, inherited) {
+  return inherited || object.isPoints || object.isLine || object.isLine2 || object.isSprite || !!object.userData.noAO;
+}
+
+function splitAoRendering(renderPass, aoPass) {
+  const deferred = new Set(), opaque = new Set(), casters = new Set();
+  const hidden = [], masked = [];
+  const hide = (materials, shadowFrame) => {
+    for (const material of materials) {
+      if (!material.visible) continue;
+      if (shadowFrame && casters.has(material)) {
+        // Une carte d'ombre recalculée doit encore voir les transparents porteurs d'ombre :
+        // on coupe seulement leurs écritures couleur et profondeur dans ce premier rendu.
+        masked.push([material, material.colorWrite, material.depthWrite]);
+        material.colorWrite = false; material.depthWrite = false;
+      } else {
+        material.visible = false; hidden.push(material);
+      }
+    }
+  };
+  const restore = () => {
+    for (const material of hidden) material.visible = true;
+    for (const [material, colorWrite, depthWrite] of masked) {
+      material.colorWrite = colorWrite; material.depthWrite = depthWrite;
+    }
+    hidden.length = 0; masked.length = 0;
+  };
+  const collect = scene => {
+    deferred.clear(); opaque.clear(); casters.clear();
+    const visit = (object, inherited) => {
+      if (!object.visible) return;
+      const whole = isAoDeferredObject(object, inherited);
+      const material = object.material;
+      if (material) {
+        for (const surface of Array.isArray(material) ? material : [material]) {
+          if (!surface) continue;
+          if (whole || surface.transparent) {
+            deferred.add(surface);
+            if (object.castShadow) casters.add(surface);
+          } else opaque.add(surface);
+        }
+      }
+      for (const child of object.children) visit(child, whole);
+    };
+    visit(scene, false);
+    for (const surface of deferred) opaque.delete(surface);
+  };
+  const renderScene = renderPass.render;
+  renderPass.render = function (renderer, ...args) {
+    collect(this.scene);
+    const shadows = renderer.shadowMap;
+    try {
+      hide(deferred, shadows.enabled && (shadows.autoUpdate || shadows.needsUpdate));
+      renderScene.call(this, renderer, ...args);
+    } finally { restore(); }
+  };
+  aoPass.renderDeferred = function (renderer, target) {
+    if (!deferred.size) return;
+    const shadows = renderer.shadowMap;
+    const autoUpdate = shadows.autoUpdate, needsUpdate = shadows.needsUpdate;
+    const background = this.scene.background;
+    try {
+      hide(opaque, false);
+      // Ni fond, ni effacement, ni ombres recalculées : la profondeur des opaques reste en place.
+      shadows.autoUpdate = false; shadows.needsUpdate = false;
+      this.scene.background = null;
+      this.scene.overrideMaterial = null;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(target);
+      renderer.render(this.scene, this.camera);
+    } finally {
+      restore();
+      this.scene.background = background;
+      shadows.autoUpdate = autoUpdate; shadows.needsUpdate = needsUpdate;
+    }
+  };
+}
+
 function patchAoVisibility(pass) {
   // Les cartes de feuillage, flammes, vitres et particules ne doivent pas occulter :
   // sans test alpha dans le rendu des normales, elles produiraient des rectangles sombres.
@@ -126,6 +209,8 @@ function patchAoVisibility(pass) {
       }
     });
   };
+  // Les transparents sont dessinés après le mélange (splitAoRendering) : l'occlusion multipliée
+  // sur place n'assombrit que les surfaces opaques.
   // Occlusion calculée à mi-définition : G-buffer (un second rendu de toute la scène), GTAO et
   // débruitage coûtent quatre fois moins ; l'occlusion est un signal très basse fréquence, son
   // agrandissement bilinéaire ne se voit pas. Elle est ensuite appliquée sur place à l'image
@@ -149,6 +234,7 @@ function patchAoVisibility(pass) {
       this.blendMaterial.uniforms.intensity.value = this.blendIntensity;
       this.blendMaterial.uniforms.tDiffuse.value = this.pdRenderTarget.texture;
       this._renderPass(renderer, this.blendMaterial, this.renderToScreen ? null : readBuffer);
+      this.renderDeferred?.(renderer, this.renderToScreen ? null : readBuffer);
     } finally {
       restoreReflectionUpdates(reflections);
       this._restoreVisibility();
@@ -297,6 +383,7 @@ export class PostPipeline {
     if (settings.ao) {
       this.ao = new GTAOPass(scene, camera, this.width, this.height);
       patchAoVisibility(this.ao);
+      splitAoRendering(this.renderPass, this.ao);
       this.ao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 });
       this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       this.composer.addPass(this.ao);
