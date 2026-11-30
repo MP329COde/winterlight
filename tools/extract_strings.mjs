@@ -1,6 +1,7 @@
 // Liste les textes français de l'interface (gabarits, attributs, appels t()).
 import { readFileSync } from 'node:fs';
-const files = ['src/app.js', 'src/onboarding.js', 'src/decor-models.js', 'src/reference-scenes.js'];
+// src/component-models.js : libellés intégrés du décor (choix, familles, paramètres) ; sans gabarit HTML.
+const files = ['src/app.js', 'src/onboarding.js', 'src/decor-models.js', 'src/component-models.js', 'src/reference-scenes.js'];
 const found = new Set();
 const add = text => {
   text = text.replace(/\s+/g, ' ').trim();
@@ -9,7 +10,7 @@ const add = text => {
 };
 for (const file of files) {
   let src; try { src = readFileSync(file, 'utf8'); } catch { continue; }
-  for (const m of src.matchAll(/>([^<>`]+)</g)) add(m[1]);
+  if (file !== 'src/component-models.js') for (const m of src.matchAll(/>([^<>`]+)</g)) add(m[1]);
   for (const m of src.matchAll(/(?:aria-label|title|label)="([^"$]+)"/g)) add(m[1]);
   for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) add(m[1]);
   for (const m of src.matchAll(/\? '([^']+)' : '([^']+)'/g)) { add(m[1]); add(m[2]); }

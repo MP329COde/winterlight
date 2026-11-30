@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Bibliothèque partagée de créations, stockée en « releases » GitHub (CLI gh).
-// Une création = une scène + ses modèles glTF + ses modèles de sapins personnalisés + sa boucle
+// Une création = une scène + ses modèles glTF + ses sapins et composants personnalisés + sa boucle
 // précalculée, empaquetées dans <id>.winterlight.tar.gz avec un inventaire winterlight-item.json.
 //
 //   node tools/library.mjs auth                      état de la connexion GitHub
@@ -26,6 +26,8 @@ export const ARCHIVE_SUFFIX = '.winterlight.tar.gz';
 export const DEFAULT_REPO_NAME = 'winterlight-library';
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MARKER = /<!--\s*winterlight-item\s*([\s\S]*?)-->/;
+const COMPONENT_FAMILY = /^[a-z][A-Za-z]{0,30}Model$/;
+const COMPONENT_REF = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const fail = (message, status = 500, extra = {}) => Object.assign(new Error(message), { status, ...extra });
 
 // --- Exécution de commandes ---------------------------------------------------------
@@ -152,6 +154,15 @@ export async function packItem(root = projectRoot, { scene, author, name, conten
     if (!existsSync(treePath)) continue; // modèle de sapin intégré à l'application
     files.set(`content/trees/${tree}.json`, treePath);
     modelRefs(JSON.parse(await readFile(treePath, 'utf8')), models);
+  }
+  // Composants personnalisés (content/components/<famille>/<id>.json) et sapin choisis par les
+  // réglages *Model de la scène ou de la variante ; un choix intégré n'a pas de fichier.
+  for (const [family, value] of Object.entries({ ...sceneData.settings, ...variant.settings })) {
+    if (typeof value !== 'string' || !COMPONENT_REF.test(value)) continue;
+    const ref = family === 'treeModel' ? `trees/${value}.json` : COMPONENT_FAMILY.test(family) ? `components/${family}/${value}.json` : null;
+    if (!ref || !existsSync(join(dirs.content, ref))) continue;
+    files.set(`content/${ref}`, join(dirs.content, ref));
+    modelRefs(JSON.parse(await readFile(join(dirs.content, ref), 'utf8')), models);
   }
   for (const ref of models) {
     const file = join(dirs.content, 'models', basename(ref));
@@ -282,6 +293,8 @@ function allowedPath(path, meta) {
   if (path === `content/scenes/${meta.id}.json`) return true;
   if (/^content\/models\/[a-z0-9][a-z0-9._-]{0,80}$/i.test(path) && !path.includes('..')) return true;
   if (/^content\/trees\/[a-z0-9-]{1,40}\.json$/.test(path)) return true;
+  const component = /^content\/components\/([A-Za-z]+)\/([a-z0-9-]+)\.json$/.exec(path);
+  if (component && COMPONENT_FAMILY.test(component[1]) && component[1] !== 'treeModel' && COMPONENT_REF.test(component[2])) return true;
   const prefix = `baked/${meta.variant.id}/`;
   return path.startsWith(prefix) && /^[\w.-]+$/.test(path.slice(prefix.length)) && !path.slice(prefix.length).startsWith('..');
 }
@@ -344,7 +357,7 @@ export async function install({ repo, tag, overwrite = false, gh, root = project
     const conflicts = [];
     if (existsSync(join(dirs.content, 'scenes', `${meta.id}.json`))) conflicts.push(`content/scenes/${meta.id}.json`);
     if (existsSync(join(dirs.baked, meta.variant.id, 'manifest.json'))) conflicts.push(`baked/${meta.variant.id}/`);
-    for (const file of meta.files.filter(item => /^content\/(models|trees)\//.test(item.path))) {
+    for (const file of meta.files.filter(item => /^content\/(models|trees|components)\//.test(item.path))) {
       const path = destination(file.path);
       if (existsSync(path) && await sha256(path) !== file.sha256) conflicts.push(file.path);
     }
@@ -352,7 +365,7 @@ export async function install({ repo, tag, overwrite = false, gh, root = project
       throw fail(`Déjà présent localement : ${conflicts.join(', ')}. Relancez avec l'option overwrite pour remplacer.`, 409, { code: 'CONFLICT', conflicts });
     }
 
-    for (const file of meta.files.filter(item => /^content\/(models|trees)\//.test(item.path))) {
+    for (const file of meta.files.filter(item => /^content\/(models|trees|components)\//.test(item.path))) {
       const path = destination(file.path);
       if (!path.startsWith(dirs.content + sep)) throw fail('Chemin refusé.', 400);
       await mkdir(dirname(path), { recursive: true });

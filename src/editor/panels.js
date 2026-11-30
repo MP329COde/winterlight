@@ -113,9 +113,14 @@ export function renderHierarchy(ed, root) {
   }
   const count = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
   const bases = [...(groups.get('') ?? []).map(baseRow), ...[...groups].filter(([family]) => family).map(([family, list]) => {
-    const open = list.some(object => selected(object.name) || removed.has(object.name) || moved.has(object.name));
-    return el('li', { className: 'ed-family' }, el('details', { open }, el('summary', { title: [`${baseObjectLabel(`${family}:`)} (${family})`, describeBaseObject(`${family}:`)].filter(Boolean).join(' — ') }, el('span', { textContent: baseObjectLabel(`${family}:`) }), el('small', { textContent: String(list.length) })),
-      el('ul', { className: 'ed-list' }, ...list.map(baseRow))));
+    // Un groupe ouvert à la main reste ouvert quand le panneau est reconstruit.
+    ed.openFamilies ??= new Set();
+    const open = ed.openFamilies.has(family) || list.some(object => selected(object.name) || removed.has(object.name) || moved.has(object.name));
+    const details = el('details', { open });
+    details.addEventListener('toggle', () => { if (details.open) ed.openFamilies.add(family); else ed.openFamilies.delete(family); });
+    details.append(el('summary', { title: [`${baseObjectLabel(`${family}:`)} (${family})`, describeBaseObject(`${family}:`)].filter(Boolean).join(' — ') }, el('span', { textContent: baseObjectLabel(`${family}:`) }), el('small', { textContent: String(list.length) })),
+      el('ul', { className: 'ed-list' }, ...list.map(baseRow)));
+    return el('li', { className: 'ed-family' }, details);
   })];
   fill(root, 
     el('h3', {}, 'Éléments ajoutés ', el('small', { textContent: String(doc.elements.length) })),

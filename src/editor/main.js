@@ -9,6 +9,7 @@ import { History } from './state.js';
 import { Viewport } from './viewport.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
+import { createTreeEditor } from './tree-editor.js';
 import { interiorModels } from '../settings.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
@@ -24,6 +25,7 @@ const BASE_ENTRIES = [
 
 const ed = {
   doc: null, saved: null, history: new History(), selection: null, models: [], custom: [], viewport: null,
+  tab: 'scene', trees: null,
   quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
 
   // Réglages du moteur pour la scène éditée (rendu temps réel, qualité d'édition ou finale).
@@ -113,12 +115,13 @@ const ed = {
 
   // Dispersion : un lot d'éléments tous différents, annulable d'un seul Ctrl+Z.
   scatter() {
-    const [x, , z] = this.viewport.dropPoint();
+    // Centre de la zone : la cible de la caméra (dans la pièce), pas le point visé qui peut passer derrière un mur.
+    const target = this.viewport.orbit.target, x = Math.round(target.x * 100) / 100, z = Math.round(target.z * 100) / 100;
     openScatterDialog(ui, {
       types: ['tree', 'gift', 'candle', 'light', 'primitive', 'model'],
       models: { tree: interiorModels.map(m => ({ id: m.id, label: m.label })), model: this.models.map(m => ({ path: m.path, name: m.name })) },
       existing: this.doc.elements,
-      area: { x, z, width: 10, depth: 10 },
+      area: { x, z, width: 4, depth: 4 },
       valueLabels: VALUE_LABELS,
       onApply: elements => {
         if (!elements?.length) return;
@@ -142,7 +145,8 @@ const ed = {
     this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
     this.select({ kind: 'element', id });
-    setStatus(ui, `${spec.label} ajouté.`);
+    // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
+    setStatus(ui, `${spec.label} ${['candle', 'light', 'primitive'].includes(type) ? 'ajoutée' : 'ajouté'}.`);
   },
 
   updateElement(id, change, kind) {
@@ -228,8 +232,12 @@ const ed = {
 
   restore(snapshot) {
     if (snapshot === null) return;
+    const before = new Set(this.doc.elements.map(item => item.id));
     this.doc = JSON.parse(snapshot);
     if (this.selection?.kind === 'element' && !this.doc.elements.some(item => item.id === this.selection.id)) this.selection = null;
+    // Annuler une suppression : l'élément qui revient est resélectionné.
+    const back = this.doc.elements.filter(item => !before.has(item.id));
+    if (!this.selection && back.length === 1) this.selection = { kind: 'element', id: back[0].id };
     this.refreshView('all');
   },
   undo() { this.restore(this.history.undo(json(this.doc))); },
@@ -321,6 +329,21 @@ const ed = {
   },
 
   setQuality(quality) { this.quality = quality; this.viewport.apply(this.settingsFor(this.doc), this.doc); },
+  setTab(tab) {
+    this.tab = tab;
+    ui.root.classList.toggle('trees-mode', tab === 'trees');
+    ui.trees.hidden = tab !== 'trees';
+    ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
+    if (tab === 'trees') {
+      this.trees ??= createTreeEditor(ui.trees, { api, onChange: event => {
+        if (['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) {
+          setStatus(ui, `Modèle « ${event.id} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}. Rechargez l’éditeur pour l’utiliser dans les scènes.`, 'success');
+        }
+      } });
+      this.trees.setActive(true);
+    } else this.trees?.setActive(false);
+  },
+
   setPreview(on) {
     ui.root.classList.toggle('previewing', on);
     this.viewport.setHelpersVisible(!on);
@@ -335,3 +358,4 @@ await ed.refreshSceneList();
 try { ed.models = await api.listModels(); } catch { ed.models = []; }
 const requested = new URLSearchParams(location.search).get('scene');
 await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
+if (['modeles', 'trees'].includes(new URLSearchParams(location.search).get('tab'))) ed.setTab('trees');

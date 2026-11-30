@@ -201,12 +201,14 @@ export function openScatterDialog(ui, { types, models = {}, existing = [], area:
         const d = spec.defaults[key];
         controls.params[key] = pair(label, [d, d], rule);
       } else if (rule.type === 'enum') {
-        controls.params[key] = checklist(label, rule.values.map(v => [v, valueLabels[v] ?? v]), [spec.defaults[key]]);
+        // Sapins : décorations et guirlandes variées par défaut ; autres types : la valeur par défaut seule.
+        controls.params[key] = checklist(label, rule.values.map(v => [v, valueLabels[v] ?? v]), type === 'tree' ? undefined : [spec.defaults[key]]);
       } else continue;
       nodes.push(controls.params[key]);
     }
     if (state.type === 'tree' && treeModels.length) {
-      controls.models = checklist('Modèles de sapin', treeModels, [spec.defaults.model].filter(id => treeModels.some(([value]) => value === id)));
+      // Tous les modèles cochés par défaut : chaque sapin dispersé a sa propre silhouette.
+      controls.models = checklist('Modèles de sapin', treeModels);
       nodes.push(controls.models);
     } else if (state.type === 'model') {
       controls.models = checklist('Modèles 3D', fileModels);

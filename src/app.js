@@ -7,7 +7,9 @@ import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoade
 import { pauseReasons } from './host-rules.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
-import { decorModels } from './decor-models.js';
+import { decorModels, decorBase } from './decor-models.js';
+import { builtinBases } from './component-models.js';
+import { BUILTIN_TREE_DEFINITIONS } from './tree-model-data.js';
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
@@ -28,10 +30,26 @@ const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const sceneLanguage = resolveLanguage(settings.language);
 const customSceneCards = customScenes().map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong>${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small>${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || 'Fond personnalisé')}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
 const customSceneOptions = customScenes().length ? `<optgroup label="Fonds personnalisés">${customScenes().map(data => `<option value="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
-const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label],i) =>
-  `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%"></span>${label}</button>`).join('');
+// Case d'atlas d'un choix du décor : celle de sa base intégrée (un modèle personnalisé n'a pas de case propre).
+const atlasIndex = (family, id) => builtinBases(family).indexOf(decorBase(family, id));
+const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label]) => {
+  const i = atlasIndex('hearthModel', id);
+  const art = i < 0 ? '' : `background-position:${i%4*100/3}% ${Math.floor(i/4)*100}%`;
+  return `<button type="button" class="tree-swatch hearth-swatch" data-hearth="${id}" aria-pressed="false"><span aria-hidden="true" style="${art}"></span>${escapeHtml(label)}</button>`;
+}).join('');
+// Sapin personnalisé sans case d'atlas : vignette du modèle intégré de même essence à la silhouette la plus proche.
+const sampleProfile = (profile, t) => { const r = t * (profile.length - 1), i = Math.floor(r), j = Math.min(i + 1, profile.length - 1); return profile[i] + (profile[j] - profile[i]) * (r - i); };
+const treeAtlasIndex = model => {
+  const own = treeCatalog.models.findIndex(item => item.id === model.id);
+  if (own >= 0) return own;
+  const distance = def => Array.from({ length: 17 }, (_, k) => (sampleProfile(def.profile, k / 16) - sampleProfile(model.profile, k / 16)) ** 2).reduce((a, b) => a + b, 0);
+  const interior = BUILTIN_TREE_DEFINITIONS.filter(def => !def.frosted);
+  const pool = interior.filter(def => def.species === model.species);
+  const best = (pool.length ? pool : interior).reduce((a, b) => distance(b) < distance(a) ? b : a);
+  return treeCatalog.models.findIndex(item => item.id === best.id);
+};
 const treeSwatches = interiorModels.map(model => {
-  const i = treeCatalog.models.findIndex(item => item.id === model.id);
+  const i = treeAtlasIndex(model);
   const x = (i % treeCatalog.columns) / (treeCatalog.columns - 1) * 100;
   const y = Math.floor(i / treeCatalog.columns) / (treeCatalog.rows - 1) * 100;
   return `<button type="button" class="tree-swatch" data-model="${model.id}" aria-pressed="false"><span aria-hidden="true" style="background-size:${treeCatalog.columns * 100}% ${treeCatalog.rows * 100}%;background-position:${x}% ${y}%"></span>${model.label}</button>`;

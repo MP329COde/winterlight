@@ -165,6 +165,29 @@ test('publication, liste puis installation vérifiée sur un autre poste', async
   } finally { await env.cleanup(); }
 });
 
+test('packItem embarque les composants personnalisés des réglages *Model de la variante et install les restaure', async () => {
+  const env = await setup();
+  try {
+    const source = await env.site('auteur');
+    await author(source);
+    await writeFile(join(source.contentDir, 'bake-catalog.json'), JSON.stringify({ format: 1, preset: 'final', size: '2560x1440',
+      variants: [{ id: 'veillee', scene: 'veillee', label: 'Veillée', settings: { skyMood: 'blueHour', hearthModel: 'ma-cheminee', candleModel: 'tapers', garlandModel: 'absente' } }] }));
+    await mkdir(join(source.contentDir, 'components', 'hearthModel'), { recursive: true });
+    const component = JSON.stringify({ id: 'ma-cheminee', base: 'granite', name: { fr: 'Ma cheminée' } });
+    await writeFile(join(source.contentDir, 'components', 'hearthModel', 'ma-cheminee.json'), component);
+    const item = await packItem(source.root, { ...source, scene: 'veillee', currentHash, date: new Date('2026-11-30T09:06:00Z') });
+    const paths = item.meta.files.map(file => file.path);
+    assert.ok(paths.includes('content/components/hearthModel/ma-cheminee.json'));
+    assert.ok(!paths.some(path => path.includes('tapers') || path.includes('absente')), 'choix intégrés ou introuvables : aucun fichier');
+
+    const published = await publish({ root: source.root, gh: env.gh, item });
+    const target = await env.site('lecteur');
+    await install({ ...target, gh: env.gh, tag: published.tag, reindex: false });
+    assert.equal(await readFile(join(target.contentDir, 'components', 'hearthModel', 'ma-cheminee.json'), 'utf8'), component);
+    await rm(join(item.archive, '..'), { recursive: true, force: true });
+  } finally { await env.cleanup(); }
+});
+
 test('install refuse une archive dont une empreinte sha256 ne correspond pas', async () => {
   const env = await setup();
   try {

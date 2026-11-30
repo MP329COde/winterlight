@@ -44,7 +44,16 @@ export class Viewport {
       this.orbit.enabled = !event.value;
       if (event.value) this.callbacks.onTransformStart?.(); else this.callbacks.onTransformEnd?.();
     });
-    this.gizmo.addEventListener('objectChange', () => this.callbacks.onTransform?.(this.selection));
+    this.gizmo.addEventListener('objectChange', () => {
+      // Le déplacement libre ne doit pas enfoncer un objet sous le sol (les lumières restent libres).
+      const object = this.selection?.object;
+      if (object && object.position.y < 0) {
+        let light = false;
+        object.traverse(child => { light ||= child.isLight; });
+        if (!light) object.position.y = 0;
+      }
+      this.callbacks.onTransform?.(this.selection);
+    });
     this.engine.afterRender = (renderer, camera) => {
       if (shared.freeCamera) this.orbit.update();
       if (this.selection?.object && this.box.visible) this.box.box.setFromObject(this.selection.object, true);

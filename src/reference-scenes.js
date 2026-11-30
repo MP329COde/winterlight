@@ -6,6 +6,7 @@ import { forestGroundHeight } from './forest-scene.js';
 import { lightLevel } from './lighting.js';
 import { TREE_MODELS } from './tree-models.js';
 import { sceneBase } from './scene-registry.js';
+import { resolveDecorSettings } from './decor-models.js';
 
 // Les indices sont conservés pour les sauvegardes de l'ancienne collection JPEG.
 export const referenceScenes = [
@@ -430,20 +431,22 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
         tree.apply({ ...settings, treeModel: 'etages-emeraude' });
         tree.root.visible = settings.landscapeTrees;
       });
+      // Un modèle personnalisé se comporte comme sa base intégrée (decorBase).
+      const decor = resolveDecorSettings(settings);
       if (fireplace?.cabin) {
-        fireplace.hearth.visible = recipe.hearth !== false && settings.hearthModel !== 'none';
+        fireplace.hearth.visible = recipe.hearth !== false && decor.hearthModel !== 'none';
         const { architecture, seats } = fireplace.cabin;
         architecture.logs.visible = kind !== 'glasshouse';
         architecture.ceiling.visible = !['glasshouse', 'bedroom'].includes(kind);
         architecture.beams.forEach(beam => { beam.visible = kind !== 'glasshouse'; });
         architecture.glazing.forEach(part => { part.visible = kind !== 'glasshouse'; });
-        seats.visible = !['bedroom', 'dining'].includes(kind) && (!couch || settings.seatModel !== 'sofa');
+        seats.visible = !['bedroom', 'dining'].includes(kind) && (!couch || decor.seatModel !== 'sofa');
         if (kind === 'bedroom') {
           fireplace.hemisphere.intensity = .22;
-          fireplace.cabin.interiorLight.intensity = settings.lampModel === 'none' ? 0 : 18 * settings.cabinLight;
+          fireplace.cabin.interiorLight.intensity = decor.lampModel === 'none' ? 0 : 18 * settings.cabinLight;
         }
       }
-      if (couch) couch.visible = settings.seatModel === 'sofa';
+      if (couch) couch.visible = decor.seatModel === 'sofa';
     },
     animate(time, settings) {
       trees.forEach((tree, i) => {

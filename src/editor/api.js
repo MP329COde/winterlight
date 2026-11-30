@@ -24,6 +24,10 @@ export const api = {
   listModels: () => call('GET', '/__editor/models'),
   uploadModel: file => call('POST', `/__editor/models?name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
   catalog: () => call('GET', '/__editor/catalog'),
+  listTrees: () => call('GET', '/__editor/trees'),
+  saveTree: data => call('PUT', `/__editor/trees/${data.id}`, data),
+  createTree: data => call('POST', `/__editor/trees/${data.id}`, data),
+  deleteTree: id => call('DELETE', `/__editor/trees/${id}`),
   // Précalcul : la réponse arrive au fil de l'eau ; onText reçoit chaque morceau de journal.
   async bake(id, onText) {
     const response = await fetch(`/__editor/bake/${id}`, { method: 'POST', headers });

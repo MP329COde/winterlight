@@ -32,12 +32,19 @@ export function buildShell(root) {
   ui.progress = el('div', { className: 'ed-progress', hidden: true }, el('div', { className: 'ed-progress-track' }, ui.progressBar), ui.progressText);
   ui.drop = el('div', { className: 'ed-drop', hidden: true }, el('strong', { textContent: 'Déposez vos modèles .glb / .gltf' }), el('span', { textContent: 'Ils seront copiés dans content/models/' }));
   ui.dialog = el('dialog', { className: 'ed-dialog' });
+  ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trees', 'Modèles', 'Atelier des modèles : créer et modifier les sapins sans code']].map(([tab, label, title]) => {
+    const button = tool(label, title, { className: 'ed-tool ed-tab' });
+    button.dataset.tab = tab;
+    return button;
+  });
+  ui.trees = el('section', { className: 'ed-trees', hidden: true });
   ui.help = el('p', { className: 'ed-help', textContent: 'Clic : sélectionner · Glisser : tourner · Clic droit : déplacer la vue · Molette : zoom · F : cadrer · Suppr : effacer' });
 
   root.className = 'ed';
   root.append(
     el('header', { className: 'ed-top' },
       el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
+      el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs),
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.newScene),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo),
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
@@ -49,10 +56,13 @@ export function buildShell(root) {
       el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy)),
     el('main', { className: 'ed-view' }, ui.canvas, ui.drop, ui.help, ui.progress),
     el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'INSPECTEUR' }), ui.inspector)),
+    ui.trees,
     el('footer', { className: 'ed-foot' }, ui.status),
     ui.dialog);
 
   ui.bind = ed => {
+      ui.tabs.forEach(button => button.addEventListener('click', () => ed.setTab(button.dataset.tab)));
+      ui.tabs[0].setAttribute('aria-pressed', 'true');
     ui.sceneSelect.addEventListener('change', () => ed.loadScene(ui.sceneSelect.value));
     ui.newScene.addEventListener('click', () => ed.newScene());
     ui.undo.addEventListener('click', () => ed.undo());
@@ -81,7 +91,8 @@ export function buildShell(root) {
     window.addEventListener('keydown', event => {
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open;
       const mod = event.ctrlKey || event.metaKey;
-      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); ed.save(); return; }
+      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); if (ed.tab === 'trees') ed.trees?.save(); else ed.save(); return; }
+      if (ed.tab === 'trees') return;
       if (typing) return;
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) ed.redo(); else ed.undo(); return; }
       if (mod && event.key.toLowerCase() === 'y') { event.preventDefault(); ed.redo(); return; }
@@ -96,7 +107,7 @@ export function buildShell(root) {
       else if (key === 'escape') ed.select(null);
       else if (key === 'delete' || key === 'backspace') { event.preventDefault(); ed.deleteSelection(); }
     });
-    window.addEventListener('beforeunload', event => { if (ed.dirty) { event.preventDefault(); event.returnValue = ''; } });
+    window.addEventListener('beforeunload', event => { if (ed.dirty || ed.trees?.dirty) { event.preventDefault(); event.returnValue = ''; } });
 
     // Glisser-déposer de modèles glTF sur la vue.
     const view = ui.canvas.parentElement;
