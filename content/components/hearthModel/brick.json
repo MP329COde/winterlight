@@ -1,0 +1,13 @@
+{
+  "id": "brick",
+  "name": {
+    "fr": "Brique rouge"
+  },
+  "base": "brick",
+  "params": {
+    "stoneTint": "#000000",
+    "roughness": 2,
+    "mantelThickness": 2,
+    "soot": true
+  }
+}
