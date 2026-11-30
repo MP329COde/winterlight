@@ -18,7 +18,9 @@ export const profiles = {
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
   // Équilibré et Élevé rendent à la définition native d'un écran Retina courant (≈ 5 Mpx) :
   // une image agrandie paraît floue ou pixelisée. SMAA, plus net que FXAA, pour les bords.
-  balanced: { fps: 30, scale: 1, maxPixels: 5.3, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
+  // 60 i/s : à 30 i/s, la neige qui tombe paraît saccadée ; l'adaptation automatique allège
+  // la définition et les particules si la machine ne suit pas.
+  balanced: { fps: 60, scale: 1, maxPixels: 5.3, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
     bloom: true, ao: false, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'medium' },
   high: { fps: 60, scale: 1, maxPixels: 6.5, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'high' },

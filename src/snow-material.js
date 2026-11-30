@@ -126,13 +126,17 @@ export const snowFragment = `
     float detail = focus * smoothstep(3.0, 9.0, radius * 2.0) * (1.0 - smoothstep(2.0, 8.0, vLength));
     float angle = atan(local.y, local.x);
     if (flakeStyle == 0) {
-      radius *= 1.0 + detail * (.16 * sin(3.0 * angle + vSeed * 40.0) + .09 * sin(5.0 * angle + vSeed * 17.0));
+      // Agrégat : contour presque rond, finement irrégulier. Des lobes à 3 ou 5 harmoniques
+      // marqués dessinaient des trèfles et des cœurs.
+      radius *= 1.0 + detail * (.05 * sin(5.0 * angle + vSeed * 40.0) + .04 * sin(7.0 * angle + vSeed * 17.0)
+        + .025 * sin(11.0 * angle + vSeed * 29.0));
     } else if (flakeStyle == 2) {
       float arms = pow(abs(cos(3.0 * (angle + vSeed * 6.2832))), 6.0);
       radius *= mix(1.0, .45 + .75 * arms, detail);
     }
     // Bord anticrénelé : au moins un pixel, plus doux si l'image est floue.
-    float soft = max(1.0, radius * mix(.35, .9, vBlur));
+    // Un flocon est un agrégat translucide : même net, son bord se fond sur près de la moitié du rayon.
+    float soft = max(1.0, radius * mix(.45, .9, vBlur));
     float coverage = 1.0 - smoothstep(radius - soft, radius + .5, d);
     // Poudreuse : cœur plus dense, halo diffus.
     if (flakeStyle == 1) coverage *= 1.0 - .55 * smoothstep(0.0, radius, d);
