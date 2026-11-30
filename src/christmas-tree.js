@@ -328,6 +328,15 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const cords = instances('tree-hanging-cords', new THREE.CylinderGeometry(1, 1, 1, 5), decor.metal, ornamentCount);
   const cones = instances('tree-pinecones', pineconeGeometry(),
     new THREE.MeshStandardMaterial({ ...textures.pbr('bark', { size: 256 }), color: 0xa18a6d, roughness: .9 }), 12);
+  // Ruban en velours profond : la trame claire de la texture de tissu et l'éclairage chaud le
+  // délavaient en saumon. Le velours absorbe : albédo assombri et saturé, sans changer sa couleur nominale.
+  decor.ribbon.roughness = .66; decor.ribbon.sheen = .55; decor.ribbon.sheenRoughness = .55;
+  decor.ribbon.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float l = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+        diffuseColor.rgb = max(mix(vec3(l), diffuseColor.rgb, 1.35), 0.) * .55; }`);
+  };
+  decor.ribbon.customProgramCacheKey = () => 'tree-velvet-ribbon';
   const ribbon = new THREE.Mesh(new THREE.BufferGeometry(), decor.ribbon);
   ribbon.name = 'tree-ribbon'; ribbon.castShadow = ribbon.receiveShadow = true; ornaments.add(ribbon);
 
@@ -445,7 +454,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     bases.setModel(model.base);
     const newBranches = new THREE.InstancedMesh(shootGeometry, materials.needles, count);
     newBranches.name = `tree-foliage:${model.id}`;
-    const newInner = new THREE.InstancedMesh(cardGeometry, innerMaterial, Math.ceil(count / 2));
+    // Une carte interne par rameau, sur quatre profondeurs : elles comblent l'intérieur de la ramure,
+    // cachent le tronc et les tiges nues, et s'assombrissent vers le cœur (occlusion de la masse).
+    const newInner = new THREE.InstancedMesh(cardGeometry, innerMaterial, count);
     newInner.name = 'tree-inner-foliage';
     const newSnow = new THREE.InstancedMesh(cardGeometry, materials.snow, Math.ceil(count / (model.frosted ? 2 : 4)));
     newSnow.name = 'tree-snow-deposits';
@@ -457,13 +468,16 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     const lift = new THREE.Matrix4(), interior = new THREE.Matrix4(); let snowIndex = 0, innerIndex = 0;
     cards.forEach((m, i) => {
       newBranches.setMatrixAt(i, m); newShadow.setMatrixAt(i, m);
-      const k = .62 + .38 * Math.pow(depth[i], .7), variation = Math.sin(i * 12.9898) * .5 + .5;
+      // Rameaux du cœur plus sombres (peu de lumière y parvient), bouts de branches plus clairs.
+      const k = .48 + .52 * Math.pow(depth[i], .8), variation = Math.sin(i * 12.9898) * .5 + .5;
       newBranches.setColorAt(i, color.setRGB(k * (.94 + variation * .1), k, k * (.93 + (1 - variation) * .12)));
-      if (i % 2 === 0) {
-        interior.copy(m);
-        interior.elements[12] *= .68; interior.elements[14] *= .68;
-        newInner.setMatrixAt(innerIndex++, interior);
-      }
+      const reach = [.68, .48, .22, .84][i % 4], grow = [1.15, 1.35, 1.6, 1][i % 4];
+      interior.copy(m);
+      interior.elements[12] *= reach; interior.elements[14] *= reach;
+      for (const e of [0, 1, 2, 4, 5, 6]) interior.elements[e] *= grow;
+      newInner.setMatrixAt(innerIndex, interior);
+      const shade = .45 + .6 * reach;
+      newInner.setColorAt(innerIndex++, color.setRGB(shade, shade, shade));
       if (i % (model.frosted ? 2 : 4) === 0 && depth[i] > .3) {
         lift.makeTranslation(0, height * .003, 0);
         newSnow.setMatrixAt(snowIndex++, lift.multiply(m));
@@ -488,6 +502,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     });
     balls.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; });
     decor.ribbon.color.setHex(colors[0]); decor.metal.color.setHex(colors[1]);
+    // Velours : le reflet rasant garde la teinte du ruban (et non un saumon pâle).
+    decor.ribbon.sheenColor.copy(decor.ribbon.color).multiplyScalar(1.4);
     starMaterial.color.copy(decor.metal.color);
   }
   let bulbColors = lightPalettes.warm;

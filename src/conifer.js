@@ -123,27 +123,36 @@ export function createConiferMaterials(textures, species = null, volumetric = fa
 }
 
 
+// Pousse d'aiguilles instanciée (sapins décorés). Les aiguilles sont des losanges à deux triangles dont
+// les normales sont bombées (volume sans sommet de crête) : la pousse peut ainsi en porter deux fois plus
+// pour le même coût. Sapin (fir) : aiguilles courtes et serrées, en peigne sur les côtés et redressées
+// sur le dessus, rameaux secondaires et tertiaires ; pousses de l'année claires en bout, vieilles
+// aiguilles sombres vers la base.
 export function createNeedleShootGeometry(species, quality = 'high') {
-  const positions = [], colors = [], indices = [];
+  const positions = [], normals = [], colors = [], indices = [];
   const detail = { low: .2, medium: .38, high: .65, ultra: 1 }[quality];
-  const random = rng(71), base = new THREE.Color(species === 'spruce' ? 0x345b48 : species === 'pine' ? 0x354d1d : 0x224821);
-  const tip = new THREE.Color(species === 'spruce' ? 0x739688 : 0x648445);
-  const axis = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), c = new THREE.Color();
-  function needle(origin, direction, length, width) {
+  const fir = species !== 'spruce' && species !== 'pine' && species !== 'cedar';
+  const random = rng(71), base = new THREE.Color(species === 'spruce' ? 0x345b48 : species === 'pine' ? 0x354d1d : 0x1a3c1b);
+  const tip = new THREE.Color(species === 'spruce' ? 0x739688 : fir ? 0x6f9447 : 0x648445);
+  const axis = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+  function needle(origin, direction, length, width, fresh) {
     axis.copy(direction).normalize();
     side.crossVectors(axis, new THREE.Vector3(0, 0, 1)).normalize();
     normal.crossVectors(axis, side).normalize();
     const start = positions.length / 3;
-    for (const [along, lateral, ridge] of [[0, 0, 0], [.45, -1, 0], [.48, 0, .35], [.45, 1, 0], [1, 0, 0]]) {
-      const p = origin.clone().addScaledVector(axis, along * length).addScaledVector(side, lateral * width).addScaledVector(normal, ridge * width);
+    for (const [along, lateral] of [[0, 0], [.45, -1], [.45, 1], [1, 0]]) {
+      const p = origin.clone().addScaledVector(axis, along * length).addScaledVector(side, lateral * width);
       positions.push(p.x, p.y, p.z);
-      c.copy(base).lerp(tip, along * .7 + random() * .14);
+      n.copy(normal).addScaledVector(side, lateral * .6).normalize();
+      normals.push(n.x, n.y, n.z);
+      c.copy(base).lerp(tip, Math.min(1, along * .3 + fresh * .75 + random() * .12));
       colors.push(c.r, c.g, c.b);
     }
-    for (const i of [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]) indices.push(start + i);
+    indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
   }
   const stems = [];
-  function shoot(start, direction, length, levels) {
+  // tipAge : fraîcheur des aiguilles au bout de cette pousse (1 = pousse de l'année).
+  function shoot(start, direction, length, levels, tipAge = 1) {
     const stem = new THREE.CylinderGeometry(.0018, .004, length, detail < .5 ? 3 : 5, 1, true);
     stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, direction));
     stem.translate(start.x + direction.x * length / 2, start.y + direction.y * length / 2, start.z + direction.z * length / 2);
@@ -154,26 +163,37 @@ export function createNeedleShootGeometry(species, quality = 'high') {
     const sideways = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 0, 1)).normalize();
     for (let i = 0; i < levels; i++) {
       const t = (i + .5) / levels, origin = start.clone().addScaledVector(direction, t * length);
-      const radial = species === 'spruce' ? 4 : species === 'pine' ? 5 : 2;
+      const fresh = tipAge * THREE.MathUtils.smoothstep(t, .6, 1);
+      const radial = species === 'spruce' ? 4 : species === 'pine' ? 5 : fir ? 3 : 2;
       for (let j = 0; j < radial; j++) {
-        const angle = species === 'spruce' || species === 'pine' ? j * Math.PI * 2 / radial + i * 2.4 : j * Math.PI + (random() - .5) * .5;
-        const d = sideways.clone().applyAxisAngle(direction, angle).addScaledVector(direction, species === 'pine' ? .9 : .38).normalize();
-        needle(origin, d, (species === 'pine' ? .24 : species === 'cedar' ? .13 : .17) * (.8 + random() * .4),
-          (species === 'pine' ? .0045 : .011) / Math.sqrt(detail));
+        let angle = species === 'spruce' || species === 'pine' ? j * Math.PI * 2 / radial + i * 2.4 : j * Math.PI + (random() - .5) * .5;
+        // Sapin : troisième rang d'aiguilles redressées sur le dessus du rameau, plus courtes.
+        const upper = fir && j === 2;
+        if (upper) angle = Math.PI / 2 + (random() - .5) * 1.2;
+        const d = sideways.clone().applyAxisAngle(direction, angle).addScaledVector(direction, species === 'pine' ? .9 : upper ? .7 : .38).normalize();
+        needle(origin, d, (species === 'pine' ? .24 : species === 'cedar' ? .13 : fir ? (upper ? .085 : .115) : .17) * (.8 + random() * .4),
+          (species === 'pine' ? .0045 : fir ? .0105 : .011) / Math.sqrt(detail), fresh);
       }
     }
   }
-  shoot(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, species === 'pine' ? 18 : 32);
-  for (let i = 0; i < 4; i++) for (const sign of [-1, 1]) {
-    const t = .2 + i * .17;
-    shoot(new THREE.Vector3(0, t, 0), new THREE.Vector3(sign * .65, .75, (i % 2 ? 1 : -1) * .12).normalize(),
-      .3 * (1 - t * .5), species === 'pine' ? 5 : 8);
+  shoot(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, species === 'pine' ? 18 : fir ? 40 : 32);
+  const pairs = fir ? 5 : 4;
+  for (let i = 0; i < pairs; i++) for (const sign of [-1, 1]) {
+    const t = .16 + i * (.68 / pairs), start = new THREE.Vector3(0, t, 0);
+    const direction = new THREE.Vector3(sign * .65, .75, (i % 2 ? 1 : -1) * .12).normalize(), length = .3 * (1 - t * .5);
+    shoot(start, direction, length, species === 'pine' ? 5 : fir ? 10 : 8, .8);
+    // Rameaux tertiaires sur les secondaires du bas : ils comblent le creux entre deux pousses.
+    if (fir && i < 2 && detail >= .38) {
+      const fork = start.clone().addScaledVector(direction, length * .5);
+      shoot(fork, direction.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), -sign * .6).normalize(), length * .45, 6, .6);
+    }
   }
   const foliage = new THREE.BufferGeometry();
   foliage.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  foliage.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   foliage.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   foliage.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3 * 2), 2));
-  foliage.setIndex(indices); foliage.computeVertexNormals();
+  foliage.setIndex(indices);
   const geometry = mergeGeometries([foliage, ...stems]);
   foliage.dispose(); stems.forEach(stem => stem.dispose());
   return geometry;
