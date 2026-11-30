@@ -11,7 +11,7 @@ import { ID_PATTERN } from '../scene-data.js';
 import {
   COMPONENT_FAMILIES, READ_BY_BUILDERS, COMPONENT_ID_MAX, builtinBases, defaultParams, validateComponentModel
 } from '../component-models.js';
-import { el, field } from './fields.js';
+import { el, field, arrowIcon } from './fields.js';
 import './tree-editor.css';
 import './component-editor.css';
 
@@ -214,7 +214,8 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   const state = {
     data: null, family: FAMILY_ORDER.find(family => family === 'candleModel') ?? FAMILY_ORDER[0],
     drafts: new Map(), id: null, work: null, saved: null, draft: false, entry: null, locked: false,
-    errors: {}, query: '', scene: null, busy: false, pending: false, active: false, reframe: true
+    errors: {}, query: '', scene: null, busy: false, pending: false, active: false, reframe: true,
+    compare: false, past: [], future: [], lastKey: null, lastTime: 0
   };
   // catalog : réponse à jour de GET /__editor/components, pour la mise à jour à chaud des scènes.
   const emit = (type, detail = {}) => onChange?.({ type, family: state.family, catalog: state.data, ...detail });
@@ -245,21 +246,27 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   const idLabel = el('code', { className: 'te-id' });
   const badges = el('span', { className: 'te-badges' });
   const dirtyMark = el('span', { className: 'te-dirty', textContent: 'Non enregistré' });
-  const revert = button('Annuler les changements', 'Revenir à la version enregistrée');
+  const revert = button('Tout annuler', 'Abandonner toutes les modifications et revenir à la version enregistrée');
+  const undoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(false), title: 'Annuler la dernière modification (Ctrl+Z)', ariaLabel: 'Annuler' });
+  const redoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(true), title: 'Rétablir (Ctrl+Maj+Z)', ariaLabel: 'Rétablir' });
+  const varyButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Varier', title: 'Générer une variante plausible : petits écarts sur les dimensions, quantités et teintes' });
   const saveButton = button('Enregistrer', 'Enregistrer dans content/components (Ctrl+S)', 'primary');
   const sceneSelect = el('select', { className: 'ce-scene-select', title: 'Scène de l’aperçu', ariaLabel: 'Scène de l’aperçu' });
   const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: 'Cadrer le composant (ou la vue de la scène s’il n’est pas localisable)' });
   const overview = el('button', { type: 'button', className: 'ed-tool', textContent: 'Vue de la scène', title: 'Revenir au cadrage de la scène' });
+  const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Avant / après', title: 'Afficher le modèle de base seul (paramètres neutres) pour comparer' });
+  const compareTag = el('span', { className: 'te-frozen', textContent: 'AVANT : modèle de base seul',
+    style: 'top:auto;bottom:var(--space-3);right:auto;left:var(--space-3);background:var(--accent-primary);color:var(--bg-window)' });
   const timing = el('small', { className: 'te-timing' });
   const frozen = el('span', { className: 'te-frozen', textContent: 'Aperçu figé : modèle invalide' });
   const placeholder = el('p', { className: 'ce-placeholder', textContent: 'L’aperçu démarre quand l’onglet est affiché.' });
   const stage = el('div', { className: 'te-stage ce-stage' },
-    placeholder, el('div', { className: 'te-stage-tools' }, sceneSelect, recenter, overview), frozen, timing);
+    placeholder, el('div', { className: 'te-stage-tools' }, sceneSelect, recenter, overview, compareButton), frozen, compareTag, timing);
   const status = el('p', { className: 'te-status', role: 'status' });
   const main = el('section', { className: 'te-main' },
     el('header', { className: 'te-head' },
       el('div', { className: 'te-head-text' }, el('div', { className: 'te-title-row' }, title, badges), el('div', { className: 'te-sub' }, idLabel, dirtyMark)),
-      el('div', { className: 'te-head-actions' }, revert, saveButton)),
+      el('div', { className: 'te-head-actions' }, undoButton, redoButton, varyButton, revert, saveButton)),
     stage, status);
 
   const inspector = el('div', { className: 'te-inspector-body' });
@@ -273,19 +280,25 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   // ——— Aperçu ———
   const preview = createPreview(stage, {
     onError: message => setStatus(`Aperçu : ${message}`, 'error'),
-    onBuilt: ms => { timing.textContent = `Aperçu : ${Math.round(ms)} ms`; }
+    onBuilt: ms => { buildCost = ms; timing.textContent = `Aperçu : ${Math.round(ms)} ms`; }
   });
-  let previewTimer = 0;
+  // Aperçu fluide : pendant un glissement, une mise à jour au plus toutes les 2 × (durée d'une
+  // application des réglages), bornée ; la dernière valeur est toujours appliquée.
+  let previewTimer = 0, buildCost = 30, lastBuild = 0;
   function schedulePreview(immediate = false) {
-    clearTimeout(previewTimer);
     if (!state.work) return;
-    previewTimer = setTimeout(buildPreview, immediate ? 0 : PREVIEW_DELAY);
+    if (immediate) { clearTimeout(previewTimer); previewTimer = setTimeout(runPreview, 0); return; }
+    if (previewTimer) return;
+    const interval = Math.min(PREVIEW_DELAY * 3, Math.max(60, buildCost * 2));
+    previewTimer = setTimeout(runPreview, Math.max(16, lastBuild + interval - performance.now()));
   }
+  function runPreview() { previewTimer = 0; buildPreview(); lastBuild = performance.now(); }
   function buildPreview() {
     if (!state.active || !preview.visible) { state.pending = true; return; }
     state.pending = false;
     let def;
     if (state.locked) def = { base: state.work.base, params: {} };
+    else if (state.compare) def = { base: state.work.base, params: {} };
     else {
       try { def = validateComponentModel(state.family, state.work); }
       catch { frozen.classList.add('shown'); return; }
@@ -340,15 +353,20 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     try { validateComponentModel(state.family, state.work); state.errors = {}; }
     catch (error) { state.errors = groupErrors(error.errors ?? [error.message]); }
   }
+  // Messages du validateur (clés du fichier JSON) → libellés de l'inspecteur.
+  const humanize = message => message.replace(/^(l’)?(params\.[a-zA-Z]+|name\.fr|name\.en)/, (all, article, key) => {
+    const label = key === 'name.fr' ? 'Nom (français)' : key === 'name.en' ? 'Nom (anglais)' : schemaOf(state.family)[key.slice(7)]?.label;
+    return label ? `« ${label} »` : all;
+  });
   function showErrors() {
     inspector.querySelectorAll('[data-error-for]').forEach(node => {
-      const messages = state.errors[node.dataset.errorFor];
+      const messages = state.errors[node.dataset.errorFor]?.map(humanize);
       node.textContent = messages ? messages.join(' ') : '';
       node.closest('.te-field')?.classList.toggle('invalid', !!messages);
     });
     const override = state.entry?.overrideError;
-    generalError.textContent = [...(state.errors.general ?? []), ...(state.errors.id ?? []),
-      ...(override && !state.draft ? [`Le fichier de remplacement est invalide et ignoré : ${[override.error, ...(override.details ?? [])].join(' ')}`] : [])].join(' ');
+    generalError.textContent = [...(state.errors.general ?? []), ...(state.errors.id ?? [])].map(humanize).concat(
+      override && !state.draft ? [`Le fichier de remplacement est invalide et ignoré : ${[override.error, ...(override.details ?? [])].join(' ')}`] : []).join(' ');
   }
 
   let wasDirty = false;
@@ -370,6 +388,13 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     actions.restore.disabled = state.busy || !(builtin && (custom || entry?.overrideError));
     actions.create.disabled = state.busy || !state.data;
     recenter.disabled = overview.disabled = !preview.ready;
+    undoButton.disabled = !state.past.length || state.busy;
+    redoButton.disabled = !state.future.length || state.busy;
+    varyButton.disabled = !work || state.locked || state.busy;
+    compareButton.disabled = !work || state.locked;
+    compareButton.setAttribute('aria-pressed', String(state.compare));
+    compareTag.classList.toggle('shown', state.compare);
+    compareTag.textContent = `AVANT : ${baseLabel(work?.base ?? '')} sans réglages`;
     list.querySelectorAll('.te-row').forEach(row => {
       const current = row.dataset.id === state.id;
       row.setAttribute('aria-selected', String(current));
@@ -451,7 +476,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       work.params = { ...work.params };
       if (value === rule.default) delete work.params[key]; else work.params[key] = value;
       if (!Object.keys(work.params).length) delete work.params;
-    }, { list: rule.type === 'color' });
+    }, { list: rule.type === 'color', key: `param:${key}` });
     markChanged();
   }
   // Repères « modifié » et compteur, sans reconstruire l'inspecteur (le curseur garde le focus).
@@ -471,26 +496,20 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (resetAll) resetAll.disabled = !changed;
   }
 
+  // Unité affichée : facteur (×) ou nombre d'éléments.
+  const unitOf = rule => (rule.type !== 'number' ? undefined : rule.integer ? '' : rule.default === 1 ? '×' : '');
   function paramField(key, rule) {
     const value = state.work.params?.[key] ?? rule.default;
+    const neutral = rule.type === 'enum' ? rule.values[rule.default] : rule.type === 'bool' ? (rule.default ? 'oui' : 'non') : rule.type === 'number' && rule.integer && rule.default === 0 ? '0 (automatique)' : rule.default;
+    const options = { label: rule.label, unit: unitOf(rule), defaultValue: rule.default, resetTitle: `Revenir à la valeur neutre : ${neutral}` };
     let control;
-    if (rule.type === 'number') {
-      control = field(key, rule, value, { label: rule.label, onInput: v => setParam(key, rule.integer ? Math.round(v) : round(v, 3)) });
-    } else if (rule.type === 'color') {
-      control = field(key, { type: 'color' }, value, { label: rule.label, onInput: hex => setParam(key, hex.toLowerCase()) });
-    } else if (rule.type === 'bool') {
-      control = field(key, { type: 'bool' }, value, { label: rule.label, onInput: v => setParam(key, v) });
-    } else {
-      const select = el('select', {}, ...Object.entries(rule.values).map(([v, text]) => el('option', { value: v, textContent: text, selected: v === value })));
-      select.addEventListener('change', () => setParam(key, select.value));
-      control = labelled(rule.label, select);
-    }
-    control.title = `Valeur neutre : ${rule.type === 'enum' ? rule.values[rule.default] : rule.default}`;
+    if (rule.type === 'number') control = field(key, rule, value, { ...options, onInput: v => setParam(key, rule.integer ? Math.round(v) : round(v, 3)) });
+    else if (rule.type === 'color') control = field(key, { type: 'color' }, value, { ...options, onInput: hex => setParam(key, hex.toLowerCase()) });
+    else if (rule.type === 'bool') control = field(key, { type: 'bool' }, value, { ...options, onInput: v => setParam(key, v) });
+    else control = field(key, { type: 'enum', values: rule.values }, value, { ...options, onInput: v => setParam(key, v) });
+    control.title = `Valeur neutre : ${neutral}`;
     const node = wrapField(key, control, { help: rule.help, pending: isPending(state.family, key) });
     node.classList.toggle('changed', value !== rule.default);
-    const reset = el('button', { type: 'button', className: 'ed-reset ce-reset', textContent: '↺', title: 'Revenir à la valeur neutre' });
-    reset.addEventListener('click', () => { setParam(key, rule.default); renderInspector(); });
-    node.prepend(reset);
     return node;
   }
 
@@ -504,12 +523,12 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       return;
     }
     const nameFr = el('input', { type: 'text', value: work.name?.fr ?? '', maxLength: 80 });
-    nameFr.addEventListener('input', () => update(w => { w.name = { ...w.name, fr: nameFr.value }; }, { list: true }));
+    nameFr.addEventListener('input', () => update(w => { w.name = { ...w.name, fr: nameFr.value }; }, { list: true, key: 'name' }));
     const nameEn = el('input', { type: 'text', value: work.name?.en ?? '', maxLength: 80, placeholder: 'Facultatif' });
     nameEn.addEventListener('input', () => update(w => {
       w.name = { fr: w.name?.fr ?? '' };
       if (nameEn.value.trim()) w.name.en = nameEn.value;
-    }));
+    }, { key: 'name-en' }));
     const renameLink = el('button', { type: 'button', className: 'ed-tool te-small', textContent: 'Renommer…' });
     renameLink.addEventListener('click', rename);
     const idRow = el('div', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: 'Identifiant (nom du fichier)' }),
@@ -518,13 +537,13 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     const bases = builtinBases(state.family);
     const baseSelect = el('select', {}, ...bases.map(base => el('option', { value: base, textContent: baseLabel(base), selected: base === work.base })));
     if (!bases.includes(work.base)) baseSelect.prepend(el('option', { value: work.base ?? '', textContent: `(inconnue : ${work.base})`, selected: true }));
-    baseSelect.addEventListener('change', () => { update(w => { w.base = baseSelect.value; }, { list: true }); state.reframe = true; });
+    baseSelect.addEventListener('change', () => { state.reframe = true; update(w => { w.base = baseSelect.value; }, { list: true, key: 'base' }); });
 
     const params = Object.entries(schemaOf(state.family));
     const changed = params.filter(([key, rule]) => (work.params?.[key] ?? rule.default) !== rule.default).length;
     const resetAll = el('button', { type: 'button', className: 'ed-tool te-small ce-reset-all', textContent: 'Tout à neutre', disabled: !changed,
       title: 'Les paramètres reprennent leur valeur neutre : le modèle se dessine alors exactement comme sa base' });
-    resetAll.addEventListener('click', () => { update(w => { delete w.params; }, { list: true }); renderInspector(); });
+    resetAll.addEventListener('click', () => { update(w => { delete w.params; }, { list: true, key: 'reset-all' }); state.lastKey = null; renderInspector(); setStatus('Tous les paramètres sont revenus à leur valeur neutre (Ctrl+Z pour annuler).'); });
     const pendingCount = params.filter(([key]) => isPending(state.family, key)).length;
     const counter = el('small', { className: 'te-help ce-params-count' });
     counter.dataset.template = `# sur ${params.length}${pendingCount ? ` · ${pendingCount} pas encore lu${pendingCount > 1 ? 's' : ''} par le rendu` : ''}`;
@@ -546,8 +565,70 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   }
 
   // Applique une modification au brouillon de travail ; l'aperçu suit après un court délai.
-  function update(mutate, { list: relist = false } = {}) {
+  // Historique : une entrée par geste ; les modifications successives d'une même clé (curseur glissé,
+  // frappe dans un champ) sont regroupées tant qu'elles se suivent de près.
+  function remember(key) {
+    const now = performance.now();
+    if (key && key === state.lastKey && now - state.lastTime < 1200) { state.lastTime = now; return; }
+    state.past.push(JSON.stringify(state.work));
+    if (state.past.length > 200) state.past.shift();
+    state.future = [];
+    state.lastKey = key; state.lastTime = now;
+  }
+  function travel(from, to, label) {
+    if (!state.work || state.locked || !from.length) return;
+    to.push(JSON.stringify(state.work));
+    const before = state.work.base;
+    state.work = JSON.parse(from.pop());
+    state.lastKey = null;
+    if (state.work.base !== before) state.reframe = true;
+    if (state.draft) state.drafts.set(keyOf(state.family, state.id), clone(state.work));
+    validate(); renderInspector(); renderList(); schedulePreview(true);
+    setStatus(label);
+  }
+  const undo = () => travel(state.past, state.future, 'Modification annulée (Ctrl+Maj+Z pour rétablir).');
+  const redo = () => travel(state.future, state.past, 'Modification rétablie.');
+
+  // « Varier » : petits écarts plausibles sur les nombres et les teintes (une seule entrée d'historique).
+  function vary() {
     if (!state.work || state.locked) return;
+    const schema = schemaOf(state.family);
+    const varyColor = hex => {
+      const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const warm = Math.random() * 2 - 1, amount = .06 + Math.random() * .06;
+      const next = c.map((v, i) => Math.min(1, Math.max(0, v * (1 - amount * Math.random()) + (i === 0 ? warm : i === 2 ? -warm : 0) * amount * .5)));
+      return `#${next.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+    };
+    update(work => {
+      const params = { ...work.params };
+      for (const [key, rule] of Object.entries(schema)) {
+        const current = params[key] ?? rule.default;
+        let next = current;
+        if (rule.type === 'number') {
+          if (rule.integer && current === 0 && Math.random() < .6) continue; // « automatique » le plus souvent conservé
+          const span = rule.max - rule.min, base = rule.integer && current === 0 ? Math.round((rule.min + rule.max) / 2) : current;
+          const v = Math.min(rule.max, Math.max(rule.min, base + (Math.random() * 2 - 1) * span * .12));
+          next = rule.integer ? Math.max(rule.min, Math.round(v)) : round(Math.round(v / (rule.step ?? .01)) * (rule.step ?? .01), 3);
+        } else if (rule.type === 'color') next = varyColor(current);
+        else continue;
+        if (next === rule.default) delete params[key]; else params[key] = next;
+      }
+      // Bornes croisées (ex. hauteur minimale ≤ maximale) : on remet dans l'ordre.
+      for (const [low, high] of [['heightMin', 'heightMax']]) {
+        if (schema[low] && schema[high] && (params[low] ?? 1) > (params[high] ?? 1)) [params[low], params[high]] = [params[high] ?? 1, params[low] ?? 1];
+      }
+      work.params = params;
+      if (!Object.keys(params).length) delete work.params;
+    }, { list: true, key: 'vary' });
+    state.lastKey = null;
+    renderInspector();
+    setStatus('Variante générée : Ctrl+Z pour revenir, « Varier » pour une autre.');
+  }
+
+  function update(mutate, { list: relist = false, key = null } = {}) {
+    if (!state.work || state.locked) return;
+    remember(key);
+    state.compare = false;
     mutate(state.work);
     if (state.draft) state.drafts.set(keyOf(state.family, state.id), clone(state.work));
     validate(); showErrors();
@@ -563,6 +644,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     state.locked = !!state.work && state.work.base === 'none';
     state.saved = state.work && !draft ? snapshot(state.family, state.work) : null;
     state.reframe = true;
+    state.past = []; state.future = []; state.lastKey = null; state.compare = false;
     validate();
     if (item?.error) {
       inspector.replaceChildren(el('div', { className: 'te-broken' },
@@ -601,6 +683,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!COMPONENT_FAMILIES[family].scenes.includes(state.scene)) state.scene = null;
     renderFamilies();
     await select(id ?? entries()[0]?.id, { force: true });
+    setStatus(`${FAMILY_LABELS[family]} : ${entries().length} modèle${entries().length > 1 ? 's' : ''}. Choisissez-en un, ou « Nouveau… » pour créer une variante.`);
     emit('family', { id: state.id });
   }
 
@@ -820,6 +903,23 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!found) setStatus('Composant non localisable dans la scène : vue d’ensemble.');
   });
   overview.addEventListener('click', () => preview.sceneView());
+  compareButton.addEventListener('click', () => { state.compare = !state.compare; refreshChrome(); schedulePreview(true); });
+  stage.addEventListener('dblclick', event => { if (event.target.tagName === 'CANVAS') preview.frame(state.family, state.work?.base); });
+  undoButton.addEventListener('click', undo);
+  redoButton.addEventListener('click', redo);
+  varyButton.addEventListener('click', vary);
+  // Ctrl+Z / Ctrl+Maj+Z (ou Ctrl+Y) propres à l'atelier, actifs quand il est affiché ; les champs
+  // texte gardent leur propre annulation.
+  const onKey = event => {
+    if (!state.active || !element.isConnected || dialog.open || document.querySelector('dialog[open]')) return;
+    const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
+    if (!mod || (key !== 'z' && key !== 'y')) return;
+    const target = document.activeElement;
+    if (target?.tagName === 'TEXTAREA' || (target?.tagName === 'INPUT' && /^(text|search)$/.test(target.type))) return;
+    event.preventDefault(); event.stopPropagation();
+    if (key === 'y' || event.shiftKey) redo(); else undo();
+  };
+  window.addEventListener('keydown', onKey, true);
   // Un onglet masqué ne reconstruit pas l'aperçu : il le fait quand il redevient visible.
   const visibility = new ResizeObserver(() => { if (state.pending && state.active && preview.visible) schedulePreview(true); });
   visibility.observe(stage);
@@ -841,8 +941,10 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       preview.setRunning(state.active);
       if (state.active && (state.pending || !preview.ready)) schedulePreview(true);
     },
+    undo, redo,
     destroy() {
       clearTimeout(previewTimer); clearTimeout(statusTimer); visibility.disconnect();
+      window.removeEventListener('keydown', onKey, true);
       preview.dispose(); element.remove();
     }
   };

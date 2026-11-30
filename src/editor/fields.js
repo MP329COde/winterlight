@@ -30,55 +30,100 @@ const el = (tag, props = {}, ...children) => {
 };
 export { el };
 
+// Flèche d'annulation dessinée (les glyphes ↶ ↷ manquent dans Inter) ; même tracé que shell.js.
+export const arrowIcon = flip => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+
 const decimals = step => Math.max(0, -Math.floor(Math.log10(step)));
 
 // onInput : modification en cours (aperçu) ; onCommit : fin de saisie (historique).
-export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABELS[key] ?? key } = {}) {
+// Options facultatives : unit (suffixe affiché), defaultValue (+ onReset) : bouton ↺ « revenir à cette valeur »,
+// visible seulement quand la valeur en diffère. Le nœud renvoyé expose setValue(v) (mise à jour sans événement).
+const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : String(a).toLowerCase() === String(b).toLowerCase());
+const describeValue = (rule, v) => {
+  if (rule.type === 'bool') return v ? 'oui' : 'non';
+  if (rule.type === 'enum') return (Array.isArray(rule.values) ? VALUE_LABELS[v] : rule.values?.[v]) ?? v;
+  if (typeof v === 'number') return `${+v.toFixed(decimals(rule.step ?? .01))}${rule.unit ? ` ${rule.unit}` : ''}`;
+  return String(v);
+};
+export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABELS[key] ?? key, unit = rule.unit, defaultValue, onReset, resetTitle } = {}) {
   const wrap = el('label', { className: 'ed-field' });
   const caption = el('span', { className: 'ed-field-label', textContent: label });
   wrap.dataset.field = key;
+  let current = value, apply = () => {};
+  const reset = defaultValue === undefined ? null : el('button', { type: 'button', className: 'ed-reset', textContent: '↺',
+    title: resetTitle ?? `Revenir à ${describeValue({ ...rule, unit }, defaultValue)}`, ariaLabel: `Réinitialiser ${label}` });
+  const sync = () => { if (reset) reset.style.visibility = same(current, defaultValue) ? 'hidden' : 'visible'; };
+  const emit = (v, commit = true) => { current = v; sync(); onInput?.(v); if (commit) onCommit?.(v); };
+  if (reset) reset.addEventListener('click', event => {
+    event.preventDefault(); event.stopPropagation();
+    apply(defaultValue); current = defaultValue; sync();
+    if (onReset) onReset(defaultValue); else { onInput?.(defaultValue); onCommit?.(defaultValue); }
+  });
+  wrap.setValue = v => { current = v; apply(v); sync(); };
   if (rule.type === 'bool') {
     const input = el('input', { type: 'checkbox', checked: !!value, role: 'switch' });
-    input.addEventListener('change', () => { onInput?.(input.checked); onCommit?.(input.checked); });
+    input.addEventListener('change', () => emit(input.checked));
+    apply = v => { input.checked = !!v; };
     wrap.classList.add('ed-switch');
-    wrap.append(caption, input);
+    wrap.append(caption, ...(reset ? [reset] : []), input);
+    if (reset) wrap.style.gridTemplateColumns = '1fr auto auto';
+    sync();
     return wrap;
   }
   if (rule.type === 'color') {
     const input = el('input', { type: 'color', value });
     const hex = el('code', { textContent: value });
-    input.addEventListener('input', () => { hex.textContent = input.value; onInput?.(input.value); });
+    input.addEventListener('input', () => { hex.textContent = input.value; emit(input.value, false); });
     input.addEventListener('change', () => onCommit?.(input.value));
+    apply = v => { input.value = v; hex.textContent = v; };
     wrap.classList.add('ed-color');
-    wrap.append(caption, el('span', { className: 'ed-color-row' }, input, hex));
+    wrap.append(caption, el('span', { className: 'ed-color-row' }, input, hex, ...(reset ? [reset] : [])));
+    sync();
     return wrap;
   }
   if (rule.type === 'enum' || rule.type === 'treeModel') {
-    const options = rule.type === 'treeModel' ? interiorModels.map(model => [model.id, model.label]) : rule.values.map(v => [v, VALUE_LABELS[v] ?? v]);
+    const options = rule.type === 'treeModel' ? interiorModels.map(model => [model.id, model.label])
+      : Array.isArray(rule.values) ? rule.values.map(v => [v, VALUE_LABELS[v] ?? v]) : Object.entries(rule.values);
     const select = el('select', {}, ...options.map(([v, text]) => el('option', { value: v, textContent: text, selected: v === value })));
-    select.addEventListener('change', () => { onInput?.(select.value); onCommit?.(select.value); });
-    wrap.append(caption, select);
+    select.addEventListener('change', () => emit(select.value));
+    apply = v => { select.value = v; };
+    wrap.append(reset ? el('span', { className: 'ed-field-head' }, caption, reset) : caption, select);
+    if (reset) reset.style.marginLeft = 'auto';
+    sync();
     return wrap;
   }
-  // Nombre : curseur borné et saisie exacte synchronisés.
+  // Nombre : curseur borné et saisie exacte synchronisés (Entrée valide, Échap annule la saisie).
   const step = rule.step ?? .01, digits = decimals(step);
   const range = el('input', { type: 'range', min: rule.min, max: rule.max, step, value });
-  const number = el('input', { type: 'number', min: rule.min, max: rule.max, step, value: (+value).toFixed(digits) });
+  const number = el('input', { type: 'number', min: rule.min, max: rule.max, step, value: (+value).toFixed(digits),
+    title: `De ${rule.min} à ${rule.max}${unit ? ` (${unit})` : ''}` });
   const read = raw => {
-    const n = Number(raw);
-    if (!Number.isFinite(n)) return null;
+    const n = Number(String(raw).replace(',', '.'));
+    if (raw === '' || !Number.isFinite(n)) return null;
     const bounded = Math.max(rule.min, Math.min(rule.max, n));
     return rule.integer ? Math.round(bounded) : bounded;
   };
-  range.addEventListener('input', () => { const v = read(range.value); number.value = v.toFixed(digits); onInput?.(v); });
+  apply = v => { range.value = v; if (document.activeElement !== number) number.value = (+v).toFixed(digits); };
+  range.addEventListener('input', () => { const v = read(range.value); number.value = v.toFixed(digits); emit(v, false); });
   range.addEventListener('change', () => onCommit?.(read(range.value)));
+  range.addEventListener('dblclick', () => { if (reset && !same(current, defaultValue)) reset.click(); });
   number.addEventListener('change', () => {
     const v = read(number.value);
     if (v === null) { number.value = (+range.value).toFixed(digits); return; }
-    range.value = v; number.value = v.toFixed(digits); onInput?.(v); onCommit?.(v);
+    const clamped = Number(number.value.replace(',', '.')) !== v;
+    range.value = v; number.value = v.toFixed(digits); emit(v);
+    if (clamped) { number.animate?.([{ outline: '2px solid var(--warning, #d9a441)' }, { outline: '2px solid transparent' }], 900); number.title = `Valeur ramenée entre ${rule.min} et ${rule.max}`; }
+  });
+  number.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { number.value = (+range.value).toFixed(digits); number.blur(); event.stopPropagation(); }
+    else if (event.key === 'Enter') number.blur();
   });
   wrap.classList.add('ed-number');
-  wrap.append(el('span', { className: 'ed-field-head' }, caption, number), range);
+  const unitTag = unit ? el('small', { className: 'ed-unit', textContent: unit, style: 'opacity:.7;margin-left:4px;font-size:11px;white-space:nowrap' }) : null;
+  wrap.append(el('span', { className: 'ed-field-head' }, caption, ...(reset ? [reset] : []),
+    unitTag ? el('span', { style: 'display:inline-flex;align-items:center' }, number, unitTag) : number), range);
+  if (reset) reset.style.marginLeft = 'auto';
+  sync();
   return wrap;
 }
 
