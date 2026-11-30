@@ -1,20 +1,166 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
-import { contactShadow, createRug, createGifts } from './textile-decor.js';
+import { addFiberDetail, contactShadow, createRug, createGifts } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
 
-export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false } = {}) {
+
+// ── Papier peint damassé ─────────────────────────────────────────────────────────────────
+// Lés de 53 cm imprimés d'un damas en quinconce (médaillon et rinceaux symétriques), encre
+// à peine plus claire et satinée sur fond de rayure tissée ; joint visible entre deux lés et
+// teinte propre à chaque lé (bains d'impression). Canvas en cache ; sous Node (tests), retour
+// au papier peint procédural de textures.pbr.
+const LE = .53, LE_HEIGHT = .64;
+let damaskMaps = null;
+function damaskTextures() {
+  if (damaskMaps || typeof document === 'undefined') return damaskMaps;
+  const W = 512, H = Math.round(512 * LE_HEIGHT / LE);
+  const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const color = make(), bump = make();
+  const cc = color.getContext('2d'), bc = bump.getContext('2d');
+  cc.fillStyle = '#a38f74'; cc.fillRect(0, 0, W, H);
+  bc.fillStyle = '#606060'; bc.fillRect(0, 0, W, H);
+  let state = 23;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  // Rayure tissée : fils verticaux fins, irréguliers, et trame horizontale plus discrète.
+  for (let x = 0; x < W; x += 2) {
+    const a = .03 + rand() * .05;
+    cc.fillStyle = rand() > .5 ? `rgba(255,248,232,${a})` : `rgba(40,28,16,${a})`; cc.fillRect(x, 0, 1, H);
+    bc.fillStyle = `rgba(255,255,255,${a * 1.5})`; bc.fillRect(x, 0, 1, H);
+  }
+  for (let y = 0; y < H; y += 3) { cc.fillStyle = `rgba(0,0,0,${.012 + rand() * .02})`; cc.fillRect(0, y, W, 1); }
+  // Motif : une moitié de damas dessinée puis reflétée (symétrie verticale).
+  const half = ctx => {
+    ctx.beginPath();
+    ctx.moveTo(0, -150); ctx.bezierCurveTo(30, -120, 70, -95, 62, -50); ctx.bezierCurveTo(58, -20, 100, -15, 110, 10);
+    ctx.bezierCurveTo(118, 45, 80, 70, 55, 80); ctx.bezierCurveTo(30, 92, 22, 120, 0, 150); ctx.lineTo(0, 110);
+    ctx.bezierCurveTo(18, 95, 40, 70, 35, 45); ctx.bezierCurveTo(30, 25, 60, 12, 55, -5); ctx.bezierCurveTo(48, -30, 20, -45, 22, -80);
+    ctx.bezierCurveTo(22, -100, 10, -115, 0, -120); ctx.closePath(); ctx.fill();
+    // Rinceaux et feuilles latérales.
+    ctx.beginPath(); ctx.moveTo(110, 10); ctx.bezierCurveTo(150, -10, 170, -60, 140, -90); ctx.bezierCurveTo(160, -50, 140, -20, 118, -2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(70, -110, 9, 24, -.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(85, 115, 8, 20, .7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+  };
+  const motif = (ctx, x, y, style) => {
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) for (const mirror of [1, -1]) {
+      ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(mirror * .95, .95 * H / 320 * .55 / .6); ctx.fillStyle = style; half(ctx); ctx.restore();
+    }
+  };
+  for (const [x, y] of [[W / 2, H / 4], [0, H * 3 / 4]]) {
+    motif(cc, x, y, 'rgba(206,188,152,.2)');
+    motif(bc, x, y, 'rgba(255,255,255,.55)');
+  }
+  // Grain du papier.
+  for (let i = 0; i < 9000; i++) { cc.fillStyle = `rgba(${rand() > .5 ? '255,250,240' : '30,20,10'},${rand() * .05})`; cc.fillRect(rand() * W, rand() * H, 1, 1); }
+  // Joint de lés : fine ombre d'un côté, lisière plus claire de l'autre, léger relief.
+  cc.fillStyle = 'rgba(30,18,8,.35)'; cc.fillRect(0, 0, 1, H);
+  cc.fillStyle = 'rgba(255,245,225,.18)'; cc.fillRect(1, 0, 2, H);
+  bc.fillStyle = '#303030'; bc.fillRect(0, 0, 1, H);
+  const map = new THREE.CanvasTexture(color), bumpMap = new THREE.CanvasTexture(bump);
+  map.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [map, bumpMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  return damaskMaps = { map, bumpMap };
+}
+
+function damaskMaterial(fallbackSet, width, height) {
+  const maps = damaskTextures();
+  if (!maps) return new THREE.MeshStandardMaterial({ ...fallbackSet });
+  const repeat = [width / LE, height / LE_HEIGHT];
+  const map = maps.map.clone(), bumpMap = maps.bumpMap.clone();
+  for (const t of [map, bumpMap]) { t.repeat.set(...repeat); t.needsUpdate = true; }
+  // Détail de surface de textures.pbr (variation macro, micro-relief) conservé.
+  const { onBeforeCompile: previous, customProgramCacheKey } = fallbackSet;
+  const material = new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.2, roughness: .78 });
+  const previousKey = customProgramCacheKey ? customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef USE_MAP
+      {
+        // Teinte propre à chaque lé (bain d'impression), à peine perceptible.
+        float le = floor(vMapUv.x);
+        float h = fract(sin(le * 91.7 + 3.1) * 43758.5453);
+        diffuseColor.rgb *= 1. + (h - .5) * .07 * vec3(1., .97, .92);
+      }
+      #endif`);
+    previous?.call(material, shader, renderer);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|wl-damask`;
+  return material;
+}
+
+// ── Habillage de fenêtre ─────────────────────────────────────────────────────────────────
+// Chambranle mouluré, embrasure profonde (tablette) et rideaux de laine tombant au sol en plis
+// irréguliers, sur une tringle de laiton.
+function curtainGeometry(width, height, seed) {
+  const geometry = new THREE.PlaneGeometry(width, height, 64, 28);
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), down = .5 - y / height; // 0 en haut, 1 en bas
+    const phase = x / width * Math.PI * 2 * 6.5 + Math.sin(x * 3.1 + seed) * .8;
+    const amp = .032 + .02 * down + .008 * Math.sin(x * 9 + seed * 2);
+    const z = amp * Math.sin(phase) + .006 * Math.sin(phase * 2.3 + y * 2) + .012 * down * Math.sin(x * 2 + seed);
+    // Le tissu froncé en tête s'évase légèrement vers le bas.
+    p.setXYZ(i, x * (.9 + .14 * down), y, z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame }) {
+  const group = new THREE.Group(); group.name = 'window-dressing';
+  const add = (geometry, material, px, py, pz) => {
+    const m = new THREE.Mesh(geometry, material); m.position.set(px, py, pz);
+    m.castShadow = m.receiveShadow = true; group.add(m); return m;
+  };
+  const casing = .12, t = .03, z = wallZ + t / 2, left = x - w / 2, right = x + w / 2;
+  add(new THREE.BoxGeometry(casing, top - bottom + casing, t), frame, left - casing / 2, (top + bottom) / 2 + casing / 2, z);
+  add(new THREE.BoxGeometry(casing, top - bottom + casing, t), frame, right + casing / 2, (top + bottom) / 2 + casing / 2, z);
+  add(new THREE.BoxGeometry(w + casing * 2, casing, t), frame, x, top + casing / 2, z);
+  add(new THREE.BoxGeometry(w + casing * 2 + .08, .04, t + .025), frame, x, top + casing + .02, z + .012);
+  add(new THREE.BoxGeometry(w + casing * 2, .1, t), frame, x, bottom - .06 - .05, z);
+  // Tringle et embouts.
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa8854a, metalness: .85, roughness: .3 });
+  const rodY = top + .38, rodZ = wallZ + .2, rodLength = w + 1.4;
+  const rod = add(new THREE.CylinderGeometry(.014, .014, rodLength, 12), brass, x, rodY, rodZ);
+  rod.rotation.z = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    add(new THREE.SphereGeometry(.032, 16, 10), brass, x + side * rodLength / 2, rodY, rodZ);
+    add(new THREE.CylinderGeometry(.01, .01, .2, 8), brass, x + side * (rodLength / 2 - .12), rodY, rodZ - .1).rotation.x = Math.PI / 2;
+  }
+  // Rideaux : laine bordeaux, retombée jusqu'au sol, encadrant la fenêtre.
+  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.5, .14, .12], seed: 63 }, [2, 6]),
+    roughness: .95, sheen: .8, sheenRoughness: .55, sheenColor: 0xb06058, side: THREE.DoubleSide });
+  addFiberDetail(fabric, [10, 10], { strength: .18, relief: .4 });
+  const height = rodY - .03, cw = .78;
+  for (const side of [-1, 1]) {
+    const cx = side < 0 ? left - .3 : right + .3;
+    const curtain = add(curtainGeometry(cw, height, side * 2.3), fabric, cx, height / 2 + .015, rodZ);
+    // Anneaux sur la tringle.
+    for (let k = 0; k < 7; k++) add(new THREE.TorusGeometry(.022, .004, 6, 16), brass, cx - cw / 2 + .04 + k * (cw - .08) / 6, rodY - .012, rodZ);
+    curtain.name = 'curtain';
+  }
+  // Ombre douce des rideaux sur le mur (ils en sont décollés de 20 cm).
+  for (const side of [-1, 1]) {
+    const cx = side < 0 ? left - .3 : right + .3;
+    const shade = contactShadow(cw * 1.1, height, { opacity: .3, spread: 1.3 });
+    shade.rotation.x = Math.PI / 2; shade.position.set(cx + .05, height / 2, wallZ + .004); group.add(shade);
+  }
+  scene.add(group);
+}
+
+export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false, dressing = false } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
   // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: .68, envMapIntensity: 1 }));
   floor.rotation.x = -Math.PI/2; floor.position.z = wallZ + depth/2; floor.receiveShadow = true; scene.add(floor);
   // Papier peint (tuiles de 3 m) ou enduit chaulé.
   const plasterSet = wallpaper ? textures.pbr('wallpaper', {}, [width / 3, height / 3]) : textures.pbr('plaster', { tone: [.62, .58, .5] }, [5, 2]);
-  const plaster = new THREE.MeshStandardMaterial({ ...plasterSet });
+  const plaster = wallpaper ? damaskMaterial(plasterSet, width, height) : new THREE.MeshStandardMaterial({ ...plasterSet });
   for (const sx of [-width/2, width/2]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), plaster);
     side.position.set(sx, height/2, wallZ + depth/2);
@@ -23,12 +169,37 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   }
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 1, 1), plaster);
   wall.position.set(0, height/2, wallZ); wall.receiveShadow = true; scene.add(wall);
-  const panelSet = textures.pbr('planks', { tone: [.5, .34, .2], planks: 3, seed: 5 }, [6, 1]);
-  const panelMaterial = new THREE.MeshStandardMaterial({ ...panelSet, roughness: .8 });
-  const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width, 1.25, .05), panelMaterial);
-  wainscot.position.set(0, .625, wallZ + .025); wainscot.receiveShadow = true; scene.add(wainscot);
+  // Lambris à panneaux : plates-bandes moulurées (texture « panel ») d'environ 0,95 m, encadrées
+  // de vrais montants et traverses en saillie (volume, ombres), sous une cimaise.
+  const panels = Math.max(1, Math.round(width / .95)), panelWidth = width / panels;
+  const STILE = .13, RAIL = .11, WAINSCOT = 1.25;
+  const panelTone = { tone: [.5, .34, .2], seed: 5 };
+  const panelMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('panel', panelTone, [panels, 1]), roughness: .7 });
+  const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width, WAINSCOT, .05), panelMaterial);
+  wainscot.position.set(0, WAINSCOT / 2, wallZ + .025); wainscot.receiveShadow = true; scene.add(wainscot);
+  const frameMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('panel', panelTone), roughness: .66 });
+  // UV des pièces du cadre recalées sur la zone correspondante de la texture (montant, traverse).
+  const framePiece = (w, h, u0, u1, v0, v1) => {
+    const geometry = new THREE.BoxGeometry(w, h, .016);
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    return geometry;
+  };
+  const frameZ = wallZ + .05 + .008;
+  const stiles = new THREE.InstancedMesh(framePiece(panelWidth * STILE * 2, WAINSCOT, 1 - STILE, 1 + STILE, 0, 1), frameMaterial, panels + 1);
+  const rails = new THREE.InstancedMesh(framePiece(panelWidth * (1 - STILE * 2), WAINSCOT * RAIL, STILE, 1 - STILE, 0, RAIL), frameMaterial, panels * 2);
+  const at = new THREE.Matrix4();
+  for (let i = 0; i <= panels; i++) stiles.setMatrixAt(i, at.makeTranslation(-width / 2 + i * panelWidth, WAINSCOT / 2, frameZ));
+  for (let i = 0; i < panels; i++) for (const k of [0, 1]) {
+    const yRail = k ? WAINSCOT * (1 - RAIL / 2) : WAINSCOT * RAIL / 2;
+    rails.setMatrixAt(i * 2 + k, at.makeTranslation(-width / 2 + (i + .5) * panelWidth, yRail, frameZ));
+  }
+  for (const m of [stiles, rails]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
   rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; scene.add(rail);
+  // Ombre portée sous la cimaise (lumière venant d'en haut), plaquée sur le lambris.
+  const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
+  railShade.rotation.x = Math.PI / 2; railShade.position.set(0, WAINSCOT - .08, wallZ + .067); scene.add(railShade);
   // Plinthe peinte (laque satinée, blanc cassé un peu patiné), qui reçoit l'ombre des meubles.
   const baseboard = new THREE.Mesh(new THREE.BoxGeometry(width, .16, .07), new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .55 }));
   baseboard.position.set(0, .08, wallZ + .085); baseboard.receiveShadow = true; scene.add(baseboard);
@@ -80,6 +251,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     bar(.05, h, x, y); bar(w, .05, x, y + h * .12);
     const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .3), frame);
     sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; scene.add(sill);
+    if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame });
   }
   return { floor, wall, plaster, view };
 }
@@ -147,16 +319,33 @@ function createPainting(width = 1.15, height = .82) {
   const painting = new THREE.Group(); painting.name = 'wall-painting';
   const canvasMaterial = new THREE.MeshStandardMaterial({ map: paintingTexture(), roughness: .72 });
   const canvas = new THREE.Mesh(new THREE.PlaneGeometry(width, height), canvasMaterial);
-  canvas.position.z = .03;
+  canvas.position.z = .022;
+  // Cadre doré en relief : baguette bombée (arêtes arrondies), filet intérieur plus saillant et
+  // marie-louise en retrait ; la toile est en fond de feuillure.
   const gilt = new THREE.MeshStandardMaterial({ color: 0x9c7a3c, metalness: .8, roughness: .38 });
-  const frame = .075;
-  for (const [w, h, x, y] of [[width + frame * 2, frame, 0, (height + frame) / 2], [width + frame * 2, frame, 0, -(height + frame) / 2],
-    [frame, height, (width + frame) / 2, 0], [frame, height, -(width + frame) / 2, 0]]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, .06), gilt);
-    bar.position.set(x, y, .03); painting.add(bar);
-  }
+  const darkGilt = new THREE.MeshStandardMaterial({ color: 0x6e5428, metalness: .75, roughness: .5 });
+  const linen = new THREE.MeshStandardMaterial({ color: 0xd9cdb4, roughness: .95 });
+  const ring = (inner, band, depth, z, material, radius) => {
+    const W = width + inner * 2, H = height + inner * 2;
+    for (const [w, h, x, y] of [[W + band * 2, band, 0, (H + band) / 2], [W + band * 2, band, 0, -(H + band) / 2],
+      [band, H, (W + band) / 2, 0], [band, H, -(W + band) / 2, 0]]) {
+      const bar = new THREE.Mesh(new RoundedBoxGeometry(w, h, depth, 2, Math.min(radius, band / 2.2, depth / 2.2)), material);
+      bar.position.set(x, y, z); painting.add(bar);
+    }
+  };
+  ring(0, .05, .022, .014, linen, .004);          // marie-louise
+  ring(.05, .018, .05, .03, darkGilt, .008);      // filet intérieur
+  ring(.068, .07, .065, .0325, gilt, .022);       // baguette
   painting.add(canvas);
   painting.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true; });
+  // Verre de protection : presque invisible, il ne se lit que par un reflet doux.
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(width + .1, height + .1), new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, roughness: .06, metalness: 0, transparent: true, opacity: .1, envMapIntensity: 1.4, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false
+  }));
+  glass.position.z = .05; glass.userData.noAO = true; glass.renderOrder = 2; painting.add(glass);
+  // Ombre du cadre sur le mur (décollé de quelques millimètres en bas, accroché en haut).
+  const shade = contactShadow(width + .3, height + .3, { opacity: .5, spread: 1.25 });
+  shade.rotation.x = Math.PI / 2; shade.position.set(0, -.03, .002); painting.add(shade);
   return painting;
 }
 
@@ -182,7 +371,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
   lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
 
-  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true });
+  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true });
   const painting = createPainting();
   painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);

@@ -9,39 +9,158 @@ import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 const LOG = .34; // diamètre des rondins
 
+// Bois de bout des rondins : cernes concentriques irréguliers, fentes de retrait rayonnantes,
+// aubier plus clair et écorce sombre au pourtour. Canvas mis en cache (null sous Node).
+let endGrain = null;
+function endGrainTexture() {
+  if (endGrain || typeof document === 'undefined') return endGrain;
+  const size = 256, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d'), c = size / 2;
+  let state = 7;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  ctx.fillStyle = '#3a2716'; ctx.fillRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(c * 1.04, c * .97, 0, c, c, c * .94);
+  g.addColorStop(0, '#8a6440'); g.addColorStop(.75, '#b48a5e'); g.addColorStop(.93, '#c9a77c'); g.addColorStop(1, '#4a321e');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, c * .94, 0, Math.PI * 2); ctx.fill();
+  for (let r = 3; r < c * .9; r += 2 + rand() * 4) {
+    ctx.strokeStyle = `rgba(60,36,18,${.18 + rand() * .25})`; ctx.lineWidth = .6 + rand() * 1.2;
+    ctx.beginPath();
+    for (let a = 0; a <= 64; a++) {
+      const t = a / 64 * Math.PI * 2, rr = r * (1 + .04 * Math.sin(t * 3 + r * .1));
+      const x = c * 1.04 - r * .04 + Math.cos(t) * rr, y = c * .97 + r * .03 + Math.sin(t) * rr;
+      a ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(25,14,6,.75)';
+  for (let k = 0; k < 4; k++) {
+    const a = rand() * Math.PI * 2, r0 = c * (.1 + rand() * .3);
+    ctx.lineWidth = 1 + rand() * 1.5;
+    ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
+    ctx.lineTo(c + Math.cos(a + .05) * c * .92, c + Math.sin(a + .05) * c * .92); ctx.stroke();
+  }
+  endGrain = new THREE.CanvasTexture(canvas);
+  endGrain.colorSpace = THREE.SRGBColorSpace;
+  return endGrain;
+}
+
+// UV des rondins instanciés : u (axe) multiplié par la longueur de l'instance (échelle du fil
+// constante) et décalage pseudo-aléatoire propre à chaque rondin. Chaîné au détail de surface.
+function logLengthUv(material) {
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      #ifdef USE_INSTANCING
+      {
+        float wlLen = length(instanceMatrix[0].xyz);
+        vec2 wlOff = fract(sin(vec2(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719)),
+          dot(instanceMatrix[3].xyz, vec3(39.346, 11.135, 83.155)))) * 43758.5453);
+        #ifdef USE_MAP
+          vMapUv = vec2(vMapUv.x * wlLen, vMapUv.y) + wlOff;
+        #endif
+        #ifdef USE_NORMALMAP
+          vNormalMapUv = vec2(vNormalMapUv.x * wlLen, vNormalMapUv.y) + wlOff;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv = vec2(vRoughnessMapUv.x * wlLen, vRoughnessMapUv.y) + wlOff;
+        #endif
+      }
+      #endif`);
+    previous?.call(material, shader, renderer);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|wl-log-uv`;
+}
+
+
+// Plaid drapé : nappe à plat sur l'assise (z < 0,3) puis retombant devant le coussin, avec des plis
+// qui s'ouvrent vers le bas et un ourlet légèrement ondulé. Repère : dessus de l'assise en y = 0.
+function drapeGeometry(width = .7, length = 1.05) {
+  const geometry = new THREE.PlaneGeometry(width, length, 28, 42);
+  const p = geometry.attributes.position, edge = .42, radius = .06;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), s = length / 2 - p.getY(i) - .1; // abscisse le long du plaid (depuis le dossier)
+    let y, z;
+    if (s < edge) { y = 0; z = s; }
+    else if (s < edge + radius * Math.PI / 2) { const a = (s - edge) / radius; y = -radius * (1 - Math.cos(a)); z = edge + radius * Math.sin(a); }
+    else { y = -radius - (s - edge - radius * Math.PI / 2); z = edge + radius + .02 * (s - edge); }
+    const fall = Math.max(0, -y) / .5;
+    const fold = .022 * Math.sin(x * 26 + 1.3) * fall + .012 * Math.sin(x * 47) * fall + .004 * Math.sin(x * 15 + s * 9);
+    y += .004 * Math.sin(x * 11 + s * 7) * (1 - fall);
+    p.setXYZ(i, x * (1 + .12 * fall), y, z + fold);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 // Chalet en rondins : le mur du fond garde deux grandes baies pour que la neige reste dehors.
 export function createCabinEnvironment(scene, { floor, textures, quality = 'medium' }) {
-  const logSet = textures.pbr('planks', { tone: [.55, .36, .21], planks: 1, seed: 12 }, [1, 5]);
-  const logMaterial = new THREE.MeshStandardMaterial({ ...logSet, roughness: .78 });
-  const logGeometry = new THREE.CylinderGeometry(.5, .5, 1, 20, 1);
+  // Rondins : le fil du bois court le long du rondin (UV permutées : u = axe), à l'échelle réelle
+  // quelle que soit la longueur de l'instance (u multiplié par la longueur dans le shader), avec un
+  // décalage propre à chaque rondin. Couleurs de sommets : les flancs haut et bas, tournés vers les
+  // rondins voisins, sont dans la pénombre du joint ; la face vue reste claire (volume cylindrique).
+  const logSet = textures.pbr('planks', { tone: [.55, .36, .21], planks: 1, seed: 12 }, [.45, 1]);
+  const logMaterial = new THREE.MeshStandardMaterial({ ...logSet, roughness: .8, vertexColors: true });
+  logLengthUv(logMaterial);
+  const logGeometry = new THREE.CylinderGeometry(.5, .5, 1, 28, 1);
   logGeometry.rotateZ(Math.PI/2);
+  {
+    const uv = logGeometry.attributes.uv, n = logGeometry.attributes.normal, colors = [];
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getY(i), uv.getX(i));
+      const ny = Math.abs(n.getY(i)), side = Math.abs(n.getX(i)) > .5;
+      const shade = side ? 1 : .42 + .58 * (1 - Math.pow(ny, 3));
+      colors.push(shade, shade * .97, shade * .94);
+    }
+    logGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  }
   const logs = [];
   const addLog = (x0, x1, y, z, alongZ = false) => logs.push({ x0, x1, y, z, alongZ });
-  for (let y = LOG/2; y < 7; y += LOG * .92) {
-    const inWindow = y > 1.65 && y < 5.7;
-    if (inWindow) { addLog(-7.6, -6.95, y, -4); addLog(-1.4, 1.4, y, -4); addLog(6.95, 7.6, y, -4); }
-    else addLog(-7.7, 7.7, y, -4);
-    addLog(-4.3, 8.2, y, -7.5, true); addLog(-4.3, 8.2, y, 7.5, true);
+  // Angles à mi-bois : les rangs alternent, les bouts des rondins dépassent d'un mur ou de l'autre
+  // (avec leur bois de bout cerné) au lieu de s'arrêter tous dans le même plan.
+  let row = 0;
+  for (let y = LOG/2; y < 7; y += LOG * .92, row++) {
+    const inWindow = y > 1.65 && y < 5.7, odd = row % 2 ? .18 : 0;
+    if (inWindow) { addLog(-7.6 - odd, -6.95, y, -4); addLog(-1.4, 1.4, y, -4); addLog(6.95, 7.6 + odd, y, -4); }
+    else addLog(-7.7 - odd, 7.7 + odd, y, -4);
+    addLog(-4.3 - (.18 - odd), 8.2, y, -7.5, true); addLog(-4.3 - (.18 - odd), 8.2, y, 7.5, true);
   }
-  const instanced = new THREE.InstancedMesh(logGeometry, logMaterial, logs.length);
+  const endMaterial = new THREE.MeshStandardMaterial({ map: endGrainTexture(), color: 0xb08a62, roughness: .9 });
+  const instanced = new THREE.InstancedMesh(logGeometry, [logMaterial, endMaterial, endMaterial], logs.length);
   const t = new THREE.Object3D();
   // Chaque rondin est un arbre différent : teinte (aubier plus clair, bois plus grisé par le
-  // temps), roulis autour de son axe (le fil et les nœuds de la texture ne s'alignent plus d'un
-  // rondin à l'autre) et diamètre légèrement inégal.
+  // temps) et diamètre légèrement inégal.
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const logTint = new THREE.Color();
   logs.forEach(({ x0, x1, y, z, alongZ }, i) => {
     const length = x1 - x0, center = (x0 + x1) / 2;
     const wobble = 1 + .06 * Math.sin(i * 12.9) + .04 * (hash(i + 3) - .5);
-    const roll = hash(i) * Math.PI * 2;
-    if (alongZ) { t.position.set(z, y, center); t.rotation.set(roll, Math.PI/2, 0, 'YXZ'); }
-    else { t.position.set(center, y, z); t.rotation.set(roll, 0, 0, 'XYZ'); }
+    if (alongZ) { t.position.set(z, y, center); t.rotation.set(0, Math.PI/2, 0); }
+    else { t.position.set(center, y, z); t.rotation.set(0, 0, 0); }
     t.scale.set(length, LOG * wobble, LOG * wobble);
     t.updateMatrix(); instanced.setMatrixAt(i, t.matrix);
     const tone = .7 + .5 * hash(i + 7), grey = hash(i + 11) * .3;
     logTint.setRGB(tone * (1 - grey * .2), tone * (1 - grey * .05), tone * (1 + grey * .25));
     instanced.setColorAt(i, logTint);
   });
+  // Calfeutrage : bande de mortier clair (chaux et filasse) dans le joint entre deux rangs ; un
+  // ruban plat par rondin, en retrait, que la rondeur des rondins ne laisse voir que sur 2 à 3 cm.
+  const chinkSet = textures.pbr('plaster', { tone: [.8, .76, .68] }, [6, .2]);
+  const chinkMaterial = new THREE.MeshStandardMaterial({ ...chinkSet, roughness: .95 });
+  const chinkGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const chinkRows = logs.filter(({ y }) => y + LOG * .92 < 7);
+  const chinks = new THREE.InstancedMesh(chinkGeometry, chinkMaterial, chinkRows.length);
+  chinkRows.forEach(({ x0, x1, y, z, alongZ }, i) => {
+    const length = x1 - x0 - .02, center = (x0 + x1) / 2, cy = y + LOG * .46;
+    if (alongZ) { t.position.set(z, cy, center); t.rotation.set(0, Math.PI/2, 0); }
+    else { t.position.set(center, cy, z); t.rotation.set(0, 0, 0); }
+    t.scale.set(length, LOG * .42, LOG * .68);
+    t.updateMatrix(); chinks.setMatrixAt(i, t.matrix);
+  });
+  chinks.receiveShadow = true;
+  // Enfant des rondins (repère identique) : masqué avec eux dans les scènes de référence.
+  instanced.add(chinks);
   instanced.castShadow = instanced.receiveShadow = true;
   scene.add(instanced);
 
@@ -129,10 +248,10 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
 
   // Canapé en laine bouillie : socle sur pieds tournés, coussins d'assise et de dossier séparés
   // et bombés (ils s'affaissent au centre), accoudoirs roulés, plaid écossais et coussin.
-  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.36, .15, .1], seed: 52 }, [3, 3]),
-    roughness: .95, sheen: .7, sheenRoughness: .7, sheenColor: 0x8a5a48 });
+  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.54, .24, .15], seed: 52 }, [3, 3]),
+    roughness: .95, sheen: .85, sheenRoughness: .6, sheenColor: 0xa8705a });
   const plaid = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { plaid: true, seed: 54 }, [1.4, 1.4]),
-    roughness: .95, sheen: .7, sheenRoughness: .6, sheenColor: 0x9a7060 });
+    roughness: .95, sheen: .7, sheenRoughness: .6, sheenColor: 0x9a7060, side: THREE.DoubleSide });
   const sofa = new THREE.Group();
   sofa.position.set(-4, 0, .9); sofa.rotation.y = .25;
   const plump = (geometry, amount) => {
@@ -156,6 +275,15 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; m.receiveShadow = true; sofa.add(m);
     return m;
   };
+  const piping = new THREE.MeshPhysicalMaterial({ color: 0x3a1710, roughness: .9, sheen: .6, sheenColor: 0x8a5a48 });
+  const pipeGeometry = new THREE.CylinderGeometry(.009, .009, 1, 8, 1).rotateZ(Math.PI / 2);
+  const pipe = (mesh, w, h, d) => {
+    for (const sy of [-1, 1]) {
+      const p = new THREE.Mesh(pipeGeometry, piping);
+      p.scale.x = w - .1; p.position.set(0, sy * (h / 2 - .012), d / 2 - .012);
+      mesh.add(p);
+    }
+  };
   cushion(2.1, .26, .95, 0, .24, 0, { radius: .05 });
   cushion(2.1, .62, .24, -.0, .66, -.43, { radius: .07 });
   for (const x of [-1, 1]) {
@@ -165,13 +293,17 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     roll.rotation.x = Math.PI / 2; roll.position.set(x * 1, .78, .02); roll.castShadow = roll.receiveShadow = true; sofa.add(roll);
   }
   for (const x of [-.44, .44]) {
-    cushion(.86, .17, .8, x, .45, .07, { puff: .035, radius: .07 });
-    cushion(.84, .48, .18, x, .78, -.25, { rx: -.18, puff: .03, radius: .08 });
+    const seat = cushion(.86, .17, .8, x, .45, .07, { puff: .06, radius: .07 });
+    const back = cushion(.84, .48, .18, x, .78, -.25, { rx: -.18, puff: .05, radius: .08 });
+    // Liseré (passepoil) le long des coutures avant des coussins : il dessine leur volume.
+    pipe(seat, .86, .17, .8); pipe(back, .84, .48, .18);
   }
   const pillow = cushion(.42, .4, .13, -.62, .73, -.07, { material: plaid, rx: -.35, puff: .04, radius: .06 });
   pillow.rotation.y = .3;
-  const throwBlanket = cushion(.72, .035, 1.02, .5, .585, .06, { material: plaid, radius: .015 });
-  throwBlanket.rotation.z = -.04;
+  // Plaid posé en travers : à plat sur l'assise, il retombe par-dessus le bord avant en plis lâches.
+  const throwBlanket = new THREE.Mesh(drapeGeometry(), plaid);
+  throwBlanket.position.set(.45, .6, .02); throwBlanket.rotation.y = -.12;
+  throwBlanket.castShadow = throwBlanket.receiveShadow = true; sofa.add(throwBlanket);
   // Bois des assises : copie du matériau des poutres (seatModel.woodTint ne teinte pas le plafond).
   const seatWood = beamMaterial.clone();
   const footGeometry = new THREE.LatheGeometry([[0, 0], [.03, 0], [.04, .07], [.045, .1], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
@@ -214,6 +346,10 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     group.add(set);
     return cushionSets[key] = set;
   };
+  // Pied des murs de rondins : pénombre au sol le long des trois murs (angle rentrant).
+  const footing = (w, x, z, ry) => { const m = contactShadow(w, .6, { kind: 'edge', opacity: .55 }); m.position.set(x, .004, z); m.rotation.y = ry; scene.add(m); };
+  footing(15, 0, -3.83 + .3, 0);
+  for (const side of [-1, 1]) footing(12, side * (7.33 - .3), 2, -side * Math.PI / 2);
   // Ombres de contact des assises (le profil Équilibré n'a pas d'occlusion ambiante).
   sofa.add(contactShadow(2.3, 1.05, { opacity: .8 }));
   chair.add(contactShadow(1.05, .85, { opacity: .75 }));
