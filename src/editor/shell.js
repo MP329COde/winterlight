@@ -7,16 +7,22 @@ const tool = (label, title, extra = {}) => el('button', { type: 'button', classN
 export function buildShell(root) {
   const ui = { root };
   ui.sceneSelect = el('select', { id: 'ed-scene', title: 'Scène éditée' });
-  ui.newScene = el('button', { type: 'button', className: 'ed-button secondary', textContent: '+ Nouveau fond', id: 'ed-new' });
+  // Libellés longs et courts : la barre se compacte sur les fenêtres étroites (editor.css).
+  const label = (long, short) => [el('span', { className: 'ed-long', textContent: long }), el('span', { className: 'ed-short', textContent: short })];
+  ui.newScene = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-new', title: 'Créer un nouveau fond de scène' }, ...label('+ Nouveau fond', '+ Fond'));
   ui.undo = tool('↶', 'Annuler (Ctrl+Z)', { id: 'ed-undo' });
   ui.redo = tool('↷', 'Rétablir (Ctrl+Maj+Z)', { id: 'ed-redo' });
+  // Flèches dessinées (les glyphes ↶ ↷ manquent à Inter et tombent sur une police de secours minuscule).
+  const arrow = flip => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+  ui.undo.innerHTML = arrow(false); ui.undo.setAttribute('aria-label', 'Annuler');
+  ui.redo.innerHTML = arrow(true); ui.redo.setAttribute('aria-label', 'Rétablir');
   ui.modes = ['translate', 'rotate', 'scale'].map((mode, i) => {
     const button = tool(['Déplacer', 'Tourner', 'Échelle'][i], `${['Déplacer', 'Tourner', 'Mettre à l’échelle'][i]} (${'WER'[i]})`, { className: 'ed-tool ed-mode' });
     button.dataset.mode = mode;
     return button;
   });
   ui.snap = tool('Aimanter', 'Aimantation : 5 cm, 15°', { className: 'ed-tool ed-toggle', id: 'ed-snap' });
-  ui.preview = tool('Caméra du précalcul', 'Voir la scène depuis sa caméra fixe (P)', { className: 'ed-tool ed-toggle', id: 'ed-preview' });
+  ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: 'Voir la scène depuis sa caméra fixe du précalcul (P)' }, ...label('Caméra du précalcul', 'Caméra fixe'));
   ui.quality = el('select', { id: 'ed-quality', title: 'Qualité de l’aperçu' },
     el('option', { value: 'edit', textContent: 'Aperçu rapide' }), el('option', { value: 'final', textContent: 'Aperçu final' }));
   ui.bake = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Précalculer', id: 'ed-bake', title: 'Précalcule cette scène pour la livrer avec l’application' });
@@ -41,6 +47,8 @@ export function buildShell(root) {
   ui.help = el('p', { className: 'ed-help', textContent: 'Clic : sélectionner · Glisser : tourner · Clic droit : déplacer la vue · Molette : zoom · F : cadrer · Suppr : effacer' });
 
   root.className = 'ed';
+  const leftSplit = splitter('ed-left', 'Largeur de la bibliothèque et de la hiérarchie', 1);
+  const rightSplit = splitter('ed-right', 'Largeur de l’inspecteur', -1);
   root.append(
     el('header', { className: 'ed-top' },
       el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
@@ -50,15 +58,25 @@ export function buildShell(root) {
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
       el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.quality),
       el('div', { className: 'ed-spacer' }),
-      ui.dirty, ui.bake, ui.save),
+      ui.bake, ui.save),
     el('aside', { className: 'ed-left' },
       el('div', { className: 'ed-panel' }, el('p', { className: 'ed-eyebrow', textContent: 'BIBLIOTHÈQUE' }), ui.library),
-      el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy)),
-    el('main', { className: 'ed-view' }, ui.canvas, ui.drop, ui.help, ui.progress),
-    el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'INSPECTEUR' }), ui.inspector)),
+      el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy), leftSplit),
+    el('main', { className: 'ed-view' }, ui.canvas, ui.drop, ui.dirty, ui.help, ui.progress),
+    el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'INSPECTEUR' }), ui.inspector), rightSplit),
     ui.trees,
     el('footer', { className: 'ed-foot' }, ui.status),
     ui.dialog);
+
+  // Ateliers de l'onglet Modèles : séparateurs posés sur chaque grille .te dès qu'elle apparaît.
+  new MutationObserver(() => {
+    for (const grid of ui.trees.querySelectorAll('.te')) {
+      if (grid.querySelector(':scope > .ed-split')) continue;
+      grid.append(splitter('te-side', 'Largeur de la liste des modèles', 1, '.te-side'),
+        splitter('te-insp', 'Largeur des paramètres', -1, '.te-inspector'));
+      if (!grid.classList.contains('ce')) grid.append(splitter('te-shape', 'Largeur de la silhouette', -1, '.te-shape'));
+    }
+  }).observe(ui.trees, { childList: true, subtree: true });
 
   ui.bind = ed => {
       ui.tabs.forEach(button => button.addEventListener('click', () => ed.setTab(button.dataset.tab)));
@@ -121,6 +139,75 @@ export function buildShell(root) {
     });
   };
   return ui;
+}
+
+// Colonnes redimensionnables : la largeur choisie est une variable CSS sur <html> (bornée par
+// editor.css selon la fenêtre) et mémorisée dans localStorage. Double-clic : largeur par défaut.
+const LAYOUT_KEY = 'winterlight.editor.layout';
+const SPLIT_MIN = { 'ed-left': 200, 'ed-right': 260, 'te-side': 200, 'te-insp': 260, 'te-shape': 200 };
+// Part maximale de la fenêtre : mêmes bornes que les min(…, Nvw) d'editor.css et tree-editor.css.
+const SPLIT_MAX = { 'ed-left': .30, 'ed-right': .36, 'te-side': .28, 'te-insp': .32, 'te-shape': .24 };
+const readLayout = () => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY)) ?? {}; } catch { return {}; } };
+const layout = readLayout();
+for (const [name, width] of Object.entries(layout)) {
+  if (SPLIT_MIN[name] && Number.isFinite(width)) document.documentElement.style.setProperty(`--${name}`, `${width}px`);
+}
+function storeWidth(name, width) {
+  if (width == null) { delete layout[name]; document.documentElement.style.removeProperty(`--${name}`); }
+  else { layout[name] = Math.round(width); document.documentElement.style.setProperty(`--${name}`, `${layout[name]}px`); }
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* stockage indisponible : réglage non mémorisé */ }
+}
+
+function splitter(name, label, direction, panelSelector) {
+  const handle = el('div', { className: 'ed-split', title: `${label} : glisser pour ajuster, double-clic pour rétablir`, tabIndex: 0 });
+  handle.dataset.split = name;
+  handle.setAttribute('role', 'separator');
+  handle.setAttribute('aria-orientation', 'vertical');
+  handle.setAttribute('aria-label', label);
+  const panel = () => panelSelector ? handle.parentElement?.querySelector(panelSelector) : handle.parentElement;
+  const resize = width => {
+    // Le centre (vue 3D) garde au moins 320 px ; la feuille de style borne aussi selon la fenêtre.
+    const host = panel(); if (!host) return;
+    const grid = host.parentElement.getBoundingClientRect();
+    // Largeur des autres colonnes latérales (deux panneaux empilés comptent pour une colonne).
+    const hostLeft = Math.round(host.getBoundingClientRect().left), columns = new Map();
+    for (const child of host.parentElement.children) {
+      if (child === host || !child.offsetWidth || !child.matches('.ed-left, .ed-right, .te-side, .te-inspector, .te-shape')) continue;
+      const left = Math.round(child.getBoundingClientRect().left);
+      if (left !== hostLeft) columns.set(left, child.offsetWidth);
+    }
+    const others = [...columns.values()].reduce((sum, width) => sum + width, 0);
+    const max = Math.max(SPLIT_MIN[name], Math.min(grid.width - others - 320, innerWidth * SPLIT_MAX[name]));
+    storeWidth(name, Math.min(max, Math.max(SPLIT_MIN[name], width)));
+  };
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const host = panel(); if (!host) return;
+    const startX = event.clientX, startWidth = host.getBoundingClientRect().width;
+    handle.setPointerCapture(event.pointerId);
+    document.body.classList.add('ed-resizing');
+    const move = moveEvent => resize(startWidth + direction * (moveEvent.clientX - startX));
+    const end = () => {
+      document.body.classList.remove('ed-resizing');
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  });
+  handle.addEventListener('dblclick', () => storeWidth(name, null));
+  handle.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 64 : 16;
+    const delta = { ArrowLeft: -step, ArrowRight: step }[event.key];
+    if (event.key === 'Home' || event.key === 'Enter') { event.preventDefault(); storeWidth(name, null); return; }
+    if (!delta) return;
+    event.preventDefault();
+    const host = panel(); if (host) resize(host.getBoundingClientRect().width + direction * delta);
+  });
+  return handle;
 }
 
 let statusTimer = 0;

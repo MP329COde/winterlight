@@ -1,5 +1,10 @@
 /* Atelier des modèles de sapins (tree-editor.js). Jetons : Winterlight_design-systeme/tokens.css. */
-.te { display: grid; height: 100%; min-height: 0; grid-template-columns: 256px minmax(0, 1fr) 248px 320px;
+/* Colonnes proportionnelles à la fenêtre, ou réglées aux séparateurs (--te-side / --te-shape / --te-insp sur <html>,
+   posées par shell.js), toujours bornées pour laisser de la place à l'aperçu. */
+.te { --te-side-w: max(200px, min(var(--te-side, clamp(232px, 15vw, 380px)), 28vw));
+  --te-shape-w: max(200px, min(var(--te-shape, clamp(240px, 14vw, 360px)), 24vw));
+  --te-insp-w: max(260px, min(var(--te-insp, clamp(300px, 18vw, 460px)), 32vw));
+  position: relative; display: grid; height: 100%; min-height: 0; grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-shape-w) var(--te-insp-w);
   grid-template-areas: "side main shape insp"; background: var(--bg-canvas); color: var(--text-primary); }
 .te .ed-eyebrow { margin: 0 0 var(--space-2); }
 .te-help { margin: 2px 0 0; color: var(--text-muted); font: 400 11.5px/1.4 var(--font-sans); }
@@ -8,7 +13,7 @@
 .te-error:not(:empty)::before { content: "⚠ "; }
 
 /* Liste */
-.te-side { grid-area: side; display: flex; flex-direction: column; min-height: 0; gap: var(--space-2); padding: var(--space-4) var(--space-3) var(--space-3);
+.te-side { grid-area: side; display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: var(--space-2); padding: var(--space-4) var(--space-3) var(--space-3);
   background: var(--bg-window); border-right: 1px solid var(--border-subtle); }
 .te-side-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--space-1); }
 .te-list-count { color: var(--text-muted); font: var(--text-caption); }
@@ -28,8 +33,8 @@
 .te-row-badges { display: flex; gap: 3px; }
 .te-swatch { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff2e; }
 .te-empty { padding: var(--space-4) var(--space-2); color: var(--text-muted); }
-.te-side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
-.te-side-actions .ed-button { height: 30px; padding: 0 var(--space-2); font-size: 12px; }
+.te-side-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
+.te-side-actions .ed-button { height: auto; min-height: 30px; min-width: 0; padding: 4px var(--space-2); font-size: 12px; line-height: 1.25; white-space: normal; text-align: center; }
 
 .te-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: var(--radius-pill); font: 600 10px/1 var(--font-sans); letter-spacing: .02em; white-space: nowrap; }
 .te-badge.cool { background: var(--cool-subtle); color: var(--accent-cool); }
@@ -39,9 +44,9 @@
 
 /* Centre : en-tête, aperçu, statut */
 .te-main { grid-area: main; display: grid; grid-template-rows: auto minmax(0, 1fr) 30px; min-width: 0; min-height: 0; }
-.te-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 72px; padding: 0 var(--space-4);
+.te-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 72px; padding: 10px var(--space-4);
   border-bottom: 1px solid var(--border-subtle); background: var(--bg-window); }
-.te-head-text { min-width: 0; display: grid; gap: 2px; }
+.te-head-text { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
 .te-title-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .te-title { margin: 0; font: 500 24px/30px var(--font-display); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .te-badges { display: flex; gap: 4px; flex: none; }
@@ -49,17 +54,22 @@
 .te-id { color: var(--text-muted); font: 400 11px/16px var(--font-mono); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .te-dirty { color: var(--accent-primary); font: var(--text-caption); white-space: nowrap; visibility: hidden; }
 .te.is-dirty .te-dirty { visibility: visible; }
-.te-head-actions { display: flex; gap: var(--space-2); flex: none; }
+.te-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); flex: none; margin-left: auto; }
 
 .te-stage { position: relative; min-height: 0; overflow: hidden; background: #26302c; }
 .te-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.te-stage-tools { position: absolute; top: var(--space-3); left: var(--space-3); display: flex; gap: var(--space-2); }
+.te-stage-tools { position: absolute; top: var(--space-3); left: var(--space-3); right: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); pointer-events: none; }
+.te-stage-tools > * { pointer-events: auto; }
 .te-stage-tools .ed-tool { background: color-mix(in srgb, var(--bg-window) 82%, transparent); backdrop-filter: blur(6px); }
 .te-segment { display: flex; }
 .te-segment .ed-tool { border-radius: 0; margin-left: -1px; }
 .te-segment .ed-tool:first-child { border-radius: var(--radius-field) 0 0 var(--radius-field); margin-left: 0; }
 .te-segment .ed-tool:last-child { border-radius: 0 var(--radius-field) var(--radius-field) 0; }
-.te-timing { position: absolute; right: var(--space-3); bottom: var(--space-2); color: var(--text-muted); font: 400 10.5px/1 var(--font-mono); pointer-events: none; }
+.te-timing { position: absolute; right: var(--space-3); bottom: var(--space-2); padding: 3px 8px; border-radius: var(--radius-pill); color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-window) 78%, transparent); font: 400 10.5px/1 var(--font-mono); pointer-events: none; }
+.te-timing:empty { display: none; }
+/* Aide de navigation à gauche, durée de l'aperçu à droite : jamais l'une sur l'autre. */
+.te-timing.te-hint { right: auto; left: var(--space-3); max-width: calc(100% - 150px); font-family: var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .te-frozen { position: absolute; top: var(--space-3); right: var(--space-3); padding: 4px 10px; border-radius: var(--radius-pill);
   background: var(--danger-subtle); color: var(--danger); font: var(--text-caption); opacity: 0; transition: opacity var(--duration-control) var(--ease-standard); pointer-events: none; }
 .te-frozen.shown { opacity: 1; }
@@ -69,12 +79,12 @@
 .te-status[data-tone=success] { color: var(--success); }
 
 /* Silhouette */
-.te-shape { grid-area: shape; display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-3);
+.te-shape { grid-area: shape; display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; min-width: 0; overflow-y: auto; padding: var(--space-4) var(--space-3);
   background: var(--surface-1); border-left: 1px solid var(--border-subtle); }
 .te-silhouette { display: grid; gap: var(--space-2); }
 .te-silhouette-frame { height: clamp(260px, 52vh, 460px); border: 1px solid var(--border-subtle); border-radius: var(--radius-field); background: var(--bg-window); }
 .te-silhouette-canvas { display: block; width: 100%; height: 100%; touch-action: none; border-radius: inherit; }
-.te-silhouette-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.te-silhouette-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .te-inline-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
 .te-inline-switch input { accent-color: var(--accent-primary); }
 .te-stepper { display: inline-flex; align-items: center; gap: 4px; }
@@ -84,7 +94,7 @@
 .te-presets .ed-tool { width: 100%; font-size: 12px; }
 
 /* Inspecteur */
-.te-inspector { grid-area: insp; min-height: 0; overflow-y: auto; padding: var(--space-4); background: var(--surface-1); border-left: 1px solid var(--border-subtle); }
+.te-inspector { grid-area: insp; min-height: 0; min-width: 0; overflow-y: auto; padding: var(--space-4); background: var(--surface-1); border-left: 1px solid var(--border-subtle); }
 .te-inspector-body { display: grid; gap: var(--space-2); }
 .te-general:not(:empty) { margin-bottom: var(--space-2); }
 .te-section { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
@@ -106,15 +116,23 @@
 .te-dialog-error:empty::before { content: none; }
 
 /* Écrans étroits : la silhouette passe au-dessus des paramètres. */
+/* Silhouette et paramètres empilés dans la même colonne : chacun défile seul, la silhouette ne
+   prend jamais plus de la moitié de la hauteur. */
 @media (max-width: 1280px) {
-  .te { grid-template-columns: 232px minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr);
+  .te { grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-insp-w); grid-template-rows: fit-content(50%) minmax(0, 1fr);
     grid-template-areas: "side main shape" "side main insp"; }
-  .te-shape { border-bottom: 1px solid var(--border-subtle); overflow: visible; }
-  .te-silhouette-frame { height: 240px; }
+  .te-shape { border-bottom: 1px solid var(--border-subtle); overflow-y: auto; }
+  .te-silhouette-frame { height: clamp(160px, 30vh, 240px); }
+  .te > .ed-split[data-split=te-shape] { display: none; }
 }
+
+/* Séparateurs posés par shell.js sur la grille de l'atelier. */
+.te > .ed-split[data-split=te-side] { left: calc(var(--te-side-w) - 5px); }
+.te > .ed-split[data-split=te-insp] { right: calc(var(--te-insp-w) - 4px); }
+.te > .ed-split[data-split=te-shape] { right: calc(var(--te-insp-w) + var(--te-shape-w) - 4px); }
 .te-head-actions .ed-button { height: 30px; padding: 0 var(--space-3); font-size: 12px; }
 .te-title-row { flex-wrap: nowrap; }
 
 /* Intégration dans l'éditeur (onglet « Modèles ») : l'atelier recouvre les trois colonnes de la scène. */
-.ed-trees { grid-row: 2; grid-column: 1 / -1; min-height: 0; align-self: stretch; height: 100%; z-index: 3; background: var(--bg-canvas); }
+.ed-trees { grid-row: 2; grid-column: 1 / -1; min-width: 0; min-height: 0; align-self: stretch; height: 100%; z-index: 3; background: var(--bg-canvas); }
 .ed.trees-mode .ed-top > .ed-group:not(.ed-tabs), .ed.trees-mode #ed-bake, .ed.trees-mode #ed-save, .ed.trees-mode .ed-dirty { display: none; }

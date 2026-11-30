@@ -16,14 +16,19 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 ::selection { background: var(--accent-subtle); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
-.ed { display: grid; height: 100vh; grid-template-columns: 272px minmax(0, 1fr) 320px; grid-template-rows: 56px minmax(0, 1fr) 30px;
+/* Colonnes : largeur par défaut proportionnelle à la fenêtre, ou choisie au séparateur (--ed-left / --ed-right
+   posées sur <html> par shell.js), toujours bornée pour laisser au moins ~1/3 de la fenêtre à la vue 3D. */
+.ed { --ed-left-w: max(200px, min(var(--ed-left, clamp(240px, 17vw, 380px)), 30vw));
+  --ed-right-w: max(260px, min(var(--ed-right, clamp(280px, 21vw, 460px)), 36vw));
+  display: grid; height: 100vh; height: 100dvh; grid-template-columns: var(--ed-left-w) minmax(0, 1fr) var(--ed-right-w); grid-template-rows: auto minmax(0, 1fr) 30px;
   grid-template-areas: "top top top" "left view right" "foot foot foot"; }
 .ed.previewing { grid-template-columns: 0 minmax(0, 1fr) 0; }
+.ed.previewing .ed-split { display: none; }
 .ed.previewing .ed-left, .ed.previewing .ed-right { visibility: hidden; }
 
 /* Barre supérieure */
-.ed-top { grid-area: top; height: 56px; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); background: var(--bg-window);
-  border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.ed-top { grid-area: top; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); row-gap: 8px; padding: 11px var(--space-3) 11px var(--space-4);
+  background: var(--bg-window); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
 .ed-brand { display: flex; align-items: center; gap: 10px; flex: none; white-space: nowrap; margin-right: var(--space-1); }
 .ed-brand img { width: 36px; height: 36px; flex: none; }
 .ed-brand-text { display: grid; line-height: 1; }
@@ -31,6 +36,7 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 .ed-brand em { font: 600 10px/12px var(--font-sans); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-primary); margin-top: 3px; }
 .ed-group { display: flex; flex: none; align-items: center; gap: 6px; padding-left: var(--space-2); border-left: 1px solid var(--border-subtle); }
 .ed-spacer { flex: 1; }
+#ed-bake { margin-left: auto; } /* reste calé à droite quand la barre passe sur deux lignes */
 .ed-segment { gap: 0; }
 .ed-segment .ed-tool { border-radius: 0; margin-left: -1px; }
 .ed-segment .ed-tool:first-child { border-radius: var(--radius-field) 0 0 var(--radius-field); }
@@ -48,15 +54,16 @@ input[type=text]:focus-visible, input[type=number]:focus-visible, select:focus-v
 button, select, input[type=checkbox], input[type=range], summary { cursor: pointer; }
 ::selection { background: var(--accent-subtle); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-.ed-group:has(#ed-scene) { flex: 0 1 auto; min-width: 0; }
-#ed-scene { flex: 0 1 190px; width: 190px; min-width: 120px; }
-#ed-quality { width: 140px; }
+#ed-scene { flex: none; width: clamp(150px, 16vw, 320px); }
+#ed-quality { flex: none; width: auto; min-width: 120px; }
+/* Libellés courts (shell.js) affichés seulement quand la barre se compacte. */
+.ed-short { display: none; }
 
 /* Boutons outils (IconButton / Tabs du design system) */
 .ed-tool { height: var(--target-min); min-width: var(--target-min); padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--radius-field);
   background: transparent; color: var(--text-primary); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
   transition: background var(--duration-control) var(--ease-standard), border-color var(--duration-control) var(--ease-standard); }
-#ed-undo, #ed-redo { width: var(--target-min); padding: 0; font-size: 17px; line-height: 1; }
+#ed-undo, #ed-redo { display: inline-grid; place-items: center; width: var(--target-min); padding: 0; line-height: 1; }
 .ed-tool:hover:not(:disabled) { background: var(--surface-3); }
 .ed-tool:active:not(:disabled) { background: var(--surface-selected); }
 .ed-tool[aria-pressed=true] { background: var(--surface-selected); border-color: var(--accent-primary); color: var(--text-primary); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-primary); }
@@ -79,14 +86,27 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 .ed-button:disabled { background: transparent; border-color: var(--border-subtle); color: var(--text-disabled); cursor: not-allowed; filter: none; box-shadow: none; }
 /* Indicateur posé en pastille sur la vue : il n'occupe aucune place dans la barre, rien ne bouge quand il apparaît. */
 .ed { position: relative; }
-.ed-dirty { position: absolute; z-index: 2; top: 68px; right: calc(320px + 14px); height: 26px; display: inline-flex; align-items: center; padding: 0 12px;
+.ed-dirty { position: absolute; z-index: 2; top: 12px; right: 14px; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; height: 26px; display: inline-flex; align-items: center; padding: 0 12px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--warning-subtle); color: var(--warning); font-size: 12px; font-weight: 500;
   white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-sm); }
-.ed.previewing .ed-dirty { right: 14px; }
 .ed-dirty::before { content: "●"; margin-right: 8px; font-size: 9px; }
 
 /* Panneaux */
-.ed-left, .ed-right { background: var(--bg-window); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.ed-left, .ed-right { position: relative; background: var(--bg-window); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+/* La bibliothèque défile seule au-delà de la moitié de la colonne : la hiérarchie reste toujours visible. */
+.ed-left > .ed-panel:not(.grow) { flex: 0 1 auto; max-height: 52%; overflow-y: auto; }
+.ed-left > .ed-panel.grow { min-height: 160px; }
+
+/* Séparateurs déplaçables entre colonnes (shell.js) */
+.ed-split { position: absolute; z-index: 4; top: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; background: transparent; }
+.ed-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: transparent; transition: background var(--duration-control) var(--ease-standard), box-shadow var(--duration-control) var(--ease-standard); }
+.ed-split:hover::after, .ed-split:focus-visible::after, .ed-resizing .ed-split::after { background: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary); }
+.ed-split:focus-visible { outline: none; }
+.ed-left > .ed-split { right: -1px; }
+.ed-right > .ed-split { left: -1px; }
+.ed.trees-mode .ed-left > .ed-split, .ed.trees-mode .ed-right > .ed-split { display: none; }
+body.ed-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+body.ed-resizing canvas { pointer-events: none; }
 .ed-left { grid-area: left; border-right: 1px solid var(--border-subtle); }
 .ed-right { grid-area: right; border-left: 1px solid var(--border-subtle); }
 .ed-panel { padding: var(--space-4); border-bottom: 1px solid var(--border-subtle); min-height: 0; }
@@ -97,13 +117,13 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 .ed-panel h3:first-child { margin-top: 0; }
 .ed-panel h3 small { color: var(--text-muted); font-weight: 500; }
 .ed-hint { margin: 4px 0 var(--space-2); color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
-.ed-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.ed-add { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--radius-field);
+.ed-add-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.ed-add { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: var(--radius-field);
   background: var(--surface-2); color: var(--text-primary); line-height: 1.25; transition: background var(--duration-control) var(--ease-standard), border-color var(--duration-control) var(--ease-standard); cursor: pointer; text-align: left; font-size: 12px; }
 .ed-add:hover { border-color: var(--accent-primary); background: var(--surface-selected); }
 .ed-add-icon { width: 20px; text-align: center; }
 .ed-models { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: 4px; max-height: 150px; overflow-y: auto; }
-.ed-models li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: var(--radius-control); background: var(--surface-2); }
+.ed-models li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: var(--radius-control); background: var(--surface-2); }
 .ed-model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-models small { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
 .ed-mini { height: 28px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); cursor: pointer; font-size: 12px; font-weight: 600; transition: background var(--duration-control) var(--ease-standard); }
@@ -111,13 +131,14 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 .ed-mini:disabled { color: var(--text-disabled); border-color: var(--border-subtle); cursor: not-allowed; }
 .ed-import { width: 100%; }
 .ed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.ed-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; height: var(--target-min); padding: 0 8px; border-radius: var(--radius-control); cursor: pointer; }
+.ed-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 6px; height: var(--target-min); padding: 0 8px; border-radius: var(--radius-control); cursor: pointer; }
 .ed-row:hover { background: var(--surface-3); }
 .ed-row.selected { background: var(--surface-selected); box-shadow: inset 2px 0 0 var(--accent-primary); }
 .ed-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-row small { color: var(--text-muted); font-size: 11px; }
+.ed-row small { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
 .ed-row.hidden-object .ed-row-name { color: var(--text-disabled); text-decoration: line-through; }
-.ed-eye { width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; color: var(--accent-primary); padding: 0; }
+.ed-eye { width: 26px; height: 26px; border: 0; border-radius: var(--radius-control); background: transparent; cursor: pointer; color: var(--accent-primary); padding: 0; }
+.ed-eye:hover { background: var(--surface-selected); }
 .ed-row.hidden-object .ed-eye { color: var(--text-muted); }
 
 .ed-family details summary { display: flex; justify-content: space-between; align-items: center; min-height: 30px; padding: 0 8px; border-radius: 6px; cursor: pointer;
@@ -134,13 +155,13 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 /* Vue 3D */
 .ed-view { grid-area: view; position: relative; min-width: 0; min-height: 0; background: #05090b; }
 #ed-canvas { display: block; width: 100%; height: 100%; outline: none; }
-.ed-help { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 5px 10px; border-radius: var(--radius-pill); font-size: 11px; color: var(--text-secondary);
+.ed-help { position: absolute; left: 12px; bottom: 10px; max-width: calc(100% - 24px); margin: 0; padding: 5px 10px; border-radius: var(--radius-pill); font-size: 11px; color: var(--text-secondary);
   background: color-mix(in srgb, var(--bg-window) 78%, transparent); backdrop-filter: blur(6px); pointer-events: none; }
 .ed.previewing .ed-help { display: none; }
 .ed-drop { position: absolute; inset: 14px; display: grid; place-content: center; gap: 6px; text-align: center; border: 2px dashed var(--accent-primary);
   border-radius: var(--radius-panel); background: color-mix(in srgb, var(--bg-canvas) 70%, transparent); pointer-events: none; font-size: 15px; }
 .ed-drop span { color: var(--text-secondary); font-size: 12px; }
-.ed-progress { position: absolute; right: 14px; bottom: 12px; width: 280px; height: 58px; display: grid; grid-template-rows: 6px 18px; align-content: center; gap: 8px; padding: 0 14px; border-radius: var(--radius-card);
+.ed-progress { position: absolute; z-index: 2; right: 14px; bottom: 12px; width: min(280px, calc(100% - 28px)); height: 58px; display: grid; grid-template-rows: 6px 18px; align-content: center; gap: 8px; padding: 0 14px; border-radius: var(--radius-card);
   background: var(--bg-window); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-md); }
 .ed-progress-track { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
 .ed-progress-track span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent-primary); transition: width .3s var(--ease-standard); }
@@ -155,12 +176,13 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 .ed-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ed-number input[type=number] { width: 84px; height: 28px; padding: 0 var(--space-2); text-align: right; font-family: var(--font-mono); font-size: 12px; }
 .ed-field.overridden .ed-field-label { color: var(--accent-primary); }
-.ed-reset { justify-self: start; height: 20px; padding: 0 6px; border: 0; background: transparent; color: var(--accent-primary); cursor: pointer; }
+.ed-reset { justify-self: start; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--radius-control); border: 0; background: transparent; color: var(--accent-primary); cursor: pointer; }
 .ed-field.overridden { position: relative; }
-.ed-field.overridden .ed-reset { position: absolute; right: 90px; top: -2px; }
+.ed-field.overridden .ed-reset { position: absolute; right: 90px; top: -4px; }
+.ed-reset:hover { background: var(--surface-3); }
 .ed-switch { grid-template-columns: 1fr auto; align-items: center; cursor: pointer; }
 .ed-color-row { display: flex; align-items: center; gap: 10px; }
-.ed-color-row code { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+.ed-color-row code { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
 input[type=color] { width: 44px; height: var(--target-min); padding: 3px; border: 1px solid var(--border-control); border-radius: var(--radius-control); background: var(--surface-2); cursor: pointer; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; accent-color: var(--accent-primary); }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--radius-pill); background: var(--border-control); }
@@ -199,12 +221,33 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-status { margin: 0; height: 18px; line-height: 18px; min-width: 0; flex: 1; font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-status[data-tone=error] { color: var(--danger); }
 .ed-status[data-tone=success] { color: var(--success); }
-.ed-dialog { width: min(440px, 92vw); padding: var(--space-6); border: 1px solid var(--border-subtle); border-radius: var(--radius-dialog); background: var(--bg-window);
+.ed-dialog { width: min(440px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; padding: var(--space-6); border: 1px solid var(--border-subtle); border-radius: var(--radius-dialog); background: var(--bg-window);
   color: var(--text-primary); box-shadow: var(--shadow-lg); }
 .ed-dialog::backdrop { background: var(--scrim, rgba(0, 0, 0, .55)); backdrop-filter: blur(2px); }
 .ed-dialog form { display: grid; gap: var(--space-4); }
 .ed-dialog h2 { margin: 0; font: var(--text-display-sm); font-weight: 500; }
 .ed-dialog p { margin: 0; color: var(--text-secondary); }
-.ed-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ed-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; position: sticky; bottom: calc(-1 * var(--space-6)); margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: var(--space-3) var(--space-6) var(--space-6); background: var(--bg-window); }
+.ed-dialog input[type=text], .ed-dialog select { width: 100%; }
 
-@media (max-width: 1180px) { .ed { grid-template-columns: 236px minmax(0, 1fr) 280px; } .ed-brand-text { display: none; } #ed-scene { flex-basis: 150px; } .ed-dirty { right: calc(280px + 14px); } }
+/* Barre supérieure compacte : d'abord le nom de la marque, puis les libellés longs ; en dernier recours
+   la barre passe sur deux lignes (flex-wrap) plutôt que de faire chevaucher ses groupes. */
+@media (max-width: 1720px) { .ed-brand-text { display: none; } }
+@media (max-width: 1480px) {
+  .ed-long { display: none; } .ed-short { display: inline; }
+  .ed-top { gap: 6px; } .ed-group { gap: 4px; padding-left: 6px; }
+  .ed-tool { padding: 0 8px; } .ed-top .ed-button { padding: 0 12px; }
+}
+@media (max-width: 1360px) {
+  .ed-brand { display: none; }
+  #ed-scene { width: 150px; }
+  .ed-tool { padding: 0 7px; } .ed-top .ed-button { padding: 0 10px; }
+}
+.ed.trees-mode .ed-brand { display: flex; }
+.ed.trees-mode .ed-brand-text { display: grid; }
+/* Grandes fenêtres : textes un peu plus grands, cibles plus confortables. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  body { font-size: 14px; }
+  .ed-row { height: 36px; }
+  .ed-field-label, .ed-hint, .ed-status { font-size: 13px; }
+}

@@ -1,6 +1,6 @@
 /* Atelier des modèles de composants (component-editor.js) : reprend les classes te-* de tree-editor.css,
    sans la colonne de silhouette. Jetons : Winterlight_design-systeme/tokens.css. */
-.te.ce { grid-template-columns: 256px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
+.te.ce { grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-insp-w); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
 
 /* Famille */
 .ce-family { gap: 4px; }
@@ -39,14 +39,15 @@
   background: color-mix(in srgb, var(--bg-window) 82%, transparent); backdrop-filter: blur(6px); color: var(--text-primary); }
 
 @media (max-width: 1280px) {
-  .te.ce { grid-template-columns: 232px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
+  .te.ce { grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-insp-w); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
 }
 
 /* Onglet « Modèles » de l'éditeur : commutateur Sapins | Décors au-dessus des deux ateliers. */
 .ed-trees.ed-workshop { display: flex; flex-direction: column; align-self: stretch; height: 100%; overflow: hidden; }
 .ed-trees.ed-workshop[hidden] { display: none; }
-.ed-models-bar { display: flex; align-items: center; gap: var(--space-3); flex: none; height: 44px; padding: 0 var(--space-3);
+.ed-models-bar { display: flex; align-items: center; gap: var(--space-3); flex: none; min-height: 44px; min-width: 0; padding: 0 var(--space-3);
   background: var(--bg-window); border-bottom: 1px solid var(--border-subtle); }
-.ed-models-bar small { color: var(--text-muted); font: var(--text-caption); }
+.ed-models-bar small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-muted); font: var(--text-caption); }
+.ed-models-bar .ed-segment { display: flex; flex: none; }
 .ed-models-host { flex: 1; min-height: 0; }
 .ed-models-host[hidden] { display: none; }
