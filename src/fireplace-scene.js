@@ -567,6 +567,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         // Côté : gauche par défaut ; la réserve s'écarte quand la cheminée s'élargit (bord à x = 1,98 m).
         const sign = bp.side === 'right' ? -1 : 1, x = -(2.6 + 1.98 * (hp.width - 1)) * sign;
         baskets.position.x = x; baskets.scale.setScalar(bp.scale);
+        // À droite, la réserve (panier ±0,47 m, bûches jusqu'à +0,61 m, × taille) occuperait le pied du
+        // sapin (x = 3,6, rayon bas 0,87 m) et le premier cadeau (x ≥ 2,04) : sapin et cadeaux glissent
+        // ensemble vers la droite juste assez pour libérer la place.
+        const shift = bp.side === 'right' && s.basketModel !== 'none' ? Math.max(0, x + .61 * bp.scale + .05 - 2.04) : 0;
+        tree.root.position.x = 3.6 + shift; gifts.position.x = shift;
         spare.root.position.x = x; spare.root.scale.setScalar(.45 * bp.scale);
         const logs = Math.min(spare.root.children.length, Math.round(3 * bp.fill));
         spare.root.children.forEach((log, i) => { log.visible = i < logs; });
@@ -574,7 +579,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         for (const [material, base] of basketMaterials) material.color.copy(base).multiply(tintColor);
         basketKey = bkey;
       }
-      gifts.setModel(s.giftModel);
+      gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       candles.visible = s.candles;
       const ckey = [cp.count, cp.heightMin, cp.heightMax, cp.drips].join('|');
       if (ckey !== candleKey) { buildCandles(cp.count, cp.heightMin, cp.heightMax, cp.drips); candleKey = ckey; }

@@ -177,6 +177,61 @@ export const generators = {
       return [...c, seam*.6 + rings*.05 + fine*.03 - knot*.1, .55 + .25*(1-rings)*.5 + (1-seam)*.3];
     }, { normalStrength: 3 });
   },
+  // Coffrage de chêne à caissons : un motif = un panneau d'environ 1 m (v = sens du fil des montants).
+  // Montants continus le long de v (aucun joint d'about : les lames filent d'un caisson à l'autre),
+  // traverses entre les montants, moulure à doucine sur l'arête intérieure du cadre, panneau à
+  // plate-bande chanfreinée. Chêne débité sur quartier : fil fin et droit, mailles (rayons
+  // médullaires) en courtes lueurs, pores en traits sombres ; vernis satiné (rugosité ≈ 0,7 × finition).
+  panel(size, { tone = [.8, .62, .4], seed = 1, stile = .13, rail = .11 } = {}) {
+    const moulding = .028, bevel = .075;
+    // Fil du chêne : `across` en travers des lames, `along` dans le sens du fil (périodique sur 1).
+    const oak = (across, along, id) => {
+      const warp = fbm(across * 3 + id * 7, along * 2, [64, 2], 3, seed + 3) - .5;
+      const x = across * 70 + warp * 3.2 + id * 13;
+      const lines = Math.pow(Math.abs(Math.sin(x * Math.PI)), 3);
+      const band = fbm(across * 9 + id * 5, along * 3, [64, 3], 3, seed + 5);
+      const fleck = smooth(.66, .82, tileNoise(across * 110 + id * 31, along * 14, [256, 14], seed + 7));
+      const pore = smooth(.7, .9, tileNoise(across * 420 + id * 17, along * 22, [512, 22], seed + 9));
+      const shade = (.9 + .14 * (id - .5)) * (.9 + .12 * band) * (1 - .1 * lines) * (1 + .09 * fleck) * (1 - .14 * pore);
+      return { shade, relief: -.012 * pore + .006 * fleck - .004 * lines, rough: .06 * pore - .05 * fleck };
+    };
+    const groove = (d, w = .004) => 1 - smooth(0, w, d);
+    return buildPbr(size, (u, v) => {
+      let wood, h, joint = 0;
+      const inStile = u < stile || u > 1 - stile;
+      const inRail = !inStile && (v < rail || v > 1 - rail);
+      if (inStile) {
+        // Montant : fil vertical continu, arête extérieure légèrement adoucie.
+        const left = u < stile, across = left ? u : 1 - u;
+        wood = oak(across, v, hash2(left ? 0 : 1, 0, seed));
+        h = .62 - .04 * groove(across, .012);
+      } else if (inRail) {
+        // Traverse : fil horizontal, assemblée aux montants (joint fin) et à la traverse voisine.
+        const top = v > .5, across = top ? 1 - v : v;
+        wood = oak(across, u, hash2(top ? 2 : 3, 0, seed));
+        h = .62;
+        joint = Math.max(groove(Math.abs(u - stile)), groove(Math.abs(u - (1 - stile))), groove(across, .003));
+      } else {
+        const edge = Math.min(u - stile, 1 - stile - u, v - rail, 1 - rail - v);
+        if (edge < moulding) {
+          // Doucine : quart-de-rond puis gorge, plongeant du cadre vers le panneau.
+          const t = edge / moulding;
+          h = .62 - .38 * smooth(.1, .95, t) + .05 * Math.sin(t * Math.PI) - .06 * Math.exp(-Math.pow((t - .62) / .1, 2));
+          wood = oak(u, v, hash2(4, 0, seed));
+          joint = groove(edge, .0025) * .6;
+        } else {
+          // Plate-bande : chanfrein doux montant vers la table du panneau, collée de deux lames.
+          const t = Math.min(1, (edge - moulding) / bevel);
+          h = .18 + .32 * smooth(0, 1, t);
+          const board = u < .5 ? 0 : 1;
+          wood = oak(u, v, hash2(5 + board, 0, seed));
+          joint = groove(edge - moulding, .003) * .8 + groove(Math.abs(u - .5), .0018) * .35;
+        }
+      }
+      const shade = wood.shade * (1 - .7 * joint);
+      return [tone[0] * shade, tone[1] * shade, tone[2] * shade, h + wood.relief - .25 * joint, .68 + wood.rough + .25 * joint];
+    }, { normalStrength: 3 });
+  },
   // Maçonnerie de moellons : pierres bombées aux arêtes adoucies, joints de mortier sableux en
   // retrait, teinte propre à chaque pierre (veines, oxydation), piqûres et éclats de surface.
   stone(size, { seed = 3, cells = 6, rows = Math.round(cells * 1.4), bond = false, tone = [.52, .48, .43] } = {}) {

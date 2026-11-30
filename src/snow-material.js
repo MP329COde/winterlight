@@ -7,13 +7,15 @@ import * as THREE from 'three';
 //  - flou de mouvement : traînée orientée selon la vitesse à l'écran pendant l'obturation ;
 //  - bord toujours anticrénelé sur au moins un pixel, taille minimale avec atténuation :
 //    jamais de point carré ni de pixel isolé qui scintille ;
-//  - silhouette irrégulière (agrégats) ou cristaux à six branches pour les gros flocons nets.
+//  - silhouette irrégulière (agrégats) ; cristaux : petit disque à peine hexagonal, branches très fines
+//    et peu contrastées, et surtout un bref éclat spéculaire (glint) quand une facette renvoie la lumière.
 export const snowVertex = `
   attribute float flakeSize;
   attribute float phase;
   attribute float speed;
   uniform float viewportHeight;
   uniform float sizeScale;
+  uniform int flakeStyle;
   uniform float swayScale; // amplitude des oscillations latérales (1 = inchangé)
   uniform float fall;
   uniform float drift;
@@ -69,6 +71,9 @@ export const snowVertex = `
     // Diamètre net en pixels, puis cercle de confusion de l'objectif.
     // Projection exacte : pixels par mètre à cette profondeur = P[1][1]·H/2 / profondeur.
     float sharp = flakeSize * sizeScale * projectionMatrix[1][1] * viewportHeight * .5 / depth;
+    // Un cristal reste petit (plaquette de 2 à 4 mm) : les réglages qui grossissent le modèle donnent
+    // plus d'éclat, pas de grandes étoiles.
+    if (flakeStyle == 2) sharp *= .5;
     float coc = aperture * abs(1.0 / depth - 1.0 / focusDistance) * viewportHeight;
     // Plafonné : un disque de flou plus grand coûterait beaucoup de remplissage pour un flocon à peine visible.
     coc = min(coc, 18.0 * pixelRatio);
@@ -133,8 +138,8 @@ export const snowFragment = `
       radius *= 1.0 + detail * (.05 * sin(5.0 * angle + vSeed * 40.0) + .04 * sin(7.0 * angle + vSeed * 17.0)
         + .025 * sin(11.0 * angle + vSeed * 29.0));
     } else if (flakeStyle == 2) {
-      float arms = pow(abs(cos(3.0 * (angle + vSeed * 6.2832))), 6.0);
-      radius *= mix(1.0, .45 + .75 * arms, detail);
+      // Plaquette : contour à peine hexagonal, plus petit que l'enveloppe des branches.
+      radius *= 1.0 - detail * (.3 - .05 * cos(6.0 * (angle + vSeed * 6.2832)));
     }
     // Bord anticrénelé : au moins un pixel, plus doux si l'image est floue.
     // Un flocon est un agrégat translucide : même net, son bord se fond sur près de la moitié du rayon.
@@ -142,6 +147,13 @@ export const snowFragment = `
     float coverage = 1.0 - smoothstep(radius - soft, radius + .5, d);
     // Poudreuse : cœur plus dense, halo diffus.
     if (flakeStyle == 1) coverage *= 1.0 - .55 * smoothstep(0.0, radius, d);
+    if (flakeStyle == 2) {
+      // Six branches d'un demi-pixel, translucides : on les devine sur un cristal proche et net,
+      // elles disparaissent dès qu'il est flou ou lointain. Distance au plus proche des trois axes.
+      float axis = d * abs(sin(3.0 * (angle + vSeed * 6.2832)));
+      float arm = (1.0 - smoothstep(.25, .9, axis)) * (1.0 - smoothstep(vRadius * .8, vRadius, d));
+      coverage = max(coverage, .28 * detail * arm);
+    }
     // Disque de flou (bokeh) : intérieur uniforme avec un léger liseré.
     float bokeh = smoothstep(.25, .8, vBlur);
     coverage *= mix(1.0, .78 + .3 * smoothstep(.55, .95, d / max(radius, 1e-3)), bokeh);
@@ -150,7 +162,14 @@ export const snowFragment = `
     // Diffusion vers l'avant et scintillement discret des cristaux nets.
     // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9).
     float scatter = 1.5 + .5 * vSeed;
-    float glint = flakeStyle == 2 ? detail * pow(max(0.0, sin(time * 2.3 + vSeed * 60.0)), 16.0) * 1.6 : 0.0;
+    // Cristal : bref éclat spéculaire (≈ 1/20 du temps, quelques images) quand une facette s'aligne
+    // sur la lumière. Au loin, simple point qui scintille ; de près, l'éclat reste concentré au cœur.
+    float glint = 0.0;
+    if (flakeStyle == 2) {
+      float facet = pow(max(0.0, sin(time * (1.7 + 1.9 * vSeed) + vSeed * 60.0)), 48.0);
+      glint = facet * 3.2 * mix(1.0, 1.0 - smoothstep(0.0, radius * .6, d), detail);
+      scatter *= .85;
+    }
     float transmission = exp(-fogDensity * fogDensity * vDepth * vDepth);
     vec3 color = mix(fogColor, snowLight * snowTint * (scatter + glint), transmission);
     gl_FragColor = vec4(color, alpha * .82 * transmission);
