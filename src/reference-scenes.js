@@ -36,6 +36,23 @@ export function sceneKind(settings) {
   return referenceFor(settings)?.scene ?? sceneBase(settings.scene);
 }
 
+// Écarte les sapins instanciés (forêt, nuit) dont le pied tombe dans une emprise construite : leur
+// instance est descendue sous le sol (le balancement du vent ne touche pas la translation).
+function clearTreesFrom(scene, { minX, maxX, minZ, maxZ }) {
+  scene.traverse(object => {
+    if (!object.isInstancedMesh || !object.name.startsWith('conifer:')) return;
+    const m = object.instanceMatrix.array;
+    let changed = false;
+    for (let i = 0; i < object.count; i++) {
+      const o = i * 16, x = m[o + 12], z = m[o + 14], reach = Math.min(1.5, Math.abs(m[o + 5]) * .12);
+      if (x > minX - reach && x < maxX + reach && z > minZ - reach && z < maxZ + reach && m[o + 13] > -500) {
+        m[o + 13] -= 1000; changed = true;
+      }
+    }
+    if (changed) object.instanceMatrix.needsUpdate = true;
+  });
+}
+
 export function createReferenceElements(scene, textures, recipe, { quality = 'medium', fireplace } = {}) {
   const root = new THREE.Group();
   root.name = `reference:${recipe.kind}`;
@@ -277,6 +294,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     stringLights(root, [-3, 3.4, -7], [3, 3.4, -7]);
   }
   if (['balcony', 'terrace', 'alpine', 'porch'].includes(kind)) {
+    // Aucun sapin de la forêt ne doit pousser à travers le plancher, la rambarde ou l'auvent.
+    clearTreesFrom(scene, { minX: -6.6, maxX: 6.6, minZ: -5, maxZ: 7 });
     box(root, 12, .23, 10, 0, .12, 1);
     railing(root, 12, -3.8, .25);
     for (const x of [-5.5, 5.5]) box(root, .24, 5.3, .24, x, 2.85, -3.4);
@@ -322,6 +341,16 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       clipBias: .003
     });
     lake.name = 'reflecting-lake';
+    // Le ciel est dessiné au plan lointain (xyww) : la projection oblique du miroir le découpe et
+    // le reflet montrait un ciel noir entre les sapins. Pendant le rendu du reflet, le fond prend
+    // la teinte de l'horizon (brouillard de l'ambiance), assombrie par l'eau.
+    const renderReflection = lake.onBeforeRender, reflectedSky = new THREE.Color();
+    lake.onBeforeRender = (renderer, scene, camera, ...rest) => {
+      const background = scene.background;
+      reflectedSky.copy(scene.fog?.color ?? new THREE.Color(0x3a3f4c)).multiplyScalar(1.6);
+      scene.background = reflectedSky;
+      try { renderReflection.call(lake, renderer, scene, camera, ...rest); } finally { scene.background = background; }
+    };
     lake.rotation.x = -Math.PI / 2; lake.position.set(0, .22, -5); lake.scale.y = 1.2;
     root.add(lake);
     for (let i = 0; i < 22; i++) {
