@@ -81,7 +81,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(.08, 16, 12), bulbMaterial);
   bulb.position.set(-1, 5.3, 1); bulb.userData.noAO = true; scene.add(bulb);
   const shade = new THREE.Mesh(new THREE.SphereGeometry(.32, 32, 16, 0, Math.PI*2, 0, Math.PI*.55),
-    new THREE.MeshPhysicalMaterial({ color: 0xf5e6cc, roughness: .6, transparent: true, opacity: .55, side: THREE.DoubleSide, emissive: 0xffb070, emissiveIntensity: .8 }));
+    new THREE.MeshPhysicalMaterial({ color: 0xf5e6cc, roughness: .45, transparent: true, opacity: .62, side: THREE.DoubleSide,
+      emissive: 0xffb070, emissiveIntensity: .8, clearcoat: 1, clearcoatRoughness: .08 }));
   shade.position.set(-1, 5.25, 1); shade.userData.noAO = true; scene.add(shade);
   const lamp = new THREE.Group();
   scene.add(lamp); lamp.add(interiorLight, cord, bulb, shade);
@@ -98,24 +99,60 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const plate = new THREE.BoxGeometry(.4, .035, .4);
   for (const y of [-.28,.28]) { const cap = new THREE.Mesh(plate, brass); cap.position.y = y; cage.add(cap); }
 
-  // Canapé capitonné et tapis de laine.
-  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.3, .12, .08], seed: 52 }, [3, 3]), roughness: .93, sheen: .8, sheenColor: 0xd8bba3 });
+  // Canapé en laine bouillie : socle sur pieds tournés, coussins d'assise et de dossier séparés
+  // et bombés (ils s'affaissent au centre), accoudoirs roulés, plaid écossais et coussin.
+  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.36, .15, .1], seed: 52 }, [3, 3]),
+    roughness: .95, sheen: .7, sheenRoughness: .7, sheenColor: 0x8a5a48 });
+  const plaid = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { plaid: true, seed: 54 }, [1.4, 1.4]),
+    roughness: .95, sheen: .7, sheenRoughness: .6, sheenColor: 0x9a7060 });
   const sofa = new THREE.Group();
-  const cushion = (w, h, d, x, y, z, ry = 0) => {
-    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, .08), fabric);
-    m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; sofa.add(m);
+  sofa.position.set(-4, 0, .9); sofa.rotation.y = .25;
+  const plump = (geometry, amount) => {
+    // Rembourrage : le dessus et l'avant gonflent au centre, les coutures restent tendues.
+    const p = geometry.attributes.position;
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    for (let i = 0; i < p.count; i++) {
+      const u = (p.getX(i) - min.x) / (max.x - min.x) * 2 - 1, v = (p.getZ(i) - min.z) / (max.z - min.z) * 2 - 1;
+      const w = (p.getY(i) - min.y) / (max.y - min.y) * 2 - 1;
+      const puff = (1 - u * u) * (1 - Math.min(1, v * v)) * Math.max(0, w);
+      p.setY(i, p.getY(i) + puff * amount);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
   };
-  cushion(2.1, .42, .95, -4, .4, .9, .25);
-  cushion(2.1, .8, .28, -4.12, .85, .47, .25);
-  cushion(.28, .62, .95, -5.03, .62, .64, .25);
-  cushion(.28, .62, .95, -2.98, .62, 1.17, .25);
-  cushion(.92, .2, .8, -4.5, .7, .8, .25);
-  cushion(.92, .2, .8, -3.55, .7, 1.04, .25);
+  const cushion = (w, h, d, x, y, z, { material = fabric, rx = 0, puff = 0, radius = .08 } = {}) => {
+    const geometry = new RoundedBoxGeometry(w, h, d, 4, Math.min(radius, h / 2.2, w / 2.2));
+    if (puff) plump(geometry, puff);
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; m.receiveShadow = true; sofa.add(m);
+    return m;
+  };
+  cushion(2.1, .26, .95, 0, .24, 0, { radius: .05 });
+  cushion(2.1, .62, .24, -.0, .66, -.43, { radius: .07 });
+  for (const x of [-1, 1]) {
+    cushion(.24, .46, .95, x * .99, .53, 0, { radius: .1 });
+    // Accoudoir roulé : boudin couché sur le bras.
+    const roll = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .72, 6, 16), fabric);
+    roll.rotation.x = Math.PI / 2; roll.position.set(x * 1, .78, .02); roll.castShadow = roll.receiveShadow = true; sofa.add(roll);
+  }
+  for (const x of [-.44, .44]) {
+    cushion(.86, .17, .8, x, .45, .07, { puff: .035, radius: .07 });
+    cushion(.84, .48, .18, x, .78, -.25, { rx: -.18, puff: .03, radius: .08 });
+  }
+  const pillow = cushion(.42, .4, .13, -.62, .73, -.07, { material: plaid, rx: -.35, puff: .04, radius: .06 });
+  pillow.rotation.y = .3;
+  const throwBlanket = cushion(.72, .035, 1.02, .5, .585, .06, { material: plaid, radius: .015 });
+  throwBlanket.rotation.z = -.04;
+  const footGeometry = new THREE.LatheGeometry([[0, 0], [.03, 0], [.04, .07], [.045, .1], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
   const seats = new THREE.Group();
   sofa.name = 'sofa'; seats.add(sofa);
   const chair = new THREE.Group(), bench = new THREE.Group();
   chair.name = 'armchair'; bench.name = 'bench'; seats.add(chair, bench); scene.add(seats);
   const velvet = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { seed: 53 }), color: 0x42645b, roughness: .84, sheen: 1, sheenColor: 0xa3b1a3 });
+  for (const x of [-.95, .95]) for (const z of [-.38, .38]) {
+    const foot = new THREE.Mesh(footGeometry, beamMaterial); foot.position.set(x, 0, z); foot.castShadow = true; sofa.add(foot);
+  }
   for (const group of [chair, bench]) {
     group.position.set(-4,.02,.9); group.rotation.y = .3;
     const isChair = group === chair, w = isChair ? 1 : 2;

@@ -69,7 +69,9 @@ function makeTexture(data, size, srgb, repeat) {
   return texture;
 }
 
-// sample(u, v) -> [r, g, b, height, roughness] avec u, v dans [0, 1[.
+// sample(u, v) -> [r, g, b, height, roughness, metalness?] avec u, v dans [0, 1[.
+// La métallicité facultative est rangée dans le canal bleu de la carte de rugosité (convention
+// de three.js : rugosité en G, métal en B) ; le même objet sert alors de metalnessMap.
 export function buildPbr(size, sample, { normalStrength = 2, repeat } = {}) {
   const albedo = new Uint8Array(size*size*4);
   const rough = new Uint8Array(size*size*4);
@@ -85,6 +87,7 @@ export function buildPbr(size, sample, { normalStrength = 2, repeat } = {}) {
     height[i] = s[3];
     const r = Math.max(0, Math.min(255, s[4]*255));
     rough[i*4] = rough[i*4+1] = rough[i*4+2] = r; rough[i*4+3] = 255;
+    if (s.length > 5) rough[i*4+2] = Math.max(0, Math.min(255, s[5]*255));
   }
   const k = normalStrength * size / 256;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -270,39 +273,94 @@ export const generators = {
       return [...color.map(value => value * shade), .08 * (warp + weft) + fibres * .025, .88 + .1 * fibres];
     }, { normalStrength: .65 });
   },
-  // Tapis de laine tissée à motifs.
+  // Tapis noué main : velours de laine (touffes et poils couchés), motifs aux contours irréguliers
+  // (chaque nœud porte une seule couleur, les lignes ondulent légèrement), abrash (variations de teinte
+  // des bains de laine en bandes), usure discrète au centre. Fréquences fixes : rien ne dépend de la
+  // définition de la texture, donc aucun moiré entre profils.
   wool(size, { colors = [[.38, .07, .06], [.62, .48, .26], [.12, .17, .14]], seed = 31 } = {}) {
     return buildPbr(size, (u, v) => {
-      const weave = (Math.sin(u*Math.PI*2*size/4)*.5 + .5) * (Math.sin(v*Math.PI*2*size/4)*.5 + .5);
-      const fibres = fbm(u*64, v*64, [64, 64], 3, seed);
-      const ru = Math.abs(u - .5)*2, rv = Math.abs(v - .5)*2;
+      const wobbleU = (fbm(u * 6, v * 6, [6, 6], 3, seed + 2) - .5) * .012;
+      const wobbleV = (fbm(u * 6 + 3.1, v * 6, [6, 6], 3, seed + 3) - .5) * .012;
+      const x = u + wobbleU, y = v + wobbleV;
+      const ru = Math.abs(x - .5) * 2, rv = Math.abs(y - .5) * 2;
       const band = Math.max(ru, rv);
-      // Médaillon central en losange, bordures multiples et semis de petits motifs.
       const diamond = ru + rv;
-      const field = Math.sin(u*Math.PI*28)*Math.sin(v*Math.PI*28);
-      const medallion = Math.sin(diamond*Math.PI*6)*.5 + .5;
+      // Bordure : rinceaux en dents de scie, fond semé de petites étoiles à huit branches.
+      const border = Math.sin((ru > rv ? y : x) * Math.PI * 36) * .5 + .5;
+      const zig = Math.abs(((ru > rv ? y : x) * 18) % 1 - .5) * 2;
+      const fx = ((x * 9) % 1) - .5, fy = ((y * 9) % 1) - .5;
+      const star = Math.min(Math.abs(fx) + Math.abs(fy) * 2.4, Math.abs(fy) + Math.abs(fx) * 2.4);
+      const medallion = Math.sin(diamond * Math.PI * 7) * .5 + .5;
       let c = colors[0];
-      if (band > .9) c = colors[2];
-      else if (band > .86) c = colors[1];
-      else if (band > .74) c = (Math.sin((ru > rv ? v : u)*Math.PI*40) > .3) ? colors[1] : colors[2];
-      else if (band > .71) c = colors[1];
-      else if (diamond < .55) c = medallion > .55 ? colors[1] : (diamond < .18 ? colors[2] : colors[0]);
-      else if (field > .72) c = colors[2];
-      const abrash = .9 + .2*fbm(u*2, v*12, [2, 12], 3, seed + 4);
-      const wear = 1 - .12*smooth(.55, .8, fbm(u*3, v*3, [3, 3], 4, seed + 9));
-      const s = (.78 + .18*fibres + .08*weave) * abrash * wear;
-      return [c[0]*s, c[1]*s, c[2]*s, weave*.4 + fibres*.3, .95];
-    }, { normalStrength: 1.5 });
+      if (band > .93) c = colors[2];
+      else if (band > .9) c = colors[1];
+      else if (band > .78) c = (band - .78) / .12 < zig * .85 + .08 ? colors[1] : colors[2];
+      else if (band > .75) c = colors[1];
+      else if (band > .735) c = colors[2];
+      else if (diamond < .62) c = diamond < .2 ? colors[2] : medallion > .62 ? colors[1] : colors[0];
+      else if (diamond < .66) c = colors[1];
+      else if (star < .14) c = border > .5 ? colors[1] : colors[2];
+      // Velours : touffes rondes (poils dressés) et mèches couchées dans le sens du tissage.
+      const tuft = tileNoise(u * 180, v * 180, [180, 180], seed);
+      const strand = tileNoise(u * 60, v * 420, [60, 420], seed + 7);
+      const fibres = fbm(u * 64, v * 64, [64, 64], 3, seed);
+      const abrash = .9 + .18 * fbm(u * 2, v * 10, [2, 10], 3, seed + 4);
+      const wear = 1 - .14 * smooth(.55, .8, fbm(u * 3, v * 3, [3, 3], 4, seed + 9)) * (1 - band);
+      const s = (.74 + .16 * fibres + .1 * tuft + .05 * strand) * abrash * wear;
+      return [c[0] * s, c[1] * s, c[2] * s, tuft * .45 + strand * .2 + fibres * .25, .93 + .05 * tuft];
+    }, { normalStrength: 1.1 });
   },
-  // Papier cadeau mat à motif.
-  paper(size, { color = [.5, .08, .07], accent = [.85, .7, .4], seed = 41 } = {}) {
+  // Tapis ovale tressé : tresses concentriques à chevrons, chaque rang d'une teinte de laine.
+  // Coordonnées planes (couvercle d'un disque) : le rayon donne le rang, l'angle la tresse.
+  braid(size, { colors = [[.54, .44, .31], [.74, .66, .53], [.22, .28, .23], [.45, .12, .1]], seed = 39 } = {}) {
     return buildPbr(size, (u, v) => {
-      const cx = (u*8) % 1 - .5, cy = (v*8) % 1 - .5;
-      const dot = smooth(.16, .12, Math.hypot(cx, cy));
-      const fibre = tileNoise(u*200, v*200, [200, 200], seed);
-      const c = color.map((x, i) => mix(x, accent[i], dot)*(.92 + .08*fibre));
-      return [...c, fibre*.05 - dot*.05, mix(.6, .35, dot)];
-    }, { normalStrength: 1 });
+      const dx = u - .5, dy = v - .5, r = Math.hypot(dx, dy) * 2, a = Math.atan2(dy, dx);
+      const rows = 15, t = r * rows, row = Math.floor(t), f = t - row;
+      const plait = Math.round(26 + row * 7.5);
+      const along = (a / (Math.PI * 2) + .5) * plait + (row % 2) * .5;
+      // Chevron : deux brins croisés, renflés au centre de chaque maillon.
+      const chevron = Math.abs(((along + Math.abs(f - .5) * 1.4) % 1) - .5) * 2;
+      const bump = Math.sin(f * Math.PI) * (.55 + .45 * Math.sin(chevron * Math.PI));
+      const pick = hash2(row, 0, seed), c = colors[Math.floor(pick * colors.length) % colors.length];
+      const fibres = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
+      const s = (.55 + .45 * bump) * (.9 + .1 * fibres) * (.93 + .14 * hash2(row, 3, seed));
+      return [c[0] * s, c[1] * s, c[2] * s, bump * .7 + fibres * .05, .94];
+    }, { normalStrength: 2.2 });
+  },
+  // Papier cadeau : motif imprimé (pois, rayures, étoiles ou flocons dorés à chaud) sur un papier
+  // froissé par l'emballage (plis nets et fines rides), fibres visibles de près. Les dorures
+  // sont métalliques et plus lisses (métallicité dans la carte de rugosité).
+  paper(size, { color = [.5, .08, .07], accent = [.85, .7, .4], seed = 41, pattern = 'dots', foil = false } = {}) {
+    return buildPbr(size, (u, v) => {
+      let motif = 0;
+      if (pattern === 'stripes') {
+        const s = ((u * 7 + v * 7) % 1);
+        motif = smooth(.0, .02, s) * smooth(.22, .2, s) + smooth(.3, .31, s) * smooth(.34, .33, s);
+      } else if (pattern === 'stars' || pattern === 'flakes') {
+        const row = Math.floor(v * 6), cx = ((u * 6 + (row % 2) * .5) % 1) - .5, cy = (v * 6) % 1 - .5;
+        const r = Math.hypot(cx, cy), a = Math.atan2(cy, cx) + hash2(row, Math.floor(u * 6), seed) * 2;
+        if (pattern === 'stars') {
+          const k = Math.pow(Math.abs(Math.cos(a * 2.5)), 3);
+          motif = smooth(.17 * (.42 + .58 * k) + .008, .17 * (.42 + .58 * k) - .008, r);
+        } else {
+          const arm = Math.pow(Math.abs(Math.cos(a * 3)), 40), branch = Math.pow(Math.abs(Math.cos(a * 3 + (r > .09 ? .9 : 0))), 60);
+          motif = Math.max(smooth(.2, .18, r) * smooth(.4, .9, arm), smooth(.15, .13, r) * smooth(.06, .08, r) * smooth(.6, .95, branch), smooth(.035, .02, r));
+        }
+        const dot = Math.hypot(((u * 12 + .25) % 1) - .5, ((v * 12 + .25) % 1) - .5);
+        motif = Math.max(motif, smooth(.07, .05, dot) * .9);
+      } else {
+        const row = Math.floor(v * 10), cx = ((u * 10 + (row % 2) * .5) % 1) - .5, cy = (v * 10) % 1 - .5;
+        motif = smooth(.2, .17, Math.hypot(cx, cy));
+      }
+      // Froissage : plis francs (bruit en crêtes) et rides fines.
+      const crease = Math.pow(1 - Math.abs(2 * fbm(u * 3, v * 3, [3, 3], 4, seed + 5) - 1), 6);
+      const wrinkle = fbm(u * 14, v * 14, [14, 14], 3, seed + 6);
+      const fibre = tileNoise(u * 300, v * 300, [300, 300], seed);
+      const shade = (.93 + .07 * fibre) * (1 - .06 * crease);
+      const c = color.map((x, i) => mix(x, accent[i], motif) * shade);
+      const roughness = mix(.5 + .1 * wrinkle, foil ? .3 : .45, motif);
+      return [...c, crease * .5 + wrinkle * .12 + fibre * .015 + motif * (foil ? .03 : 0), roughness, foil ? motif * .9 : 0];
+    }, { normalStrength: 1.3 });
   }
 };
 

@@ -60,16 +60,56 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     color: 0xc9dbe0, roughness: .045, metalness: .05, transparent: true, opacity: .14,
     depthWrite: false, clearcoat: 1, envMapIntensity: 1.1, side: THREE.DoubleSide
   });
-  const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xf1e6d3, roughness: .18, clearcoat: 1 });
+  // Faïence émaillée : glaçure épaisse (vernis), légère teinte crème, reflets nets.
+  const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xeee2cc, roughness: .32, clearcoat: 1, clearcoatRoughness: .06 });
+  const stoneware = new THREE.MeshPhysicalMaterial({ color: 0x7b3a2a, roughness: .45, clearcoat: .8, clearcoatRoughness: .12 });
+  const coffeeMaterial = new THREE.MeshPhysicalMaterial({ color: 0x2a160b, roughness: .08, clearcoat: 1, clearcoatRoughness: .02 });
+  // Cire : diffusion sous la surface imitée par une émission chaude atténuée (bougie allumée).
+  const wax = new THREE.MeshPhysicalMaterial({ color: 0xf2e7d2, roughness: .5, sheen: .5, sheenColor: 0xffe6c2,
+    emissive: 0xff9a40, emissiveIntensity: .35 });
+  const turned = new THREE.MeshStandardMaterial({
+    ...textures.pbr('planks', { tone: [.36, .22, .12], planks: 1, seed: 66 }, [1, 2]), roughness: .62
+  });
+  const socketMaterial = new THREE.MeshStandardMaterial({ color: 0x1d2a1e, roughness: .55, metalness: .2 });
   const warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .59, .23).multiplyScalar(3.5) });
   const bulbs = Array.from({ length: 5 }, () => new THREE.MeshBasicMaterial());
   const windowGlow = new THREE.MeshStandardMaterial({
     color: 0x4f3420, roughness: .55, emissive: 0xffad57, emissiveIntensity: .7
   });
   const lightObjects = [], trees = [], snowObstacles = [];
+  // Ampoules de guirlande : regroupées en une instance par teinte (quelques appels de dessin
+  // pour des centaines d'ampoules), positionnées une fois la scène composée.
+  const bulbSlots = [];
   const treeObstacles = [];
   let treesVisible = true;
   let couch;
+  const lathe = (points, segments = 32) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+  // Profils tournés partagés : paroi, lèvre arrondie et fond, comme une pièce réelle.
+  const mugGeometry = lathe([[0, 0], [.058, 0], [.064, .006], [.068, .03], [.07, .118], [.067, .124], [.062, .12],
+    [.06, .03], [.056, .014], [0, .014]], 40);
+  const mugHandle = new THREE.TorusGeometry(.032, .008, 10, 24, Math.PI * 1.25);
+  mugHandle.rotateZ(-Math.PI * .62);
+  const coffeeDisc = new THREE.CircleGeometry(.061, 32); coffeeDisc.rotateX(-Math.PI / 2);
+  const plateGeometry = lathe([[0, 0], [.17, 0], [.19, .008], [.24, .02], [.255, .026], [.25, .03], [.22, .024],
+    [.18, .012], [0, .012]], 48);
+  const gobletGeometry = lathe([[0, 0], [.055, 0], [.058, .004], [.012, .018], [.009, .11], [.03, .13], [.07, .17],
+    [.082, .24], [.08, .245], [.077, .24], [.066, .172], [.026, .136], [0, .132]], 32);
+  const candleGeometry = lathe([[0, 0], [.036, 0], [.036, .17], [.033, .178], [.024, .172], [.003, .175], [0, .175]], 20);
+  const flameGeometry = lathe([[0, 0], [.012, .012], [.016, .03], [.012, .05], [.005, .068], [0, .078]], 12);
+  const chairLeg = lathe([[0, 0], [.028, 0], [.03, .02], [.024, .2], [.03, .4], [.034, .48], [.032, .5], [0, .5]], 12);
+  const tableLeg = lathe([[0, 0], [.045, 0], [.05, .03], [.04, .25], [.052, .5], [.058, .62], [.055, .68], [0, .68]], 14);
+  const sofaFoot = lathe([[0, 0], [.035, 0], [.045, .08], [.05, .12], [0, .12]], 12);
+  const pillowGeometry = new RoundedBoxGeometry(.46, .42, .14, 4, .06);
+  {
+    // Coussin bombé : le centre gonfle, les coins restent pincés.
+    const p = pillowGeometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / .23, v = p.getY(i) / .21;
+      const puff = Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v);
+      p.setZ(i, p.getZ(i) * (.55 + puff * 1.1));
+    }
+    pillowGeometry.computeVertexNormals();
+  }
   const mesh = (parent, geometry, material, x, y, z) => {
     const object = new THREE.Mesh(geometry, material);
     object.position.set(x, y, z);
@@ -100,8 +140,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       const point = new THREE.Vector3().lerpVectors(new THREE.Vector3(...from), new THREE.Vector3(...to), t);
       point.y -= Math.sin(t * Math.PI) * .35;
       points.push(point);
-      const bulb = mesh(group, new THREE.SphereGeometry(.018, 8, 6), bulbs[i % bulbs.length], point.x, point.y, point.z);
-      bulb.userData.noAO = true;
+      bulbSlots.push({ parent: group, position: point, color: i % bulbs.length, seed: i });
     }
     mesh(group, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), count * 2, .006, 4), iron, 0, 0, 0);
   }
@@ -111,8 +150,9 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     box(group, .29, .045, .29, 0, .43, 0, iron);
     for (const sx of [-.11, .11]) for (const sz of [-.11, .11]) box(group, .015, .36, .015, sx, .24, sz, iron);
     box(group, .21, .33, .21, 0, .24, 0, glass);
-    mesh(group, new THREE.CylinderGeometry(.035, .045, .2, 12), ceramic, 0, .16, 0);
-    mesh(group, new THREE.SphereGeometry(.023, 8, 6), warm, 0, .28, 0).scale.y = 2;
+    mesh(group, candleGeometry, wax, 0, .06, 0);
+    const flame = mesh(group, flameGeometry, warm, 0, .245, 0);
+    flame.castShadow = false; flame.userData.noAO = true;
     const light = new THREE.PointLight(0xffb568, 1.2, 3, 2);
     light.position.set(0, .3, 0); group.add(light);
   }
@@ -124,21 +164,38 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
   }
   function chair(parent, x, z, rotation = 0) {
     const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = rotation; parent.add(group);
-    for (const sx of [-.3, .3]) for (const sz of [-.27, .27]) box(group, .07, .56, .07, sx, .28, sz);
-    box(group, .72, .13, .72, 0, .58, 0, cloth, true);
-    box(group, .68, .7, .12, 0, .94, -.3, wood, true).rotation.x = -.12;
+    // Pieds tournés légèrement évasés, ceinture, coussin rembourré et dossier à barreaux.
+    for (const sx of [-.29, .29]) for (const sz of [-.26, .26]) {
+      const leg = mesh(group, chairLeg, turned, sx, 0, sz);
+      leg.rotation.set(sz * .12, 0, -sx * .12);
+    }
+    box(group, .66, .07, .62, 0, .5, 0, wood, true);
+    box(group, .68, .11, .66, 0, .59, .01, cloth, true);
+    const back = new THREE.Group(); back.position.set(0, .55, -.29); back.rotation.x = -.1; group.add(back);
+    for (const sx of [-.29, .29]) box(back, .055, .62, .055, sx, .31, 0, wood, true);
+    box(back, .64, .1, .05, 0, .58, 0, wood, true);
+    for (const sx of [-.15, 0, .15]) box(back, .04, .42, .025, sx, .3, 0, wood, true);
     return group;
   }
   function table(parent, x, z, width = 2.2, length = 1.2, height = .75) {
     const group = new THREE.Group(); group.position.set(x, 0, z); parent.add(group);
-    box(group, width, .13, length, 0, height, 0, wood, true);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(group, .12, height, .12, sx * (width / 2 - .15), height / 2, sz * (length / 2 - .15));
+    // Plateau épais aux chants arrondis, ceinture en retrait et pieds tournés.
+    box(group, width, .07, length, 0, height - .035, 0, wood, true);
+    box(group, width - .3, .1, length - .3, 0, height - .12, 0, wood);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const leg = mesh(group, tableLeg, turned, sx * (width / 2 - .17), 0, sz * (length / 2 - .17));
+      leg.scale.y = (height - .07) / .68;
+    }
     return group;
   }
+  let cups = 0;
   function cup(parent, x, y, z) {
-    mesh(parent, new THREE.CylinderGeometry(.09, .075, .14, 24, 1, true), ceramic, x, y + .07, z);
-    mesh(parent, new THREE.TorusGeometry(.055, .012, 8, 20), ceramic, x + .1, y + .075, z);
-    mesh(parent, new THREE.CylinderGeometry(.08, .08, .006, 24), new THREE.MeshStandardMaterial({ color: 0x332014, roughness: .24 }), x, y + .132, z);
+    // Mug en grès : paroi épaisse (profil tourné avec lèvre et fond), anse, café au fond.
+    const material = cups++ % 2 ? stoneware : ceramic;
+    mesh(parent, mugGeometry, material, x, y, z);
+    const handle = mesh(parent, mugHandle, material, x + .078, y + .065, z);
+    handle.scale.set(1, 1.15, 1);
+    mesh(parent, coffeeDisc, coffeeMaterial, x, y + .1, z).castShadow = false;
   }
   function outdoorTree(parent, x, z, height = 4.4) {
     const tree = createDecoratedTree({ textures, quality, modelName: 'etages-emeraude', height, bulbs: 100 });
@@ -283,13 +340,9 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       for (let i = 0; i < 6; i++) {
         const side = i % 2 ? 1 : -1, z = -1.35 + Math.floor(i / 2) * 1.25;
         chair(root, side * 1.45, z + .6, side * Math.PI / 2);
-        mesh(banquet, new THREE.CylinderGeometry(.25, .25, .025, 36), ceramic, side * .63, .99, z);
-        mesh(banquet, new THREE.CylinderGeometry(.19, .19, .03, 36), ceramic, side * .63, 1.015, z);
-        const goblet = mesh(banquet, new THREE.LatheGeometry([
-          new THREE.Vector2(.06, 0), new THREE.Vector2(.012, .02), new THREE.Vector2(.012, .12),
-          new THREE.Vector2(.075, .16), new THREE.Vector2(.085, .25)
-        ], 24), glass, side * .55, 1, z - .36);
-        goblet.material = glass;
+        mesh(banquet, plateGeometry, ceramic, side * .63, .98, z);
+        mesh(banquet, plateGeometry, ceramic, side * .63, .995, z).scale.setScalar(.76);
+        mesh(banquet, gobletGeometry, glass, side * .55, .98, z - .36).castShadow = false;
         for (const dx of [-.3, .3]) box(banquet, .018, .014, .27, side * .63 + dx, 1, z, brass);
       }
       for (const z of [-1, 0, 1]) lantern(banquet, 0, .98, z);
@@ -314,11 +367,21 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     if (kind === 'lounge' || kind === 'panorama' || kind === 'glasshouse') {
       couch = new THREE.Group(); root.add(couch);
       couch.position.set(-3.2, 0, 1.8); couch.rotation.y = .3;
-      box(couch, 3.1, .4, 1.15, 0, .42, 0, cloth, true);
-      box(couch, 3.1, .85, .28, 0, .88, -.5, cloth, true);
-      for (const x of [-1.45, 1.45]) box(couch, .24, .7, 1.2, x, .65, 0, cloth, true);
-      for (const x of [-1, 0, 1]) box(couch, .94, .2, .95, x, .7, 0, cloth, true);
-      box(couch, .8, .09, 1.25, -.85, .83, .03, tartan, true).rotation.z = -.08;
+      // Socle sur pieds de bois, coussins d'assise et de dossier séparés (coutures visibles
+      // entre eux), accoudoirs rembourrés, plaid et coussins décoratifs.
+      for (const sx of [-1.4, 1.4]) for (const sz of [-.45, .45]) mesh(couch, sofaFoot, turned, sx, 0, sz);
+      box(couch, 3.1, .3, 1.1, 0, .27, 0, cloth, true);
+      box(couch, 3.1, .62, .24, 0, .74, -.46, cloth, true);
+      for (const x of [-1.43, 1.43]) box(couch, .26, .62, 1.16, x, .5, 0, cloth, true);
+      for (const x of [-.87, 0, .87]) box(couch, .86, .2, .9, x, .52, .06, cloth, true);
+      for (const x of [-.87, 0, .87]) {
+        const pad = box(couch, .84, .5, .2, x, .86, -.27, cloth, true); pad.rotation.x = -.2;
+      }
+      for (const [x, ry] of [[-1.05, .25], [1.02, -.3]]) {
+        const pillow = mesh(couch, pillowGeometry, tartan, x, .78, -.08);
+        pillow.rotation.set(-.35, ry, 0);
+      }
+      box(couch, .8, .05, 1.2, -.6, .64, .08, tartan, true).rotation.z = -.05;
     }
     if (kind === 'glasshouse') {
       const frame = new THREE.Group(); frame.name = 'glasshouse-frame'; root.add(frame);
@@ -329,6 +392,31 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       for (const x of [-7, 7]) box(frame, .025, 6.5, 12, x, 3.35, 1.8, glass);
       stringLights(frame, [-6.8, 6.3, -3.5], [6.8, 6.3, -3.5], 64);
     }
+  }
+  if (bulbSlots.length) {
+    // Ampoule miniature (verre en goutte orienté vers le bas) et douille sombre.
+    const bulbGeometry = lathe([[0, -.034], [.006, -.032], [.012, -.025], [.015, -.015], [.014, -.004], [.009, .002], [.007, .004], [0, .004]], 10);
+    const socketGeometry = new THREE.CylinderGeometry(.0075, .0085, .016, 8);
+    socketGeometry.translate(0, .011, 0);
+    root.updateMatrixWorld(true);
+    const toRoot = root.matrixWorld.clone().invert();
+    const group = new THREE.Group(); group.name = 'string-light-bulbs'; root.add(group); lightObjects.push(group);
+    const local = new THREE.Matrix4(), tilt = new THREE.Quaternion(), euler = new THREE.Euler(), unit = new THREE.Vector3(1, 1, 1);
+    const matrices = bulbSlots.map(({ parent, position, seed }) => {
+      euler.set(Math.sin(seed * 1.7) * .3, 0, Math.sin(seed * 2.3) * .3);
+      local.compose(position, tilt.setFromEuler(euler), unit);
+      return new THREE.Matrix4().multiplyMatrices(toRoot, parent.matrixWorld).multiply(local);
+    });
+    bulbs.forEach((material, color) => {
+      const slots = matrices.filter((_, i) => bulbSlots[i].color === color);
+      const instances = new THREE.InstancedMesh(bulbGeometry, material, slots.length);
+      slots.forEach((m, i) => instances.setMatrixAt(i, m));
+      instances.userData.noAO = true;
+      group.add(instances);
+    });
+    const sockets = new THREE.InstancedMesh(socketGeometry, socketMaterial, matrices.length);
+    matrices.forEach((m, i) => sockets.setMatrixAt(i, m));
+    group.add(sockets);
   }
   return {
     root,
