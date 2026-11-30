@@ -352,7 +352,29 @@ function crownShell(model, quality) {
 // Groupes : 0 aiguilles, 1 bois, 2 dépôts de neige (modèles givrés), 3 couronne opaque.
 // crownOnly : arbres vus à travers une fenêtre, réduits à la couronne opaque et au fût ; la scène
 // intérieure n'a alors pas à compiler les programmes des cartes d'aiguilles et des dépôts de neige.
+// Géométrie d'un modèle (déterministe : graine du modèle) mise en cache par (modèle, qualité,
+// couronne seule) : un changement de profil ou de scène la rebâtissait (150 à 300 ms par forêt).
+// Chaque appel reçoit sa propre copie, que l'appelant libère comme avant. La clé porte le modèle
+// entier : l'éditeur qui modifie TREE_MODELS à chaud obtient une géométrie neuve.
+// Borné en mémoire CPU (toutes les variantes des 32 modèles extérieurs ≈ 26 Mo).
+const geometryCache = new Map();
+const GEOMETRY_CACHE_BYTES = 32 * 1024 * 1024;
+let geometryCacheBytes = 0;
+const geometryBytes = geometry => Object.values(geometry.attributes).reduce((sum, attribute) => sum + attribute.array.byteLength,
+  geometry.index?.array.byteLength ?? 0);
 export function createConiferGeometry(model, quality = 'medium', { crownOnly = false } = {}) {
+  const key = JSON.stringify([model, quality, crownOnly]);
+  let template = geometryCache.get(key);
+  if (template) geometryCache.delete(key);
+  else { template = buildConiferGeometry(model, quality, { crownOnly }); geometryCacheBytes += geometryBytes(template); }
+  geometryCache.set(key, template);
+  for (const [oldKey, old] of geometryCache) {
+    if (geometryCacheBytes <= GEOMETRY_CACHE_BYTES || oldKey === key) break;
+    geometryCache.delete(oldKey); geometryCacheBytes -= geometryBytes(old); old.dispose();
+  }
+  return template.clone();
+}
+function buildConiferGeometry(model, quality, { crownOnly }) {
   // La couronne opaque porte la masse : les rameaux ne dessinent plus que les pointes et le relief.
   const budget = { low: 90, medium: 240, high: 520 }[quality];
   const card = createCardGeometry(quality === 'high');

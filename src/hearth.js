@@ -1,84 +1,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { buildPbr, wrapPbr, tileNoise, fbm } from './textures.js';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 
-// Moellons de granit assisés (une tuile = 0,9 m) : assises de hauteurs inégales (12 à 26 cm),
-// pierres de longueurs variées aux contours irréguliers et coins arrondis, teintes propres à chaque
-// pierre (gris, beige, rouille), grain de granit (mica sombre, feldspath clair), arêtes usées et
-// écornées ; joints de mortier de chaux clair, sableux, en retrait. Pixels mis en cache par taille.
-const masonryCache = new Map();
-function masonryPixels(size, seed = 91) {
-  if (masonryCache.has(size)) return masonryCache.get(size);
-  const tile = .9, hash = (a, b, c = 0) => {
-    let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(seed + c, 2147483647);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-  };
-  // Assises : hauteurs aléatoires renormalisées pour fermer la tuile.
-  const heights = [];
-  let total = 0;
-  while (total < tile - .14) { const h = .16 + .2 * hash(heights.length, 3); heights.push(h); total += h; }
-  const rows = heights.map(h => h / total), starts = [];
-  rows.reduce((acc, h) => (starts.push(acc), acc + h), 0);
-  // Pierres de chaque assise : longueurs 18 à 50 cm, décalage propre à l'assise.
-  const courses = rows.map((h, r) => {
-    const cuts = []; let x = 0;
-    while (x < tile - .2) { const w = .24 + .4 * hash(r, cuts.length, 5); cuts.push(w); x += w; }
-    const widths = cuts.map(w => w / x), begins = [];
-    widths.reduce((acc, w) => (begins.push(acc), acc + w), 0);
-    return { widths, begins, offset: hash(r, 99, 7) };
-  });
-  const data = buildPbr(size, (u, v) => {
-    // Contours irréguliers : léger gauchissement du repère.
-    const wu = (fbm(u * 7, v * 7, [7, 7], 3, seed + 1) - .5) * .035, wv = (fbm(u * 7 + 4, v * 7, [7, 7], 3, seed + 2) - .5) * .03;
-    const uu = u + wu, vv = ((v + wv) % 1 + 1) % 1;
-    let r = rows.length - 1;
-    for (let i = 0; i < rows.length; i++) if (vv < starts[i] + rows[i]) { r = i; break; }
-    const course = courses[r], x = ((uu + course.offset) % 1 + 1) % 1;
-    let c = course.widths.length - 1;
-    for (let i = 0; i < course.widths.length; i++) if (x < course.begins[i] + course.widths[i]) { c = i; break; }
-    // Position dans la pierre (mètres, depuis son centre) et demi-dimensions.
-    const hw = course.widths[c] * tile / 2, hh = rows[r] * tile / 2;
-    const lx = (x - course.begins[c]) * tile - hw, ly = (vv - starts[r]) * tile - hh;
-    const id = hash(r * 31 + c, 11, 13), id2 = hash(r * 31 + c, 17, 19);
-    // Joint d'épaisseur variable (6 à 14 mm), coins arrondis (2 à 6 cm) : distance signée au bord.
-    const gap = .006 + .006 * id2 + .003 * tileNoise(u * 60, v * 60, [60, 60], seed + 3);
-    const radius = .025 + .06 * id;
-    const qx = Math.abs(lx) - (hw - gap - radius), qy = Math.abs(ly) - (hh - gap - radius);
-    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
-    const inside = -outside;
-    const stone = Math.min(1, Math.max(0, inside / .003 + .5));
-    const n = fbm(u * 7, v * 7, [7, 7], 4, seed + 4);
-    const detail = fbm(u * 40, v * 40, [40, 40], 4, seed + 5);
-    const grain = tileNoise(u * 420, v * 420, [420, 420], seed + 6);
-    const sand = tileNoise(u * 260, v * 260, [260, 260], seed + 8);
-    // Arêtes usées : bord arrondi sur 2–4 cm, éclats là où le bruit le veut.
-    const wear = Math.min(1, Math.max(0, inside / (.02 + .02 * id2)));
-    const chipNoise = tileNoise(u * 34, v * 34, [34, 34], seed + 9);
-    const chip = (chipNoise > .62 ? 1 : 0) * (1 - Math.min(1, inside / .025));
-    // Face de la pierre légèrement inclinée et bosselée (taille au têtu).
-    const tilt = (lx * (id - .5) + ly * (id2 - .5)) * 1.2;
-    const height = stone * (Math.pow(wear, .6) * .45 + tilt + detail * .2 - chip * .25) + (1 - stone) * (-.1 + sand * .05);
-    // Teintes : gris froid, beige, brun rouille ; valeur propre à chaque pierre.
-    const hue = id2 < .4 ? [.55, .55, .55] : id2 < .65 ? [.58, .55, .5] : id2 < .88 ? [.47, .46, .46] : [.56, .47, .39];
-    const value = .62 + .6 * id + .18 * (n - .5);
-    const flecks = grain < .22 ? .55 : grain > .82 ? 1.22 : 1;
-    const worn = 1 + .12 * (1 - wear) + .1 * chip;
-    const stoneColor = hue.map(k => k * value * (.88 + .18 * detail) * flecks * worn);
-    const mortarColor = [.74, .7, .62].map(k => k * (.8 + .3 * sand) * (.82 + .25 * n));
-    const color = stoneColor.map((k, i) => mortarColor[i] + (k - mortarColor[i]) * stone);
-    const rough = stone ? .62 + .2 * detail + .1 * (1 - wear) : .95;
-    return [...color, height, stone * rough + (1 - stone) * .95];
-  }, { normalStrength: 2.2 });
-  masonryCache.set(size, data);
-  return data;
-}
 const masonrySets = new WeakMap();
 function masonry(textures) {
   if (!masonrySets.has(textures)) {
-    const set = wrapPbr(masonryPixels(Math.min(1024, Math.max(256, textures.size || 512))));
-    Object.values(set).forEach(texture => textures.track?.(texture));
+    // Moellons de granit : générateur « masonry » de textures.js (cache commun, worker possible).
+    const set = textures.pbr('masonry');
     if (textures.quality !== 'low') Object.assign(set, surfaceDetail(surfaceProfiles.stone));
     masonrySets.set(textures, set);
   }

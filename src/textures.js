@@ -118,13 +118,17 @@ const cache = new Map();
 // de profil ne régénère donc plus toutes ses textures.
 export const CACHE_LIMIT = 96 * 1024 * 1024;
 let cacheBytes = 0;
+// Jeux précalculés en arrière-plan (prefetchTextures) : réservés hors LRU jusqu'à leur premier
+// usage, pour qu'une scène haute qualité (> CACHE_LIMIT) ne s'évince pas elle-même avant d'être bâtie.
+const staged = new Map();
 function cached(key, build) {
   if (cache.has(key)) {
     const value = cache.get(key);
     cache.delete(key); cache.set(key, value);
     return value;
   }
-  const value = build();
+  const value = staged.get(key) ?? build();
+  staged.delete(key);
   const bytes = value.albedo.byteLength * 3;
   cache.set(key, value); cacheBytes += bytes;
   for (const [oldKey, old] of cache) {
@@ -134,6 +138,105 @@ function cached(key, build) {
   return value;
 }
 export function textureCacheBytes() { return cacheBytes; }
+const pbrKey = (kind, size, options) => JSON.stringify([kind, size, options]);
+
+// Génération hors du fil principal : ce module sert aussi de worker (mêmes générateurs, mêmes
+// pixels au bit près). Un changement de qualité prépare ainsi ses textures pendant que l'ancienne
+// scène reste animée, au lieu de figer l'interface plusieurs secondes (fbm/voronoi en JS).
+const inWorker = typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope;
+if (inWorker) {
+  self.onmessage = ({ data: { id, kind, size, options } }) => {
+    try {
+      const result = kind === 'moon' ? moonPixels(size) : generators[kind](size, options);
+      self.postMessage({ id, result }, [result.albedo.buffer, result.normal.buffer, result.rough.buffer]);
+    } catch (error) { self.postMessage({ id, error: String(error) }); }
+  };
+}
+let pool = null;
+export function canPrefetchTextures() { return !inWorker && typeof Worker !== 'undefined' && pool !== false; }
+function workerPool() {
+  if (pool) return pool;
+  const count = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency || 2) - 1));
+  const jobs = new Map();
+  let next = 0;
+  const fail = () => {
+    // Worker indisponible (CSP, environnement) : la génération redevient synchrone.
+    pool?.workers.forEach(worker => worker.terminate()); pool = false;
+    for (const job of jobs.values()) job.reject(new Error('worker'));
+    jobs.clear();
+  };
+  const workers = Array.from({ length: count }, () => {
+    const worker = new Worker(new URL('./textures.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      const job = jobs.get(data.id);
+      if (!job) return;
+      jobs.delete(data.id);
+      if (data.error) job.reject(new Error(data.error)); else job.resolve(data.result);
+    };
+    worker.onerror = fail;
+    return worker;
+  });
+  pool = { workers, run(request) {
+    const id = ++next;
+    return new Promise((resolve, reject) => {
+      jobs.set(id, { resolve, reject });
+      workers[id % workers.length].postMessage({ id, ...request });
+    });
+  } };
+  return pool;
+}
+// Génère en arrière-plan les jeux PBR demandés ({ kind, size, options }) absents du cache.
+// Résolue quand tous sont prêts : leur construction ne coûte plus qu'un enveloppement en textures.
+// Canevas (aiguilles, houppiers) : dessinés un par un sur le fil principal entre deux images.
+const CANVAS_KINDS = { needles: needleCanvas, crown: crownCanvas };
+const pixelKey = (kind, size, options) => kind === 'moon' ? 'moon' + size : pbrKey(kind, size, options);
+export async function prefetchTextures(requests) {
+  if (!canPrefetchTextures()) return;
+  const runner = workerPool(), epoch = stageEpoch;
+  const drawing = (async () => {
+    for (const { kind, size, options } of requests.filter(request => CANVAS_KINDS[request.kind])) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (epoch !== stageEpoch) return;
+      CANVAS_KINDS[kind](size, options);
+    }
+  })();
+  await Promise.all([drawing, ...requests.filter(request => !CANVAS_KINDS[request.kind]).map(async ({ kind, size, options }) => {
+    const key = pixelKey(kind, size, options);
+    if (staged.has(key)) return;
+    // Déjà en cache : épinglé dans la réserve, sinon la construction pourrait l'évincer avant usage.
+    if (cache.has(key)) { const value = cache.get(key); cache.delete(key); cacheBytes -= value.albedo.byteLength * 3; staged.set(key, value); return; }
+    const result = await runner.run({ kind, size, options });
+    if (epoch === stageEpoch && !cache.has(key)) staged.set(key, result);
+  })]);
+}
+// Jeux préparés mais jamais utilisés (prévision imparfaite, qualité abandonnée) : libérés, et les
+// générations encore en cours ne seront pas conservées.
+let stageEpoch = 0;
+export function releasePrefetched() {
+  for (const [key, value] of staged) cached(key, () => value);
+  staged.clear(); stageEpoch++;
+}
+// Demandes d'une bibliothèque transposées à une autre qualité. Une taille explicite égale à celle
+// de la bibliothèque la suit (ou son plafond courant de 512 : papier) ; une autre (briques 512/1024
+// selon la qualité) est prévue telle quelle et transposée. Les ratés éventuels sont simplement
+// générés à la construction, comme avant. Ensuite, chaque qualité visitée a son relevé exact (exact = true).
+export function planTextures(requests, fromSize, quality, exact = false) {
+  const size = textureSizes[quality] || 512, plan = new Map();
+  // Tailles dérivées de la bibliothèque (voir moon, needles, crown).
+  const derived = { moon: Math.min(512, size), needles: Math.min(512, size), crown: Math.min(512, size * 2) };
+  for (const request of requests) {
+    const scaled = Math.round(request.size * size / fromSize);
+    const sizes = exact ? [request.size] : derived[request.kind] ? [derived[request.kind]] : request.explicit
+      ? (request.size === fromSize ? [size, Math.min(512, size)] : [request.size, Math.max(256, Math.min(1024, scaled))])
+      : [size];
+    for (const s of sizes) {
+      // La taille explicite figure aussi dans les options (donc dans la clé du cache).
+      const options = request.explicit ? { ...request.options, size: s } : request.options;
+      plan.set(JSON.stringify([request.kind, s, options]), { kind: request.kind, size: s, options });
+    }
+  }
+  return [...plan.values()];
+}
 
 const mix = (a, b, t) => a + (b - a)*t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
@@ -487,6 +590,76 @@ export const generators = {
 };
 
 // Branche de sapin vue de dessus, avec aiguilles : texture alpha pour les cartes de feuillage.
+// Moellons de granit assisés (une tuile = 0,9 m) : assises de hauteurs inégales (12 à 26 cm),
+// pierres de longueurs variées aux contours irréguliers et coins arrondis, teintes propres à chaque
+// pierre (gris, beige, rouille), grain de granit (mica sombre, feldspath clair), arêtes usées et
+// écornées ; joints de mortier de chaux clair, sableux, en retrait. Pixels mis en cache par taille (cache commun,
+// génération possible en worker).
+function masonryPixels(size, { seed = 91 } = {}) {
+  const tile = .9, hash = (a, b, c = 0) => {
+    let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(seed + c, 2147483647);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  // Assises : hauteurs aléatoires renormalisées pour fermer la tuile.
+  const heights = [];
+  let total = 0;
+  while (total < tile - .14) { const h = .16 + .2 * hash(heights.length, 3); heights.push(h); total += h; }
+  const rows = heights.map(h => h / total), starts = [];
+  rows.reduce((acc, h) => (starts.push(acc), acc + h), 0);
+  // Pierres de chaque assise : longueurs 18 à 50 cm, décalage propre à l'assise.
+  const courses = rows.map((h, r) => {
+    const cuts = []; let x = 0;
+    while (x < tile - .2) { const w = .24 + .4 * hash(r, cuts.length, 5); cuts.push(w); x += w; }
+    const widths = cuts.map(w => w / x), begins = [];
+    widths.reduce((acc, w) => (begins.push(acc), acc + w), 0);
+    return { widths, begins, offset: hash(r, 99, 7) };
+  });
+  return buildPbr(size, (u, v) => {
+    // Contours irréguliers : léger gauchissement du repère.
+    const wu = (fbm(u * 7, v * 7, [7, 7], 3, seed + 1) - .5) * .035, wv = (fbm(u * 7 + 4, v * 7, [7, 7], 3, seed + 2) - .5) * .03;
+    const uu = u + wu, vv = ((v + wv) % 1 + 1) % 1;
+    let r = rows.length - 1;
+    for (let i = 0; i < rows.length; i++) if (vv < starts[i] + rows[i]) { r = i; break; }
+    const course = courses[r], x = ((uu + course.offset) % 1 + 1) % 1;
+    let c = course.widths.length - 1;
+    for (let i = 0; i < course.widths.length; i++) if (x < course.begins[i] + course.widths[i]) { c = i; break; }
+    // Position dans la pierre (mètres, depuis son centre) et demi-dimensions.
+    const hw = course.widths[c] * tile / 2, hh = rows[r] * tile / 2;
+    const lx = (x - course.begins[c]) * tile - hw, ly = (vv - starts[r]) * tile - hh;
+    const id = hash(r * 31 + c, 11, 13), id2 = hash(r * 31 + c, 17, 19);
+    // Joint d'épaisseur variable (6 à 14 mm), coins arrondis (2 à 6 cm) : distance signée au bord.
+    const gap = .006 + .006 * id2 + .003 * tileNoise(u * 60, v * 60, [60, 60], seed + 3);
+    const radius = .025 + .06 * id;
+    const qx = Math.abs(lx) - (hw - gap - radius), qy = Math.abs(ly) - (hh - gap - radius);
+    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    const inside = -outside;
+    const stone = Math.min(1, Math.max(0, inside / .003 + .5));
+    const n = fbm(u * 7, v * 7, [7, 7], 4, seed + 4);
+    const detail = fbm(u * 40, v * 40, [40, 40], 4, seed + 5);
+    const grain = tileNoise(u * 420, v * 420, [420, 420], seed + 6);
+    const sand = tileNoise(u * 260, v * 260, [260, 260], seed + 8);
+    // Arêtes usées : bord arrondi sur 2–4 cm, éclats là où le bruit le veut.
+    const wear = Math.min(1, Math.max(0, inside / (.02 + .02 * id2)));
+    const chipNoise = tileNoise(u * 34, v * 34, [34, 34], seed + 9);
+    const chip = (chipNoise > .62 ? 1 : 0) * (1 - Math.min(1, inside / .025));
+    // Face de la pierre légèrement inclinée et bosselée (taille au têtu).
+    const tilt = (lx * (id - .5) + ly * (id2 - .5)) * 1.2;
+    const height = stone * (Math.pow(wear, .6) * .45 + tilt + detail * .2 - chip * .25) + (1 - stone) * (-.1 + sand * .05);
+    // Teintes : gris froid, beige, brun rouille ; valeur propre à chaque pierre.
+    const hue = id2 < .4 ? [.55, .55, .55] : id2 < .65 ? [.58, .55, .5] : id2 < .88 ? [.47, .46, .46] : [.56, .47, .39];
+    const value = .62 + .6 * id + .18 * (n - .5);
+    const flecks = grain < .22 ? .55 : grain > .82 ? 1.22 : 1;
+    const worn = 1 + .12 * (1 - wear) + .1 * chip;
+    const stoneColor = hue.map(k => k * value * (.88 + .18 * detail) * flecks * worn);
+    const mortarColor = [.74, .7, .62].map(k => k * (.8 + .3 * sand) * (.82 + .25 * n));
+    const color = stoneColor.map((k, i) => mortarColor[i] + (k - mortarColor[i]) * stone);
+    const rough = stone ? .62 + .2 * detail + .1 * (1 - wear) : .95;
+    return [...color, height, stone * rough + (1 - stone) * .95];
+  }, { normalStrength: 2.2 });
+}
+generators.masonry = masonryPixels;
+
 export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fir = false, species = 'fir', channel = 'color' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -693,19 +866,40 @@ export function coverageMipmaps(canvas, threshold = .36) {
 }
 
 // Disque lunaire : mers sombres et cratères.
-export function moonTexture(size) {
-  return wrapPbr(cached('moon' + size, () => buildPbr(size, (u, v) => {
+export function moonTexture(size) { return wrapPbr(cached('moon' + size, () => moonPixels(size))).map; }
+function moonPixels(size) {
+  return buildPbr(size, (u, v) => {
     const maria = smooth(.48, .62, fbm(u*3, v*3, [3, 3], 5, 77));
     let crater = 0;
     const cell = voronoi(u*9, v*9, [9, 9], 78);
     crater += smooth(.18, .02, cell.edge)*.25;
     const s = .82 - .28*maria + .1*fbm(u*24, v*24, [24, 24], 3, 79) - crater*.4;
     return [s, s*.99, s*.96, s, 1];
-  }))).map;
+  });
 }
 
 const NEUTRAL = .8;
 const canvases = new Map();
+// Aiguilles et masses de houppier : dessinées au canevas 2D (fil principal), mises en cache.
+function needleCanvas(size, options) {
+  const key = JSON.stringify([size, options]);
+  if (!canvases.has(key)) {
+    const color = !options.channel || options.channel === 'color';
+    const generated = needleSpray(size, options);
+    canvases.set(key, { image: generated.image, mipmaps: color ? coverageMipmaps(generated.image) : null }); generated.dispose();
+    if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
+  }
+  return canvases.get(key);
+}
+function crownCanvas(size, options) {
+  const key = JSON.stringify(['crown', size, options]);
+  if (!canvases.has(key)) {
+    const image = crownMass(size, options);
+    canvases.set(key, { image, mipmaps: coverageMipmaps(image, .5) });
+    if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
+  }
+  return canvases.get(key);
+}
 
 export class TextureLibrary {
   constructor(quality = 'medium', { onLoad, onError } = {}) {
@@ -713,17 +907,33 @@ export class TextureLibrary {
     this.quality = quality;
     this.items = new Set();
     this.pending = new Set();
+    // Jeux PBR demandés (sans doublon) : permettent de préparer la même scène à une autre qualité.
+    this.requests = [];
+    this.requested = new Set();
+    this.building = new Map();
     this.onLoad = onLoad;
     this.onError = onError;
   }
   track(texture) { this.items.add(texture); return texture; }
+  record(kind, size, options, explicit = false) {
+    const key = JSON.stringify([kind, size, options]);
+    if (this.requested.has(key)) return;
+    this.requested.add(key);
+    this.requests.push({ kind, size, options, explicit });
+  }
   // La teinte (`tone`) n'est pas cuite dans la texture : elle est rendue par `color`,
   // ce qui permet de partager une seule texture neutre entre toutes les variantes.
   pbr(kind, options = {}, repeat = [1, 1]) {
     const size = options.size || this.size;
     const { tone, ...shape } = options;
     const neutral = tone ? { ...shape, tone: [NEUTRAL, NEUTRAL, NEUTRAL] } : shape;
-    const set = wrapPbr(cached(JSON.stringify([kind, size, neutral]), () => generators[kind](size, neutral)));
+    const key = pbrKey(kind, size, neutral);
+    this.record(kind, size, neutral, !!options.size);
+    // Mémoire de la construction en cours : une scène haute qualité dépasse le cache LRU, qui
+    // évinçait un jeu entre deux demandes (écorce par essence…) et le faisait régénérer.
+    if (!this.building.size) setTimeout(() => this.building.clear(), 0);
+    if (!this.building.has(key)) this.building.set(key, cached(key, () => generators[kind](size, neutral)));
+    const set = wrapPbr(this.building.get(key));
     for (const texture of Object.values(set)) { texture.repeat.set(repeat[0], repeat[1]); this.track(texture); }
     // Détail de surface (micro-relief, variation macro, anti-répétition) hors qualité basse :
     // ces crochets sont recopiés dans le matériau par `{ ...set }`.
@@ -733,14 +943,9 @@ export class TextureLibrary {
   }
   needles(options = {}) {
     const size = Math.min(512, this.size);
-    const key = JSON.stringify([size, options]);
     const color = !options.channel || options.channel === 'color';
-    if (!canvases.has(key)) {
-      const generated = needleSpray(size, options);
-      canvases.set(key, { image: generated.image, mipmaps: color ? coverageMipmaps(generated.image) : null }); generated.dispose();
-      if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
-    }
-    const { image, mipmaps } = canvases.get(key);
+    this.record('needles', size, options);
+    const { image, mipmaps } = needleCanvas(size, options);
     const texture = new THREE.CanvasTexture(image);
     if (mipmaps) { texture.mipmaps = mipmaps; texture.generateMipmaps = false; }
     if (color) texture.colorSpace = THREE.SRGBColorSpace;
@@ -773,20 +978,15 @@ export class TextureLibrary {
   }
   crown(options = {}) {
     const size = Math.min(512, this.size * 2);
-    const key = JSON.stringify(['crown', size, options]);
-    if (!canvases.has(key)) {
-      const image = crownMass(size, options);
-      canvases.set(key, { image, mipmaps: coverageMipmaps(image, .5) });
-      if (canvases.size > 32) canvases.delete(canvases.keys().next().value);
-    }
-    const { image, mipmaps } = canvases.get(key);
+    this.record('crown', size, options);
+    const { image, mipmaps } = crownCanvas(size, options);
     const texture = new THREE.CanvasTexture(image);
     texture.mipmaps = mipmaps; texture.generateMipmaps = false;
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 16;
     return this.track(texture);
   }
-  moon() { return this.track(moonTexture(Math.min(512, this.size))); }
+  moon() { const size = Math.min(512, this.size); this.record('moon', size, null); return this.track(moonTexture(size)); }
   // Résolue quand toutes les photos de référence sont chargées (ou en échec) : un précalcul
   // ne doit jamais figer une image dont les textures manquent encore.
   async ready() { while (this.pending.size) await Promise.all([...this.pending]); }

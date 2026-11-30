@@ -10,7 +10,7 @@ import { createForestScene } from './forest-scene.js';
 import { createChristmasTreeScene } from './christmas-tree-scene.js';
 import { createWinterNightScene } from './winter-night-scene.js';
 import { createFireplaceScene } from './fireplace-scene.js';
-import { TextureLibrary } from './textures.js';
+import { TextureLibrary, canPrefetchTextures, planTextures, prefetchTextures, releasePrefetched } from './textures.js';
 import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
@@ -116,6 +116,10 @@ export class Engine {
       onError: this.onError
     });
     this.builtKey = this.buildKey(settings);
+    this.builtQuality = { textureQuality: settings.textureQuality, treeQuality: settings.treeQuality };
+    // Demandes de textures de cette construction (complétées par les décors appliqués ensuite) :
+    // un retour à cette qualité prépare exactement les mêmes jeux.
+    (this.textureManifests ??= new Map()).set(this.builtKey, { requests: this.textures.requests, size: this.textures.size });
     this.sceneKind = sceneKind(settings);
     this.needsWarmup = true;
     const options = { textures: this.textures, quality: settings.treeQuality, settings,
@@ -241,8 +245,11 @@ export class Engine {
     // qualité temps réel de l'utilisateur. La qualité maximale est réservée au précalcul du build.
     // `requested` (ids choisis, personnalisés compris) reste celui que l'éditeur réapplique ;
     // scènes et builders reçoivent les réglages résolus (bases intégrées + decorParams).
-    const settings = resolveDecorSettings(requested);
+    let settings = resolveDecorSettings(requested);
     this.requested = requested;
+    const interim = this.deferRebuild(settings);
+    if (interim) settings = resolveDecorSettings({ ...requested, ...interim });
+    const previous = this.settings;
     const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
       this.retainPrograms();
@@ -250,6 +257,7 @@ export class Engine {
       this.scene = new THREE.Scene();
       this.sceneId = settings.scene;
       this.buildSelectedScene(settings);
+      if (this.prefetch) { this.prefetch = null; releasePrefetched(); }
     }
     this.settings = settings;
     if (resetAdaptive || !this.adaptive) {
@@ -323,10 +331,40 @@ export class Engine {
     this.updateSnowMotion(0);
     this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
     this.resize(true);
+    // Ombres activées ou coupées : tous les programmes changent de clé ; ils sont compilés sans
+    // bloquer, comme ceux d'une nouvelle scène, au lieu de figer le premier rendu.
+    if (previous && previous.shadows !== settings.shadows) this.needsWarmup = true;
     if (this.needsWarmup) this.warmup();
     this.updatePhotographic(requested);
     this.reportStats();
     this.schedule();
+  }
+  // Changement de qualité seule (résolution des textures, détail des arbres) : la reconstruction
+  // coûtait jusqu'à plusieurs secondes de fil principal bloqué, presque toutes passées à générer
+  // les textures procédurales. L'ancienne scène reste affichée et animée, les autres réglages du
+  // profil (définition, ombres, post-traitement, particules…) s'appliquent tout de suite, et les
+  // textures de la nouvelle qualité sont générées dans des workers ; la reconstruction suit, sur un
+  // cache chaud, avec exactement le même résultat. Renvoie la qualité intérimaire, ou null.
+  deferRebuild(settings) {
+    const built = this.builtQuality, key = this.buildKey(settings);
+    if (!built || !this.textures || key === this.builtKey || this.editing || this.baking || this.disposed ||
+        !canPrefetchTextures() || this.buildKey({ ...settings, ...built }) !== this.builtKey) {
+      if (this.prefetch) { this.prefetch = null; releasePrefetched(); }
+      return null;
+    }
+    if (this.prefetch?.key !== key) {
+      if (this.prefetch) releasePrefetched();
+      const manifest = this.textureManifests.get(key);
+      const plan = manifest ? planTextures(manifest.requests, manifest.size, settings.textureQuality, true)
+        : planTextures(this.textures.requests, this.textures.size, settings.textureQuality);
+      const prefetch = this.prefetch = { key, ready: false };
+      prefetchTextures(plan).catch(() => {}).then(() => {
+        if (this.prefetch !== prefetch || this.disposed) return;
+        prefetch.ready = true;
+        try { this.apply(this.requested); } catch (error) { this.onError?.(String(error?.message || error)); }
+      });
+    }
+    return this.prefetch.ready ? null : built;
   }
   // Nouvelle scène : ses shaders sont compilés en parallèle (KHR_parallel_shader_compile) pendant
   // que la boucle continue sans dessiner ; l'écran garde la dernière image au lieu de geler le fil
@@ -349,11 +387,29 @@ export class Engine {
     }
     this.warming = true;
     const started = performance.now();
+    // Textures pas encore copiées sur le GPU (jusqu'à plusieurs dizaines en 1024 px, mipmaps
+    // comprises) : téléversées par tranches pendant l'attente, au lieu d'alourdir le premier rendu.
+    const uploads = new Set(this.textures?.items);
+    this.scene.traverse(object => {
+      for (const material of [object.material].flat()) {
+        if (!material) continue;
+        for (const value of Object.values(material)) if (value?.isTexture) uploads.add(value);
+        for (const uniform of Object.values(material.uniforms ?? {})) if (uniform?.value?.isTexture) uploads.add(uniform.value);
+      }
+    });
+    const pending = [...uploads].filter(texture => texture.version > 0 && !texture.isRenderTargetTexture &&
+      !texture.isDepthTexture && !texture.isFramebufferTexture && !texture.isCubeTexture &&
+      !texture.isData3DTexture && !texture.isDataArrayTexture);
     // Sondage non bloquant (COMPLETION_STATUS_KHR). Une reconstruction ou la libération du moteur
     // l'interrompt ; au-delà de 8 s, le rendu reprend et compile le reste de façon synchrone.
     const poll = () => {
       if (token !== this.warmToken || this.disposed) return;
-      if (programs.every(program => program.isReady()) || performance.now() - started > 8000) {
+      const slice = performance.now();
+      while (pending.length && performance.now() - slice < 6) {
+        const texture = pending.pop();
+        if (renderer.properties.get(texture).__version !== texture.version) renderer.initTexture(texture);
+      }
+      if ((!pending.length && programs.every(program => program.isReady())) || performance.now() - started > 8000) {
         this.warming = false;
         return;
       }
