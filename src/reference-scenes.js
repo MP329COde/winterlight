@@ -8,6 +8,9 @@ import { TREE_MODELS } from './tree-models.js';
 import { sceneBase } from './scene-registry.js';
 import { resolveDecorSettings } from './decor-models.js';
 import { createSteam, createChimneySmoke } from './life-common.js';
+import { createConiferForest } from './conifer.js';
+import { enhanceMaterial } from './materials.js';
+import { fbm } from './textures.js';
 
 // Les indices sont conservés pour les sauvegardes de l'ancienne collection JPEG.
 export const referenceScenes = [
@@ -52,6 +55,52 @@ function clearTreesFrom(scene, { minX, maxX, minZ, maxZ }) {
     }
     if (changed) object.instanceMatrix.needsUpdate = true;
   });
+}
+
+// Jardin d'hiver : ses parois latérales sont vitrées, mais le chalet de base ne modélise le
+// paysage que derrière le mur du fond (z < −4). Sans ce complément, la vitre de côté laisse voir
+// le dôme du ciel sous l'horizon : un « sol » gris uniforme et plat, coupé d'une bande grise.
+// Neige et sapins prolongent donc le paysage du chalet sur les côtés (même relief derrière le
+// mur du fond, glissé juste dessous pour ne pas le doubler).
+function createSideLandscape(parent, textures, quality) {
+  const cabinHeight = (x, z) => {
+    const y = -(z + 24), distance = Math.max(0, y - 2);
+    return -.05 + (fbm(x * .08 + 7, y * .08 + 7, [60, 60], 4, 5) - .4) * .25 * Math.min(1, distance)
+      + Math.pow(distance / 20, 2) * 4 * fbm(x * .04, y * .04, [30, 30], 3, 6);
+  };
+  const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Congères et ondulations sur les côtés seulement (rien sous la verrière ni derrière le mur du fond).
+  const heightAt = (x, z) => cabinHeight(x, z) - .03 + smooth(-3, 1, z) * smooth(8.5, 13, Math.abs(x))
+    * ((fbm(x * .09 + 3, z * .09 + 3, [40, 40], 3, 2) - .35) * .7 + Math.pow(Math.max(0, Math.abs(x) - 12) / 25, 2) * 2.5);
+  const W = 140, D = 74, z0 = -44;
+  const geometry = new THREE.PlaneGeometry(W, D, 140, 74);
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, heightAt(p.getX(i), z0 + D / 2 - p.getY(i)));
+  geometry.computeVertexNormals();
+  const ground = new THREE.Mesh(geometry, enhanceMaterial(new THREE.MeshStandardMaterial({
+    ...textures.pbr('snow', {}, [20, 10]), color: 0xdfe8f2, roughness: .9 }), { glints: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, z0 + D / 2);
+  ground.receiveShadow = true; ground.name = 'glasshouse-side-ground'; ground.raycast = () => {};
+  parent.add(ground);
+  let state = 4242;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const trees = [];
+  const plant = (n, x0, x1, z1, z2) => {
+    for (let i = 0; i < n; i++) {
+      const x = x0 + rand() * (x1 - x0), z = z1 + rand() * (z2 - z1);
+      trees.push({ x, z, y: heightAt(x, z) - .1, scale: .75 + rand() * .7 + Math.max(0, Math.abs(x) - 15) * .02, rotation: rand() * 6.3, seed: 900 + trees.length });
+    }
+  };
+  plant(34, -36, -10, -7, 24); plant(26, 10, 36, -7, 24);
+  // Lisière lointaine à gauche, au-delà de la forêt du chalet (x < −16).
+  plant(24, -42, -17, -32, -7); plant(14, 17, 42, -32, -7);
+  const forest = createConiferForest({ textures, stands: [{ trees, quality, foreground: true }], throughWindow: true });
+  forest.meshes.forEach(mesh => { mesh.raycast = () => {}; });
+  parent.add(...forest.meshes);
+  return {
+    setTreesVisible: forest.setTreesVisible,
+    dispose() { forest.dispose(); geometry.dispose(); ground.material.dispose(); }
+  };
 }
 
 export function createReferenceElements(scene, textures, recipe, { quality = 'medium', fireplace } = {}) {
@@ -106,7 +155,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
   const bulbSlots = [];
   const treeObstacles = [];
   let treesVisible = true;
-  let couch;
+  let couch, sideLandscape = null;
   const lathe = (points, segments = 32) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
   // Profils tournés partagés : paroi, lèvre arrondie et fond, comme une pièce réelle.
   const mugGeometry = lathe([[0, 0], [.058, 0], [.064, .006], [.068, .03], [.07, .118], [.067, .124], [.062, .12],
@@ -430,17 +479,36 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     }
     if (kind === 'glasshouse') {
       const frame = new THREE.Group(); frame.name = 'glasshouse-frame'; root.add(frame);
-      for (const x of [-7, -3.5, 0, 3.5, 7]) box(frame, .08, 6.7, .08, x, 3.35, -3.75, iron);
-      for (const y of [1.5, 4.1, 6.7]) box(frame, 14, .08, .08, 0, y, -3.75, iron);
-      box(frame, 14, 6.5, .025, 0, 3.35, -3.8, glass);
-      // Reflet de la pièce dans la verrière du fond (carte cubique de la scène, life-glass.js).
-      if (fireplace.reflections) {
-        const pane = new THREE.Group(); pane.position.set(0, 3.35, -3.786); frame.add(pane);
-        fireplace.reflections.addPane(pane, 14, 6.5, 0);
+      // Verrière posée au bord du plancher (x = ±7,5) : la caméra du décor (x = 7) restait sinon
+      // dans l'épaisseur de la paroi de droite, vue par la tranche comme une bande grise.
+      for (const x of [-7.5, -3.75, 0, 3.75, 7.5]) box(frame, .08, 6.7, .08, x, 3.35, -3.75, iron);
+      for (const y of [1.5, 4.1, 6.7]) box(frame, 15, .08, .08, 0, y, -3.75, iron);
+      // Montants et traverses des parois latérales : sans eux, un pan de 12 m ne se lit pas comme du verre.
+      for (const x of [-7.5, 7.5]) {
+        for (const z of [0, 3.9, 7.75]) box(frame, .08, 6.7, .08, x, 3.35, z, iron);
+        for (const y of [1.5, 4.1, 6.7]) box(frame, .08, .08, 11.5, x, y, 2, iron);
       }
-      box(frame, 14, .025, 12, 0, 6.7, 1.8, glass);
-      for (const x of [-7, 7]) box(frame, .025, 6.5, 12, x, 3.35, 1.8, glass);
-      stringLights(frame, [-6.8, 6.3, -3.5], [6.8, 6.3, -3.5], 64);
+      // Verre des baies : aucune diffusion propre (une vitre claire ne prend pas la lumière de la
+      // pièce), seulement une légère absorption et le reflet spéculaire. L'ancien verre « teinté »
+      // (diffus bleu-gris, opacité .14) étalait un voile gris uniforme sur tout le paysage, surtout
+      // sur les parois latérales vues de biais.
+      const paneGlass = new THREE.MeshPhysicalMaterial({
+        color: 0x000000, roughness: .04, metalness: 0, transparent: true, opacity: .06,
+        depthWrite: false, envMapIntensity: .6, side: THREE.DoubleSide
+      });
+      box(frame, 15, 6.5, .025, 0, 3.35, -3.8, paneGlass).castShadow = false;
+      box(frame, 15, .025, 12, 0, 6.7, 1.8, paneGlass).castShadow = false;
+      for (const x of [-7.5, 7.5]) box(frame, .025, 6.5, 12, x, 3.35, 1.8, paneGlass).castShadow = false;
+      // Reflet de la pièce dans la verrière (carte cubique de la scène, life-glass.js) : fond et
+      // parois latérales, côté intérieur.
+      if (fireplace.reflections) {
+        for (const [x, z, ry, w] of [[0, -3.786, 0, 15], [-7.486, 1.8, Math.PI / 2, 12], [7.486, 1.8, -Math.PI / 2, 12]]) {
+          const pane = new THREE.Group(); pane.position.set(x, 3.35, z); pane.rotation.y = ry; frame.add(pane);
+          fireplace.reflections.addPane(pane, w, 6.5, 0);
+        }
+      }
+      stringLights(frame, [-7.3, 6.3, -3.5], [7.3, 6.3, -3.5], 64);
+      sideLandscape = createSideLandscape(root, textures, quality);
     }
   }
   if (bulbSlots.length) {
@@ -474,6 +542,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     get branchMatrixBytes() { return trees.reduce((bytes, tree) => bytes + tree.branchMatrixBytes, 0); },
     apply(settings) {
       treesVisible = settings.landscapeTrees;
+      sideLandscape?.setTreesVisible(settings.landscapeTrees);
       lightObjects.forEach(object => { object.visible = settings.lights; });
       trees.forEach(tree => {
         tree.root.visible = settings.landscapeTrees;
@@ -510,6 +579,6 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
         material.color.setHex(colors[i % colors.length]).multiplyScalar(2.5 * lightLevel(time, settings.lightAnimation, i));
       });
     },
-    dispose() { lake?.getRenderTarget().dispose(); }
+    dispose() { lake?.getRenderTarget().dispose(); sideLandscape?.dispose(); }
   };
 }

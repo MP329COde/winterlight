@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // ── Reflet de la pièce dans les vitres, la nuit ──────────────────────────────────────────
 // Dehors il fait noir : chaque vitre renvoie faiblement l'intérieur éclairé (lampes, feu,
 // guirlandes), d'autant plus qu'on la regarde de biais (Fresnel de Schlick, deux faces de verre).
-// L'intérieur est capturé dans une petite carte cubique (128 px, HDR) depuis le centre de la
+// L'intérieur est capturé dans une petite carte cubique (256 px, HDR) depuis le centre de la
 // pièce, une face par image et seulement de temps en temps (au chargement, puis toutes les
 // 12 s) : aucune passe supplémentaire en régime courant. La carte est lue avec une correction de
 // parallaxe par la boîte de la pièce (box projection) : le reflet du mur d'en face, du sapin ou de
@@ -34,14 +34,16 @@ const fragment = `
     vec3 dir = vWorld + R * d - probe;
     float cosT = clamp(dot(-V, N), 0., 1.);
     // Deux interfaces verre/air (≈ 4 % chacune) ; légère ondulation du verre étiré à l'ancienne.
+    // Le facteur est plafonné : vue presque dans son plan (paroi latérale d'une verrière), une vitre
+    // deviendrait un miroir plein, soit une bande uniforme qui masquerait tout le paysage.
     float F = .075 + .925 * pow(1. - cosT, 5.);
-    vec3 env = textureCube(envMap, dir + .004 * d * sin(vWorld.yxy * vec3(3.1, 2.3, 4.7)), 1.).rgb;
-    gl_FragColor = vec4(env * F * strength * ready, 1.);
+    vec3 env = textureCube(envMap, dir + .004 * d * sin(vWorld.yxy * vec3(3.1, 2.3, 4.7))).rgb;
+    gl_FragColor = vec4(env * min(F * strength, .6) * ready, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 
-export function createGlassReflections(scene, { box, probe, strength = 3, size = 128, enabled = true, closure = [] }) {
+export function createGlassReflections(scene, { box, probe, strength = 3, size = 256, enabled = true, closure = [] }) {
   // Parois que la caméra ne voit jamais (mur derrière le spectateur, plafond absent) : la pièce
   // n'est modélisée que dans le champ. Elles n'existent que pendant la capture, pour que la vitre
   // renvoie un intérieur fermé et éclairé plutôt que le vide derrière la caméra.
@@ -94,7 +96,12 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
     const previousTarget = renderer.getRenderTarget(), previousFace = renderer.getActiveCubeFace();
     const previousLevel = renderer.getActiveMipmapLevel(), autoClear = renderer.autoClear;
     const visible = layers.map(layer => layer.visible);
+    // Ciel masqué pendant la capture : la nuit, ce que la vitre renvoie, ce sont les lumières de la
+    // pièce. Le dôme du ciel (gris-bleu clair au crépuscule), vu à travers les autres vitres puis
+    // projeté sur la boîte de la pièce, s'étalait sinon en voile gris uniforme sur le paysage.
+    const skies = scene.children.filter(object => object.name === 'sky' && object.visible);
     try {
+      skies.forEach(sky => { sky.visible = false; });
       layers.forEach(layer => { layer.visible = false; });
       hidden.forEach(wall => { wall.visible = true; });
       shadows.autoUpdate = false; shadows.needsUpdate = false;
@@ -102,6 +109,7 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
       renderer.setRenderTarget(target, face);
       renderer.render(scene, cubeCamera.children[face]);
     } finally {
+      skies.forEach(sky => { sky.visible = true; });
       layers.forEach((layer, i) => { layer.visible = visible[i]; });
       hidden.forEach(wall => { wall.visible = false; });
       shadows.autoUpdate = autoUpdate; shadows.needsUpdate = needsUpdate;
