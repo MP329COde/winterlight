@@ -5,38 +5,138 @@ import * as THREE from 'three';
 //    de quelques mètres et grain fin, atténués selon la taille du pixel (pas de scintillement) ;
 //  - variation de surface : croûte de vent un peu plus lisse et plus claire, poudreuse
 //    plus mate, creux légèrement bleutés (diffusion sous la surface) ;
-//  - traces (sol uniquement) : piste d'un renard qui traverse la clairière, empreintes
-//    en creux, ombrées et bleutées au fond.
+//  - traces (sol uniquement) : une piste de bottes qui part de sous la caméra et mène à la
+//    porte de la cabane (empreintes alternées de 30 × 12 cm, creux sombre et bleuté, bourrelet
+//    de neige repoussée qui accroche la lune, comblement par la neige fraîche avec l'âge et
+//    les congères) ; une seconde piste plus ancienne, presque comblée ; un renard en ligne
+//    droite et un lièvre par groupes de quatre dans la neige vierge.
 // Injecté après enhanceMaterial (dont il réutilise vWorldPos) : un seul programme de plus,
-// aucun échantillonnage de texture, trois évaluations du relief par fragment.
+// aucun échantillonnage de texture, trois évaluations du relief par fragment ; chaque trace
+// sort tôt hors de sa bande (quelques décimètres autour de son tracé).
 
 const COMMON = /* glsl */`
   uniform float sgTracks;
+  uniform vec4 sgTrail;   // xy : départ de la piste fraîche (sous la caméra), zw : arrivée (porte)
+  uniform vec4 sgOldTrail;
   float sgHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sgNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
     return mix(mix(sgHash(i), sgHash(i + vec2(1, 0)), u.x), mix(sgHash(i + vec2(0, 1)), sgHash(i + vec2(1, 1)), u.x), u.y);
   }
-  // Piste : abscisse du sentier selon la profondeur (sinueuse, traverse la clairière).
-  float sgTrail(float z) { return .9 * sin(z * .21 + .6) + .45 * sin(z * .67 + 2.1) - .3; }
-  // Empreintes : une par pas (.34 m), alternées à gauche et à droite du sentier.
-  float sgPrints(vec2 p) {
-    if (sgTracks <= 0. || p.y > -.5 || p.y < -22.) return 0.;
-    float stride = .34, k = floor(p.y / stride);
-    float depth = 0.;
+  // Ellipse « signée » approchée (mètres) : < 0 à l'intérieur.
+  float sgEllipse(vec2 q, vec2 r) { return (length(q / r) - 1.) * min(r.x, r.y); }
+  // Tracé d'une piste : abscisse selon la profondeur, droite entre départ et arrivée plus une
+  // flânerie nulle aux deux bouts. t : avancement (0 départ, 1 arrivée).
+  float sgPathX(vec4 ends, float z, float wander, float seed, out float t) {
+    t = clamp((ends.y - z) / (ends.y - ends.w), 0., 1.);
+    float bend = sin(t * 3.14159);
+    return mix(ends.x, ends.z, t) + wander * bend * (sin(z * .23 + seed) * .7 + sin(z * .61 + seed * 2.3) * .3);
+  }
+  // Empreinte de botte en repère local (x latéral, y vers la pointe) : semelle et talon.
+  float sgBoot(vec2 q) {
+    float sole = sgEllipse(q - vec2(0., .035), vec2(.058, .11));
+    float heel = sgEllipse(q - vec2(0., -.098), vec2(.047, .052));
+    return min(sole, heel);
+  }
+  // Une piste de pas : x = creux (0..1), y = bourrelet (0..1), z = profondeur relative.
+  // fill0 : comblement de base (0 fraîche, 1 effacée) ; blur : flou d'anticrénelage (m).
+  vec3 sgWalk(vec2 p, vec4 ends, float wander, float seed, float fill0, float stride, float blur) {
+    float span = ends.y - ends.w;
+    if (p.y > ends.y + .3 || p.y < ends.w - .3) return vec3(0.);
+    float t;
+    float x = sgPathX(ends, p.y, wander, seed, t);
+    float lat = p.x - x;
+    if (abs(lat) > .45 + blur) return vec3(0.);
+    float u = (ends.y - p.y) / stride, k = floor(u);
+    vec3 acc = vec3(0.);
     for (int j = 0; j < 2; j++) {
       float kk = k + float(j);
-      float z = (kk + .5) * stride + (sgHash(vec2(kk, 3.1)) - .5) * .05;
-      float side = mod(kk, 2.) < 1. ? -1. : 1.;
-      vec2 c = vec2(sgTrail(z) + side * .065 + (sgHash(vec2(kk, 7.7)) - .5) * .03, z);
-      vec2 d = (p - c) * vec2(1.25, .95);
-      float r = length(d);
-      depth = max(depth, 1. - smoothstep(.028, .052, r));
+      float h1 = sgHash(vec2(kk, seed)), h2 = sgHash(vec2(kk + 17.3, seed * 1.7));
+      float z = ends.y - (kk + (h1 - .5) * .08) * stride;
+      float tz;
+      float cx = sgPathX(ends, z, wander, seed, tz);
+      float cx2 = sgPathX(ends, z - .1, wander, seed, tz);
+      vec2 fwd = normalize(vec2(cx2 - cx, -.1));
+      vec2 side = vec2(-fwd.y, fwd.x);           // à droite du marcheur
+      float s = mod(kk, 2.) < 1. ? -1. : 1.;      // gauche, droite, gauche…
+      vec2 c = vec2(cx, z) + side * s * (.1 + (h2 - .5) * .03);
+      // Pointe légèrement ouverte vers l'extérieur.
+      float a = s * (.1 + (h2 - .5) * .08);
+      vec2 f2 = fwd * cos(a) + side * sin(a), s2 = vec2(-f2.y, f2.x);
+      vec2 d = p - c, q = vec2(dot(d, s2), dot(d, f2));
+      if (abs(q.y) > .25 || abs(q.x) > .16) continue;
+      // Comblement : âge le long de la piste, congères qui en effacent par plaques, bout final.
+      float fill = clamp(fill0 + (sgNoise(c * .7 + seed) - .45) * .55 + (h1 - .5) * .1, 0., .96);
+      fill = max(fill, smoothstep(.2, .3, kk * stride - span * 1.04));
+      float soft = .006 + fill * .03 + blur;      // la neige fraîche arrondit les arêtes
+      float sd = sgBoot(q * (1. + fill * .12));
+      float cav = 1. - smoothstep(-soft, soft, sd);
+      // Fond : pointe enfoncée par la poussée, crampons visibles de près.
+      float floorShape = .8 + .3 * smoothstep(-.1, .12, q.y) - .08 * step(.5, fract(q.y * 22.)) * step(blur, .01);
+      float rim = exp(-pow((sd - .016 - soft * .5) / (.012 + soft), 2.)) * (.5 + .5 * smoothstep(-.05, .14, q.y));
+      float live = 1. - fill;
+      acc = max(acc, vec3(cav * live, rim * live, cav * floorShape * live));
     }
-    return depth;
+    // Au loin, les empreintes plus petites que le pixel deviennent une bande moyenne.
+    float far = smoothstep(.015, .06, blur);
+    float band = exp(-lat * lat / .05) * .85 * (1. - fill0);
+    acc = mix(acc, vec3(band, 0., band), far);
+    return acc;
+  }
+  // Traces animales : x = creux, z = profondeur.
+  float sgPaw(vec2 d, vec2 r, float blur) { return 1. - smoothstep(-.004 - blur, .004 + blur, sgEllipse(d, r)); }
+  vec3 sgFox(vec2 p, float blur) {
+    // Renard : un seul fil d'empreintes en ligne droite (pose de la patte arrière dans l'avant).
+    vec2 a = vec2(-4.8, 2.4), b = vec2(5.2, -12.5);
+    vec2 ab = b - a, dir = normalize(ab);
+    float len = length(ab), along = dot(p - a, dir), lat = dot(p - a, vec2(-dir.y, dir.x));
+    if (abs(lat) > .12 + blur || along < -.1 || along > len) return vec3(0.);
+    float stride = .32, k = floor(along / stride);
+    float cav = 0.;
+    for (int j = 0; j < 2; j++) {
+      float kk = k + float(j), h = sgHash(vec2(kk, 41.));
+      vec2 c = vec2((kk + (h - .5) * .15) * stride, (mod(kk, 2.) - .5) * .025);
+      vec2 d = vec2(along, lat) - c;
+      cav = max(cav, sgPaw(d.yx, vec2(.032, .04), blur));
+    }
+    float far = smoothstep(.04, .12, blur);
+    cav = mix(cav * .8, exp(-lat * lat / .004) * .18, far);
+    return vec3(cav, 0., cav * .6);
+  }
+  vec3 sgHare(vec2 p, float blur) {
+    // Lièvre : groupes de quatre en Y (antérieures l'une derrière l'autre, postérieures
+    // longues côte à côte devant), un groupe tous les 1,4 m.
+    vec2 a = vec2(4.6, 3.), b = vec2(1.2, -10.5);
+    vec2 ab = b - a, dir = normalize(ab), sd = vec2(-dir.y, dir.x);
+    float len = length(ab);
+    vec2 r = p - a;
+    float along = dot(r, dir), lat = dot(r, sd);
+    // Trajectoire un peu sinueuse.
+    lat -= sin(along * .45) * .5;
+    if (abs(lat) > .22 + blur || along < -.4 || along > len) return vec3(0.);
+    float stride = 1.4, k = floor(along / stride + .5);
+    float h = sgHash(vec2(k, 23.));
+    vec2 g = vec2(along - (k + (h - .5) * .2) * stride, lat);
+    float cav = 0.;
+    cav = max(cav, sgPaw(vec2(g.y + .015, g.x + .2), vec2(.022, .03), blur));
+    cav = max(cav, sgPaw(vec2(g.y - .01, g.x + .08), vec2(.022, .03), blur));
+    cav = max(cav, sgPaw(vec2(g.y - .065, g.x - .14), vec2(.03, .075), blur));
+    cav = max(cav, sgPaw(vec2(g.y + .065, g.x - .14), vec2(.03, .075), blur));
+    float far = smoothstep(.04, .12, blur);
+    cav = mix(cav * .8, exp(-lat * lat / .01) * .1, far);
+    return vec3(cav, 0., cav * .7);
+  }
+  vec3 sgMarks(vec2 p, float blur) {
+    if (sgTracks <= 0.) return vec3(0.);
+    vec3 m = sgWalk(p, sgTrail, .75, 3.1, .05, .36, blur);
+    vec3 old = sgWalk(p, sgOldTrail, .9, 8.4, .5, .38, blur * 1.5 + .012);
+    m = max(m, old * vec3(1., .6, 1.));
+    m = max(m, sgFox(p, blur));
+    m = max(m, sgHare(p, blur));
+    return m;
   }
   // Hauteur du micro-relief (mètres) ; detail : 0 au loin, 1 de près.
-  float sgHeight(vec2 p, float detail, out float prints) {
+  float sgHeight(vec2 p, float detail, float blur, out vec3 marks) {
     vec2 wind = vec2(.86, .51);
     float along = dot(p, wind), across = dot(p, vec2(-wind.y, wind.x));
     float warp = sgNoise(p * .35) * 2.4 + sgNoise(p * 1.3) * .5;
@@ -48,20 +148,46 @@ const COMMON = /* glsl */`
     float h = ridge * strength * .02;
     h += (sgNoise(p * .55 + 9.) - .5) * .09;              // congères douces
     h += (sgNoise(p * 9.0) - .5) * .006 * detail;           // grain de la croûte
-    prints = sgPrints(p);
-    h -= prints * .035;
+    marks = sgMarks(p, blur);
+    h += -marks.z * .055 + marks.y * .012;                  // creux, bourrelet
     return h;
   }
 `;
 
-export function addSnowSurfaceDetail(material, { tracks = false } = {}) {
+// Piste par défaut : forêt de jour, cabane en (−3,2 ; −27) tournée de .38 rad à l'échelle .85 ;
+// la porte (perron) tombe vers (−1,8 ; −24,5). La piste ancienne vient de la droite.
+const FOREST_TRAIL = { from: [.55, 7.5], to: [-1.8, -24.5] };
+const FOREST_OLD_TRAIL = { from: [3.4, 7.5], to: [-1.1, -24.2] };
+// Perron de la cabane dans son repère (porte en x = .45, devant l'auvent).
+const CABIN_DOOR = new THREE.Vector3(.45, 0, 3.3);
+
+export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_TRAIL, oldTrail = FOREST_OLD_TRAIL,
+  followCabin = 'life-distant-cabin' } = {}) {
   const sgTracks = { value: tracks ? 1 : 0 };
-  material.userData.snowSurface = { tracks: sgTracks };
+  const sgTrail = { value: new THREE.Vector4(...trail.from, ...trail.to) };
+  const sgOldTrail = { value: new THREE.Vector4(...oldTrail.from, ...oldTrail.to) };
+  material.userData.snowSurface = { tracks: sgTracks, trail: sgTrail, oldTrail: sgOldTrail };
   const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
   const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  // Les pistes aboutissent à la porte de la cabane de la scène (nommée followCabin), même si
+  // elle est déplacée dans l'éditeur ; sans cabane, les positions données restent en place.
+  if (tracks && followCabin) {
+    const previousRender = Object.hasOwn(material, 'onBeforeRender') ? material.onBeforeRender : null;
+    const door = new THREE.Vector3();
+    const offset = [oldTrail.to[0] - trail.to[0], oldTrail.to[1] - trail.to[1]];
+    let cabin = null, wait = 0;
+    material.onBeforeRender = function (renderer, scene, ...rest) {
+      previousRender?.call(this, renderer, scene, ...rest);
+      if (!cabin?.parent && wait-- <= 0) { cabin = scene.getObjectByName(followCabin) ?? null; wait = 120; }
+      if (!cabin?.parent) return;
+      door.copy(CABIN_DOOR); cabin.localToWorld(door);
+      sgTrail.value.z = door.x; sgTrail.value.w = door.z;
+      sgOldTrail.value.z = door.x + offset[0]; sgOldTrail.value.w = door.z + offset[1];
+    };
+  }
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
-    shader.uniforms.sgTracks = sgTracks;
+    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail });
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${COMMON}`)
       .replace('#include <emissivemap_fragment>', `{
@@ -71,19 +197,26 @@ export function addSnowSurfaceDetail(material, { tracks = false } = {}) {
         float sgDetail = 1. - smoothstep(.015, .06, sgPix);
         float sgRelief = 1. - smoothstep(.06, .35, sgPix);
         float sgUp = smoothstep(.55, .9, normalize(vWorldNormal).y);
-        float e = .02, pr, pr1, pr2;
-        float h0 = sgHeight(sgP, sgDetail, pr);
-        float hx = sgHeight(sgP + vec2(e, 0.), sgDetail, pr1);
-        float hz = sgHeight(sgP + vec2(0., e), sgDetail, pr2);
+        float sgBlur = sgPix * .5;
+        float e = .015;
+        vec3 mk, mk1, mk2;
+        float h0 = sgHeight(sgP, sgDetail, sgBlur, mk);
+        float hx = sgHeight(sgP + vec2(e, 0.), sgDetail, sgBlur, mk1);
+        float hz = sgHeight(sgP + vec2(0., e), sgDetail, sgBlur, mk2);
         vec2 grad = vec2(hx - h0, hz - h0) / e * sgRelief * sgUp;
         normal = normalize(normal - (viewMatrix * vec4(grad.x, 0., grad.y, 0.)).xyz);
         // Croûte (sommets des rides, plaques au vent) un peu plus lisse et claire ;
-        // creux et empreintes bleutés : la lumière y diffuse dans la neige avant de ressortir.
+        // creux et empreintes bleutés : la lumière y diffuse dans la neige avant de ressortir,
+        // et le fond des empreintes, peu ouvert au ciel, est occulté. Le bourrelet de neige
+        // repoussée, tassée et lisse, renvoie un peu plus de lumière.
         float crust = smoothstep(.45, .75, sgNoise(sgP * .23 + 2.)) * sgUp;
         float hollow = clamp(-h0 * 9., 0., 1.) * sgUp;
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .89, 1.04), hollow * .55 + pr * .35);
+        float sgCav = mk.x * sgUp, sgDeep = mk.z * sgUp;
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .89, 1.04), hollow * .5);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .74, .97), clamp(sgCav * .45 + sgDeep * .4, 0., 1.));
+        diffuseColor.rgb *= 1. + mk.y * .1 * sgUp;
         diffuseColor.rgb *= 1. + (crust - .5) * .07 + (sgNoise(sgP * 2.1) - .5) * .05 * sgDetail;
-        roughnessFactor = clamp(roughnessFactor - crust * .18 + pr * .08, .3, 1.);
+        roughnessFactor = clamp(roughnessFactor - crust * .18 + sgCav * .08 - mk.y * .1, .3, 1.);
       }
       #include <emissivemap_fragment>`);
   };
