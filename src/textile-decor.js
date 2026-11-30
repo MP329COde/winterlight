@@ -1,6 +1,18 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { selectVariant } from './decor-models.js';
+import { decorBase, decorParams, selectVariant } from './decor-models.js';
+
+// Teinte multiplicative d'un modèle de composant (#ffffff = couleur d'origine).
+export function tintColor(base, tint) {
+  return base.clone().multiply(new THREE.Color(tint ?? '#ffffff'));
+}
+
+// Mémorise la couleur d'origine d'un matériau puis lui applique une teinte multiplicative.
+export function tintMaterial(material, tint, key = 'color') {
+  material.userData.baseColors ??= {};
+  const base = material.userData.baseColors[key] ??= material[key].clone();
+  material[key].copy(tintColor(base, tint));
+}
 
 // Laine : le velours renvoie la lumière rasante (sheen) ; jamais de reflet spéculaire franc.
 // Le reflet de velours reste discret (la laine teinte absorbe) : sinon le tapis paraît délavé.
@@ -71,6 +83,22 @@ export function createRug(textures, width, depth) {
   root.add(woven, oval, runner);
   root.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
   root.position.y = .002;
+  // Paramètres du modèle de tapis (rugModel) : largeur, longueur, teinte, relief de la laine.
+  // Valeurs neutres (1, 1, #ffffff, 1) : rendu identique à la base.
+  const textiles = [wool, braid, linen];
+  const normalScales = textiles.map(m => m.normalScale.clone());
+  let applied = '';
+  root.setParams = ({ width: w = 1, length = 1, tint = '#ffffff', pile: relief = 1 } = {}) => {
+    const key = `${w}|${length}|${tint}|${relief}`;
+    if (key === applied) return;
+    applied = key;
+    root.scale.set(w, Math.max(.05, relief), length);
+    textiles.forEach((m, i) => {
+      tintMaterial(m, tint);
+      if (m.normalMap) m.normalScale.copy(normalScales[i]).multiplyScalar(relief);
+    });
+    tintMaterial(fringe, tint);
+  };
   return root;
 }
 
@@ -217,8 +245,8 @@ export function createGifts(textures, layout) {
   const hat = new THREE.CylinderGeometry(1, 1, 1, 64, 1);
   const sleeve = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true);
   const tieRing = new THREE.TorusGeometry(1, .06, 8, 48);
-  const variants = [];
-  layout.forEach(([x, z, w, h, d, rotation, paper], i) => {
+  const boxes = [];
+  const addBox = ([x, z, w, h, d, rotation, paper], i) => {
     const style = PAPERS[paper % PAPERS.length], ribbon = ribbons[style.ribbon];
     const paperMaterial = papers[paper % papers.length];
     const box = new THREE.Group();
@@ -255,13 +283,66 @@ export function createGifts(textures, layout) {
     const tieBow = new THREE.Mesh(bow.geometry, cord);
     tieBow.position.set(0, h * 1.24, d * .17); tieBow.rotation.set(Math.PI / 2, 0, 0); tieBow.scale.setScalar(.35);
     bag.add(tieBow);
-    box.add(hatbox, bag); variants.push(box);
+    box.add(hatbox, bag);
     box.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     // Variation discrète : aucun paquet n'est posé parfaitement d'équerre.
     box.position.set(x, 0, z); box.rotation.y = rotation + Math.sin(i * 12.7) * .04;
-    gifts.add(box);
-  });
-  gifts.setModel = id => variants.forEach(box => selectVariant(box, id));
+    box.userData.size = [w, h, d];
+    gifts.add(box); boxes.push(box);
+  };
+  layout.forEach(addBox);
+
+  // Paquets supplémentaires (giftModel.count au-delà de la disposition) : posés en éventail
+  // vers l'extérieur de la pile, un peu plus petits ; construits à la demande.
+  const centroid = layout.reduce(([cx, cz], [x, z]) => [cx + x / layout.length, cz + z / layout.length], [0, 0]);
+  const extraEntry = j => {
+    const [x, z, w, h, d, rotation, paper] = layout[j % layout.length], ring = Math.floor(j / layout.length);
+    let dx = x - centroid[0], dz = z - centroid[1];
+    const r = Math.hypot(dx, dz) || 1;
+    const turn = (j % 2 ? .55 : -.55) * (1 + ring * .3), c = Math.cos(turn), s = Math.sin(turn);
+    [dx, dz] = [(dx * c - dz * s) / r, (dx * s + dz * c) / r];
+    const k = .72 - .08 * (j % 3), reach = .5 + .4 * ring + Math.max(w, d) * .5;
+    return [x + dx * reach, z + dz * reach, w * k, h * (k + .08), d * k, rotation + 1.3 + j, paper + j + 1];
+  };
+  // Neige poudrée (giftModel.snowDusted) : fine couche posée sur le dessus de chaque variante.
+  const snowMaterial = new THREE.MeshStandardMaterial({ color: 0xf2f6fb, roughness: .92 });
+  const snowCap = new THREE.CylinderGeometry(1, 1, 1, 32, 1);
+  const addSnow = box => {
+    if (box.userData.snow) return;
+    const [w, h, d] = box.userData.size;
+    const caps = [];
+    const cap = (variant, sx, sz, y, round) => {
+      const m = round ? new THREE.Mesh(snowCap, snowMaterial) : new THREE.Mesh(new RoundedBoxGeometry(sx, .014, sz, 2, .006), snowMaterial);
+      if (round) m.scale.set(sx / 2, .014, sz / 2);
+      m.position.y = y + .007; m.castShadow = false; m.receiveShadow = true;
+      box.children.find(child => child.name === variant).add(m); caps.push(m);
+    };
+    cap('parcel', w * .94, d * .94, h + .003, false);
+    cap('hatbox', w * 1.0, d * 1.0, h * .98, true);
+    cap('pouch', w * .5, d * .5, h * 1.3, true);
+    box.userData.snow = caps;
+  };
+  let applied = '';
+  // Modèle d'emballage : id (personnalisé ou intégré) et paramètres du modèle choisi
+  // (decorParams ; neutres : compte 0 = disposition d'origine, taille 1, teintes blanches, sans neige).
+  gifts.setModel = (id, params = decorParams({ giftModel: id }, 'giftModel')) => {
+    const base = decorBase('giftModel', id);
+    const { count = 0, scale = 1, paperTint = '#ffffff', ribbonTint = '#ffffff', snowDusted = false } = params ?? {};
+    const total = count > 0 ? count : layout.length;
+    const key = `${base}|${total}|${scale}|${paperTint}|${ribbonTint}|${snowDusted}`;
+    if (key === applied) return;
+    applied = key;
+    while (boxes.length < total) addBox(extraEntry(boxes.length - layout.length), boxes.length);
+    if (snowDusted) boxes.slice(0, total).forEach(addSnow);
+    for (const m of [...papers, felt]) tintMaterial(m, paperTint);
+    for (const m of [...Object.values(ribbons), cord]) tintMaterial(m, ribbonTint);
+    boxes.forEach((box, i) => {
+      selectVariant(box, base);
+      box.visible = i < total;
+      box.scale.setScalar(scale);
+      for (const capMesh of box.userData.snow ?? []) capMesh.visible = snowDusted;
+    });
+  };
   gifts.setModel('parcel');
   return gifts;
 }

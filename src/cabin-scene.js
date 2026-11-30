@@ -4,8 +4,8 @@ import { createSky } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
-import { createRug } from './textile-decor.js';
-import { selectVariant } from './decor-models.js';
+import { createRug, tintColor, tintMaterial } from './textile-decor.js';
+import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 const LOG = .34; // diamètre des rondins
 
@@ -70,28 +70,47 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   }
 
   // Suspension : abat-jour en verre dépoli et ampoule HDR ; intensité réglable.
-  const interiorLight = new THREE.PointLight(0xffc28c, 7, 16, 2);
-  interiorLight.position.set(-1, 5.2, 1);
+  // Le luminaire pend bas sous le plafond (cordon de 2,5 m) pour entrer dans le cadre de la caméra
+  // du chalet ; l'intensité de base compense la lampe plus proche du sol (ambiance inchangée).
+  const LAMP_POWER = 4.6;
+  const interiorLight = new THREE.PointLight(0xffc28c, LAMP_POWER, 16, 2);
   interiorLight.castShadow = true;
   interiorLight.shadow.mapSize.set(512, 512); interiorLight.shadow.bias = -.003; interiorLight.shadow.radius = 5;
-  scene.add(interiorLight);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-  cord.position.set(-1, 6.2, 1); scene.add(cord);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1, 6), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+  cord.position.set(-1, 0, 1);
   const bulbMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .75, .45).multiplyScalar(12) });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(.08, 16, 12), bulbMaterial);
-  bulb.position.set(-1, 5.3, 1); bulb.userData.noAO = true; scene.add(bulb);
+  bulb.userData.noAO = true;
   const shade = new THREE.Mesh(new THREE.SphereGeometry(.32, 32, 16, 0, Math.PI*2, 0, Math.PI*.55),
     new THREE.MeshPhysicalMaterial({ color: 0xf5e6cc, roughness: .45, transparent: true, opacity: .62, side: THREE.DoubleSide,
       emissive: 0xffb070, emissiveIntensity: .8, clearcoat: 1, clearcoatRoughness: .08 }));
-  shade.position.set(-1, 5.25, 1); shade.userData.noAO = true; scene.add(shade);
+  shade.userData.noAO = true;
+  // Cloche en laiton : faisceau dirigé vers le sol (cône), la lumière omnidirectionnelle n'en est
+  // que le rebond. Toujours présent (intensité nulle hors cloche) : pas de recompilation des shaders.
+  const downLight = new THREE.SpotLight(0xffad62, 0, 14, .72, .55, 2);
   const lamp = new THREE.Group();
-  scene.add(lamp); lamp.add(interiorLight, cord, bulb, shade);
+  scene.add(lamp); lamp.add(cord);
+  // Luminaire (ampoule, abat-jour, cloche, lanterne, lumières) accroché au bas du cordon :
+  // lampModel.drop allonge le cordon et descend le luminaire, lampModel.scale l'agrandit.
+  const FIXTURE_Y = 4.45, CORD_TOP = 6.95;
+  const fixture = new THREE.Group();
+  fixture.position.set(-1, FIXTURE_Y, 1); lamp.add(fixture);
+  const hang = (object, dy) => { object.position.set(0, dy, 0); fixture.add(object); };
+  hang(interiorLight, -.25); hang(bulb, -.15); hang(shade, -.2); hang(downLight, -.12); hang(downLight.target, -5);
+  // Lumière propre à chaque variante : verre dépoli diffus et ombres douces ; lanterne à verre clair,
+  // plus blanche et aux ombres nettes ; cloche de laiton : flaque chaude au sol, pièce plus sombre.
+  const LAMP_LIGHTS = {
+    frosted: { color: 0xffc28c, point: 1, spot: 0, softness: 5, bulb: 1 },
+    lantern: { color: 0xffd6a8, point: 1.15, spot: 0, softness: 1.5, bulb: 1.4 },
+    brass: { color: 0xffa95c, point: .35, spot: 2.6, softness: 3, bulb: .8 },
+    none: { color: 0xffc28c, point: 0, spot: 0, softness: 5, bulb: 1 }
+  };
   const brass = new THREE.MeshStandardMaterial({ color: 0xad8248, roughness: .34, metalness: .78 });
   const bell = new THREE.Mesh(new THREE.ConeGeometry(.43, .44, 48, 1, true), brass);
   brass.side = THREE.DoubleSide;
-  bell.position.set(-1, 5.43, 1); lamp.add(bell);
+  hang(bell, -.02);
   const cage = new THREE.Group();
-  cage.position.set(-1, 5.3, 1); lamp.add(cage);
+  hang(cage, -.15);
   const post = new THREE.BoxGeometry(.02, .54, .02);
   for (const x of [-.18,.18]) for (const z of [-.18,.18]) {
     const bar = new THREE.Mesh(post, brass); bar.position.set(x, 0, z); cage.add(bar);
@@ -144,6 +163,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   pillow.rotation.y = .3;
   const throwBlanket = cushion(.72, .035, 1.02, .5, .585, .06, { material: plaid, radius: .015 });
   throwBlanket.rotation.z = -.04;
+  // Bois des assises : copie du matériau des poutres (seatModel.woodTint ne teinte pas le plafond).
+  const seatWood = beamMaterial.clone();
   const footGeometry = new THREE.LatheGeometry([[0, 0], [.03, 0], [.04, .07], [.045, .1], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
   const seats = new THREE.Group();
   sofa.name = 'sofa'; seats.add(sofa);
@@ -151,7 +172,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   chair.name = 'armchair'; bench.name = 'bench'; seats.add(chair, bench); scene.add(seats);
   const velvet = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { seed: 53 }), color: 0x42645b, roughness: .84, sheen: 1, sheenColor: 0xa3b1a3 });
   for (const x of [-.95, .95]) for (const z of [-.38, .38]) {
-    const foot = new THREE.Mesh(footGeometry, beamMaterial); foot.position.set(x, 0, z); foot.castShadow = true; sofa.add(foot);
+    const foot = new THREE.Mesh(footGeometry, seatWood); foot.position.set(x, 0, z); foot.castShadow = true; sofa.add(foot);
   }
   for (const group of [chair, bench]) {
     group.position.set(-4,.02,.9); group.rotation.y = .3;
@@ -160,12 +181,30 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       const m = new THREE.Mesh(new RoundedBoxGeometry(width,h,d,2,Math.min(.07,h/3)), mat);
       m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; group.add(m); return m;
     };
-    for (const x of [-1,1]) for (const z of [-1,1]) part(.09,.43,.09,x*w*.42,.215,z*.29,beamMaterial);
-    part(w,isChair ? .24 : .13,.78,0,.49,0,isChair ? velvet : beamMaterial);
-    part(w, isChair ? .79 : .24,.13,0,.89,-.34,isChair ? velvet : beamMaterial).rotation.x = -.09;
+    for (const x of [-1,1]) for (const z of [-1,1]) part(.09,.43,.09,x*w*.42,.215,z*.29,seatWood);
+    part(w,isChair ? .24 : .13,.78,0,.49,0,isChair ? velvet : seatWood);
+    part(w, isChair ? .79 : .24,.13,0,.89,-.34,isChair ? velvet : seatWood).rotation.x = -.09;
     if (isChair) for (const x of [-.49,.49]) part(.14,.28,.7,x,.69,0,velvet);
-    else for (const x of [-.82,.82]) part(.07,.53,.07,x,.69,-.38,beamMaterial);
+    else for (const x of [-.82,.82]) part(.07,.53,.07,x,.69,-.38,seatWood);
   }
+  // Coussins (seatModel.cushions) : jeu de coussins posés contre le dossier, construit à la demande
+  // pour chaque assise ; sur le canapé, ils remplacent le coussin écossais d'origine.
+  const CUSHION_SPOTS = { sofa: { span: 1.7, y: .73, z: -.07 }, armchair: { span: .66, y: .8, z: -.17 }, bench: { span: 1.5, y: .74, z: -.2 } };
+  const cushionSets = {};
+  const cushionSet = (group, n) => {
+    const key = `${group.name}:${n}`;
+    if (cushionSets[key]) return cushionSets[key];
+    const { span, y, z } = CUSHION_SPOTS[group.name], size = Math.min(1, span / n / .46);
+    const set = new THREE.Group(); set.name = 'cushions';
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(pillow.geometry, i % 2 ? (group === chair ? fabric : velvet) : plaid);
+      m.position.set(((i + .5) / n - .5) * span, y - (1 - size) * .2, z);
+      m.rotation.set(-.35, Math.sin(i * 2.3 + n) * .25, Math.sin(i * 4.1) * .08);
+      m.scale.setScalar(size); m.castShadow = m.receiveShadow = true; set.add(m);
+    }
+    group.add(set);
+    return cushionSets[key] = set;
+  };
   const rug = createRug(textures, 4.4, 3);
   rug.rotation.y = .08; rug.position.set(-.6, .012, 1.2); rug.receiveShadow = true; scene.add(rug);
 
@@ -209,20 +248,42 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     interiorLight, sky, outside, architecture: { logs: instanced, ceiling, beams, glazing }, seats,
     setTreesVisible: forest.setTreesVisible,
     applySettings(settings) {
-      selectVariant(rug, settings.rugModel);
-      selectVariant(seats, settings.seatModel);
-      lamp.visible = settings.lampModel !== 'none';
-      shade.visible = settings.lampModel === 'frosted';
-      cage.visible = settings.lampModel === 'lantern';
-      bell.visible = settings.lampModel === 'brass';
+      // Modèles personnalisés : variante de leur base, paramètres du modèle choisi (decorParams).
+      selectVariant(rug, decorBase('rugModel', settings.rugModel));
+      rug.setParams(decorParams(settings, 'rugModel'));
+      const seatModel = decorBase('seatModel', settings.seatModel), seat = decorParams(settings, 'seatModel');
+      selectVariant(seats, seatModel);
+      for (const group of [sofa, chair, bench]) group.scale.setScalar(seat.scale);
+      tintMaterial(fabric, seat.fabricTint); tintMaterial(velvet, seat.fabricTint); tintMaterial(plaid, seat.fabricTint);
+      tintMaterial(seatWood, seat.woodTint);
+      const extra = seat.cushions > 0 && seatModel !== 'none' ? cushionSet(seats.getObjectByName(seatModel), seat.cushions) : null;
+      for (const set of Object.values(cushionSets)) set.visible = set === extra;
+      pillow.visible = !extra;
+      const lampModel = decorBase('lampModel', settings.lampModel), lampParams = decorParams(settings, 'lampModel');
+      lamp.visible = lampModel !== 'none';
+      shade.visible = lampModel === 'frosted';
+      cage.visible = lampModel === 'lantern';
+      bell.visible = lampModel === 'brass';
+      const cordLength = (CORD_TOP - FIXTURE_Y) * lampParams.drop;
+      cord.scale.y = cordLength; cord.position.y = CORD_TOP - cordLength / 2;
+      fixture.position.y = CORD_TOP - cordLength;
+      fixture.scale.setScalar(lampParams.scale);
+      const look = LAMP_LIGHTS[lampModel] ?? LAMP_LIGHTS.frosted;
+      interiorLight.color.copy(tintColor(new THREE.Color(look.color), lampParams.lightColor));
+      downLight.color.copy(interiorLight.color);
+      interiorLight.shadow.radius = look.softness;
+      shade.material.emissive.copy(tintColor(new THREE.Color(0xffb070), lampParams.lightColor));
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
       sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
       scene.fog.color.setHex(mood.fog);
       outside.color.setHex(mood.moonLight);
       outside.intensity = 1.2 * settings.moonLight;
-      interiorLight.intensity = lamp.visible ? 7 * settings.cabinLight : 0;
-      bulbMaterial.color.setRGB(1, .75, .45).multiplyScalar(12 * Math.max(.02, settings.cabinLight));
-      shade.material.emissiveIntensity = .8 * settings.cabinLight;
+      const power = lamp.visible ? LAMP_POWER * settings.cabinLight * lampParams.intensity : 0;
+      interiorLight.intensity = power * look.point;
+      downLight.intensity = power * look.spot;
+      bulbMaterial.color.copy(tintColor(new THREE.Color(1, .75, .45), lampParams.lightColor))
+        .multiplyScalar(12 * look.bulb * Math.max(.02, settings.cabinLight * lampParams.intensity));
+      shade.material.emissiveIntensity = .8 * settings.cabinLight * lampParams.intensity;
       glintUniforms.glintDirection.value.set(-.3, .5, -1).normalize();
       glintUniforms.glintStrength.value = settings.moonLight;
     },

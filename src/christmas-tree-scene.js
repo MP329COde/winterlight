@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
 import { createRug, createGifts } from './textile-decor.js';
-import { selectVariant } from './decor-models.js';
+import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
@@ -190,7 +190,11 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
 
   return {
     keyLight, gifts, decorated, view: room.view,
-    applyDecor(s) { gifts.setModel(s.giftModel); selectVariant(rug, s.rugModel); },
+    applyDecor(s) {
+      gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
+      selectVariant(rug, decorBase('rugModel', s.rugModel));
+      rug.setParams(decorParams(s, 'rugModel'));
+    },
     dispose() { room.view?.dispose(); },
     get branchCount() { return decorated.branchCount; },
     get branchMatrixBytes() { return decorated.branchMatrixBytes; },
