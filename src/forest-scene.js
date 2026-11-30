@@ -344,11 +344,17 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // Vie : une cabane habitée au bout de la clairière (fenêtres chaudes, fumée) et, de loin en
   // loin, un paquet de neige qui glisse d'une branche. Temps : celui du ciel (avancé à chaque image).
   const lifeTime = sky.material.uniforms.time;
-  const hut = createDistantCabin(lifeTime);
+  const hut = createDistantCabin(lifeTime, { quality });
   const hutX = night ? -4.6 : -3.2, hutZ = -27;
   hut.position.set(hutX, forestGroundHeight(hutX, hutZ) - .05, hutZ);
   hut.rotation.y = .38; hut.scale.setScalar(.85);
   clearConifers(scene, { minX: hutX - 2.8, maxX: hutX + 2.8, minZ: hutZ - 2.6, maxZ: hutZ + 2.6 });
+  // Percée dans la lisière entre la caméra (≈ 0, 8) et la cabane : on aperçoit ses fenêtres
+  // et sa lanterne au bout de la clairière au lieu d'un mur de sapins.
+  for (let z = -13; z > hutZ; z -= 1.5) {
+    const x = hutX * (8 - z) / (8 - hutZ), half = .9 + (z - -13) / (hutZ - -13) * .9;
+    clearConifers(scene, { minX: x - half, maxX: x + half, minZ: z - .9, maxZ: z + .9 });
+  }
   scene.add(hut);
   const dumpSources = trees.filter(t => t.z < -5 && t.z > -15).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, 5)
     .map((t, i) => {
