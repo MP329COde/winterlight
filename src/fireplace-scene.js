@@ -12,31 +12,60 @@ import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-// Flamme de bougie : goutte en révolution, base bleutée, cœur jaune-blanc, émission HDR.
+// Flamme de bougie : goutte en révolution, rendue en émission additive (bords doux, sans voile).
+// Vue de face, l'enveloppe jaune-blanc est plus lumineuse sur le pourtour que la zone sombre du
+// cœur, juste au-dessus de la mèche (gaz non brûlés) ; base bleue (radicaux CH), pointe orangée
+// qui s'estompe. Ondulation propre à chaque flamme (phase tirée de sa position dans le monde).
 const candleFlameVertex = `
+  uniform float time;
   varying vec3 vPos;
-  void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vPos = position;
+    vec3 origin = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float phase = origin.x * 37.0 + origin.z * 11.0;
+    float y = clamp(position.y / .11, 0.0, 1.0);
+    vec3 p = position;
+    // Ondulation : la pointe danse, la base reste accrochée à la mèche.
+    p.x += y * y * .006 * (sin(time * 11.0 + phase) + .6 * sin(time * 23.0 + phase * 1.7));
+    p.z += y * y * .004 * sin(time * 9.0 + phase * 2.3);
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    vView = normalize(cameraPosition - world.xyz);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
 `;
 const candleFlameFragment = `
   varying vec3 vPos;
+  varying vec3 vNormal;
+  varying vec3 vView;
   void main() {
     float y = clamp(vPos.y / .11, 0.0, 1.0);
-    vec3 base = vec3(.2, .35, 1.0) * .8;
-    vec3 core = vec3(1.0, .82, .48) * 9.0;
-    vec3 tip = vec3(1.0, .45, .12) * 5.0;
-    vec3 c = mix(base, core, smoothstep(.0, .25, y));
-    c = mix(c, tip, smoothstep(.55, 1.0, y));
-    gl_FragColor = vec4(c, 1.0);
+    float facing = abs(dot(normalize(vNormal), normalize(vView)));
+    // Enveloppe lumineuse, plus vive sur le pourtour (on la traverse sur une plus grande épaisseur).
+    vec3 envelope = vec3(1.0, .74, .36) * 7.0;
+    vec3 c = envelope * (.75 + .35 * (1.0 - facing));
+    // Cœur sombre au-dessus de la mèche.
+    float core = smoothstep(.55, .95, facing) * (1.0 - smoothstep(.12, .45, y)) * smoothstep(.0, .06, y);
+    c = mix(c, vec3(.55, .28, .14) * 1.6, core * .8);
+    // Base bleue, pointe orange qui s'éteint.
+    c = mix(c, vec3(.25, .4, 1.0) * 1.4, (1.0 - smoothstep(.02, .16, y)) * (.4 + .6 * (1.0 - facing)));
+    c = mix(c, vec3(1.0, .42, .1) * 4.0, smoothstep(.6, 1.0, y));
+    // Bords doux : la silhouette se fond dans l'air, la pointe se dissout.
+    float soft = smoothstep(.0, .45, facing) * (1.0 - smoothstep(.82, 1.0, y));
+    gl_FragColor = vec4(c * soft, 1.0);
   }
 `;
 
 function flameGeometry() {
   const points = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;
-    points.push(new THREE.Vector2(Math.sin(Math.PI * Math.pow(t, .7)) * .022 * (1 - t * .4), t * .11));
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16;
+    // Goutte : renflée au tiers inférieur, longue pointe effilée.
+    points.push(new THREE.Vector2(Math.sin(Math.PI * Math.pow(t, .62)) * .02 * (1 - t * .5), t * .11));
   }
-  return new THREE.LatheGeometry(points, 16);
+  return new THREE.LatheGeometry(points, 20);
 }
 
 // Corps de bougie : profil tourné centré verticalement (le moteur et applyDecor le mettent à
@@ -45,8 +74,10 @@ function flameGeometry() {
 // sommet, éteinte à quelques centimètres en dessous (diffusion dans une cire translucide).
 function candleBodyGeometry(height, seed, extraDrips = false) {
   const r = .06, points = [];
-  const profile = [[0, 0], [r * 1.04, 0], [r * 1.05, .004], [r * 1.02, height * .5], [r, height - .006],
-    [r * .985, height - .001], [r * .94, height], [r * .8, height - .007], [r * .45, height - .012], [0, height - .011]];
+  // Sommet fondu : lèvre arrondie et irrégulière, cuvette de cire liquide creusée autour de la mèche.
+  const profile = [[0, 0], [r * 1.04, 0], [r * 1.05, .004], [r * 1.02, height * .5], [r, height - .012],
+    [r * .99, height - .004], [r * .955, height], [r * .9, height - .004], [r * .78, height - .016],
+    [r * .5, height - .022], [r * .2, height - .024], [0, height - .023]];
   for (const [x, y] of profile) points.push(new THREE.Vector2(x, y));
   const body = new THREE.LatheGeometry(points, 40);
   {
@@ -54,9 +85,10 @@ function candleBodyGeometry(height, seed, extraDrips = false) {
     const p = body.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i);
-      if (y < height - .02) continue;
-      const a = Math.atan2(p.getZ(i), p.getX(i));
-      p.setY(i, y + .004 * Math.sin(a * 3 + seed) + .0025 * Math.sin(a * 7 + seed * 2.3));
+      if (y < height - .03) continue;
+      const a = Math.atan2(p.getZ(i), p.getX(i)), rim = Math.hypot(p.getX(i), p.getZ(i)) > r * .85 ? 1 : .35;
+      // Lèvre affaissée d'un côté (la flamme penche), festonnée ailleurs.
+      p.setY(i, y + rim * (.007 * Math.sin(a + seed) + .004 * Math.sin(a * 3 + seed) + .0025 * Math.sin(a * 7 + seed * 2.3)));
     }
   }
   const parts = [body.toNonIndexed()];
@@ -82,29 +114,48 @@ function candleBodyGeometry(height, seed, extraDrips = false) {
   }
   const geometry = mergeGeometries(parts);
   const p = geometry.attributes.position, glow = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) glow[i] = Math.exp(-Math.max(0, height - p.getY(i)) / .03);
+  const level = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    glow[i] = Math.exp(-Math.max(0, height - p.getY(i)) / .045);
+    level[i] = Math.min(1, Math.max(0, p.getY(i) / height));
+  }
   geometry.setAttribute('waxGlow', new THREE.BufferAttribute(glow, 1));
+  geometry.setAttribute('waxHeight', new THREE.BufferAttribute(level, 1));
   geometry.translate(0, -height / 2, 0);
   geometry.computeVertexNormals();
   return geometry;
 }
 
-// Cire translucide : la flamme éclaire la cire de l'intérieur près du sommet (lueur orangée),
-// sans transmission (coûteuse) : un seul programme partagé par toutes les bougies.
+// Cire translucide (diffusion sous la surface simulée, sans transmission coûteuse) :
+//  - la flamme éclaire la cire de l'intérieur : lueur orangée intense sous la lèvre, qui décroît
+//    sur quelques centimètres ; plus forte en bord de silhouette (la lumière y traverse moins de cire) ;
+//  - la lumière reçue est « adoucie » (enroulement) et teintée chaude ; le pied, loin de la flamme
+//    et dans l'ombre du manteau, reste plus sombre.
+// Un seul programme partagé par toutes les bougies.
 function createWaxMaterial() {
-  const material = new THREE.MeshPhysicalMaterial({ color: 0xf3e9d4, roughness: .5, sheen: .7, sheenColor: 0xffe6c4, sheenRoughness: .45 });
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xd6c6a8, roughness: .55, sheen: .6, sheenColor: 0xffe2bc, sheenRoughness: .5 });
   const glow = { value: 1 };
   material.userData.waxGlow = glow;
   material.onBeforeCompile = shader => {
     shader.uniforms.waxGlowLevel = glow;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float waxGlow;\nvarying float vWaxGlow;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaxGlow = waxGlow;');
+      .replace('#include <common>', '#include <common>\nattribute float waxGlow;\nattribute float waxHeight;\nvarying float vWaxGlow;\nvarying float vWaxHeight;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaxGlow = waxGlow;\nvWaxHeight = waxHeight;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float waxGlowLevel;\nvarying float vWaxGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, .52, .18) * vWaxGlow * waxGlowLevel * 1.6;');
+      .replace('#include <common>', '#include <common>\nuniform float waxGlowLevel;\nvarying float vWaxGlow;\nvarying float vWaxHeight;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // Pied plus sombre et plus terne (cire plus épaisse, moins éclairée).
+        diffuseColor.rgb *= mix(.5, 1.0, smoothstep(.0, .8, vWaxHeight));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+          float sss = vWaxGlow * (.55 + .9 * rim);
+          // Rampe de diffusion : jaune-orangé sous la flamme, rouge-orangé plus bas dans la cire.
+          vec3 scatter = mix(vec3(.85, .32, .08), vec3(1.0, .62, .3), vWaxGlow);
+          totalEmissiveRadiance += scatter * sss * waxGlowLevel * 2.2;
+        }`);
   };
-  material.customProgramCacheKey = () => 'wl-wax-glow';
+  material.customProgramCacheKey = () => 'wl-wax-sss';
   return material;
 }
 
@@ -453,7 +504,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const candles = new THREE.Group();
   const wax = createWaxMaterial();
   const wick = new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: .9 });
-  const flameMaterial = new THREE.ShaderMaterial({ vertexShader: candleFlameVertex, fragmentShader: candleFlameFragment, fog: false });
+  const flameMaterial = new THREE.ShaderMaterial({ vertexShader: candleFlameVertex, fragmentShader: candleFlameFragment, fog: false,
+    uniforms: { time: fireMaterial.uniforms.time }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const flameGeo = flameGeometry();
   const halo = new THREE.SpriteMaterial({ map: haloTexture(), color: 0xffffff, blending: THREE.AdditiveBlending,
     depthWrite: false, transparent: true, fog: false });
@@ -461,6 +513,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const wickCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -.012, 0), new THREE.Vector3(0, .004, 0),
     new THREE.Vector3(.003, .016, 0), new THREE.Vector3(.008, .024, 0)]);
   const wickGeo = new THREE.TubeGeometry(wickCurve, 8, .0028, 6, false);
+  // Bout de mèche charbonneux, encore rougeoyant (perle de carbone).
+  const wickTipGeo = new THREE.SphereGeometry(.0034, 8, 6);
+  const wickTip = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, .35, .08) });
   const candleFlames = [], candleLights = [];
   const candleBodies = [];
   const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
@@ -494,18 +549,21 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const body = new THREE.Mesh(candleBodyGeometry(height, index * 3 + 1, drips), wax);
       body.position.y = height/2; body.castShadow = true; body.receiveShadow = true; candle.add(body);
       const thread = new THREE.Mesh(wickGeo, wick);
-      thread.position.y = height - .008; candle.add(thread);
+      thread.position.y = height - .02; candle.add(thread);
+      const ember = new THREE.Mesh(wickTipGeo, wickTip);
+      ember.position.set(.008, .024, 0); ember.userData.noAO = true; thread.add(ember);
       const holder = new THREE.Group();
-      holder.position.y = height + .012;
+      holder.position.y = height - .002;
       const flame = new THREE.Mesh(flameGeo, flameMaterial);
       flame.userData.noAO = true;
       const glow = new THREE.Sprite(halo);
-      glow.scale.setScalar(.32); glow.position.y = .05; glow.userData.noAO = true;
+      glow.scale.setScalar(.24); glow.position.y = .045; glow.userData.noAO = true;
       flame.add(glow);
       holder.add(flame); candle.add(holder); candleFlames.push(flame);
       candle.position.set(x, 3.7, -2.5); candles.add(candle);
       const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
-      light.position.set(x, 3.7 + height + .1, -2.35);
+      // Au niveau de la flamme, à peine devant : la lumière part de la flamme, pas d'un point flottant.
+      light.position.set(x, 3.7 + height + .04, -2.44);
       let written = NaN, base = light.intensity;
       flame.onBeforeRender = () => {
         if (light.intensity !== written) base = light.intensity;
@@ -526,12 +584,27 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // sombre et ampoules miniatures en goutte avec douille. Une seule instance par élément : les
   // couleurs des ampoules passent par la couleur d'instance (un appel de dessin pour toutes).
   const garland = new THREE.Group();
-  const curve = new THREE.CubicBezierCurve3(
-    new THREE.Vector3(-2.15, 3.66, -2.2), new THREE.Vector3(-.8, 3.25, -2.1),
-    new THREE.Vector3(.8, 3.25, -2.1), new THREE.Vector3(2.15, 3.66, -2.2));
+  // Trois festons sur le devant de la tablette (accroches en haut, creux entre elles) ; retombées
+  // aux deux extrémités. La courbe est reconstruite selon la retombée (garlandModel.sag).
+  let curve;
+  function garlandCurve(sag) {
+    const dip = .32 * sag, front = -2.14, hang = 3.62;
+    const anchors = [-1.5, -.5, .5, 1.5];
+    const points = [new THREE.Vector3(-2.2, hang - .32 * Math.min(1.4, sag + .3), front - .02), new THREE.Vector3(-2.12, hang, front)];
+    anchors.forEach((x, i) => {
+      if (i > 0) points.push(new THREE.Vector3((x + anchors[i - 1]) / 2, hang - dip, front + .05));
+      points.push(new THREE.Vector3(x, hang, front + .01));
+    });
+    points.push(new THREE.Vector3(2.12, hang, front), new THREE.Vector3(2.2, hang - .32 * Math.min(1.4, sag + .3), front - .02));
+    // Entre les accroches, le feston passe par le bord de la tablette jusqu'aux extrémités.
+    const full = [points[0], points[1], new THREE.Vector3(-1.85, hang - dip * .7, front + .04), ...points.slice(2, -2),
+      new THREE.Vector3(1.85, hang - dip * .7, front + .04), ...points.slice(-2)];
+    return new THREE.CatmullRomCurve3(full, false, 'centripetal');
+  }
+  curve = garlandCurve(1);
   const garlandMaterials = createConiferMaterials(textures, 'fir');
   // Capacités maximales (garlandModel.density ≤ 2,5 ; bulbCount ≤ 200) : on ne change que `count`.
-  const SPRIGS = 640, BULBS = 26, MAX_SPRIGS = Math.ceil(SPRIGS * 2.5), MAX_BULBS = 200;
+  const SPRIGS = 900, BULBS = 26, MAX_SPRIGS = Math.ceil(SPRIGS * 2.5), MAX_BULBS = 200;
   const cards = new THREE.InstancedMesh(createCardGeometry(true), garlandMaterials.needles, MAX_SPRIGS);
   const dir = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), m = new THREE.Matrix4();
   const tangent = new THREE.Vector3(), radial = new THREE.Vector3(), up = new THREE.Vector3(), point = new THREE.Vector3();
@@ -549,24 +622,52 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const sockets = new THREE.InstancedMesh(socketGeometry, wireMaterial, MAX_BULBS);
   garlandBulbs.userData.noAO = true;
   garland.add(garlandBulbs, sockets);
-  const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.032, 12, 8),
-    new THREE.MeshPhysicalMaterial({ color: 0xa12725, clearcoat: .8, roughness: .38 }), 75);
+  // Baies de houx (≈ 1,2 cm) en grappes de cinq.
+  const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.0075, 10, 8),
+    new THREE.MeshPhysicalMaterial({ color: 0x9c1a1c, clearcoat: .9, clearcoatRoughness: .2, roughness: .35 }), 90);
+  berries.castShadow = true;
+  // Pommes de pin : profil tourné à écailles (dents de scie), écailles décalées d'un rang à l'autre.
+  const coneGeometry = (() => {
+    const points = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18, scale = i % 2 ? .78 : 1;
+      points.push(new THREE.Vector2(Math.sin(Math.PI * Math.pow(t, .8)) * .026 * (1 - .35 * t) * scale + .002, t * .085 - .0425));
+    }
+    const geometry = new THREE.LatheGeometry(points, 12);
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i);
+      const bump = 1 + .14 * Math.max(0, Math.sin(a * 6 + y * 140));
+      p.setX(i, p.getX(i) * bump); p.setZ(i, p.getZ(i) * bump);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  })();
+  const pineCones = new THREE.InstancedMesh(coneGeometry, new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: .85 }), 14);
+  pineCones.castShadow = true;
+  // Halo des ampoules : un point additif par ampoule (une seule passe), teinte de l'ampoule.
+  const bulbHalo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: haloTexture(), size: .32,
+    sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  bulbHalo.userData.noAO = true;
+  bulbHalo.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_BULBS * 3), 3));
+  bulbHalo.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_BULBS * 3), 3));
   const wire = new THREE.Mesh(new THREE.BufferGeometry(), wireMaterial);
   // Construit rameaux, ampoules, baies et fil pour une densité, un nombre d'ampoules, une
   // retombée (sag : creux du feston, 1 = 0,41 m) et une teinte du feuillage donnés.
   function buildGarland(density, bulbCount, sag, foliageTint) {
-    curve.v1.y = curve.v2.y = 3.66 - .41 * sag;
+    curve = garlandCurve(sag);
     foliage.set(foliageTint);
     const sprigs = Math.min(MAX_SPRIGS, Math.max(1, Math.round(SPRIGS * density)));
     let seed = 11;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < sprigs; i++) {
       const u = Math.min(1, (i + random()) / sprigs);
-      curve.getPoint(u, point); curve.getTangent(u, tangent);      up.set(0, 1, 0); side.crossVectors(tangent, up).normalize(); up.crossVectors(side, tangent).normalize();
+      curve.getPointAt(u, point); curve.getTangentAt(u, tangent);      up.set(0, 1, 0); side.crossVectors(tangent, up).normalize(); up.crossVectors(side, tangent).normalize();
       // Angle autour de la corde, surtout vers le haut et l'avant (le dos touche le manteau).
       const a = -Math.PI * .15 + random() * Math.PI * 1.3;
       radial.copy(up).multiplyScalar(Math.sin(a)).addScaledVector(side, -Math.cos(a));
-      const offset = .02 + random() * .05;
+      // Grappes : rameaux regroupés par paquets, plus ou moins écartés de la corde (volume).
+      const offset = .02 + random() * random() * .12;
       point.addScaledVector(radial, offset);
       // Rameau : vers l'extérieur, incliné dans le sens de la pose (les rameaux se chevauchent).
       dir.copy(radial).multiplyScalar(.75).addScaledVector(tangent, (random() < .5 ? 1 : -1) * (.45 + random() * .35))
@@ -574,7 +675,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       normal.copy(radial).cross(dir).normalize();
       if (normal.lengthSq() < .01) normal.set(0, 0, 1);
       side.crossVectors(dir, normal).normalize();
-      const s = .13 + random() * .09;
+      const s = .15 + random() * .15;
       m.makeBasis(side, dir, normal).scale(scale.set(s * .75, s, 1)).setPosition(point);
       cards.setMatrixAt(i, m);
       needleTint.setRGB(.78 + random() * .3, .85 + random() * .25, .75 + random() * .25).multiply(foliage);
@@ -586,24 +687,54 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     const bulbs = Math.min(MAX_BULBS, Math.round(bulbCount) || BULBS);
     for (let i = 0; i < bulbs; i++) {
       const u = (i + .5) / bulbs;
-      t.position.copy(curve.getPoint(u)); t.position.z += .09; t.position.y -= .045;
+      t.position.copy(curve.getPointAt(u)); t.position.z += .09; t.position.y -= .045;
       t.rotation.set(.35 + Math.sin(i * 1.7) * .25, 0, Math.sin(i * 2.3) * .35); t.scale.setScalar(1); t.updateMatrix();
       garlandBulbs.setMatrixAt(i, t.matrix);
       sockets.setMatrixAt(i, t.matrix);
     }
     garlandBulbs.count = sockets.count = bulbs;
+    {
+      const positions = bulbHalo.geometry.attributes.position;
+      for (let i = 0; i < bulbs; i++) {
+        garlandBulbs.getMatrixAt(i, m);
+        // Centre du verre (la goutte pend sous la douille).
+        point.set(0, -.018, 0).applyMatrix4(m);
+        positions.setXYZ(i, point.x, point.y, point.z + .03);
+      }
+      positions.needsUpdate = true;
+      bulbHalo.geometry.setDrawRange(0, bulbs);
+      bulbHalo.geometry.computeBoundingSphere();
+    }
     garlandBulbs.instanceMatrix.needsUpdate = sockets.instanceMatrix.needsUpdate = true;
     garlandBulbs.computeBoundingSphere(); sockets.computeBoundingSphere();
-    for (let i = 0; i < berries.count; i++) {
-      t.position.copy(curve.getPoint((Math.floor(i/3)+.5)/25));
-      t.position.x += .048*Math.cos(i*2.1); t.position.y += .035*Math.sin(i*2.1); t.position.z += .11;
-      t.rotation.set(0, 0, 0); t.updateMatrix(); berries.setMatrixAt(i, t.matrix);
+    // Grappes de baies et pommes de pin réparties le long des festons, posées sur l'avant des rameaux.
+    let decorSeed = 29;
+    const decorRandom = () => ((decorSeed = (decorSeed * 16807) % 2147483647) / 2147483647);
+    const clusterCenter = new THREE.Vector3();
+    // Ordre des grappes en suite de Weyl : les premières (variante sapin, moins de baies) restent réparties.
+    for (let c = 0; c < 18; c++) {
+      curve.getPointAt(Math.min(1, ((c * .618034 + .1) % 1) * .92 + .04 + (decorRandom() - .5) * .02), clusterCenter);
+      clusterCenter.z += .1 + decorRandom() * .04; clusterCenter.y += (decorRandom() - .3) * .06;
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.26 + c, r = k ? .013 : 0;
+        t.position.set(clusterCenter.x + r * Math.cos(a), clusterCenter.y + r * Math.sin(a), clusterCenter.z + (k ? 0 : .004));
+        t.rotation.set(0, 0, 0); t.scale.setScalar(.85 + decorRandom() * .3); t.updateMatrix(); berries.setMatrixAt(c * 5 + k, t.matrix);
+      }
     }
     berries.instanceMatrix.needsUpdate = true; berries.computeBoundingSphere();
+    for (let i = 0; i < pineCones.count; i++) {
+      curve.getPointAt(Math.min(1, (i + .5 + (decorRandom() - .5) * .5) / pineCones.count), point);
+      t.position.set(point.x, point.y - .03, point.z + .1 + decorRandom() * .03);
+      // Pointe vers le bas et l'avant, chacune un peu de travers.
+      t.rotation.set(Math.PI * (.75 + decorRandom() * .3), decorRandom() * 6.28, (decorRandom() - .5) * .8);
+      t.scale.setScalar(1.15 + decorRandom() * .45); t.updateMatrix(); pineCones.setMatrixAt(i, t.matrix);
+    }
+    t.scale.setScalar(1);
+    pineCones.instanceMatrix.needsUpdate = true; pineCones.computeBoundingSphere();
     // Fil de la guirlande lumineuse : festonné entre les ampoules, posé sur les rameaux.
     const wirePoints = [];
     for (let i = 0; i <= bulbs * 2; i++) {
-      const u = i / (bulbs * 2), p = curve.getPoint(u);
+      const u = i / (bulbs * 2), p = curve.getPointAt(u);
       p.z += .085; p.y -= .03 + .012 * Math.abs(Math.sin(u * bulbs * Math.PI));
       wirePoints.push(p);
     }
@@ -612,7 +743,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   }
   buildGarland(1, 0, 1, '#ffffff');
   let garlandKey = '1|0|1|#ffffff';
-  garland.add(berries, wire); hearth.add(garland);
+  garland.add(berries, wire, pineCones, bulbHalo); hearth.add(garland);
+  const haloColors = bulbHalo.geometry.attributes.color;
 
   const tree = createDecoratedTree({
     textures, quality: treeDetail(settings, quality), height: 3.1, bulbs: 120, modelName: settings.treeModel,
@@ -736,15 +868,19 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         body.scale.set(radius, sy, radius);
         body.position.y = height*sy/2 + (taper ? .06 : 0);
         const top = body.position.y + height*sy/2;
-        thread.position.y = top-.008; flame.position.y = top+.012;
+        thread.position.y = top-.02; flame.position.y = top-.002;
         flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
-        light.position.y = 3.7 + (top + .1) / hp.height;
+        light.position.y = 3.7 + (top + .04) / hp.height;
       }
       const gkey = [gp.density, gp.bulbCount, gp.sag, gp.foliageTint].join('|');
       if (gkey !== garlandKey) { buildGarland(gp.density, gp.bulbCount, gp.sag, gp.foliageTint); garlandKey = gkey; }
       bulbTint.set(gp.bulbColor);
       garland.visible = s.lights && s.garlandModel !== 'none';
-      cards.visible = s.garlandModel !== 'wire'; berries.visible = s.garlandModel === 'berries';
+      cards.visible = s.garlandModel !== 'wire';
+      // Sapin : pommes de pin et quelques grappes de baies ; houx : baies en abondance, sans pommes de pin.
+      berries.visible = cards.visible; berries.count = s.garlandModel === 'berries' ? 90 : 40;
+      pineCones.visible = s.garlandModel === 'fir';
+      bulbHalo.visible = s.garlandModel !== 'none';
       wire.visible = sockets.visible = s.garlandModel !== 'none';
     },
     animateDecorations(time, mode, strength) {
@@ -755,8 +891,10 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         const level = lightLevel(time, mode, i);
         garlandColor.setHex(colors[i % colors.length]).multiply(bulbTint).multiplyScalar(2.5 * level * strength);
         garlandBulbs.setColorAt(i, garlandColor);
+        haloColors.setXYZ(i, garlandColor.r, garlandColor.g, garlandColor.b);
       }
       garlandBulbs.instanceColor.needsUpdate = true;
+      haloColors.needsUpdate = true;
     },
     set settings(value) { settings = value; },
     dispose() { room?.view?.dispose(); }
