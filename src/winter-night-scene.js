@@ -47,17 +47,38 @@ const cloudFragment = `
   }
 `;
 
+// Lissage 3 × 3 des hauteurs d'une grille : supprime les pics d'un seul sommet, qui formaient
+// sur la crête des triangles effilés et sombres (le bruit avait plus de détail que la grille).
+function smoothHeights(attribute, columns, rows, passes) {
+  const next = new Float32Array(attribute.count);
+  for (let pass = 0; pass < passes; pass++) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
+      let sum = 0, weight = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr < 0 || rr >= rows || cc < 0 || cc >= columns) continue;
+        const w = dr || dc ? 1 : 4;
+        sum += attribute.getY(rr * columns + cc) * w; weight += w;
+      }
+      next[r * columns + c] = sum / weight;
+    }
+    for (let i = 0; i < attribute.count; i++) attribute.setY(i, next[i]);
+  }
+}
+
 function mountainGeometry(width, depth, peak, seed) {
-  const geometry = new THREE.PlaneGeometry(width, depth, 220, 90);
+  const segmentsX = 220, segmentsZ = 90;
+  const geometry = new THREE.PlaneGeometry(width, depth, segmentsX, segmentsZ);
   geometry.rotateX(-Math.PI/2);
   const p = geometry.attributes.position;
   const hills = p.clone(), spires = p.clone();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const u = x / width + .5, v = z / depth + .5;
-    // Bruit « ridged » : arêtes vives, vallées érodées.
+    // Bruit « ridged » : arêtes vives, vallées érodées. Cinq octaves : la sixième
+    // (≈ 160 périodes sur la largeur) était plus fine que la grille de 220 segments.
     let h = 0, amp = 1, freq = 1, weight = 1;
-    for (let o = 0; o < 6; o++) {
+    for (let o = 0; o < 5; o++) {
       const n = 1 - Math.abs(fbm(u * 4 * freq + seed, v * 2 * freq + seed, [400, 400], 2, seed + o) * 2 - 1);
       const r = n * n * weight;
       weight = Math.min(1, r * 2);
@@ -71,6 +92,7 @@ function mountainGeometry(width, depth, peak, seed) {
     const outcrops = Math.max(0, 1 - 2.6*Math.abs(Math.sin(u*19 + v*2 + seed + fault*2)));
     spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask);
   }
+  for (const attribute of [p, hills, spires]) smoothHeights(attribute, segmentsX + 1, segmentsZ + 1, 2);
   geometry.computeVertexNormals();
   geometry.morphAttributes.position = [hills, spires];
   geometry.morphAttributes.normal = [hills, spires].map(position => {

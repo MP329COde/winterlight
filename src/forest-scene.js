@@ -4,6 +4,7 @@ import { createSky, skyMoods } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
+import { createBoulderGeometry, createSnowCapGeometry } from './boulders.js';
 
 // Aurore : rideaux à rayons verticaux, bord inférieur net, émission HDR (vert de l'oxygène
 // à 557,7 nm en bas, rouge-violet de l'azote en altitude).
@@ -129,34 +130,34 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   ] });
   scene.add(...forest.meshes, ground);
 
-  // Rochers à demi enfouis, enneigés sur le dessus.
+  // Blocs de granit arrondis, à demi enfouis, coiffés d'une calotte de neige épaisse.
   const stoneSet = textures.pbr('stone', { tone: [.36, .35, .34], cells: 3, seed: 13 }, [1, 1]);
-  const rockMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...stoneSet, roughness: .95 }), { snowCover: 1 });
-  const rockGeometry = new THREE.IcosahedronGeometry(1, 4);
-  const rp = rockGeometry.attributes.position;
-  for (let i = 0; i < rp.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(rp, i);
-    const n = fbm(v.x * 1.3 + 5, v.z * 1.3 + v.y * .7 + 5, [40, 40], 4, 21);
-    v.multiplyScalar(.75 + n * .55); v.y *= .62;
-    rp.setXYZ(i, v.x, v.y, v.z);
-  }
-  rockGeometry.computeVertexNormals();
+  const rockMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...stoneSet, roughness: .95 }), { snowCover: .3 });
+  const rockGeometry = createBoulderGeometry({ detail: quality === 'low' ? 8 : 14 });
+  const capGeometry = createSnowCapGeometry(rockGeometry);
+  // Même grain que le sol (texture de neige répétée 30 fois sur 90 m).
+  const capUv = capGeometry.attributes.uv;
+  for (let i = 0; i < capUv.count; i++) capUv.setXY(i, capUv.getX(i) * .006, capUv.getY(i) * .006);
   const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, 9);
+  const rockSnow = new THREE.InstancedMesh(capGeometry, snowMaterial, 9);
+  rocks.name = 'rocks'; rockSnow.name = 'rocks-snow';
   const t = new THREE.Object3D();
   [[-1.6, -4.5, .45], [2.2, -7.5, .35], [-3.8, -10, .7], [4.6, -3.2, .3], [.8, -12, .55], [-6.5, -6, .6], [6.5, -12.5, .8], [-1, -15, .5], [3.3, -1.5, .22]]
     .forEach(([x, z, s], i) => {
-      t.position.set(x, forestGroundHeight(x, z) - s * .15, z);
-      t.rotation.set(0, i * 1.3, 0); t.scale.set(s * 1.3, s, s);
-      t.updateMatrix(); rocks.setMatrixAt(i, t.matrix);
+      t.position.set(x, forestGroundHeight(x, z) - s * .1, z);
+      t.rotation.set(.07 * Math.sin(i * 2.3), i * 1.3, .06 * Math.cos(i * 1.7));
+      t.scale.set(s * (1.15 + .25 * Math.sin(i * 3.1)), s * (.9 + .2 * Math.cos(i * 2.2)), s * (1 + .2 * Math.sin(i * 1.4)));
+      t.updateMatrix(); rocks.setMatrixAt(i, t.matrix); rockSnow.setMatrixAt(i, t.matrix);
     });
   rocks.castShadow = rocks.receiveShadow = true;
-  scene.add(rocks);
+  rockSnow.castShadow = rockSnow.receiveShadow = true;
+  scene.add(rocks, rockSnow);
   const graniteMatrices = rocks.instanceMatrix.array.slice();
   const baseMatrix = new THREE.Matrix4();
   let rockStyle = 'granite';
   function setRocks(id) {
     if (rockStyle === id) return;
-    rocks.visible = id !== 'none';
+    rocks.visible = rockSnow.visible = id !== 'none';
     if (rocks.visible) {
       for (let i=0; i<rocks.count; i++) {
         baseMatrix.fromArray(graniteMatrices, i*16).decompose(t.position, t.quaternion, t.scale);
@@ -165,9 +166,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
         } else if (id === 'moraine') {
           t.scale.multiply(new THREE.Vector3(.84,1.3,1.14)); t.rotation.y += i*.45;
         }
-        t.updateMatrix(); rocks.setMatrixAt(i, t.matrix);
+        t.updateMatrix(); rocks.setMatrixAt(i, t.matrix); rockSnow.setMatrixAt(i, t.matrix);
       }
-      rocks.instanceMatrix.needsUpdate = true; rocks.computeBoundingSphere();
+      rocks.instanceMatrix.needsUpdate = rockSnow.instanceMatrix.needsUpdate = true;
+      rocks.computeBoundingSphere(); rockSnow.computeBoundingSphere();
       rockMaterial.color.setHex({ granite: 0xffffff, slate: 0x7d8c99, moraine: 0xcfbfa2 }[id]);
       rockMaterial.roughness = id === 'moraine' ? .69 : .95;
     }

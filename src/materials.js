@@ -46,9 +46,16 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
         uniform vec3 snowColor, glintDirection, glintColor;
         float gHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         vec3 gHash3(vec3 p) { return vec3(gHash(p), gHash(p + 17.13), gHash(p + 31.71)); }
+        // Bruit de valeur lissé : la limite de la neige ondule sans former de marches cubiques.
+        float gNoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(gHash(i), gHash(i + vec3(1, 0, 0)), f.x), mix(gHash(i + vec3(0, 1, 0)), gHash(i + vec3(1, 1, 0)), f.x), f.y),
+            mix(mix(gHash(i + vec3(0, 0, 1)), gHash(i + vec3(1, 0, 1)), f.x), mix(gHash(i + vec3(0, 1, 1)), gHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }
         float snowMask() {
-          float n = gHash(floor(vWorldPos * 9.0)) * .12;
-          return snowCover * smoothstep(.35, .75, normalize(vWorldNormal).y + n);
+          float n = (gNoise(vWorldPos * 3.0) - .5) * .3 + (gNoise(vWorldPos * 11.0) - .5) * .12;
+          return snowCover * smoothstep(.3, .72, normalize(vWorldNormal).y + n);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float sMask = snowMask();

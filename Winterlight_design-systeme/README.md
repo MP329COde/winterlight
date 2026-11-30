@@ -31,6 +31,7 @@ Deux thèmes complets, réglés séparément, plus l'option **Système** qui sui
 - **Éditorial** : `Cormorant Garamond` (`--font-display`), styles `display-lg`, `display-md`, `display-sm`. Parcimonieux : un titre éditorial par écran, jamais dans une liste, un champ ou un bouton.
 - **Données** : `JetBrains Mono` (`--font-mono`), styles `data` et `data-sm` pour la RAM, les résolutions, les valeurs hexadécimales et les détails d'erreur.
 - Hauteur de ligne de 1,4 à 1,55 pour le corps. Les polices sont fournies en fichiers `woff2` (sous-ensemble latin) dans `fonts/`.
+- Les fichiers Cormorant Garamond sont légèrement modifiés (licence SIL OFL) : les accents des minuscules, très hauts dans le dessin d'origine, sont rapprochés de leur lettre pour que « forêt » ou « fête » ne paraissent pas détachés en titre. Script reproductible : `tools/fonts/lower-accents.py`.
 
 ### Espacement et géométrie
 - Base de 4 px : `space-1` (4) à `space-16` (64), avec 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
