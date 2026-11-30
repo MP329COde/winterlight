@@ -16,8 +16,10 @@ import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
 import { setCustomComponents } from '../decor-models.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
+import { mountBakePanel } from './bake-panel.js';
 
 const ui = buildShell(document.querySelector('#editor'));
+let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
 const clone = value => structuredClone(value);
 const json = value => JSON.stringify(value);
 const sameItem = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'element' ? a.id === b.id : a.name === b.name);
@@ -385,20 +387,8 @@ const ed = {
   },
 
   async bake() {
-    if (this.dirty && !(await this.save())) return;
-    ui.bake.disabled = true;
-    ui.progress.hidden = false;
-    try {
-      const log = await api.bake(this.doc.id, (text, all) => {
-        const percents = [...all.matchAll(/(\d+) %/g)];
-        const value = percents.length ? Number(percents.at(-1)[1]) : 0;
-        ui.progressBar.style.width = `${value}%`;
-        ui.progressText.textContent = `Précalcul : ${value} %`;
-      });
-      const ok = /code 0\]/.test(log);
-      setStatus(ui, ok ? 'Précalcul terminé : la scène sera livrée avec l’application.' : `Précalcul en échec :\n${log.trim().split('\n').slice(-4).join('\n')}`, ok ? 'success' : 'error');
-    } catch (error) { setStatus(ui, error.message, 'error'); }
-    finally { ui.bake.disabled = false; ui.progress.hidden = true; }
+    bakePanel ??= mountBakePanel(ui.root, { api, getSceneId: () => this.doc?.id, beforeBake: async () => !this.dirty || this.save() });
+    bakePanel.toggle('scene');
   },
 
   setQuality(quality) { this.quality = quality; this.viewport.apply(this.settingsFor(this.doc), this.doc); },
