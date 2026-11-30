@@ -138,10 +138,18 @@ L'interface est disponible en français, anglais, espagnol, allemand, italien, p
 
 `npm run desktop:build` produit les installateurs personnalisés : NSIS multilingue avec bannière et panneau aux couleurs Winterlight (Windows, installation par utilisateur), DMG avec fond illustré (macOS), `.deb`, `.rpm` et AppImage (Linux). `python tools/installer_art.py` (Pillow) régénère les visuels de `src-tauri/installer/`.
 
-Les mises à jour sont signées et publiées dans les Releases GitHub du dépôt. Pour publier :
+Les mises à jour sont signées et publiées dans les Releases GitHub. Le dépôt du code étant privé, les installateurs et `latest.json` vont dans un **dépôt public de distribution**, `MP329COde/winterlight-releases`, que l'application interroge sans authentification. Elle interroge ensuite le dépôt principal, au cas où il deviendrait public. Le guide complet est dans [docs/distribution.md](docs/distribution.md).
 
-1. Ajouter les secrets du dépôt `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vide si aucun mot de passe). La clé publique correspondante est dans `src-tauri/tauri.conf.json`. **Ne jamais versionner la clé privée** ; sa perte empêche toute mise à jour des installations existantes.
-2. Augmenter la version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json`, puis pousser une étiquette `vX.Y.Z`.
-3. Le workflow `.github/workflows/release.yml` crée une Release en brouillon avec les installateurs et `latest.json` ; la publier rend la mise à jour visible.
+**Mise en place**, une seule fois :
+
+1. Créer le dépôt public de distribution : `gh repo create MP329COde/winterlight-releases --public --description "Téléchargements de Winterlight"`.
+2. Créer un jeton d'accès *fine-grained* limité à ce dépôt, avec *Contents* en lecture et écriture, puis l'enregistrer : `gh secret set RELEASES_TOKEN --repo MP329COde/winterlight`.
+3. Enregistrer la clé de signature : `gh secret set TAURI_SIGNING_PRIVATE_KEY --repo MP329COde/winterlight < ~/.tauri/winterlight.key`. La clé actuelle n'a pas de mot de passe : `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` est inutile. **Ne jamais versionner la clé privée** : sa perte empêche toute mise à jour des installations existantes.
+
+**Publier une version** :
+
+1. Si le rendu a changé, lancer le workflow « Précalcul » (Actions → Précalcul → Run workflow) et attendre la fin.
+2. Lancer `npm run release -- 0.3.0` sur `main`. La commande aligne la version dans `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml` et `Cargo.lock`, lance les tests, commite, étiquette `v0.3.0` et pousse.
+3. Le workflow [Publication](.github/workflows/release.yml) vérifie la version, les secrets et les boucles, puis construit les installateurs des trois systèmes. Il publie ensuite la Release, avec `latest.json`, dans le dépôt de distribution. Une étiquette publie directement ; un lancement manuel crée un brouillon.
 
 L'application vérifie au plus une fois par jour et propose l'installation ; « Rechercher une mise à jour » force la vérification. Sous Linux, seule l'AppImage se met à jour elle-même ; les paquets `.deb` et `.rpm` passent par le gestionnaire de paquets.

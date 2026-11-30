@@ -1,10 +1,22 @@
 name: Publication
 
-# Crée une Release GitHub (brouillon) avec les installateurs signés et le
-# fichier latest.json lu par le système de mise à jour intégré.
-# Déclenchement : pousser une étiquette « v0.2.0 » ou lancer manuellement.
-# Secrets requis : TAURI_SIGNING_PRIVATE_KEY (contenu de ~/.tauri/winterlight.key)
-# et TAURI_SIGNING_PRIVATE_KEY_PASSWORD (vide si la clé n'a pas de mot de passe).
+# Construit les installateurs signés des trois systèmes et les publie, avec le
+# fichier latest.json lu par le système de mise à jour intégré de l'application.
+#
+# Déclenchement : `npm run release -- 0.3.0` (met la version à jour, commite, étiquette
+# v0.3.0 et pousse) → Release publiée aussitôt, visible par les mises à jour.
+# Lancement manuel (Actions → Publication) → Release en brouillon, à publier à la main.
+#
+# Où : le dépôt du code est privé, or l'application installée lit latest.json sans
+# authentification. Les Releases vont donc dans le dépôt PUBLIC de distribution
+# (variable de dépôt RELEASES_REPO, par défaut <propriétaire>/winterlight-releases),
+# avec le jeton RELEASES_TOKEN (jeton d'accès « fine-grained » : Contents en lecture et
+# écriture sur ce seul dépôt). Sans RELEASES_TOKEN, la Release va dans ce dépôt-ci
+# (ne convient que s'il est public). tauri.conf.json interroge les deux, dans cet ordre.
+#
+# Secrets : TAURI_SIGNING_PRIVATE_KEY (contenu de ~/.tauri/winterlight.key),
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (vide si la clé n'a pas de mot de passe),
+# RELEASES_TOKEN (voir ci-dessus).
 on:
   push:
     tags: ['v*']
@@ -19,6 +31,8 @@ jobs:
   # catalogue (content/bake-catalog.json) est absente ou périmée, la publication échoue ici.
   baked:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -29,6 +43,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - id: version
+        name: Version cohérente (package.json, tauri.conf.json, Cargo.toml, étiquette)
+        run: |
+          version=$(node -p "require('./package.json').version")
+          node tools/release.mjs --check "${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Secrets de publication présents
+        env:
+          SIGNING: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SIGNING" ]; then
+            echo "::error title=Clé de signature manquante::Ajoutez le secret TAURI_SIGNING_PRIVATE_KEY (contenu de ~/.tauri/winterlight.key) : sans elle, les mises à jour ne peuvent pas être vérifiées."
+            exit 1
+          fi
       - name: Boucles publiées par le précalcul manuel, toutes à jour
         run: |
           if ! node tools/bake-release.mjs pull --out baked || ! node tools/bake.mjs --check; then
@@ -81,18 +109,32 @@ jobs:
       - name: Boucles livrées
         shell: bash
         run: node tools/bake.mjs --reindex && node -e "const i = require('./baked/index.json'); if (!i.entries.length) process.exit(1); console.log(i.entries.length + ' boucles embarquées')"
+      - name: Dépôt de distribution
+        shell: bash
+        env:
+          HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
+          TARGET: ${{ vars.RELEASES_REPO || format('{0}/winterlight-releases', github.repository_owner) }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ]; then target="$TARGET"; else target="$GITHUB_REPOSITORY"; fi
+          echo "RELEASE_OWNER=${target%%/*}" >> "$GITHUB_ENV"
+          echo "RELEASE_REPO=${target#*/}" >> "$GITHUB_ENV"
+          echo "Publication dans $target"
       - uses: tauri-apps/tauri-action@v0
         env:
           # Les boucles sont déjà là (job « baked ») : le build ne précalcule rien.
           WINTERLIGHT_SKIP_BAKE: '1'
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          owner: ${{ env.RELEASE_OWNER }}
+          repo: ${{ env.RELEASE_REPO }}
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', '__VERSION__') }}
           releaseName: Winterlight ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseBody: Consultez le journal des modifications ci-dessous puis installez la version correspondant à votre système.
-          releaseDraft: true
+          releaseBody: |
+            Téléchargez l'installateur de votre système ci-dessous (macOS : .dmg ; Windows : -setup.exe ; Linux : .AppImage, .deb ou .rpm).
+            Les installations existantes se mettent à jour d'elles-mêmes.
+          releaseDraft: ${{ github.ref_type != 'tag' }}
           prerelease: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}

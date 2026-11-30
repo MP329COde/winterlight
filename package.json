@@ -12,6 +12,7 @@
     "test:native": "node test/native-smoke.mjs",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
+    "release": "node tools/release.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "bake": "node tools/bake.mjs",
     "bake:check": "node tools/bake.mjs --check",
