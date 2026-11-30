@@ -26,29 +26,80 @@ function bakedUrl(path) {
 const SAFE = /^[\w.-]+$/;
 
 let shipped = null;
+// Boucles reconnues défectueuses pendant cette session (manifeste incohérent, vidéo absente ou
+// tronquée) : elles ne sont plus proposées, une autre boucle ou le temps réel prend le relais.
+const broken = new Set();
+
+const validEntry = entry => !!entry && typeof entry.dir === 'string' && SAFE.test(entry.dir) &&
+  typeof entry.visualKey === 'string' && typeof entry.scene === 'string';
+
 // Index des boucles livrées ; vide (et non une erreur) si l'application a été construite sans précalcul.
 export async function shippedEntries() {
   shipped ||= bakedUrl('index.json').then(url => fetch(url, { cache: 'no-cache' }))
     .then(response => response.ok ? response.json() : null)
-    .then(index => index?.format === INDEX_FORMAT && Array.isArray(index.entries)
-      ? index.entries.filter(entry => entry && SAFE.test(entry.dir) && typeof entry.visualKey === 'string') : [])
+    .then(index => index?.format === INDEX_FORMAT && Array.isArray(index.entries) ? index.entries.filter(validEntry) : [])
     .catch(() => []);
   return shipped;
 }
 
+// Le manifeste doit correspondre à l'entrée de l'index (sinon index.json et dossier ont divergé,
+// par exemple un précalcul interrompu ou deux précalculs concurrents).
+export function manifestMatches(manifest, entry) {
+  if (!validManifest(manifest) || manifest.key !== entry.visualKey) return false;
+  if (!(manifest.fps > 0 && manifest.frames >= 2)) return false;
+  if (typeof manifest.duration === 'number' && Math.abs(manifest.duration - manifest.frames / manifest.fps) > .05) return false;
+  for (const field of ['width', 'height', 'frames']) if (entry[field] !== undefined && entry[field] !== manifest[field]) return false;
+  return true;
+}
+
+// Sonde légère de la vidéo : présente, commence comme un MP4 (boîte « ftyp ») et, si le serveur
+// indique sa taille, de la taille annoncée par le manifeste (fichier tronqué). Seuls les premiers
+// octets sont lus, même si le serveur ignore la requête partielle.
+export async function probeVideo(url, expectedBytes) {
+  try {
+    const response = await fetch(url, { headers: { Range: 'bytes=0-63' }, cache: 'no-cache' });
+    if (!response.ok) return false;
+    let total = null;
+    const range = /\/(\d+)\s*$/.exec(response.headers?.get?.('content-range') ?? '');
+    if (response.status === 206 && range) total = Number(range[1]);
+    else if (response.status === 200 && response.headers?.get?.('content-length')) total = Number(response.headers.get('content-length'));
+    let head;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      const { value } = await reader.read();
+      reader.cancel().catch(() => {});
+      head = value;
+    } else head = new Uint8Array(await response.arrayBuffer()).subarray(0, 64);
+    if (!head || head.length < 8 || String.fromCharCode(...head.subarray(4, 8)) !== 'ftyp') return false;
+    if (Number.isInteger(expectedBytes) && expectedBytes > 0 && Number.isFinite(total) && total > 0 && total !== expectedBytes) return false;
+    return true;
+  } catch { return false; }
+}
+
 // Boucle à diffuser pour ces réglages : exacte si livrée, sinon la plus proche de la même scène.
+// Une boucle défectueuse est écartée au profit de la suivante ; sans boucle valide, null : la scène
+// reste rendue en temps réel.
 export async function findShipped(settings) {
   const entries = await shippedEntries();
-  const choice = pickVariant(entries, settings);
-  if (!choice) return null;
-  const dir = choice.entry.dir;
-  const manifest = await bakedUrl(`${dir}/manifest.json`).then(url => fetch(url)).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!validManifest(manifest) || manifest.key !== choice.entry.visualKey) return null;
-  return {
-    manifest, source: 'ci', exact: choice.exact, variant: choice.entry.id,
-    video: await bakedUrl(`${dir}/${manifest.video}`), poster: manifest.poster ? await bakedUrl(`${dir}/${manifest.poster}`) : null
-  };
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const choice = pickVariant(entries.filter(entry => !broken.has(entry.dir)), settings);
+    if (!choice) return null;
+    const { entry } = choice, dir = entry.dir;
+    const manifest = await bakedUrl(`${dir}/manifest.json`).then(url => fetch(url, { cache: 'no-cache' }))
+      .then(r => r.ok ? r.json() : null).catch(() => null);
+    const video = manifestMatches(manifest, entry) ? await bakedUrl(`${dir}/${manifest.video}`) : null;
+    if (!video || !(await probeVideo(video, manifest.bytes))) {
+      broken.add(dir);
+      console.warn(`Boucle précalculée « ${entry.id ?? dir} » invalide : ${video ? 'vidéo absente ou tronquée' : 'manifeste incohérent'} ; repli.`);
+      continue;
+    }
+    return {
+      manifest, source: 'ci', exact: choice.exact, variant: entry.id,
+      video, poster: manifest.poster ? await bakedUrl(`${dir}/${manifest.poster}`) : null
+    };
+  }
+  return null;
 }
 
 // Pour les tests : oublie l'index chargé.
-export function resetShipped() { shipped = null; resolverPromise = null; }
+export function resetShipped() { shipped = null; resolverPromise = null; broken.clear(); }

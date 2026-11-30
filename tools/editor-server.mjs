@@ -62,9 +62,24 @@ function trusted(req) {
   return !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
 }
 
+// Arrête un précalcul : SIGTERM (nettoyage par bake.mjs), puis SIGKILL s'il ne s'arrête pas.
+function stopBake(job, graceMs = 15_000) {
+  if (!job || job.child.exitCode !== null || job.child.signalCode !== null) return;
+  job.cancelled = true;
+  job.child.kill('SIGTERM');
+  job.killTimer = setTimeout(() => job.child.kill('SIGKILL'), graceMs);
+  job.killTimer.unref?.();
+}
+
 export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand } = {}) {
   let baking = null;
-  return async function editorMiddleware(req, res, next) {
+  // Fermeture du serveur de l'éditeur : aucun précalcul (ni Chromium) ne doit lui survivre.
+  const onExit = () => { if (baking) baking.child.kill('SIGTERM'); };
+  process.once('exit', onExit);
+  editorMiddleware.stop = () => { stopBake(baking); process.off('exit', onExit); };
+  editorMiddleware.bakingVariant = () => baking?.variant ?? null;
+  return editorMiddleware;
+  async function editorMiddleware(req, res, next) {
     const url = new URL(req.url, 'http://localhost');
     try {
       if (url.pathname.startsWith('/content/models/') && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -121,21 +136,35 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
       }
       if (resource === 'catalog' && req.method === 'GET') { send(res, 200, await readCatalog(dir)); return; }
       if (resource === 'bake' && id && req.method === 'POST') {
-        if (baking) { send(res, 409, { error: 'Un précalcul est déjà en cours.' }); return; }
+        if (baking) { send(res, 409, { error: `Un précalcul est déjà en cours (« ${baking.variant} »). Attendez sa fin avant d’en lancer un autre.` }); return; }
         const variant = (await readCatalog(dir)).variants.find(item => item.id === id || item.scene === id);
         if (!variant) { send(res, 404, { error: `Aucune variante « ${id} » dans content/bake-catalog.json.` }); return; }
         const [command, ...args] = bakeCommand?.(variant.id) ?? [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--variants', variant.id, '--gpu'];
         res.statusCode = 200;
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
-        baking = spawn(command, args, { cwd: projectRoot, env: { ...process.env, FORCE_COLOR: '0' } });
+        // Sans mise en tampon par un mandataire : la progression doit arriver au fil de l'eau.
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.write(`Précalcul de « ${variant.id} » lancé…\n`);
+        const child = spawn(command, args, { cwd: projectRoot, env: { ...process.env, FORCE_COLOR: '0' } });
+        const job = baking = { child, variant: variant.id, cancelled: false };
         // Priorité basse : le précalcul ne doit pas rendre la machine (ni l'éditeur) poussive.
-        try { os.setPriority(baking.pid, 15); } catch { /* plateforme sans priorités : ignoré */ }
-        const forward = chunk => res.write(chunk);
-        baking.stdout.on('data', forward); baking.stderr.on('data', forward);
-        baking.on('error', error => { res.write(`\nÉchec du lancement : ${error.message}\n`); });
-        baking.on('close', code => { baking = null; res.end(`\n[terminé : code ${code}]\n`); });
-        req.on('close', () => { if (!res.writableEnded) baking?.kill(); });
+        try { os.setPriority(child.pid, 15); } catch { /* plateforme sans priorités : ignoré */ }
+        const write = chunk => { if (!res.writableEnded && !res.destroyed) res.write(chunk); };
+        child.stdout.on('data', write); child.stderr.on('data', write);
+        child.on('error', error => { write(`\nÉchec du lancement du précalcul : ${error.message}\n`); });
+        child.on('close', (code, signal) => {
+          clearTimeout(job.killTimer);
+          if (baking === job) baking = null;
+          const status = code ?? 1;
+          const reason = job.cancelled ? ' (annulé)' : signal ? ` (interrompu par ${signal})` : '';
+          if (!res.writableEnded) res.end(`\n[terminé : code ${status}]${reason}\n`);
+        });
+        // Client parti (page rechargée ou fermée, requête annulée) : le précalcul est arrêté
+        // proprement (bake.mjs ferme Chromium et ffmpeg, supprime ses images), puis de force.
+        // NB : c'est la réponse qui signale la déconnexion ; « close » sur la requête survient dès
+        // que son corps (vide) est lu, ce qui tuait le précalcul ou ne le tuait jamais.
+        res.on('close', () => { if (baking === job) stopBake(job); });
         return;
       }
       send(res, 404, { error: 'Ressource inconnue.' });
@@ -143,7 +172,7 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
       send(res, error.status || (error instanceof SyntaxError || error.name === 'SceneDataError' ? 400 : 500),
         { error: error.message, details: error.errors });
     }
-  };
+  }
 }
 
 // Greffon Vite : n'existe que dans le serveur de l'éditeur, jamais dans le build de l'application.
@@ -159,7 +188,9 @@ export function editorPlugin(options = {}) {
       server.middlewares.use(createBakeQueueMiddleware(bakeQueue));
       server.httpServer?.once('close', () => bakeQueue.stop());
       server.middlewares.use(createLibraryMiddleware({ contentDir: dir }));
-      server.middlewares.use(createEditorMiddleware({ ...options, dir }));
+      const editor = createEditorMiddleware({ ...options, dir });
+      server.httpServer?.once('close', () => editor.stop());
+      server.middlewares.use(editor);
     },
     // Les enregistrements de l'éditeur ne doivent pas recharger la page en cours d'édition.
     handleHotUpdate({ file }) { if (file.startsWith(dir)) return []; }

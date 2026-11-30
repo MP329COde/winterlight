@@ -6,6 +6,17 @@ import { BAKE_PRESETS, accumulate, bakeSize, jitterOffsets, loopBlend, rawFrameC
 const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
 const WARMUP_SECONDS = 2;
 
+// Luminance moyenne (0–255, sRGB) d'une image, sur un échantillon de pixels : sert à détecter
+// une image noire (scène non chargée, contexte WebGL perdu) avant de livrer la boucle.
+export function meanLuma(pixels, step = 61) {
+  let sum = 0, count = 0;
+  for (let i = 0; i < pixels.length; i += 4 * step) {
+    sum += .2126 * pixels[i] + .7152 * pixels[i + 1] + .0722 * pixels[i + 2];
+    count++;
+  }
+  return count ? sum / count : 0;
+}
+
 function canvas2d(width, height) {
   const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height)
     : Object.assign(document.createElement('canvas'), { width, height });
@@ -54,10 +65,19 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
   let type = null;
   const check = () => { if (signal?.aborted) throw new DOMException('Précalcul annulé.', 'AbortError'); };
 
+  const luma = new Array(frames).fill(null);
+  // Textures, photos de référence et modèles glTF chargés avant toute image : une image figée
+  // sans eux serait livrée telle quelle.
   await engine.textures?.ready();
   check();
   const bakeId = engine.beginBake(width, height);
   try {
+    // Premier rendu : compile les shaders et déclenche les chargements paresseux éventuels,
+    // puis on attend de nouveau qu'ils soient terminés.
+    engine.renderFrame();
+    await yieldToBrowser();
+    await engine.textures?.ready();
+    check();
     // Mise en régime : le feu, la fumée et la neige sont établis avant la première image.
     for (let t = 0; t < WARMUP_SECONDS; t += 1 / preset.fps) engine.advance(1 / preset.fps);
     let simulated = 0;
@@ -75,6 +95,9 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         accumulate(linear, pixels);
         engine.camera.clearViewOffset();
+        // Progression à chaque sous-image : sur un rendu logiciel lent, elle reste visible (et
+        // le chien de garde de tools/bake.mjs sait que le rendu avance).
+        onProgress((frame + (s + 1) / preset.samples) / total);
         if (s % 2 === 1) await yieldToBrowser();
       }
       resolve(linear, width, height, preset.samples, true, output);
@@ -96,16 +119,16 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
         head[index] = null;
       }
       if (final) {
+        luma[index] = meanLuma(final);
         const blob = await encodeFrame(surface, final, preset.quality, frameType);
         type ||= blob.type;
         if (blobs) blobs[index] = blob;
         await onFrame(index, blob);
       }
-      onProgress((frame + 1) / total);
     }
   } finally {
     engine.camera.clearViewOffset();
     engine.endBake(bakeId);
   }
-  return { width, height, frames, fps: preset.fps, type, blobs };
+  return { width, height, frames, fps: preset.fps, type, blobs, luma };
 }

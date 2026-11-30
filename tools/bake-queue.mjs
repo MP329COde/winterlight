@@ -65,6 +65,16 @@ export function defaultSpawnBake(variant, { priority = 'low', root = projectRoot
   return child;
 }
 
+// Arrêt d'un précalcul : SIGTERM laisse bake.mjs fermer Chromium et ffmpeg et supprimer ses images
+// intermédiaires ; s'il ne s'est pas arrêté après le délai de grâce, il est tué.
+export function terminate(child, graceMs = 15_000) {
+  if (!child || child.exitCode != null || child.signalCode != null) return;
+  child.kill('SIGTERM');
+  const timer = setTimeout(() => { if (child.exitCode == null && child.signalCode == null) child.kill('SIGKILL'); }, graceMs);
+  timer.unref?.();
+  child.once?.('close', () => clearTimeout(timer));
+}
+
 function validateSettings(current, patch = {}) {
   if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) throw Object.assign(new Error('Réglages invalides.'), { status: 400 });
   const next = { ...current, ...patch, window: { ...current.window, ...(patch.window ?? {}) } };
@@ -143,11 +153,17 @@ export function createBakeQueue({
     const onData = chunk => { appendLog(item, chunk.toString()); changed(); };
     child.stdout?.on('data', onData); child.stderr?.on('data', onData);
     child.on('error', error => appendLog(item, `Échec du lancement : ${error.message}`));
-    child.on('close', code => {
+    let closed = false;
+    child.on('close', (code, signal) => {
+      if (closed) return;
+      closed = true;
       running.delete(item.id);
       if (item.status === 'running') {
         if (item.stopping === 'window') { item.status = 'queued'; appendLog(item, 'Hors fenêtre : arrêté, reprendra plus tard.'); }
-        else { item.status = code === 0 ? 'done' : 'failed'; if (code === 0) item.progress = 1; item.endedAt = now().toISOString(); }
+        else {
+          item.status = code === 0 ? 'done' : 'failed'; if (code === 0) item.progress = 1; item.endedAt = now().toISOString();
+          if (code !== 0) appendLog(item, signal ? `Précalcul interrompu (${signal}).` : `Précalcul en échec (code ${code ?? '?'}) : voir les lignes ci-dessus.`);
+        }
       }
       delete item.stopping;
       changed();
@@ -166,7 +182,7 @@ export function createBakeQueue({
       const { open } = windowState();
       const allowed = runNow || open;
       if (!allowed && settings.stopOutsideWindow) {
-        for (const [id, child] of running) { const item = items.find(entry => entry.id === id); if (item) item.stopping = 'window'; child.kill(); }
+        for (const [id, child] of running) { const item = items.find(entry => entry.id === id); if (item) item.stopping = 'window'; terminate(child); }
       }
       let reason = allowed ? null : 'window';
       if (allowed && queued.length && running.size < settings.maxParallel) {
@@ -199,7 +215,8 @@ export function createBakeQueue({
       if (!item) return null;
       if (item.status === 'queued' || item.status === 'running') {
         item.status = 'cancelled'; item.endedAt = now().toISOString();
-        running.get(id)?.kill();
+        terminate(running.get(id));
+        appendLog(item, 'Annulé : arrêt du précalcul.');
         changed();
       }
       return item;
@@ -211,7 +228,7 @@ export function createBakeQueue({
     // Arrêt du serveur : les précalculs en cours sont interrompus et reprendront au prochain démarrage.
     stop() {
       clearInterval(timer); timer = null;
-      for (const [id, child] of running) { const item = items.find(entry => entry.id === id); if (item) item.stopping = 'window'; child.kill(); }
+      for (const [id, child] of running) { const item = items.find(entry => entry.id === id); if (item) item.stopping = 'window'; terminate(child); }
     }
   };
   return queue;
