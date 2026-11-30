@@ -4,7 +4,7 @@ import { createSky } from './sky.js';
 import { enhanceMaterial, glintUniforms } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
-import { createRug, tintColor, tintMaterial } from './textile-decor.js';
+import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 const LOG = .34; // diamètre des rondins
@@ -25,13 +25,22 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   }
   const instanced = new THREE.InstancedMesh(logGeometry, logMaterial, logs.length);
   const t = new THREE.Object3D();
+  // Chaque rondin est un arbre différent : teinte (aubier plus clair, bois plus grisé par le
+  // temps), roulis autour de son axe (le fil et les nœuds de la texture ne s'alignent plus d'un
+  // rondin à l'autre) et diamètre légèrement inégal.
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const logTint = new THREE.Color();
   logs.forEach(({ x0, x1, y, z, alongZ }, i) => {
     const length = x1 - x0, center = (x0 + x1) / 2;
-    const wobble = 1 + .06 * Math.sin(i * 12.9);
-    if (alongZ) { t.position.set(z, y, center); t.rotation.set(0, Math.PI/2, 0); }
-    else { t.position.set(center, y, z); t.rotation.set(0, 0, 0); }
+    const wobble = 1 + .06 * Math.sin(i * 12.9) + .04 * (hash(i + 3) - .5);
+    const roll = hash(i) * Math.PI * 2;
+    if (alongZ) { t.position.set(z, y, center); t.rotation.set(roll, Math.PI/2, 0, 'YXZ'); }
+    else { t.position.set(center, y, z); t.rotation.set(roll, 0, 0, 'XYZ'); }
     t.scale.set(length, LOG * wobble, LOG * wobble);
     t.updateMatrix(); instanced.setMatrixAt(i, t.matrix);
+    const tone = .7 + .5 * hash(i + 7), grey = hash(i + 11) * .3;
+    logTint.setRGB(tone * (1 - grey * .2), tone * (1 - grey * .05), tone * (1 + grey * .25));
+    instanced.setColorAt(i, logTint);
   });
   instanced.castShadow = instanced.receiveShadow = true;
   scene.add(instanced);
@@ -205,6 +214,14 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     group.add(set);
     return cushionSets[key] = set;
   };
+  // Ombres de contact des assises (le profil Équilibré n'a pas d'occlusion ambiante).
+  sofa.add(contactShadow(2.3, 1.05, { opacity: .8 }));
+  chair.add(contactShadow(1.05, .85, { opacity: .75 }));
+  bench.add(contactShadow(2.05, .8, { opacity: .65 }));
+  // Laine bouillie et velours : fils visibles de près (UV des coussins : environ 1 m par unité).
+  addFiberDetail(fabric, [7, 7], { strength: .22, relief: .5 });
+  addFiberDetail(plaid, [14, 14], { strength: .2, relief: .45 });
+  addFiberDetail(velvet, [26, 26], { strength: .14, relief: .3 });
   const rug = createRug(textures, 4.4, 3);
   rug.rotation.y = .08; rug.position.set(-.6, .012, 1.2); rug.receiveShadow = true; scene.add(rug);
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
-import { createRug, createGifts } from './textile-decor.js';
+import { contactShadow, createRug, createGifts } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
@@ -29,8 +29,26 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   wainscot.position.set(0, .625, wallZ + .025); wainscot.receiveShadow = true; scene.add(wainscot);
   const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
   rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; scene.add(rail);
-  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(width, .16, .07), new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: .5 }));
-  baseboard.position.set(0, .08, wallZ + .085); scene.add(baseboard);
+  // Plinthe peinte (laque satinée, blanc cassé un peu patiné), qui reçoit l'ombre des meubles.
+  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(width, .16, .07), new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .55 }));
+  baseboard.position.set(0, .08, wallZ + .085); baseboard.receiveShadow = true; scene.add(baseboard);
+  // Occlusion des angles rentrants (pied des murs) : sans GTAO, le parquet et les murs se
+  // rejoignent sans ombre et la pièce paraît une maquette. Dégradés plaqués au sol le long des
+  // murs et sur le bas des murs latéraux.
+  const corner = (w, d, x, z, rotationY, opacity = .65) => {
+    const m = contactShadow(w, d, { kind: 'edge', opacity });
+    m.position.set(x, .002, z); m.rotation.y = rotationY; scene.add(m);
+    return m;
+  };
+  corner(width, .55, 0, wallZ + .12 + .55 / 2, 0);
+  for (const side of [-1, 1]) corner(depth, .55, side * (width / 2 - .55 / 2), wallZ + depth / 2, -side * Math.PI / 2);
+  for (const side of [-1, 1]) {
+    const wallShade = contactShadow(depth, .8, { kind: 'edge', opacity: .45 });
+    // Plaqué contre le mur latéral, plus sombre au ras du sol.
+    wallShade.rotation.set(-Math.PI / 2, side * Math.PI / 2, 0, 'YXZ');
+    wallShade.position.set(side * (width / 2 - .004), .4, wallZ + depth / 2);
+    scene.add(wallShade);
+  }
   let view = null;
   if (windowSpec) {
     const { x, y, w, h } = windowSpec;
@@ -82,6 +100,7 @@ function createFloorLamp() {
   shade.position.y = 1.56; shade.userData.noAO = true;
   lamp.add(base, pole, shade);
   lamp.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = mesh !== shade; });
+  lamp.add(contactShadow(.4, .4, { kind: 'round', opacity: .7 }));
   return lamp;
 }
 
@@ -175,6 +194,12 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   });
   decorated.root.position.y = .025;
   scene.add(decorated.root);
+  // Pied du sapin : ombre de contact du cache-pot et pénombre large sous la ramure basse.
+  const treeShade = new THREE.Group(); treeShade.name = 'tree-contact';
+  const potShadow = contactShadow(.75, .75, { kind: 'round', opacity: .85 });
+  const canopyShadow = contactShadow(1.9, 1.9, { kind: 'round', opacity: .45 });
+  treeShade.add(potShadow, canopyShadow); treeShade.position.y = .034;
+  scene.add(treeShade);
   // Lueur de la guirlande sur le mur : l'une des deux lampes de lueur du sapin passe derrière
   // la ramure, côté mur (les ampoules du dos du sapin éclairent le papier peint).
   const glows = [];
@@ -186,6 +211,9 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
     [-1.15, 1.05, .5, .34, .5, -.3, 0], [-.35, 1.35, .38, .46, .38, .2, 1],
     [.55, 1.15, .62, .3, .45, .4, 2], [1.3, .55, .34, .28, .34, -.5, 3], [-1.5, .2, .3, .22, .3, .9, 1]
   ]);
+  // Paquets posés sur le tapis : ils enfoncent à peine la laine (sinon leur base et leur ombre de
+  // contact disparaissent dans l'épaisseur du tapis).
+  gifts.position.y = .02;
   scene.add(gifts);
 
   return {

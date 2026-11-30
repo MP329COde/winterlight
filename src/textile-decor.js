@@ -14,17 +14,169 @@ export function tintMaterial(material, tint, key = 'color') {
   material[key].copy(tintColor(base, tint));
 }
 
+// ── Ombres de contact ──────────────────────────────────────────────────────────────────
+// Sans occlusion ambiante (profil Équilibré), un meuble posé au sol paraît flotter : un voile
+// sombre et flou, plaqué sous l'objet, figure la lumière du ciel et des murs qu'il masque.
+// Textures (alpha en niveaux de gris) et matériaux partagés : un seul tirage par objet, sans
+// éclairage ni ombre portée.
+const shadowTextures = {};
+function shadowTexture(kind) {
+  if (shadowTextures[kind]) return shadowTextures[kind];
+  // DataTexture (pas de canvas) : utilisable aussi sous Node (tests unitaires). Ligne 0 = v = 0 :
+  // on remplit de haut en bas comme une image (j = 0 en haut, v = 1).
+  const size = 128, data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const x = (i + .5) / size * 2 - 1, y = (j + .5) / size * 2 - 1;
+    let a;
+    if (kind === 'edge') a = Math.pow(1 - (j + .5) / size, 2.4); // pied de mur : plus sombre contre le mur (haut de l'image)
+    else {
+      // Emprise de l'objet (|x|,|y| < .58) : cœur sombre ; dégradé quasi gaussien au-delà.
+      const inner = .5;
+      const d = kind === 'round' ? Math.max(0, Math.hypot(x, y) - inner)
+        : Math.hypot(Math.max(0, Math.abs(x) - inner), Math.max(0, Math.abs(y) - inner));
+      const core = kind === 'round' ? Math.hypot(x, y) / inner : Math.max(Math.abs(x), Math.abs(y)) / inner;
+      a = (.65 * Math.exp(-Math.pow(d / .12, 2)) + .35 * Math.exp(-d / .16)) * (.8 + .2 * Math.min(1, core));
+      a *= 1 - Math.pow(Math.max(Math.abs(x), Math.abs(y)), 8); // bord nul : pas de cadre visible
+    }
+    const k = ((size - 1 - j) * size + i) * 4, g = Math.round(Math.max(0, Math.min(1, a)) * 255);
+    data[k] = data[k + 1] = data[k + 2] = g; data[k + 3] = 255;
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true; texture.needsUpdate = true;
+  texture.colorSpace = THREE.NoColorSpace;
+  return shadowTextures[kind] = texture;
+}
+const shadowPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const shadowMaterials = new Map();
+// Voile d'ombre de contact sous une emprise width × depth (repère local de l'objet, posé en y = 0).
+// kind : 'box' (emprise rectangulaire), 'round', ou 'edge' (dégradé linéaire, pied de mur).
+export function contactShadow(width, depth, { opacity = .5, kind = 'box', spread = 2 } = {}) {
+  const key = `${kind}|${opacity}`;
+  let material = shadowMaterials.get(key);
+  if (!material) {
+    material = new THREE.MeshBasicMaterial({
+      color: 0x000000, alphaMap: shadowTexture(kind), transparent: true, opacity, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false
+    });
+    shadowMaterials.set(key, material);
+  }
+  const mesh = new THREE.Mesh(shadowPlane, material);
+  const k = kind === 'edge' ? 1 : spread;
+  mesh.scale.set(width * k, 1, depth * k);
+  mesh.position.y = .003;
+  mesh.name = 'contact-shadow'; mesh.renderOrder = 1;
+  mesh.castShadow = mesh.receiveShadow = false;
+  mesh.userData.noAO = true;
+  mesh.raycast = () => {};
+  return mesh;
+}
+
+// ── Fibres des textiles ───────────────────────────────────────────────────────────────
+// Les textures procédurales (512 px pour un tapis de 4 m) dessinent le motif mais pas la
+// matière : touffes de laine, fils, poils. Une petite carte de fibres raccordable, répétée
+// tous les quelques centimètres, module l'albédo et incline la normale (relief des touffes).
+let fiberCanvasTexture = null;
+function fiberTexture() {
+  if (fiberCanvasTexture) return fiberCanvasTexture;
+  if (typeof document === 'undefined') return null; // Node (tests) : pas de canvas, pas de fibres
+  const size = 256, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#7a7a7a'; ctx.fillRect(0, 0, size, size);
+  let state = 91;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  // Rangs de nœuds (trame) : légères ondulations sombres.
+  for (let y = 0; y < size; y += 4) { ctx.fillStyle = `rgba(0,0,0,${.06 + rand() * .06})`; ctx.fillRect(0, y, size, 1); }
+  // Touffes : brins courts et courbés, clairs (pointes) ou sombres (creux entre les touffes).
+  ctx.lineCap = 'round';
+  for (let n = 0; n < 7000; n++) {
+    const x = rand() * size, y = rand() * size, len = 2 + rand() * 6, a = rand() * Math.PI * 2, bend = (rand() - .5) * 3;
+    const light = rand() > .45;
+    ctx.strokeStyle = light ? `rgba(255,255,255,${.12 + rand() * .22})` : `rgba(0,0,0,${.12 + rand() * .25})`;
+    ctx.lineWidth = .6 + rand() * 1.1;
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      const sx = x + ox, sy = y + oy;
+      if (sx < -10 || sx > size + 10 || sy < -10 || sy > size + 10) continue;
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + Math.cos(a) * len * .5 - Math.sin(a) * bend, sy + Math.sin(a) * len * .5 + Math.cos(a) * bend,
+        sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+      ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.anisotropy = 4;
+  return fiberCanvasTexture = texture;
+}
+
+// Ajoute les fibres à un matériau à carte de couleur (vMapUv), en chaînant le crochet de détail de
+// surface éventuel (textures.pbr). repeat : nombre de répétitions de la carte de fibres sur l'UV 0–1.
+export function addFiberDetail(material, repeat, { strength = .32, relief = .5 } = {}) {
+  const map = fiberTexture();
+  if (!map) return material;
+  const uniforms = {
+    wlFiberMap: { value: map },
+    wlFiberRepeat: { value: new THREE.Vector2(...repeat) },
+    wlFiber: { value: new THREE.Vector2(strength, relief) }
+  };
+  material.userData.fiber = uniforms;
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    Object.assign(shader.uniforms, uniforms);
+    // Insertions faites avant le crochet précédent : il remplace les mêmes #include, et nos lignes
+    // restent à la suite de son code.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D wlFiberMap; uniform vec2 wlFiberRepeat; uniform vec2 wlFiber;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+          vec2 wlFiberUv = vMapUv * wlFiberRepeat;
+          float wlFiberH = texture2D(wlFiberMap, wlFiberUv).g;
+          // Les creux entre les touffes s'assombrissent (ombre interne de la laine).
+          diffuseColor.rgb *= 1. + wlFiber.x * (wlFiberH - .48) * 2.;
+          // Usure et salissure : laine tassée et un peu grisée par endroits (bruit très lent).
+          vec2 wlW = vMapUv * 5.;
+          vec2 wlI = floor(wlW), wlF = fract(wlW); wlF = wlF * wlF * (3. - 2. * wlF);
+          #define WLH(q) fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453)
+          float wlWear = mix(mix(WLH(wlI), WLH(wlI + vec2(1, 0)), wlF.x), mix(WLH(wlI + vec2(0, 1)), WLH(wlI + vec2(1, 1)), wlF.x), wlF.y);
+          #undef WLH
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))) * .92, wlFiber.x * .5 * smoothstep(.45, .95, wlWear));
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef USE_MAP
+        {
+          float wlFade = 1. - smoothstep(.3, 1., length(fwidth(wlFiberUv)) * 60.);
+          vec2 dh = vec2(dFdx(wlFiberH), dFdy(wlFiberH)) * wlFiber.y * wlFade * .02;
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          if (wlFade > 0. && abs(det) > 1e-8) normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+        }
+        #endif`);
+    previous?.call(material, shader, renderer);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|wl-fiber`;
+  return material;
+}
+
 // Laine : le velours renvoie la lumière rasante (sheen) ; jamais de reflet spéculaire franc.
 // Le reflet de velours reste discret (la laine teinte absorbe) : sinon le tapis paraît délavé.
 function woolMaterial(set, sheenColor) {
   return new THREE.MeshPhysicalMaterial({ ...set, roughness: 1, sheen: .45, sheenRoughness: .8, sheenColor });
 }
 
-// Galette de textile : dessus plat, bord arrondi qui retombe jusqu'au sol (pas d'arête vive),
-// UV planes du dessus pour que les motifs ne soient pas déformés sur le bord.
-function textileSlab(shape, thickness, segments = 72) {
+// Galette de textile : dessus bosselé de faux plis (un tapis n'est jamais parfaitement à plat),
+// bord arrondi qui retombe jusqu'au sol (pas d'arête vive), UV planes du dessus pour que les
+// motifs ne soient pas déformés sur le bord. Les plis ne font que soulever le dessus : rien ne
+// passe sous le parquet.
+function textileSlab(shape, thickness, segments = 72, { seed = 0, rumple = 0 } = {}) {
   // Du bord vers le centre : la normale du tour (LatheGeometry) est alors tournée vers l'extérieur.
-  const profile = [[1, 0], [.998, thickness * .45], [.985, thickness * .82], [.96, thickness], [0, thickness]]
+  // Anneaux intermédiaires sur le dessus : sommets pour les plis.
+  const rings = Array.from({ length: 20 }, (_, i) => [.93 - i * .93 / 19, thickness]);
+  const profile = [[1, 0], [.998, thickness * .45], [.985, thickness * .82], [.96, thickness], ...rings]
     .map(([r, y]) => new THREE.Vector2(r, y));
   const geometry = new THREE.LatheGeometry(profile, segments);
   const p = geometry.attributes.position, uv = geometry.attributes.uv;
@@ -35,8 +187,16 @@ function textileSlab(shape, thickness, segments = 72) {
       const a = Math.atan2(z, x), r = Math.hypot(x, z), c = Math.cos(a), s = Math.sin(a);
       const k = Math.pow(Math.pow(Math.abs(c), 12) + Math.pow(Math.abs(s), 12), -1 / 12);
       x = c * r * k; z = s * r * k;
-      p.setXYZ(i, x, p.getY(i), z);
     }
+    let y = p.getY(i);
+    if (rumple && y > thickness * .5) {
+      // Ondulations lâches + un pli plus franc en diagonale ; le bord (r → 1) reste posé.
+      const edge = Math.min(1, (1 - Math.max(Math.abs(x), Math.abs(z), shape === 'rect' ? 0 : Math.hypot(x, z))) / .12);
+      const wave = .5 + .25 * Math.sin(x * 4.1 + z * 2.3 + seed) + .25 * Math.sin(z * 5.7 - x * 1.9 + seed * 2.1);
+      const crease = Math.exp(-Math.pow((x * .8 - z * .6 + .35 + Math.sin(seed) * .2) / .16, 2));
+      y += rumple * (wave * wave * .6 + crease) * Math.max(0, edge);
+    }
+    p.setXYZ(i, x, y, z);
     uv.setXY(i, x * .5 + .5, .5 - z * .5);
   }
   geometry.computeVertexNormals();
@@ -50,15 +210,20 @@ export function createRug(textures, width, depth) {
   const linen = woolMaterial(textures.pbr('wool', {
     colors: [[.54, .44, .31], [.74, .66, .53], [.22, .28, .23]], seed: 39
   }), 0x8a7a66);
+  // Fibres : une touffe de laine fait 4 à 6 mm (répétition de la carte tous les ~6 cm) ; la tresse
+  // et le lin, plus serrés, ont des brins plus fins.
+  addFiberDetail(wool, [width / .14, depth / .14], { strength: .4, relief: .8 });
+  addFiberDetail(braid, [width / .12, depth / .12], { strength: .3, relief: .6 });
+  addFiberDetail(linen, [width / .1, depth * .52 / .1], { strength: .26, relief: .45 });
   const woven = new THREE.Group(); woven.name = 'woven';
-  const pile = new THREE.Mesh(textileSlab('rect', .018), wool);
+  const pile = new THREE.Mesh(textileSlab('rect', .018, 72, { seed: 1.3, rumple: .012 }), wool);
   pile.scale.set(width / 2, 1, depth / 2);
   woven.add(pile);
-  const oval = new THREE.Mesh(textileSlab('disc', .022, 96), braid);
+  const oval = new THREE.Mesh(textileSlab('disc', .022, 96, { seed: 4.1, rumple: .008 }), braid);
   oval.scale.set(width / 2, 1, depth / 2); oval.name = 'oval';
   const runner = new THREE.Group();
   runner.name = 'runner';
-  const strip = new THREE.Mesh(textileSlab('rect', .014), linen);
+  const strip = new THREE.Mesh(textileSlab('rect', .014, 72, { seed: 2.7, rumple: .01 }), linen);
   strip.scale.set(width / 2, 1, depth * .26);
   runner.add(strip);
   // Franges : mèches de laine écrue nouées par paires, posées au sol avec une légère dispersion.
@@ -238,8 +403,10 @@ export function createGifts(textures, layout) {
     anisotropy: .6, side: THREE.DoubleSide
   })]));
   // Velours : reflet en bordure (sheen étroit) caractéristique du poil couché, cœur des plis plus sombre.
-  const felt = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.42, .07, .08], seed: 47 }, [4, 4]),
-    roughness: 1, sheen: 1, sheenRoughness: .32, sheenColor: 0xd87c78, side: THREE.DoubleSide });
+  // Le feutre est mat : un reflet de bordure étroit et clair le faisait paraître plastique ; reflet
+  // plus large et plus sombre, poils visibles (fibres).
+  const felt = addFiberDetail(new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.42, .07, .08], seed: 47 }, [4, 4]),
+    roughness: 1, sheen: .8, sheenRoughness: .62, sheenColor: 0x9a4a46, side: THREE.DoubleSide }), [4, 4], { strength: .2, relief: .4 });
   const cord = new THREE.MeshPhysicalMaterial({ color: 0xd8c39a, roughness: .8, sheen: .6, sheenColor: 0xfff0d0 });
   const pouch = pouchGeometry();
   const hat = new THREE.CylinderGeometry(1, 1, 1, 64, 1);
@@ -285,6 +452,10 @@ export function createGifts(textures, layout) {
     bag.add(tieBow);
     box.add(hatbox, bag);
     box.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    // Ombres de contact propres à chaque variante (selectVariant masque les autres enfants).
+    parcel.add(contactShadow(w, d, { opacity: .82 }));
+    hatbox.add(contactShadow(w, d, { opacity: .8, kind: 'round' }));
+    bag.add(contactShadow(w * .9, d * .9, { opacity: .78, kind: 'round' }));
     // Variation discrète : aucun paquet n'est posé parfaitement d'équerre.
     box.position.set(x, 0, z); box.rotation.y = rotation + Math.sin(i * 12.7) * .04;
     box.userData.size = [w, h, d];
