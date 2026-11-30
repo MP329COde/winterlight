@@ -1008,6 +1008,7 @@ test('les décors reconstruits animent leurs éléments et libèrent leurs resso
 });
 
 test('le chalet possède un feu réglable et se synchronise avec le bureau', async ({ page, context }) => {
+  test.setTimeout(240000); // trois rendus du chalet puis le fond d'écran, sous SwiftShader
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -1025,16 +1026,23 @@ test('le chalet possède un feu réglable et se synchronise avec le bureau', asy
   await page.locator('#fire').uncheck();
   expect((await page.locator('#scene').screenshot()).equals(cabin)).toBe(false);
   await page.locator('[data-favorite="cabin"]').click();
+  // Sous SwiftShader, deux pages de même origine partagent un processus de rendu : la page principale
+  // est fermée pendant que le fond d'écran construit le chalet, puis rouverte (les réglages sont persistés).
+  await page.close();
   const wallpaper = await context.newPage();
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
   await wallpaper.goto('/?wallpaper');
-  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'cabin');
-  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
-  await page.reload();
-  await expect(page.locator('#summary-scene')).toHaveText('Chalet d’hiver');
-  await expect(page.locator('#fire')).not.toBeChecked();
-  await expect(page.locator('#cabinLight')).toHaveValue('0');
-  await expect(page.locator('[data-favorite="cabin"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'cabin', { timeout: 60000 });
+  await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/, { timeout: 60000 });
+  await wallpaper.close();
+  const reopened = await context.newPage();
+  reopened.on('pageerror', error => errors.push(error.message));
+  reopened.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await reopened.goto('/');
+  await expect(reopened.locator('#summary-scene')).toHaveText('Chalet d’hiver');
+  await expect(reopened.locator('#fire')).not.toBeChecked();
+  await expect(reopened.locator('#cabinLight')).toHaveValue('0');
+  await expect(reopened.locator('[data-favorite="cabin"]')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });
 
