@@ -230,7 +230,7 @@ propBuilders.lantern = (spec) => {
 
 // Bois de bout : cernes concentriques, cœur plus sombre, fentes radiales (texture partagée).
 let endGrainTexture = null;
-function endGrain() {
+export function endGrain() {
   if (endGrainTexture) return endGrainTexture;
   const size = 128, data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {

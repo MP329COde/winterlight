@@ -128,14 +128,16 @@ export function trackTextures(shape, size = 64) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1;
     const depth = fn(u, v);
-    // Bourrelet de neige repoussée autour de l'empreinte.
-    const outer = shape === 'groove' ? soft(Math.abs(u) / .98) : fn(u / 1.28, v / 1.2);
-    const rim = Math.max(0, outer - depth) * .35;
+    // Bourrelet de neige repoussée autour de l'empreinte : bien marqué (il accroche la lumière
+    // rasante et dessine le contour à distance), plus large que le creux.
+    const outer = shape === 'groove' ? soft(Math.abs(u) / .99) : fn(u / 1.36, v / 1.26);
+    const rim = Math.max(0, outer - depth) * .5;
     height[y * size + x] = rim - depth;
-    alpha[y * size + x] = Math.min(1, Math.max(depth * 1.6, rim * 2.4));
+    alpha[y * size + x] = Math.min(1, Math.max(depth * 1.7, rim * 2.2));
   }
   const color = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4);
   const h = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
+  const rim = i => Math.max(0, height[i]);
   const wrapY = shape === 'groove';
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x, depth = Math.max(0, -height[i]);
@@ -144,8 +146,11 @@ export function trackTextures(shape, size = 64) {
     const dy = (h(x, yy(y + 1)) - h(x, yy(y - 1))) * size / 8;
     const n = new THREE.Vector3(-dx, -dy, 1).normalize();
     normal.set([(n.x * .5 + .5) * 255, (n.y * .5 + .5) * 255, (n.z * .5 + .5) * 255, 255], i * 4);
-    // Fond bleuté et légèrement assombri : la lumière diffuse dans la neige avant de ressortir.
-    color.set([255 * (1 - .36 * depth), 255 * (1 - .25 * depth), 255 * (1 - .08 * depth), 255 * alpha[i]], i * 4);
+    // Fond bleuté et assombri : la lumière diffuse dans la neige avant de ressortir (le bleu
+    // domine dans le creux, d'autant plus qu'il est profond) ; le bourrelet reste blanc, à peine
+    // plus clair. C'est ce contraste qui fait lire la piste de loin, quand le relief se moyenne.
+    const d = depth ** .8, lift = Math.min(1, rim(i) * 3) * .03;
+    color.set([255 * Math.min(1, 1 - .46 * d + lift), 255 * Math.min(1, 1 - .32 * d + lift), 255 * Math.min(1, 1 - .1 * d + lift), 255 * alpha[i]], i * 4);
   }
   const make = (data, srgb) => {
     const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
@@ -164,9 +169,9 @@ export function trackTextures(shape, size = 64) {
 
 function trackMaterial(shape, depth) {
   const { map, normalMap } = trackTextures(shape);
-  const strength = Math.min(3, Math.max(.25, depth / .04)) * 1.4;
+  const strength = Math.min(3, Math.max(.25, depth / .04)) * 1.7;
   return new THREE.MeshStandardMaterial({
-    color: 0xeef3fa, map, normalMap, normalScale: new THREE.Vector2(strength, strength), roughness: .92, metalness: 0,
+    color: 0xf1f5fb, map, normalMap, normalScale: new THREE.Vector2(strength, strength), roughness: .92, metalness: 0,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
   });
 }
