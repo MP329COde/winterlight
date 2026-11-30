@@ -13,41 +13,28 @@
 //   npm run bake -- --scenes tree,forest             compatibilité : variantes ad hoc par scène
 //   npm run bake -- --reindex                        reconstruit l'index après fusion d'artefacts CI
 //   npm run bake -- --hash                           affiche l'empreinte du code de rendu
+//   npm run bake -- --hash --variants tree           « id codeHash contentHash » par variante (contentHash « - » si aucune dépendance)
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { BAKE_PRESETS, INDEX_FORMAT, bakeSize, createManifest, parseCatalog, parseShard, shardItems, validManifest,
+import { BAKE_PRESETS, INDEX_FORMAT, bakeFresh, bakeSize, createManifest, parseCatalog, parseShard, shardItems, validManifest,
   visualKey, visualSettings } from '../src/photo-bake.js';
 import { SCENES, validateSettings } from '../src/settings.js';
 
 const root = resolve(import.meta.dirname, '..');
-const { values } = parseArgs({ options: {
-  catalog: { type: 'string', default: 'content/bake-catalog.json' },
-  variants: { type: 'string' },
-  scenes: { type: 'string' },
-  shard: { type: 'string' },
-  preset: { type: 'string' },
-  size: { type: 'string' },
-  seconds: { type: 'string' },
-  settings: { type: 'string' },
-  out: { type: 'string', default: 'baked' },
-  crf: { type: 'string', default: '10' },
-  gpu: { type: 'boolean', default: false },
-  force: { type: 'boolean', default: false },
-  'keep-frames': { type: 'boolean', default: false },
-  reindex: { type: 'boolean', default: false },
-  hash: { type: 'boolean', default: false },
-  list: { type: 'boolean', default: false }
-} });
-const out = resolve(root, values.out);
 
 // Empreinte du code qui produit l'image : un changement de rendu invalide les boucles en cache.
-// Les fichiers d'interface (panneaux, langues, lecteur, système) n'en font pas partie.
+// Les fichiers d'interface (panneaux, langues, lecteur, système) n'en font pas partie, ni le
+// contenu propre à chaque variante (scènes, modèles, sapins, composants) : celui-ci entre dans
+// l'empreinte de contenu de la seule variante qui en dépend (variantContentHash).
 const UI_ONLY = new Set(['app.js', 'main.js', 'onboarding.js', 'i18n.js', 'icons.js', 'style.css', 'theme.css', 'diagnostics.js',
   'host-rules.js', 'audio.js', 'wallpaper.js', 'photo-player.js', 'photo-store.js', 'performance.js']);
+const PER_VARIANT = new Set(['scenes', 'models', 'trees', 'components']);
+const normalize = (path, bytes) => /\.(js|mjs|json|glsl|css|svg|txt|md|gltf)$/.test(path) ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n')) : bytes;
 async function files(dir, skip = () => false) {
   if (!existsSync(dir)) return [];
   const list = [];
@@ -62,17 +49,83 @@ export async function renderCodeHash() {
   const hash = createHash('sha256');
   const sources = [
     ...await files(join(root, 'src'), (path, entry) => entry.isDirectory() ? entry.name === 'locales' : UI_ONLY.has(entry.name)),
-    ...await files(join(root, 'content'), (path, entry) => entry.name === 'bake-catalog.json'),
+    ...await files(join(root, 'content'), (path, entry) => entry.name === 'bake-catalog.json' ||
+      (entry.isDirectory() && relative(join(root, 'content'), path).split(/[\\/]/).length === 1 && PER_VARIANT.has(entry.name))),
     join(root, 'tools', 'bake.mjs')
   ].sort((a, b) => relative(root, a).split(/[\\/]/).join('/') < relative(root, b).split(/[\\/]/).join('/') ? -1 : 1);
   // Identique sur tous les systèmes : séparateurs « / » et fins de ligne LF (checkout Windows en CRLF).
   for (const path of sources) {
     const bytes = await readFile(path);
-    const text = /\.(js|mjs|json|glsl|css|svg|txt|md)$/.test(path) ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n')) : bytes;
+    const text = normalize(path, bytes);
     hash.update(relative(root, path).split(/[\\/]/).join('/')).update('\0').update(text).update('\0');
   }
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
   hash.update(`three@${lock.packages?.['node_modules/three']?.version}`);
+  return hash.digest('hex').slice(0, 16);
+}
+
+// --- Empreinte de contenu d'une variante --------------------------------------------------
+const ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const MODEL_PATH = /^content\/models\/[a-z0-9][a-z0-9._-]{0,80}$/i;
+async function readJson(path) {
+  try { return JSON.parse(await readFile(path, 'utf8')); } catch { return null; }
+}
+function modelRefs(value, found) {
+  if (typeof value === 'string') { if (MODEL_PATH.test(value)) found.add(basename(value)); }
+  else if (Array.isArray(value)) value.forEach(item => modelRefs(item, found));
+  else if (value && typeof value === 'object') Object.values(value).forEach(item => modelRefs(item, found));
+  return found;
+}
+
+// Fichiers de content/ dont dépend réellement l'image d'une variante (chemins relatifs à content/) :
+// sa scène, les sapins (éléments « tree » et réglage treeModel), les composants (réglages
+// « <famille>Model ») et les modèles .glb/.gltf qu'ils référencent. Un fichier absent (sapin ou
+// composant intégré à l'application) n'est pas une dépendance ; un modèle référencé absent l'est.
+export async function variantContentDeps(contentDir, variant, settings = variant.settings ?? {}) {
+  const deps = new Set(), json = [];
+  const add = async rel => {
+    const data = await readJson(join(contentDir, rel));
+    if (data === null) return;
+    deps.add(rel); json.push(data);
+    return data;
+  };
+  const trees = new Set();
+  if (typeof variant.scene === 'string' && ID.test(variant.scene)) {
+    const scene = await add(`scenes/${variant.scene}.json`);
+    for (const element of Array.isArray(scene?.elements) ? scene.elements : []) {
+      if (element?.type === 'tree' && typeof element.params?.model === 'string') trees.add(element.params.model);
+    }
+  }
+  for (const [key, value] of Object.entries(settings ?? {})) {
+    if (typeof value !== 'string' || !ID.test(value) || !/^[a-z][a-zA-Z0-9]*Model$/.test(key)) continue;
+    if (key === 'treeModel') trees.add(value);
+    else await add(`components/${key.slice(0, -'Model'.length)}/${value}.json`);
+  }
+  for (const tree of trees) if (ID.test(tree)) await add(`trees/${tree}.json`);
+  const models = new Set();
+  json.forEach(data => modelRefs(data, models));
+  for (const model of models) {
+    deps.add(`models/${model}`);
+    if (model.endsWith('.gltf')) {
+      const gltf = await readJson(join(contentDir, 'models', model));
+      for (const uri of [...(gltf?.buffers || []), ...(gltf?.images || [])].map(item => item?.uri)) {
+        if (typeof uri === 'string' && /^[a-z0-9][a-z0-9._-]{0,80}$/i.test(uri)) deps.add(`models/${uri}`);
+      }
+    }
+  }
+  return [...deps].sort();
+}
+
+// Empreinte (16 hex) des fichiers de contenu d'une variante, ou null si elle n'en a aucun.
+export async function variantContentHash(contentDir, variant, settings) {
+  const deps = await variantContentDeps(contentDir, variant, settings);
+  if (!deps.length) return null;
+  const hash = createHash('sha256');
+  for (const rel of deps) {
+    const path = join(contentDir, rel);
+    hash.update(`content/${rel}`).update('\0');
+    hash.update(existsSync(path) ? normalize(path, await readFile(path)) : '\0absent').update('\0');
+  }
   return hash.digest('hex').slice(0, 16);
 }
 
@@ -84,7 +137,7 @@ async function readManifest(dir) {
 }
 
 // L'index est reconstruit à partir des manifestes présents (après fusion des artefacts CI aussi).
-async function writeIndex() {
+async function writeIndex(out) {
   const entries = [];
   for (const dir of existsSync(out) ? await readdir(out, { withFileTypes: true }) : []) {
     if (!dir.isDirectory() || dir.name.startsWith('.')) continue;
@@ -111,15 +164,39 @@ function run(command, args) {
   });
 }
 
-if (values.hash) { console.log(await renderCodeHash()); process.exit(0); }
+async function main() {
+const { values } = parseArgs({ options: {
+  catalog: { type: 'string' },
+  content: { type: 'string', default: 'content' },
+  variants: { type: 'string' },
+  scenes: { type: 'string' },
+  shard: { type: 'string' },
+  preset: { type: 'string' },
+  size: { type: 'string' },
+  seconds: { type: 'string' },
+  settings: { type: 'string' },
+  out: { type: 'string', default: 'baked' },
+  crf: { type: 'string', default: '10' },
+  gpu: { type: 'boolean', default: false },
+  force: { type: 'boolean', default: false },
+  'keep-frames': { type: 'boolean', default: false },
+  reindex: { type: 'boolean', default: false },
+  hash: { type: 'boolean', default: false },
+  list: { type: 'boolean', default: false }
+} });
+const out = resolve(root, values.out);
+const contentDir = resolve(root, values.content);
+// --hash seul : empreinte du code de rendu (compatibilité) ; avec --variants : par variante.
+const codeHashOnly = await renderCodeHash();
+if (values.hash && !values.variants && !values.scenes) { console.log(codeHashOnly); process.exit(0); }
 if (values.reindex) {
-  const entries = await writeIndex();
+  const entries = await writeIndex(out);
   console.log(`${entries.length} boucle(s) indexée(s) dans ${join(out, 'index.json')}`);
   process.exit(0);
 }
 
 // Variantes : catalogue (par défaut) ou, pour compatibilité, une variante ad hoc par scène.
-const catalog = parseCatalog(JSON.parse(await readFile(resolve(root, values.catalog), 'utf8')), validateSettings, SCENES);
+const catalog = parseCatalog(JSON.parse(await readFile(resolve(root, values.catalog ?? join(contentDir, 'bake-catalog.json')), 'utf8')), validateSettings, SCENES);
 const preset = values.preset ?? catalog.preset;
 if (!BAKE_PRESETS[preset]) throw new Error(`Préréglage inconnu : ${preset}`);
 const [width, height] = values.size ? values.size.split('x').map(Number) : [catalog.width, catalog.height];
@@ -140,8 +217,16 @@ if (values.variants) {
 }
 variants = shardItems(variants, parseShard(values.shard));
 if (values.list) { for (const variant of variants) console.log(variant.id); process.exit(0); }
+if (values.hash) {
+  // Une ligne par variante : « id codeHash contentHash » (« - » : aucune dépendance de contenu).
+  for (const variant of variants) {
+    const settings = validateSettings({ ...variant.settings, ...overrides, scene: variant.scene });
+    console.log(`${variant.id} ${codeHashOnly} ${await variantContentHash(contentDir, variant, settings) ?? '-'}`);
+  }
+  process.exit(0);
+}
 
-const codeHash = await renderCodeHash();
+const codeHash = codeHashOnly;
 const size = bakeSize(width, height, BAKE_PRESETS[preset].megapixels);
 const crf = Number(values.crf);
 if (!(crf >= 0 && crf <= 51)) throw new Error(`CRF invalide : ${values.crf}`);
@@ -149,14 +234,15 @@ const jobs = [];
 for (const variant of variants) {
   const settings = validateSettings({ ...variant.settings, ...overrides, scene: variant.scene, renderMode: 'photographic', bakeQuality: preset });
   const key = visualKey(settings);
+  const contentHash = await variantContentHash(contentDir, variant, settings);
   const dir = join(out, variant.id);
   const existing = values.force || seconds ? null : await readManifest(dir);
-  if (existing && existing.key === key && existing.preset === preset && existing.codeHash === codeHash &&
+  if (existing && existing.key === key && existing.preset === preset && bakeFresh(existing, { codeHash, contentHash }) &&
       existing.width === size.width && existing.height === size.height) {
     console.log(`${variant.id} : déjà à jour (${existing.width}×${existing.height}, ${preset})`);
     continue;
   }
-  jobs.push({ variant, settings, key, dir });
+  jobs.push({ variant, settings, key, dir, contentHash });
 }
 
 if (jobs.length) {
@@ -171,7 +257,7 @@ if (jobs.length) {
   const browser = await chromium.launch({ args: values.gpu ? ['--enable-gpu', '--ignore-gpu-blocklist']
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    for (const { variant, settings, key, dir } of jobs) {
+    for (const { variant, settings, key, dir, contentHash } of jobs) {
       const started = Date.now();
       const frames = join(out, `.frames-${variant.id}`);
       await rm(frames, { recursive: true, force: true });
@@ -231,7 +317,7 @@ if (jobs.length) {
       if (!values['keep-frames']) await rm(frames, { recursive: true, force: true });
       const bytes = (await stat(video)).size;
       const manifest = { ...createManifest({ key, variant: variant.id, scene: variant.scene, preset, width: result.width,
-        height: result.height, frames: result.frames, settings: visualSettings(settings), codeHash, bytes }), label: variant.label };
+        height: result.height, frames: result.frames, settings: visualSettings(settings), codeHash, contentHash, bytes }), label: variant.label };
       if (!validManifest(manifest)) throw new Error(`Manifeste invalide pour ${variant.id}`);
       await writeFile(join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
       console.log(`\r${variant.id} : ${manifest.frames} images ${manifest.width}×${manifest.height} en ${Math.round((Date.now() - started) / 1000)} s → ${(bytes / 1048576).toFixed(1)} Mio`);
@@ -241,5 +327,8 @@ if (jobs.length) {
     await server.close();
   }
 }
-const entries = await writeIndex();
+const entries = await writeIndex(out);
 console.log(`${entries.length} boucle(s) indexée(s) dans ${relative(root, join(out, 'index.json')) || 'index.json'}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

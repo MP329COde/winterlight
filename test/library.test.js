@@ -274,3 +274,17 @@ test('les routes de bibliothèque de l’éditeur exigent l’en-tête et une or
 test('l’empreinte de rendu vient de tools/bake.mjs --hash', async () => {
   assert.match(await bakeHash(), /^[0-9a-f]{16}$/);
 });
+
+test('packItem compare aussi l’empreinte de contenu de la variante', async () => {
+  const env = await setup();
+  try {
+    const dirs = await env.site('contenu');
+    await author(dirs);
+    // Manifeste sans contentHash alors que la variante dépend de fichiers de content/ : périmé.
+    await assert.rejects(packItem(dirs.root, { ...dirs, scene: 'veillee', currentHash: async () => ({ codeHash: HASH, contentHash: 'abcdef0123456789' }) }),
+      error => error.code === 'STALE_BAKE' && /contenu/.test(error.message));
+    const item = await packItem(dirs.root, { ...dirs, scene: 'veillee', currentHash: async () => ({ codeHash: HASH, contentHash: null }) });
+    assert.equal(item.meta.contentHash, null);
+    await rm(join(item.archive, '..'), { recursive: true, force: true });
+  } finally { await env.cleanup(); }
+});

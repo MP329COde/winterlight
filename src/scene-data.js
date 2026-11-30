@@ -53,45 +53,199 @@ export const MATERIAL_PARAMS = {
   texture: choice(...TEXTURES), textureRepeat: num(.1, 40, .1), opacity: num(0, 1)
 };
 
+// Aide des paramètres de matériau (formes simples et modèles 3D).
+export const MATERIAL_HELP = {
+  color: 'Couleur de base de la surface.',
+  roughness: 'Rugosité de 0 (miroir, reflets nets) à 1 (mat, reflets diffus).',
+  metalness: 'Aspect métallique de 0 (non métal : bois, tissu, plâtre) à 1 (métal pur).',
+  emissive: 'Couleur de la lumière émise par la surface elle-même (noir : aucune émission).',
+  emissiveIntensity: 'Puissance de l’émission, multipliée par la couleur d’émission (0 : éteint).',
+  texture: 'Motif procédural appliqué à la surface (bois, pierre, tissu…).',
+  textureRepeat: 'Nombre de répétitions du motif sur l’objet : plus la valeur est grande, plus le motif est fin.',
+  opacity: 'Opacité de 0 (invisible) à 1 (opaque).'
+};
+
 export const ELEMENT_TYPES = {
   tree: {
     label: 'Sapin décoré',
+    description: 'Sapin de Noël complet (feuillage, guirlande, boules, pied) généré à partir d’un modèle de conifère. Sert de pièce maîtresse d’une scène intérieure ou à disperser en petit bosquet.',
     params: {
       model: { type: 'treeModel' }, height: num(.4, 8, .05), palette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
       lightColor: choice('warm', 'gold', 'cold', 'multicolor'), bulbs: int(20, 400),
       lights: bool, ornaments: bool, snow: bool
     },
-    defaults: { model: 'nordmann', height: 2.4, palette: 'classic', lightColor: 'warm', bulbs: 140, lights: true, ornaments: true, snow: false }
+    defaults: { model: 'nordmann', height: 2.4, palette: 'classic', lightColor: 'warm', bulbs: 140, lights: true, ornaments: true, snow: false },
+    help: {
+      model: 'Modèle de conifère (content/trees) : silhouette, densité et port des branches.',
+      height: 'Hauteur totale du sapin, pied compris, en mètres.',
+      palette: 'Jeu de couleurs des boules et décorations.',
+      lightColor: 'Teinte des ampoules de la guirlande.',
+      bulbs: 'Nombre d’ampoules de la guirlande (20 à 400) ; plus il y en a, plus le calcul est coûteux.',
+      lights: 'Allume ou éteint la guirlande.',
+      ornaments: 'Affiche ou masque les boules, nœuds et la cime.',
+      snow: 'Dépose de la neige sur les branches (sapin d’extérieur).'
+    }
   },
   gift: {
     label: 'Cadeau',
+    description: 'Paquet cadeau emballé, à poser au pied du sapin ou sur un meuble. Les dimensions sont celles de la boîte, en mètres.',
     params: { style: choice('parcel', 'hatbox', 'pouch'), width: num(.05, 2), height: num(.05, 2), depth: num(.05, 2), paper: int(0, 3) },
-    defaults: { style: 'parcel', width: .42, height: .3, depth: .36, paper: 0 }
+    defaults: { style: 'parcel', width: .42, height: .3, depth: .36, paper: 0 },
+    help: {
+      style: 'Forme du cadeau : paquet rectangulaire, boîte ronde ou sac en feutre.',
+      width: 'Largeur du cadeau (axe X), en mètres.',
+      height: 'Hauteur du cadeau, en mètres.',
+      depth: 'Profondeur du cadeau (axe Z), en mètres.',
+      paper: 'Numéro du papier d’emballage (0 à 3) : motif et couleur du papier et du ruban.'
+    }
   },
   candle: {
     label: 'Bougie',
+    description: 'Bougie de cire avec flamme animée et lueur chaude. Idéale sur une table, une cheminée ou un rebord de fenêtre.',
     params: { height: num(.04, .8), radius: num(.01, .2, .005), wax: color, lit: bool, flame: num(0, 3, .05) },
-    defaults: { height: .24, radius: .04, wax: '#efe6d2', lit: true, flame: 1 }
+    defaults: { height: .24, radius: .04, wax: '#efe6d2', lit: true, flame: 1 },
+    help: {
+      height: 'Hauteur de la bougie, en mètres.',
+      radius: 'Rayon de la bougie, en mètres (0,04 = 8 cm de diamètre).',
+      wax: 'Couleur de la cire.',
+      lit: 'Allume la mèche : flamme et lumière portée.',
+      flame: 'Intensité de la flamme et de sa lumière (1 : normale, 0 : à peine visible).'
+    }
   },
   light: {
     label: 'Lumière',
+    description: 'Source de lumière invisible pour éclairer une zone : ponctuelle (rayonne dans toutes les directions) ou projecteur (cône orienté par la rotation).',
     params: { kind: choice('point', 'spot'), color, intensity: num(0, 200, .1), distance: num(0, 60, .1),
       angle: num(.05, 1.5), penumbra: num(0, 1), castShadow: bool },
-    defaults: { kind: 'point', color: '#ffc27b', intensity: 6, distance: 8, angle: .6, penumbra: .5, castShadow: false }
+    defaults: { kind: 'point', color: '#ffc27b', intensity: 6, distance: 8, angle: .6, penumbra: .5, castShadow: false },
+    help: {
+      kind: 'Ponctuelle : éclaire tout autour ; projecteur : cône dirigé vers le bas de l’objet.',
+      color: 'Couleur de la lumière (orangé : chaleureux, bleuté : froid).',
+      intensity: 'Puissance lumineuse (candelas) : 1 à 10 pour une lampe, davantage pour un éclairage fort.',
+      distance: 'Portée en mètres au-delà de laquelle la lumière s’éteint (0 : portée infinie).',
+      angle: 'Demi-ouverture du cône du projecteur, en radians (0,6 ≈ 34°, 1,5 ≈ 86°).',
+      penumbra: 'Douceur du bord du cône, de 0 (bord net) à 1 (bord très flou).',
+      castShadow: 'La lumière projette des ombres (plus réaliste mais plus coûteux).'
+    }
   },
   primitive: {
     label: 'Forme simple',
+    description: 'Volume géométrique de base (cube, sphère, cylindre…) avec matériau réglable. Sert à bloquer une composition, créer un socle, un mur ou un accessoire simple.',
     params: { shape: choice('box', 'sphere', 'cylinder', 'cone', 'plane', 'torus'), ...MATERIAL_PARAMS, castShadow: bool },
     defaults: { shape: 'box', color: '#b8a48c', roughness: .7, metalness: 0, emissive: '#000000', emissiveIntensity: 0,
-      texture: 'none', textureRepeat: 1, opacity: 1, castShadow: true }
+      texture: 'none', textureRepeat: 1, opacity: 1, castShadow: true },
+    help: {
+      shape: 'Forme géométrique, de 1 m de côté ou de diamètre ; ajustez la taille avec l’échelle.',
+      ...MATERIAL_HELP,
+      castShadow: 'L’objet projette une ombre sur les autres.'
+    }
   },
   model: {
     label: 'Modèle 3D (glTF)',
+    description: 'Objet importé depuis un fichier .glb ou .gltf de content/models. Son matériau d’origine est conservé, sauf si vous choisissez de le remplacer.',
     params: { overrideMaterial: bool, ...MATERIAL_PARAMS, castShadow: bool },
     defaults: { overrideMaterial: false, color: '#ffffff', roughness: .6, metalness: 0, emissive: '#000000', emissiveIntensity: 0,
-      texture: 'none', textureRepeat: 1, opacity: 1, castShadow: true }
+      texture: 'none', textureRepeat: 1, opacity: 1, castShadow: true },
+    help: {
+      overrideMaterial: 'Remplace les matériaux du fichier par le matériau réglé ci-dessous.',
+      ...MATERIAL_HELP,
+      castShadow: 'L’objet projette une ombre sur les autres.'
+    }
   }
 };
+
+// Objets procéduraux des scènes de base, tels que la hiérarchie de l'éditeur les liste
+// (noms Three.js ; les noms « famille:variante » sont décrits par leur famille).
+export const BASE_OBJECT_HELP = {
+  // Sapin décoré de la scène « Salon avec sapin » et des décors.
+  'decorated-tree': 'Sapin décoré de la scène : feuillage, guirlande, décorations et pied.',
+  'tree-trunk': 'Tronc du sapin décoré.',
+  'tree-snow': 'Neige posée sur les branches du sapin décoré.',
+  'tree-ornaments': 'Toutes les décorations du sapin : boules, nœuds, pommes de pin, ruban et cime.',
+  'tree-lights': 'Guirlande lumineuse du sapin : ampoules, culots et câble.',
+  'tree-ribbon': 'Ruban enroulé autour du sapin.',
+  'tree-topper': 'Étoile ou cime au sommet du sapin.',
+  'tree-cable': 'Câble de la guirlande lumineuse.',
+  'tree-bases': 'Ensemble des pieds possibles du sapin (un seul est visible).',
+  'tree-inner-foliage': 'Feuillage intérieur du sapin, qui comble les vides entre les branches.',
+  'tree-snow-deposits': 'Dépôts de neige sur les aiguilles du sapin.',
+  'tree-branches': 'Branches en bois du sapin.',
+  'tree-shadow-proxy': 'Volume simplifié servant uniquement à calculer l’ombre du sapin.',
+  'tree-bows': 'Nœuds décoratifs du sapin.', 'tree-caps': 'Attaches métalliques des boules.',
+  'tree-hanging-cords': 'Fils de suspension des boules.', 'tree-hooks': 'Crochets des boules.',
+  'tree-pinecones': 'Pommes de pin accrochées au sapin.', 'tree-led-filaments': 'Filaments des ampoules de la guirlande.',
+  'tree-led-glass': 'Verre des ampoules de la guirlande.', 'tree-led-sockets': 'Culots des ampoules de la guirlande.',
+  // Cheminée, salon, chalet.
+  'hearth-facing': 'Parement de la cheminée (pierre ou plâtre autour du foyer).',
+  'fire-sparks': 'Étincelles qui s’échappent du feu.',
+  wicker: 'Panier en osier à bûches près de la cheminée.', iron: 'Support métallique du panier à bûches.', crate: 'Caisse à bûches.',
+  woven: 'Tapis tissé posé au sol.', oval: 'Tapis ovale.', runner: 'Chemin de table ou tapis de passage.',
+  parcel: 'Paquet cadeau rectangulaire de la scène.', hatbox: 'Boîte cadeau ronde de la scène.', pouch: 'Sac cadeau en feutre de la scène.',
+  'floor-lamp': 'Lampadaire du salon (avec sa lumière).', 'wall-painting': 'Tableau accroché au mur.',
+  sofa: 'Canapé du chalet.', armchair: 'Fauteuil du chalet.', bench: 'Banc du chalet.',
+  // Extérieurs.
+  'snow-ground': 'Sol enneigé de la forêt.', rocks: 'Rochers de la forêt.', 'rocks-snow': 'Neige posée sur les rochers.',
+  'falling-snow': 'Particules de neige qui tombent (réglées par la chute de neige dans l’ambiance).',
+  'chalet-building': 'Bâtiment du chalet vu de l’extérieur.', 'reflecting-lake': 'Lac gelé qui reflète le ciel.',
+  'glasshouse-frame': 'Structure vitrée du jardin d’hiver.', 'string-light-bulbs': 'Guirlande d’ampoules tendue dans le décor.',
+  // Studio vide.
+  studio: 'Studio vide : sol et éclairage neutres.', 'studio-ground': 'Sol enneigé du studio vide.',
+  'studio-sky': 'Lumière d’ambiance du ciel (éclaire tout uniformément).', 'studio-key': 'Lumière principale du studio, qui projette les ombres.'
+};
+
+export const BASE_FAMILY_HELP = {
+  conifer: 'Conifère du paysage (sapins de la forêt ou de l’arrière-plan), un objet par modèle d’arbre.',
+  'tree-foliage': 'Feuillage du sapin décoré pour un modèle de conifère.',
+  'tree-base': 'Pied du sapin : bois, panier, pot ou support métallique.',
+  reference: 'Décor complet d’une composition (chalet, village, lac…).',
+  element: 'Élément ajouté depuis l’éditeur.'
+};
+
+// Libellés français lisibles des objets de base (la hiérarchie garde le nom technique en petit).
+export const BASE_OBJECT_LABELS = {
+  'decorated-tree': 'Sapin décoré', 'tree-trunk': 'Tronc du sapin', 'tree-snow': 'Neige du sapin',
+  'tree-ornaments': 'Décorations du sapin', 'tree-lights': 'Guirlande du sapin', 'tree-ribbon': 'Ruban du sapin',
+  'tree-topper': 'Cime du sapin', 'tree-cable': 'Câble de la guirlande', 'tree-bases': 'Pieds du sapin',
+  'tree-inner-foliage': 'Feuillage intérieur', 'tree-snow-deposits': 'Dépôts de neige', 'tree-branches': 'Branches du sapin',
+  'tree-shadow-proxy': 'Volume d’ombre du sapin', 'tree-bows': 'Nœuds', 'tree-caps': 'Attaches des boules',
+  'tree-hanging-cords': 'Fils des boules', 'tree-hooks': 'Crochets', 'tree-pinecones': 'Pommes de pin',
+  'tree-led-filaments': 'Filaments des ampoules', 'tree-led-glass': 'Verre des ampoules', 'tree-led-sockets': 'Culots des ampoules',
+  'hearth-facing': 'Parement de la cheminée', 'fire-sparks': 'Étincelles', wicker: 'Panier en osier', iron: 'Support en fer',
+  crate: 'Caisse à bûches', woven: 'Tapis tissé', oval: 'Tapis ovale', runner: 'Chemin de tapis',
+  parcel: 'Paquet cadeau', hatbox: 'Boîte cadeau ronde', pouch: 'Sac cadeau', 'floor-lamp': 'Lampadaire',
+  'wall-painting': 'Tableau', sofa: 'Canapé', armchair: 'Fauteuil', bench: 'Banc',
+  'snow-ground': 'Sol enneigé', rocks: 'Rochers', 'rocks-snow': 'Neige des rochers', 'falling-snow': 'Neige qui tombe',
+  'chalet-building': 'Chalet', 'reflecting-lake': 'Lac gelé', 'glasshouse-frame': 'Structure vitrée',
+  'string-light-bulbs': 'Guirlande d’ampoules', studio: 'Studio', 'studio-ground': 'Sol du studio',
+  'studio-sky': 'Lumière du ciel', 'studio-key': 'Lumière principale'
+};
+
+export const BASE_FAMILY_LABELS = {
+  conifer: 'Conifères du paysage', 'tree-foliage': 'Feuillage du sapin', 'tree-base': 'Pied du sapin',
+  reference: 'Décor', element: 'Élément ajouté'
+};
+const TREE_BASE_LABELS = { wood: 'Pied en bois', basket: 'Pied en panier', pot: 'Pied en pot', stand: 'Pied à support métallique' };
+
+// Libellé lisible d'un objet de base (ou de sa famille quand le nom finit par « : »).
+export function baseObjectLabel(name) {
+  if (typeof name !== 'string') return '';
+  if (BASE_OBJECT_LABELS[name]) return BASE_OBJECT_LABELS[name];
+  const index = name.indexOf(':');
+  if (index < 0) return name;
+  const family = name.slice(0, index), variant = name.slice(index + 1);
+  const label = BASE_FAMILY_LABELS[family];
+  if (!label) return name;
+  if (!variant) return label;
+  return family === 'tree-base' ? TREE_BASE_LABELS[variant] ?? `${label} · ${variant}` : `${label} · ${variant}`;
+}
+
+// Description d'un objet de base d'après son nom (ou sa famille « famille:variante »).
+export function describeBaseObject(name) {
+  if (typeof name !== 'string') return null;
+  if (BASE_OBJECT_HELP[name]) return BASE_OBJECT_HELP[name];
+  const family = name.includes(':') ? name.split(':')[0] : null;
+  return family ? BASE_FAMILY_HELP[family] ?? null : null;
+}
 
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);

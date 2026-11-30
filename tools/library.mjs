@@ -17,7 +17,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isBaseId, upsertVariant, validateCatalog, validateSceneData, validModelPath } from '../src/scene-data.js';
-import { validManifest } from '../src/photo-bake.js';
+import { bakeFresh, validManifest } from '../src/photo-bake.js';
 import { checkId, contentDir as defaultContentDir, readCatalog, saveScene } from './scene-files.mjs';
 
 export const ITEM_FORMAT = 1;
@@ -68,12 +68,25 @@ async function tar(args, cwd) {
   return result.stdout;
 }
 
-// Empreinte actuelle du code de rendu : la logique de référence est `tools/bake.mjs --hash`.
-export async function bakeHash(root = projectRoot) {
-  const result = await exec(process.execPath, [join(root, 'tools', 'bake.mjs'), '--hash'], { cwd: root });
-  const hash = result.stdout.trim().split('\n').pop();
-  if (result.code !== 0 || !/^[0-9a-f]{8,64}$/.test(hash)) throw fail(`Empreinte de rendu indisponible : ${result.stderr.trim()}`);
-  return hash;
+// Empreinte actuelle du rendu : la logique de référence est `tools/bake.mjs --hash`.
+// Sans variante : empreinte du code (chaîne). Avec { variant } : { codeHash, contentHash }
+// (contentHash null si la variante ne dépend d'aucun fichier de content/).
+export async function bakeHash(root = projectRoot, { variant, contentDir } = {}) {
+  const args = [join(root, 'tools', 'bake.mjs'), '--hash'];
+  if (variant) args.push('--variants', variant);
+  if (variant && contentDir) args.push('--content', contentDir);
+  const env = variant && contentDir ? { WINTERLIGHT_CONTENT_DIR: resolve(contentDir) } : undefined;
+  const result = await exec(process.execPath, args, { cwd: root, env });
+  const line = result.stdout.trim().split('\n').pop() ?? '';
+  if (!variant) {
+    if (result.code !== 0 || !/^[0-9a-f]{8,64}$/.test(line)) throw fail(`Empreinte de rendu indisponible : ${result.stderr.trim()}`);
+    return line;
+  }
+  const [id, codeHash, contentHash] = line.split(' ');
+  if (result.code !== 0 || id !== variant || !/^[0-9a-f]{8,64}$/.test(codeHash) || !/^([0-9a-f]{8,64}|-)$/.test(contentHash ?? '')) {
+    throw fail(`Empreinte de rendu indisponible : ${result.stderr.trim()}`);
+  }
+  return { codeHash, contentHash: contentHash === '-' ? null : contentHash };
 }
 
 async function sha256(path) {
@@ -117,11 +130,17 @@ export async function packItem(root = projectRoot, { scene, author, name, conten
   const loopDir = join(dirs.baked, variant.id);
   let manifest = null;
   try { manifest = JSON.parse(await readFile(join(loopDir, 'manifest.json'), 'utf8')); } catch { /* absente */ }
-  const hash = await (currentHash ?? (() => bakeHash(root)))();
+  // currentHash (tests) : chaîne (code seul) ou { codeHash, contentHash }.
+  const current = await (currentHash ?? (() => bakeHash(root, { variant: variant.id, contentDir: dirs.content })))();
+  const expected = typeof current === 'string' ? { codeHash: current, contentHash: manifest?.contentHash ?? null } : current;
   const complete = manifest && validManifest(manifest) && existsSync(join(loopDir, manifest.video)) &&
     (!manifest.poster || existsSync(join(loopDir, manifest.poster)));
   if (!complete) throw fail(`Précalculez d'abord sur votre ordinateur : aucune boucle précalculée pour « ${variant.id} » (npm run bake -- --variants ${variant.id}).`, 409, { code: 'NOT_BAKED' });
-  if (manifest.codeHash !== hash) throw fail(`Précalculez d'abord sur votre ordinateur : la boucle de « ${variant.id} » est périmée (empreinte ${manifest.codeHash ?? 'absente'} ≠ ${hash}).`, 409, { code: 'STALE_BAKE' });
+  if (!bakeFresh(manifest, expected)) {
+    const what = manifest.codeHash !== expected.codeHash ? `code ${manifest.codeHash ?? 'absente'} ≠ ${expected.codeHash}`
+      : `contenu ${manifest.contentHash ?? 'absente'} ≠ ${expected.contentHash ?? 'aucun'}`;
+    throw fail(`Précalculez d'abord sur votre ordinateur : la boucle de « ${variant.id} » est périmée (empreinte ${what}).`, 409, { code: 'STALE_BAKE' });
+  }
 
   // Inventaire : chemin dans l'archive → fichier source.
   const files = new Map([[`content/scenes/${id}.json`, scenePath]]);
@@ -153,7 +172,7 @@ export async function packItem(root = projectRoot, { scene, author, name, conten
   }
   const meta = {
     format: ITEM_FORMAT, id, name: name || sceneData.label?.fr || id, author: author || null, date: date.toISOString(),
-    codeHash: manifest.codeHash, visualKey: manifest.key, preset: manifest.preset, width: manifest.width, height: manifest.height,
+    codeHash: manifest.codeHash, contentHash: manifest.contentHash ?? null, visualKey: manifest.key, preset: manifest.preset, width: manifest.width, height: manifest.height,
     variant: { id: variant.id, scene: variant.scene, label: variant.label ?? sceneData.label?.fr, settings: variant.settings ?? {} },
     files: list
   };

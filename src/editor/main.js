@@ -7,7 +7,9 @@ import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
 import { History } from './state.js';
 import { Viewport } from './viewport.js';
-import { el } from './fields.js';
+import { el, VALUE_LABELS } from './fields.js';
+import { openScatterDialog } from './scatter.js';
+import { interiorModels } from '../settings.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 
@@ -107,6 +109,26 @@ const ed = {
     this.viewport.select(selection ? { ...selection } : null);
     renderHierarchy(this, ui.hierarchy);
     renderInspector(this, ui.inspector);
+  },
+
+  // Dispersion : un lot d'éléments tous différents, annulable d'un seul Ctrl+Z.
+  scatter() {
+    const [x, , z] = this.viewport.dropPoint();
+    openScatterDialog(ui, {
+      types: ['tree', 'gift', 'candle', 'light', 'primitive', 'model'],
+      models: { tree: interiorModels.map(m => ({ id: m.id, label: m.label })), model: this.models.map(m => ({ path: m.path, name: m.name })) },
+      existing: this.doc.elements,
+      area: { x, z, width: 10, depth: 10 },
+      valueLabels: VALUE_LABELS,
+      onApply: elements => {
+        if (!elements?.length) return;
+        this.mutate(doc => { doc.elements.push(...structuredClone(elements)); }, 'element');
+        for (const element of this.doc.elements.slice(-elements.length)) this.viewport.overlay.setElement(element);
+        this.viewport.overlay.apply(this.viewport.engine.settings);
+        this.select({ kind: 'element', id: elements.at(-1).id });
+        setStatus(ui, `${elements.length} élément${elements.length > 1 ? 's' : ''} dispersé${elements.length > 1 ? 's' : ''}.`);
+      }
+    });
   },
 
   addElement(type, extra = {}) {

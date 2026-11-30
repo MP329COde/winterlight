@@ -150,13 +150,13 @@ export function visualKey(settings) {
 const SAFE_FILE = /^[\w.-]+$/;
 
 export function createManifest({ key, variant, scene, preset, width, height, frames, settings, codeHash = null,
-  video = 'loop.mp4', poster = 'poster.webp', bytes = null }) {
+  contentHash = null, video = 'loop.mp4', poster = 'poster.webp', bytes = null }) {
   const spec = BAKE_PRESETS[preset];
   if (!spec) throw new RangeError(`Préréglage de précalcul inconnu : ${preset}`);
   return {
     format: PHOTO_FORMAT, key, variant: variant ?? null, scene, preset, width, height, fps: spec.fps, frames,
     duration: frames / spec.fps, samples: spec.samples, shutter: spec.shutter, camera: 'fixed',
-    video, codec: 'avc1', poster, bytes, codeHash, created: new Date().toISOString(), settings
+    video, codec: 'avc1', poster, bytes, codeHash, contentHash, created: new Date().toISOString(), settings
   };
 }
 
@@ -166,6 +166,14 @@ export function validManifest(manifest) {
     Number.isInteger(manifest.frames) && manifest.frames > 0 && manifest.fps > 0 &&
     typeof manifest.video === 'string' && SAFE_FILE.test(manifest.video) && /\.mp4$/.test(manifest.video) &&
     (manifest.poster === null || (typeof manifest.poster === 'string' && SAFE_FILE.test(manifest.poster)));
+}
+
+// Une boucle est à jour si le code de rendu (codeHash) et le contenu propre à sa variante
+// (contentHash : scène, sapins, composants, modèles ; null s'il n'y en a aucun) sont inchangés.
+// Manifeste ancien sans contentHash : à jour seulement si la variante n'a aucune dépendance de contenu.
+export function bakeFresh(manifest, { codeHash, contentHash = null }) {
+  if (!manifest || manifest.codeHash !== codeHash) return false;
+  return (manifest.contentHash ?? null) === (contentHash ?? null);
 }
 
 // Catalogue des boucles précalculées au build (content/bake-catalog.json) :
