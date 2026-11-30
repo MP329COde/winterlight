@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createFireMaterial } from './fire-shader.js';
+import { createFireMaterial, fireFlicker } from './fire-shader.js';
 import { applyEmberGlow } from './ember-glow.js';
 import { createBurningLogs } from './burning-logs.js';
 import { createDecoratedTree, lightPalettes, treeDetail } from './christmas-tree.js';
@@ -408,6 +408,19 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   fireLight.shadow.bias = -.002; fireLight.shadow.radius = 6;
   fireLight.shadow.camera.near = .2;
   hearth.add(fireLight);
+  // Lueur portée : le moteur fixe l'intensité à chaque image ; juste avant le rendu (et avant la
+  // collecte des lumières), on la module par le même vacillement que les flammes, et on déplace un
+  // peu la source (les ombres portées bougent avec les langues). Facteur appliqué sans cumul.
+  const flickerState = { written: NaN, base: 0 }, fireLightHome = fireLight.position.clone();
+  const previousSceneRender = scene.onBeforeRender;
+  scene.onBeforeRender = (...args) => {
+    previousSceneRender?.apply(scene, args);
+    if (!hearth.parent) return;
+    const f = fireFlicker(fireMaterial.uniforms.time.value);
+    if (fireLight.intensity !== flickerState.written) flickerState.base = fireLight.intensity;
+    flickerState.written = fireLight.intensity = flickerState.base * (1 + .16 * f);
+    fireLight.position.set(fireLightHome.x + .05 * f, fireLightHome.y + .04 * f, fireLightHome.z);
+  };
   if (room) refineRoom(root, room, roomSpec, fireLight, hearth);
 
   // Panier de bûches à côté de l'âtre.

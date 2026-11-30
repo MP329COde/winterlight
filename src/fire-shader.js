@@ -59,6 +59,15 @@ export const fireFragment = `
   // Bruit de gradient entrelacé : décale le départ de chaque rayon (supprime les bandes de pas).
   float interleaved(vec2 pixel) { return fract(52.9829189 * fract(dot(pixel, vec2(.06711056, .00583715)))); }
 
+  // Vacillement global (même formule que fireFlicker côté JavaScript, qui module la lumière portée) :
+  // somme de sinusoïdes de fréquences incommensurables, rapide et irrégulière, centrée sur 0.
+  float flickerAt(float t) {
+    return .34 * sin(t * 6.1) + .24 * sin(t * 9.7 + 1.3) + .18 * sin(t * 15.3 + 4.1) + .24 * sin(t * 2.3 + .7);
+  }
+  float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+  // Bruit 1D lisse (vie de chaque langue).
+  float noise1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash1(i), hash1(i + 1.0), f); }
+
   void main() {
     vec3 direction = normalize(localPosition - localCamera);
     vec3 inv = 1.0 / direction;
@@ -72,74 +81,86 @@ export const fireFragment = `
     start += stepSize * (interleaved(gl_FragCoord.xy + fract(time * 7.0) * 113.0) - .5);
     int octaves = steps >= 30 ? 3 : 2;
     float t = time * flameShape.z;
+    float flick = flickerAt(time);
+    // Langues de feu : N cellules le long des bûches, chacune avec sa hauteur, sa vie et sa profondeur.
+    const float N = 7.0;
+    float span = min(.41 * flameSpread, .46);
+    float cellW = 2.0 * span / N;
     vec3 color = vec3(0.0);
-    float alpha = 0.0;
+    float transmittance = 1.0;
     for (int i = 0; i < 48; i++) {
       if (i >= steps) break;
       vec3 p = localCamera + direction * (start + (float(i) + 0.5) * stepSize);
       float height = (p.y + .5) / flameShape.x;
-      if (height < 0.0 || height > 1.25) continue;
-      // Tri rapide avant tout bruit : hors de la nappe de flammes (et de la fumée), rien à intégrer.
-      bool smoky = smokeEnabled > .5 && height > .4;
-      float halfDepth = (.2 - .09 * min(height, 1.0)) * flameShape.y;
-      if (abs(p.z) > halfDepth + .06 + (smoky ? .22 : 0.0) || abs(p.x) > .49) continue;
-      if (!smoky && height > 1.12) continue;
+      if (height < 0.0 || height > 1.3) continue;
+      bool smoky = smokeEnabled > .5 && height > .45;
+      float halfDepth = (.2 - .08 * min(height, 1.0)) * flameShape.y;
+      if (abs(p.z) > halfDepth + .08 + (smoky ? .22 : 0.0) || abs(p.x) > .49) continue;
       vec4 field = texture2D(fluid, vec2(clamp(p.x + .5, 0.0, 1.0), clamp(height, 0.0, 1.0)));
-      // Advection verticale : les motifs montent, plus vite en haut (accélération de la flottabilité).
-      vec3 flow = vec3(p.x * 4.0, height * 2.4 - t * (1.6 + height * 1.1), p.z * 4.0);
+      // Turbulence montante : motifs advectés vers le haut, plus vite en haut (flottabilité).
+      vec3 flow = vec3(p.x * 4.5, height * 2.6 - t * (1.9 + height * 1.4), p.z * 4.0);
       float turbulence = fbm(flow, octaves);
-      // Déformation de domaine : la nappe ondule de plus en plus avec la hauteur, poussée par le vent.
-      vec2 bend = (vec2(noise(flow * .7 + vec3(4.1, 0.0, 0.0)), noise(flow * .7 + vec3(0.0, 0.0, 7.3))) - .5) * height * .34;
+      vec2 bend = (vec2(noise(flow * .8 + vec3(4.1, 0.0, 0.0)), noise(flow * .8 + vec3(0.0, 0.0, 7.3))) - .5) * height * .3;
       bend.x -= wind * height * height * .22;
-      vec3 q = p + vec3(bend.x, 0.0, bend.y) + (vec3(turbulence) - .5) * vec3(.08, 0.0, .05) * height;
-      // Hauteur locale de la flamme le long des bûches : les crêtes font les grandes langues,
-      // les creux des flammes basses ; elle respire lentement, chaque point à son rythme.
-      float ridge = noise(vec3(q.x * 4.2 / flameShape.y + 3.0, t * .32, 1.0));
-      float ridge2 = noise(vec3(q.x * 9.5 / flameShape.y - 7.0, t * .55, 5.0));
-      // Extrémités de la flambée irrégulières : leur position varie avec la hauteur et le temps.
-      float ends = min((.35 + .1 * noise(vec3(height * 2.6 - t * 1.1, sign(q.x) * 3.7, t * .2))) * flameSpread, .46);
-      float curtain = 1.0 - smoothstep(ends - .1, ends + .02, abs(q.x));
-      float tip = (.44 + .62 * ridge * sqrt(ridge) + .16 * ridge2) * (.72 + .28 * strength) * (.85 + .3 * field.b) * mix(.45, 1.0, curtain);
-      float rel = height / max(tip, .05);
-      // Langues : bruit étiré verticalement qui monte. Plein à la base (un seul front de flamme
-      // le long des bûches), morcelé en langues puis en volutes détachées vers les pointes.
-      vec3 tongueDomain = vec3(q.x * 7.5 / flameShape.y, height * 1.3 - t * 2.1, q.z * 2.0 + t * .15);
-      float tongue = .72 * noise(tongueDomain) + .28 * noise(tongueDomain * vec3(2.3, 1.9, 2.0) + vec3(5.2, -t * .8, 1.3));
-      float fill = smoothstep(.12, .9, 1.0 - rel);
-      float shape = smoothstep(.52, .62, tongue + fill * .78 + (turbulence - .5) * .35);
-      shape *= 1.0 - smoothstep(.8, 1.15, rel + (turbulence - .5) * .3);
-      float thickness = 1.0 - smoothstep(halfDepth * .4, halfDepth, abs(q.z) + (turbulence - .5) * .05);
-      // Fondu près des parois de la boîte : la nappe ondulée ne doit jamais y être coupée net.
-      float walls = (1.0 - smoothstep(.38, .49, abs(p.x))) * (1.0 - smoothstep(halfDepth + .02, halfDepth + .06, abs(p.z)));
-      float body = shape * thickness * curtain * walls;
-      float density = strength * body * smoothstep(.0, .05, height);
-      // Température : base et intérieur des langues les plus chauds (jaune-blanc), corps orange,
-      // pointes et volutes rouge sombre.
-      float interior = thickness * smoothstep(.6, .9, tongue + fill * .78);
-      float heat = clamp((1.0 - smoothstep(.0, 1.05, rel)) * (.45 + .55 * interior) + .2 * (turbulence - .5), 0.0, 1.0);
-      // Radiance raide : le corps reste un orange saturé (le rendu des tons AgX/ACES délave en
-      // pêche un orange trop lumineux), seuls les cœurs les plus chauds montent au jaune-blanc.
-      float kelvin = 900.0 + 1800.0 * heat + 220.0 * temperature;
-      vec3 flame = blackbody(kelvin) * brightness * flameIntensity * (.06 + .9 * heat * heat * heat);
-      // Pré-compensation de la désaturation du rendu des tons pour les fortes luminances :
-      // orange vif et jaune légèrement brûlé, comme sur une photographie de feu.
-      flame = max(mix(vec3(dot(flame, vec3(.2126, .7152, .0722))), flame, 1.4), 0.0) * flameTint;
+      vec3 q = p + vec3(bend.x, 0.0, bend.y) + (vec3(turbulence) - .5) * vec3(.09, 0.0, .05) * height;
+      float edges = 1.0 - smoothstep(span - .02, span + .07, abs(q.x));
+      // Les trois langues voisines du point ; on garde la plus dense.
+      float cell = floor((q.x + span) / cellW);
+      float body = 0.0, rel = 2.0, core = 0.0, frag = 0.0;
+      for (int k = -1; k <= 1; k++) {
+        float id = clamp(cell + float(k), 0.0, N - 1.0);
+        float h0 = hash1(id + 3.7), h1 = hash1(id * 1.93 + 11.1), h2 = hash1(id * 2.71 + 5.3);
+        float side = ((id + .5) / N) * 2.0 - 1.0;
+        // Vie de la langue : grandit, s'effondre, repart ; centre plus haut que les extrémités.
+        float life = noise1(t * (.9 + .9 * h1) + h0 * 37.0) * .7 + noise1(t * (2.6 + 1.5 * h2) + h1 * 19.0) * .3;
+        float tipK = (.42 + .78 * life) * (1.0 - .4 * side * side) * (.86 + .2 * flick) * (.72 + .28 * strength)
+          * (.85 + .3 * field.b) * (.75 + .5 * h2);
+        float relK = height / max(tipK, .05);
+        // Balancement : la langue ondule en montant, chacune à sa phase.
+        float sway = (noise1(height * 2.8 - t * 2.2 + h1 * 23.0) - .5) * .16 * height;
+        float xk = -span + (id + .5) * cellW + (h0 - .5) * .5 * cellW + sway;
+        float zk = (h1 - .5) * halfDepth * .9;
+        // Profil en goutte : large à la base (les langues voisines s'y soudent), effilé vers la pointe.
+        float w = cellW * (1.0 + .55 * h2) * pow(max(1.0 - relK, 0.0), .6) * (.75 + .25 * smoothstep(.0, .2, relK));
+        vec2 dxz = vec2((q.x - xk) / max(w, 1e-3), (q.z - zk) / max(halfDepth * (.75 - .3 * min(relK, 1.0)), 1e-3));
+        float d = length(dxz) + (turbulence - .5) * .55;
+        float dens = smoothstep(1.0, .45, d) * step(relK, 1.0);
+        if (dens > body) { body = dens; rel = relK; core = 1.0 - clamp(d, 0.0, 1.0); }
+        // Lambeaux : volutes détachées au-dessus de la pointe, emportées vers le haut, qui s'éteignent.
+        float above = smoothstep(.85, 1.05, relK) * (1.0 - smoothstep(1.15, 1.7, relK));
+        float blob = noise(vec3(q.x * 11.0 + h0 * 9.0, height * 6.0 - t * 5.5, q.z * 5.0));
+        frag = max(frag, above * smoothstep(.62, .8, blob) * smoothstep(2.2, 1.0, abs(q.x - xk) / cellW));
+      }
+      // Nappe basse continue le long des bûches (les langues en naissent, pas d'un plan net).
+      float sheet = (1.0 - smoothstep(.05, .2 + .06 * turbulence, height)) * (1.0 - smoothstep(halfDepth * .5, halfDepth, abs(q.z)));
+      body = max(body, sheet * .9);
+      if (sheet * .9 >= body) { rel = min(rel, height / .25); core = max(core, .6); }
+      float walls = (1.0 - smoothstep(.4, .49, abs(p.x))) * (1.0 - smoothstep(halfDepth + .03, halfDepth + .08, abs(p.z)));
+      body *= edges * walls * smoothstep(.0, .04, height);
+      frag *= edges * walls;
+      float density = strength * (body + frag * .35);
+      // Température : base et cœur jaune-blanc, corps jaune-orange, pointes et lambeaux rouge sombre.
+      float heat = clamp((1.0 - smoothstep(.1, 1.02, rel)) * (.45 + .55 * core) + .15 * (turbulence - .5), 0.0, 1.0);
+      heat = mix(heat, .12, frag / max(body + frag, 1e-3));
+      float kelvin = 850.0 + 1900.0 * heat + 220.0 * temperature;
+      vec3 flame = blackbody(kelvin) * brightness * flameIntensity * (.05 + 1.0 * heat * heat * heat);
+      flame = max(mix(vec3(dot(flame, vec3(.2126, .7152, .0722))), flame, 1.35), 0.0) * flameTint;
       // Base bleutée de la combustion (radicaux CH) juste au-dessus des bûches.
-      float blue = body * (1.0 - smoothstep(.02, .1, height)) * smoothstep(.0, .02, height);
-      flame += vec3(.12, .22, .9) * blue * brightness * .45;
-      // Fumée : voile sombre et ténu au-dessus des pointes, déchiré par la turbulence.
-      float smoke = smokeEnabled * smoothstep(.75, 1.15, rel) * (1.0 - smoothstep(.95, 1.25, height)) * curtain *
-        (1.0 - smoothstep(halfDepth, halfDepth + .2, abs(q.z))) * smoothstep(.45, .9, turbulence) * (.03 + field.a * .07);
-      // Une flamme émet sans presque rien absorber : ses parties froides restent transparentes.
-      float extinction = density * (1.2 + 8.0 * heat) + blue * 1.5 + smoke;
-      float opacity = 1.0 - exp(-extinction * stepSize);
-      vec3 sampleColor = mix(flame, vec3(.05, .045, .04), smoke / (extinction + .001));
-      color += (1.0 - alpha) * sampleColor * opacity;
-      alpha += (1.0 - alpha) * opacity;
-      if (alpha > .985) break;
+      float blue = body * (1.0 - smoothstep(.02, .09, height)) * smoothstep(.0, .02, height);
+      // Les parties froides (pointes, lambeaux) s'éteignent vite : rouge sombre ténu, jamais un voile.
+      vec3 emission = flame * density * (.5 + 14.0 * heat) * smoothstep(.0, .3, heat + .05) + vec3(.12, .22, .9) * blue * brightness * .8;
+      // Fumée sombre et ténue au-dessus des pointes, déchirée par la turbulence.
+      float smoke = smokeEnabled * smoothstep(.7, 1.1, rel) * (1.0 - smoothstep(1.0, 1.3, height)) * edges *
+        (1.0 - smoothstep(halfDepth, halfDepth + .2, abs(q.z))) * smoothstep(.45, .85, turbulence) * (.6 + field.a * 1.4);
+      // Flamme : émission additive (bords doux, sans voile) ; seule la fumée (et un peu la flamme) absorbe.
+      color += transmittance * emission * stepSize;
+      transmittance *= exp(-(smoke * 2.2 + density * .4) * stepSize);
+      if (transmittance < .02) break;
     }
-    if (alpha < .002) discard;
-    gl_FragColor = vec4(color / alpha, alpha);
+    float alpha = 1.0 - transmittance;
+    if (alpha < .002 && max(max(color.r, color.g), color.b) < .002) discard;
+    // Alpha prémultiplié : la flamme s'ajoute, la fumée assombrit ce qui est derrière.
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
@@ -153,6 +174,14 @@ export function createFireMaterial() {
       flameIntensity: { value: 1 }
     },
     vertexShader: fireVertex, fragmentShader: fireFragment,
-    transparent: true, depthWrite: false, fog: false
+    // Prémultiplié : couleur ajoutée telle quelle (lumière émise), alpha = absorption de la fumée.
+    transparent: true, depthWrite: false, fog: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor
   });
+}
+
+// Même vacillement que flickerAt dans le shader : la lumière portée suit les flammes.
+export function fireFlicker(time) {
+  return .34 * Math.sin(time * 6.1) + .24 * Math.sin(time * 9.7 + 1.3) + .18 * Math.sin(time * 15.3 + 4.1) + .24 * Math.sin(time * 2.3 + .7);
 }
