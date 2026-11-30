@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createCardGeometry, createConiferMaterials, createNeedleShootGeometry, treeBranchMatrices, branchPoint } from './conifer.js';
+import { createCardGeometry, createConiferMaterials, createNeedleShootGeometry, treeBranchMatrices, treeCardBudget, branchPoint } from './conifer.js';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { createDecorMaterials, ribbonGeometry, setGlassTransmission } from './decor-materials.js';
 import { lightLevel } from './lighting.js';
