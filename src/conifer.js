@@ -286,22 +286,33 @@ function crownShell(model, quality) {
   const crown = forestCrown(model);
   const planes = { low: 2, medium: 2, high: 3 }[quality], rows = { low: 8, medium: 12, high: 16 }[quality];
   const positions = [], normals = [], uvs = [], indices = [];
+  // Variations propres au modèle, identiques à tous les niveaux de détail : la même texture de
+  // ramure ne doit pas se lire comme les mêmes bandes horizontales d'un arbre à l'autre.
+  const random = rng(model.seed * 4127 + 29), phase = random() * 6.283;
   for (let p = 0; p < planes; p++) {
     const angle = p * Math.PI / planes + model.seed * .37 + .3;
     const ax = Math.cos(angle), az = Math.sin(angle), nx = -az, nz = ax;
     for (const face of [1, -1]) {
       const start = positions.length / 3;
+      // Chaque face lit la texture autrement : miroir, fenêtre verticale décalée, espacement des
+      // étages ondulé et étages inclinés (une branche monte d'un côté, retombe de l'autre).
+      const mirror = random() < .5, lo = random() * .05, hi = 1 - random() * .06;
+      const wave = .02 + random() * .02, waves = 1.5 + random() * 1.5, shift = random() * 6.283;
+      const slant = (random() - .5) * .07;
       for (let r = 0; r <= rows; r++) {
         const v = r / rows, t = crown.base * .92 + v * (1 - crown.base * .92);
         // Largeur un peu supérieure à l'enveloppe : les bords déchiquetés de la texture la ramènent.
-        const half = Math.max(crown.at(Math.max(t, crown.base)) * 1.12, .004);
+        // Silhouette irrégulière : étages plus ou moins longs, d'un côté à l'autre.
+        const ragged = 1 + .1 * Math.sin(r * 1.9 + phase + p * 2.1) + .06 * Math.sin(r * 4.3 + phase * 1.7 + face);
+        const half = Math.max(crown.at(Math.max(t, crown.base)) * 1.12 * (r === rows ? 1 : ragged), .004);
+        const tv = lo + (hi - lo) * (v + wave / (waves * 6.283) * Math.sin(v * waves * 6.283 + shift));
         for (const u of [0, .5, 1]) {
           const x = (u * 2 - 1) * half;
           positions.push(ax * x, t, az * x);
           const out = u * 2 - 1;
           const n = new THREE.Vector3(ax * out * .75 + nx * face * (1 - Math.abs(out)) * .8, .38, az * out * .75 + nz * face * (1 - Math.abs(out)) * .8).normalize();
           normals.push(n.x, n.y, n.z);
-          uvs.push(u, v);
+          uvs.push(mirror ? 1 - u : u, THREE.MathUtils.clamp(tv + slant * out * Math.min(1, v * 4), 0, 1));
         }
       }
       for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++) {
@@ -350,10 +361,36 @@ export function createConiferGeometry(model, quality = 'medium', { crownOnly = f
     if (i % woodStep === 0 && t > crown.base) branches.push(twig.clone().applyMatrix4(fit(matrix, t)));
   });
   void skeleton;
+  const shape = rng(model.seed * 9173 + 5);
+  // Branches basses mortes sur certains sujets : chicots gris, inclinés vers le sol, sous la couronne
+  // (élagage naturel d'un arbre de peuplement). Quelques cylindres à 3 faces seulement.
+  const deadCount = [0, 4, 7, 0, 10, 5][model.seed % 6] * (quality === 'low' ? .5 : 1);
+  for (let i = 0; i < deadCount; i++) {
+    const y = crown.base * (.3 + .75 * shape()) + .01;
+    const azimuth = shape() * 6.283, droop = .25 + shape() * .55, length = .03 + shape() * .07;
+    const direction = new THREE.Vector3(Math.cos(azimuth) * Math.cos(droop), -Math.sin(droop), Math.sin(azimuth) * Math.cos(droop));
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(UP, direction);
+    branches.push(twig.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0, y, 0), quaternion,
+      new THREE.Vector3(.0022 * (1 - y), length, .0022 * (1 - y)))));
+  }
   const leaves = mergeGeometries(foliage);
   // Fût visible seulement sous la couronne (dans la couronne, il traverserait les plans croisés).
+  // Profil réel : pied évasé et contreforts racinaires, puis décroissance (conicité) jusqu'à la couronne.
   const bole = Math.min(.94, crown.base + .08);
-  const trunk = new THREE.CylinderGeometry(.016 * (1 - bole) + .003, .016, bole, quality === 'low' ? 6 : 10).translate(0, bole / 2, 0);
+  const top = .016 * (1 - bole) + .003, profile = [];
+  for (const y of [0, .006, .014, .026, .045, bole * .5, bole]) {
+    if (y > bole) continue;
+    const taper = .016 + (top - .016) * y / bole;
+    profile.push(new THREE.Vector2(taper * (1 + .75 * Math.max(0, 1 - y / .045) ** 2), y));
+  }
+  const trunk = new THREE.LatheGeometry(profile, quality === 'low' ? 6 : 10);
+  const tp = trunk.attributes.position, buttress = shape() * 6.283;
+  for (let i = 0; i < tp.count; i++) {
+    const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i), foot = Math.max(0, 1 - y / .045) ** 2;
+    const k = 1 + .22 * foot * Math.cos(Math.atan2(z, x) * 5 + buttress);
+    tp.setXYZ(i, x * k, y, z * k);
+  }
+  trunk.computeVertexNormals();
   const parts = crownOnly ? [trunk] : [leaves, mergeGeometries([trunk, ...branches])];
   if (deposits.length && !crownOnly) parts.push(mergeGeometries(deposits));
   const shell = crownShell(model, quality);
@@ -361,6 +398,14 @@ export function createConiferGeometry(model, quality = 'medium', { crownOnly = f
   const geometry = mergeGeometries(parts, true);
   if (crownOnly) geometry.groups[0].materialIndex = 1;
   geometry.groups.at(-1).materialIndex = 3;
+  // Cime légèrement penchée (vent dominant, lumière, accident de croissance) : le déport croît avec
+  // la hauteur, le pied ne bouge pas. Propre au modèle, l'orientation varie avec chaque instance.
+  const lean = (.012 + shape() * .03) * (model.seed % 4 === 1 ? 1.6 : 1), leanAngle = shape() * 6.283;
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i), offset = lean * Math.max(0, y) ** 2.5;
+    position.setXYZ(i, position.getX(i) + Math.cos(leanAngle) * offset, y, position.getZ(i) + Math.sin(leanAngle) * offset);
+  }
   [...foliage, ...deposits, ...branches, ...parts, card, trunk, twig].forEach(g => g.dispose());
   geometry.computeBoundingSphere();
   return geometry;
@@ -389,6 +434,19 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .9) * (.92 + .08 * wlClump), snowMask);`);
       };
       materials.needles.customProgramCacheKey = () => `${needleKey}|snow-clumps`;
+      // Écorce : brun-gris propre à chaque arbre (et non la teinte verte de son feuillage), pied
+      // assombri par la neige fondue, plus clair et grisé (lichens) sur le bas du fût.
+      materials.bark.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+          #ifdef USE_INSTANCING_COLOR
+            {
+              float wlH = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+              vColor.xyz = mix(vec3(.86, .94, 1.06), vec3(1.02, 1.02, 1.04), wlH) * (1.6 + .45 * fract(wlH * 7.31))
+                * mix(.72, 1., smoothstep(0., .012, position.y)) * mix(1.12, 1., smoothstep(.02, .12, position.y));
+            }
+          #endif`);
+      };
+      materials.bark.customProgramCacheKey = () => 'forest-bark';
       // Couronne opaque : masse de ramure peinte (neige comprise), qui cache le fût.
       materials.crown = new THREE.MeshStandardMaterial({ map: textures.crown?.({ species, seed: 3 }) ?? null, alphaTest: .5,
         alphaToCoverage: true, roughness: .88, metalness: 0, envMapIntensity: throughWindow ? .08 : .55 });
@@ -402,6 +460,11 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
         shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
           float wlSnowCover = 0.;
           #ifdef USE_MAP
+            // Trouées : quelques jours dans la ramure, sur les côtés (jamais au cœur, qui cache le fût),
+            // plus nombreux dans le bas de la couronne d'un arbre sur deux (branches basses clairsemées).
+            float wlGap = wlFNoise(vec3(vMapUv * vec2(5., 11.), wlRand * 37.));
+            float wlSparse = (1. - smoothstep(0., .35, vMapUv.y)) * step(.5, wlRand) * .22;
+            diffuseColor.a *= 1. - smoothstep(.1, .3, abs(vMapUv.x - .5)) * smoothstep(.71 - wlSparse, .83 - wlSparse, wlGap);
             vec2 wlGx = dFdx(vMapUv), wlGy = dFdy(vMapUv);
             float wlDv = max(length(vec2(wlGx.y, wlGy.y)), 1. / 2048.) * 1.6;
             wlSnowCover = smoothstep(.2, .45, dot(diffuseColor.rgb, vec3(.333)));
@@ -426,7 +489,7 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
         crownHook(shader, renderer);
       };
       const crownKey = materials.crown.customProgramCacheKey;
-      materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow-v2`;
+      materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow-v2|gaps`;
       speciesMaterials.set(species, materials);
     }
     return speciesMaterials.get(species);
@@ -451,15 +514,21 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       mesh.name = `conifer:${model.id}`;
       mesh.castShadow = foreground && !throughWindow;
       mesh.receiveShadow = true;
+      const lean = mesh.userData.lean = new Float32Array(instances.length * 2);
       instances.forEach((tree, i) => {
         const height = tree.scale * 3.6;
         const yaw = tree.rotation + Math.atan2(viewerX - tree.x, viewerZ - tree.z) * .1;
-        const breadth = .8 + random() * .38;
-        matrix.makeRotationY(yaw).scale(scale.set(height * breadth, height, height * (.83 + random() * .34))).setPosition(tree.x, tree.y, tree.z);
+        // Quelques sujets plus jeunes ou dominés : même hauteur de scène, mais couronne plus étroite.
+        const breadth = (.8 + random() * .38) * (random() < .2 ? .68 : 1);
+        matrix.makeRotationY(yaw).scale(scale.set(height * breadth, height, height * (.83 + random() * .34) * (breadth < .75 ? .8 : 1))).setPosition(tree.x, tree.y, tree.z);
+        // Fût à peine incliné (±1,5°) : aucun arbre d'une forêt n'est parfaitement vertical.
+        lean[i * 2] = (random() - .5) * .05 * height; lean[i * 2 + 1] = (random() - .5) * .05 * height;
+        matrix.elements[4] = lean[i * 2]; matrix.elements[6] = lean[i * 2 + 1];
         mesh.setMatrixAt(i, matrix);
+        // Teinte propre à chaque arbre, entre vert-noir bleuté (ombre, épicéa) et vert olive (pousses jaunies).
         const [r, g, b] = model.tint;
-        const light = .78 + random() * .35;
-        tint.setRGB(r / g * light, light, b / g * light);
+        const light = .78 + random() * .35, hue = random();
+        tint.setRGB(r / g * light * (.86 + .3 * hue), light * (.97 + .05 * hue), b / g * light * (1.16 - .42 * hue));
         mesh.setColorAt(i, tint);
         if (foreground) obstacles.push({
           x: tree.x, y: tree.y, z: tree.z, height, profile: model.profile, maxRadius: height * Math.max(...model.profile) * 1.2
@@ -483,8 +552,8 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
         const gust = wind ? Math.sin(time * .7 + phase) + .25 * Math.sin(time * 1.13 + phase * 1.7) : 0;
         // Cisaillement de l'axe vertical : la base reste plantée, la cime oscille.
         const sway = wind ? wind * .032 * matrices[i + 5] * gust : 0;
-        matrices[i + 4] = sway;
-        matrices[i + 6] = sway * .25;
+        matrices[i + 4] = mesh.userData.lean[i / 8] + sway;
+        matrices[i + 6] = mesh.userData.lean[i / 8 + 1] + sway * .25;
       }
       mesh.instanceMatrix.needsUpdate = true;
     }
