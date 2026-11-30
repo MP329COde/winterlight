@@ -58,13 +58,14 @@ function shadows(object, cast = true) {
   object.traverse(child => { if (child.isMesh) { child.castShadow = cast; child.receiveShadow = true; } });
 }
 
-const interiorIds = new Set(TREE_MODELS.filter(model => model.interior).map(model => model.id));
+// Lu à chaque construction : l'éditeur met TREE_MODELS à jour à chaud (modèles créés sans rechargement).
+const isInterior = id => TREE_MODELS.some(model => model.id === id && model.interior);
 
 // Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
 const builders = {
   tree(spec, { textures, settings }) {
     const p = spec.params;
-    const model = interiorIds.has(p.model) ? p.model : 'nordmann';
+    const model = isInterior(p.model) ? p.model : 'nordmann';
     const tree = createDecoratedTree({ textures, quality: treeDetail(settings), modelName: model, height: p.height,
       palette: p.palette, lightColor: p.lightColor, bulbs: p.bulbs });
     const local = s => ({ ...s, treeModel: model, ornamentPalette: p.palette, lightColor: p.lightColor,

@@ -216,7 +216,8 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     drafts: new Map(), id: null, work: null, saved: null, draft: false, entry: null, locked: false,
     errors: {}, query: '', scene: null, busy: false, pending: false, active: false, reframe: true
   };
-  const emit = (type, detail = {}) => onChange?.({ type, family: state.family, ...detail });
+  // catalog : réponse à jour de GET /__editor/components, pour la mise à jour à chaud des scènes.
+  const emit = (type, detail = {}) => onChange?.({ type, family: state.family, catalog: state.data, ...detail });
 
   // Colonne de gauche : famille, liste et commandes.
   const familySelect = el('select', { className: 'ce-family-select', ariaLabel: 'Famille de composants' });

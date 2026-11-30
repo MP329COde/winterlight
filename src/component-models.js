@@ -376,9 +376,25 @@ const customFiles = import.meta.env
     .map(([path, data]) => { const parts = path.split('/'); return [parts.at(-2), parts.at(-1).replace(/\.json$/, ''), data]; })
   : [];
 
-export const COMPONENT_PRESETS = mergeComponentPresets(customFiles, {
-  onError: (family, id, error) => console.error(`content/components/${family}/${id}.json ignoré : ${error.message}`)
-});
+const onError = (family, id, error) => console.error(`content/components/${family}/${id}.json ignoré : ${error.message}`);
+
+export const COMPONENT_PRESETS = mergeComponentPresets(customFiles, { onError });
+
+// Mise à jour à chaud (éditeur) : remplace les modèles personnalisés par files ([famille, id, JSON brut])
+// ou par la réponse de GET /__editor/components ({ famille: { presets } }). Les listes de
+// COMPONENT_PRESETS sont modifiées en place. Les tables dérivées de decor-models.js se
+// recalculent par son propre setCustomComponents, à appeler de préférence.
+export function setCustomComponents(files) {
+  if (!Array.isArray(files)) {
+    files = Object.entries(files).flatMap(([family, spec]) => isComponentFamily(family)
+      ? (spec?.presets ?? []).filter(preset => preset.custom && !preset.error)
+        .map(({ id, name, base, params }) => [family, id, { id, name, base, ...(params && Object.keys(params).length ? { params } : {}) }])
+      : []);
+  }
+  const next = mergeComponentPresets(files, { onError });
+  for (const [family, list] of Object.entries(next)) COMPONENT_PRESETS[family].splice(0, Infinity, ...list);
+  return COMPONENT_PRESETS;
+}
 
 // { base, params } prêts pour le builder : params = défauts neutres du schéma + ceux du preset.
 // Un id inconnu retombe sur le premier choix de la famille (comme la validation des réglages).

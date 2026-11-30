@@ -421,7 +421,8 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     list: [], drafts: new Map(), id: null, work: null, saved: null, draft: false, entry: null,
     errors: {}, query: '', decorated: false, busy: false, pending: false
   };
-  const emit = (type, detail = {}) => onChange?.({ type, ...detail });
+  // list : liste à jour du serveur (GET /__editor/trees), pour la mise à jour à chaud des scènes.
+  const emit = (type, detail = {}) => onChange?.({ type, list: state.list, ...detail });
 
   // Colonne de gauche : liste et commandes.
   const search = el('input', { type: 'search', className: 'te-search', placeholder: 'Rechercher un modèle…', ariaLabel: 'Rechercher un modèle' });

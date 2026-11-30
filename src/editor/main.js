@@ -12,6 +12,8 @@ import { openScatterDialog } from './scatter.js';
 import { createTreeEditor } from './tree-editor.js';
 import { createComponentEditor } from './component-editor.js';
 import { interiorModels } from '../settings.js';
+import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
+import { setCustomComponents } from '../decor-models.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 
@@ -337,7 +339,32 @@ const ed = {
     ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
     this.viewport?.engine.setRunning(tab !== 'trees'); // une seule scène 3D rendue à la fois
     if (tab === 'trees') this.setModelKind(this.modelKind ?? 'trees');
-    else { this.trees?.setActive(false); this.components?.setActive(false); }
+    else {
+      this.trees?.setActive(false); this.components?.setActive(false);
+      if (this.modelsStale) this.rebuildScene();
+    }
+  },
+
+  // Un modèle (sapin ou décor) a été créé, enregistré, renommé ou supprimé : les tables de
+  // modèles sont remplacées en place, puis la scène est reconstruite (tout de suite si elle
+  // est affichée, sinon au retour sur l'onglet Scène). Le document non enregistré est conservé.
+  async modelsChanged(event) {
+    try {
+      if (event.family) setCustomComponents(event.catalog ?? await api.listComponents());
+      else {
+        setCustomTrees(event.list ?? await api.listTrees());
+        interiorModels.splice(0, interiorModels.length, ...TREE_MODELS.filter(model => model.interior));
+      }
+    } catch (error) { setStatus(ui, `Mise à jour des modèles impossible : ${error.message}`, 'error'); return; }
+    this.modelsStale = true;
+    if (this.tab !== 'trees') this.rebuildScene();
+  },
+  rebuildScene() {
+    this.modelsStale = false;
+    if (!this.viewport || !this.doc) return;
+    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: true });
+    renderHierarchy(this, ui.hierarchy);
+    renderInspector(this, ui.inspector);
   },
 
   // Onglet Modèles : sapins (content/trees) ou modèles du décor (content/components).
@@ -353,7 +380,7 @@ const ed = {
       this.modelHosts = { trees: host(), decor: host(), buttons };
       ui.trees.classList.add('ed-workshop');
       ui.trees.append(el('div', { className: 'ed-models-bar' }, el('span', { className: 'ed-segment' }, ...buttons),
-        el('small', { textContent: 'Les modèles enregistrés sont proposés dans les scènes après rechargement de l’éditeur.' })),
+        el('small', { textContent: 'Les modèles enregistrés sont aussitôt proposés dans les scènes.' })),
         this.modelHosts.trees, this.modelHosts.decor);
     }
     this.modelKind = kind;
@@ -363,7 +390,8 @@ const ed = {
     const notify = event => {
       if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
       const what = event.family ? `${event.family}/${event.id}` : event.id;
-      setStatus(ui, `Modèle « ${what} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}. Rechargez l’éditeur pour l’utiliser dans les scènes.`, 'success');
+      setStatus(ui, `Modèle « ${what} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}, disponible dans les scènes.`, 'success');
+      this.modelsChanged(event);
     };
     if (kind === 'trees') this.trees ??= createTreeEditor(trees, { api, onChange: notify });
     else this.components ??= createComponentEditor(decor, { api, onChange: notify });

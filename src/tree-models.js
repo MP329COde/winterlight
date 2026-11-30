@@ -10,9 +10,23 @@ const customFiles = import.meta.env
     .map(([path, data]) => [path.split('/').pop().replace(/\.json$/, ''), data])
   : [];
 
-export const TREE_MODELS = mergeTreeModels(BUILTIN_TREE_DEFINITIONS, customFiles, {
-  onError: (id, error) => console.error(`content/trees/${id}.json ignoré : ${error.message}`)
-});
+const onError = (id, error) => console.error(`content/trees/${id}.json ignoré : ${error.message}`);
+
+export const TREE_MODELS = mergeTreeModels(BUILTIN_TREE_DEFINITIONS, customFiles, { onError });
+
+// Mise à jour à chaud (éditeur) : remplace les modèles personnalisés par files ([id, JSON brut])
+// ou par la liste de GET /__editor/trees (entrées { ...définition, builtin, custom }, invalides
+// ignorées). Le tableau exporté est modifié en place : ses importeurs voient le changement.
+export function setCustomTrees(files) {
+  const entries = files.flatMap(item => {
+    if (Array.isArray(item)) return [item];
+    if (!item?.custom || item.error) return [];
+    const { builtin, custom, ...def } = item;
+    return [[def.id, def]];
+  });
+  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, entries, { onError }));
+  return TREE_MODELS;
+}
 
 export function crownRadius(model, t) {
   const last = model.profile.length - 1;
