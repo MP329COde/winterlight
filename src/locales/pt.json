@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "Abeto com franjas de geada",
  "Sapin aux gradins enneigés": "Abeto de degraus nevados",
  "Flèche étroite sous la neige": "Flecha estreita sob a neve",
- "Épicéa aux branchettes enneigées": "Espruce de raminhos nevados"
+ "Épicéa aux branchettes enneigées": "Espruce de raminhos nevados",
+ "À propos": "Sobre",
+ "À PROPOS": "SOBRE",
+ "Version {version}": "Versão {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "As atualizações automáticas são para o aplicativo de desktop.",
+ "Vérifier automatiquement": "Verificar automaticamente",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "No máximo uma vez por dia, em segundo plano. Cada atualização é assinada e verificada antes da instalação.",
+ "Ouvrir la page de téléchargement": "Abrir a página de download",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": "Instalado por um pacote .deb ou .rpm: atualize pelo gerenciador de pacotes ou baixe a versão mais recente.",
+ "Nouveautés de la version {version}": "Novidades da versão {version}",
+ "Aucune version publiée pour le moment (version installée : {version}).": "Nenhuma versão publicada ainda (versão instalada: {version}).",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "Servidor de atualizações inacessível. Verifique a conexão e tente novamente.",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "Assinatura da atualização inválida: nada foi instalado. Suas configurações estão intactas.",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "Informações de atualização ilegíveis. Tente novamente mais tarde.",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "A atualização não está mais disponível. Procure novamente.",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download interrompido. Verifique a conexão e tente novamente.",
+ "Installation… Winterlight va redémarrer.": "Instalando… o Winterlight será reiniciado.",
+ "Impossible d’ouvrir la page de téléchargement.": "Não foi possível abrir a página de download."
 }

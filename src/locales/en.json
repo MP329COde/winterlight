@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "Frost-fringed fir",
  "Sapin aux gradins enneigés": "Snowy-terraced fir",
  "Flèche étroite sous la neige": "Narrow snowy spire",
- "Épicéa aux branchettes enneigées": "Snow-twigged spruce"
+ "Épicéa aux branchettes enneigées": "Snow-twigged spruce",
+ "À propos": "About",
+ "À PROPOS": "ABOUT",
+ "Version {version}": "Version {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "Automatic updates apply to the desktop app.",
+ "Vérifier automatiquement": "Check automatically",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "At most once a day, in the background. Every update is signed and verified before it is installed.",
+ "Ouvrir la page de téléchargement": "Open the download page",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": "Installed from a .deb or .rpm package: update it with your package manager, or download the latest version.",
+ "Nouveautés de la version {version}": "What’s new in version {version}",
+ "Aucune version publiée pour le moment (version installée : {version}).": "No release published yet (installed version: {version}).",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "Update server unreachable. Check your connection and try again.",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "Invalid update signature: nothing was installed. Your settings are intact.",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "Update information is unreadable. Try again later.",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "The update is no longer available. Check again.",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download interrupted. Check your connection and try again.",
+ "Installation… Winterlight va redémarrer.": "Installing… Winterlight will restart.",
+ "Impossible d’ouvrir la page de téléchargement.": "Could not open the download page."
 }

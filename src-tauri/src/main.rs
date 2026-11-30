@@ -288,7 +288,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             set_wallpaper, get_desktop_capabilities, set_autostart, set_tray_state, quit_app, hide_main, baked_dir,
             sync::begin_wallpaper_sync, sync::sync_wallpaper_settings, sync::get_wallpaper_settings,
-            host::get_host_state, updates::check_update, updates::install_update,
+            host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
             smoke::smoke_result, smoke::smoke_render, smoke::smoke_sync, smoke::smoke_synced,
             smoke::smoke_pause_begin, smoke::smoke_paused, smoke::smoke_finish, smoke::smoke_tray
@@ -318,6 +318,7 @@ fn main() {
         host::get_host_state,
         updates::check_update,
         updates::install_update,
+        updates::open_download_page,
         screensaver::configure_screensaver,
         screensaver::preview_screensaver,
         screensaver::stop_screensaver,

@@ -10,6 +10,7 @@ import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
 import { builtinBases } from './component-models.js';
 import { BUILTIN_TREE_DEFINITIONS } from './tree-model-data.js';
+import packageInfo from '../package.json' with { type: 'json' };
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
@@ -18,6 +19,8 @@ import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js'
 import { customScenes, sceneLabel } from './scene-registry.js';
 
 const app = document.querySelector('#app');
+// Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
+const appVersion = packageInfo.version;
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
 const diagnostics = new Diagnostics(storage);
@@ -54,6 +57,10 @@ const treeSwatches = interiorModels.map(model => {
   const y = Math.floor(i / treeCatalog.columns) / (treeCatalog.rows - 1) * 100;
   return `<button type="button" class="tree-swatch" data-model="${model.id}" aria-pressed="false"><span aria-hidden="true" style="background-size:${treeCatalog.columns * 100}% ${treeCatalog.rows * 100}%;background-position:${x}% ${y}%"></span>${model.label}</button>`;
 }).join('');
+// Icônes propres à ce gabarit (même tracé que icons.js : 24 × 24, trait courant).
+const svgIcon = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const aboutIcon = svgIcon('<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>');
+const quitIcon = svgIcon('<path d="M12 4v7"/><path d="M7.5 6.8a7 7 0 1 0 9 0"/>');
 app.innerHTML = `
   <aside class="sidebar">
     <div class="brand"><img src="${logoUrl}" alt="" /><span>Winterlight</span></div>
@@ -67,11 +74,12 @@ app.innerHTML = `
       <a href="#performances" aria-label="Performances">${icon('performance')}<span>Performances</span></a>
       <a href="#audio" aria-label="Audio">${icon('audio')}<span>Audio</span></a>
       <a href="#apparence" aria-label="Apparence">${icon('appearance')}<span>Apparence</span></a>
+      <a href="#apropos" aria-label="À propos">${aboutIcon}<span>À propos</span></a>
     </nav>
-    <div class="sidebar-note"><strong>Intégration système</strong><p id="platform-note">Fond de bureau indisponible dans le navigateur.</p><button id="quit-app" class="button secondary quit" type="button" hidden>Quitter Winterlight</button></div>
+    <div class="sidebar-note"><strong>Intégration système</strong><p id="platform-note">Fond de bureau indisponible dans le navigateur.</p><button id="quit-app" class="button secondary quit" type="button" aria-label="Quitter Winterlight" hidden>${quitIcon}<span>Quitter Winterlight</span></button></div>
   </aside>
   <main>
-    <header class="topbar"><span>WINTERLIGHT <span class="slash">/</span> <span id="topbar-section">VUE D’ENSEMBLE</span></span><span class="tag" id="app-version" data-i18n-skip>0.2</span></header>
+    <header class="topbar"><span>WINTERLIGHT <span class="slash">/</span> <span id="topbar-section">VUE D’ENSEMBLE</span></span><span class="tag" id="app-version" data-i18n-skip>v${appVersion}</span></header>
     <div class="content">
       <section id="accueil">
         <div class="heading"><div><p class="eyebrow">UN HIVER CHEZ VOUS</p><h1>Un moment de calme.</h1><p>Composez votre ambiance, à votre rythme.</p></div><a class="button secondary" href="#performances">Régler les performances</a></div>
@@ -142,10 +150,6 @@ app.innerHTML = `
             <label class="field">Démarrer après une inactivité de<select id="screensaverMinutes"><option value="0">Jamais</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option></select></label>
             <div class="hero-actions"><button id="preview-screensaver" class="button secondary" type="button">Aperçu</button><button id="system-screensaver" class="button secondary" type="button" hidden>Définir comme écran de veille Windows</button></div>
             <p id="screensaver-status" class="hint" role="status">Toute saisie ferme l’écran de veille. Il ne démarre pas pendant une vidéo ou un jeu en plein écran.</p>
-            <h3>Mises à jour</h3>
-            <p id="update-status" class="hint" role="status"></p>
-            <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button></div>
-            <progress id="update-progress" max="1" value="0" hidden></progress>
           </div>
         </div>
       </section>
@@ -266,8 +270,7 @@ app.innerHTML = `
       <section id="backup" class="panel backup-panel">
         <p class="eyebrow">VOS PRÉFÉRENCES</p><h2>Sauvegarde des réglages</h2>
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
-        <button id="export-settings" type="button" class="button secondary">Exporter les réglages</button>
-        <button id="import-settings-button" type="button" class="button secondary">Restaurer et remplacer les réglages</button><input id="import-settings" type="file" accept=".json,application/json" hidden />
+        <div class="hero-actions"><button id="export-settings" type="button" class="button secondary">Exporter les réglages</button><button id="import-settings-button" type="button" class="button secondary">Restaurer et remplacer les réglages</button></div><input id="import-settings" type="file" accept=".json,application/json" hidden />
         <p id="backup-status" class="hint" role="status"></p>
       </section>
       <section id="diagnostics" class="panel backup-panel">
@@ -275,6 +278,19 @@ app.innerHTML = `
         <p class="intro">Au maximum 100 événements techniques, sans noms de fichiers ni contenu des réglages. Rien n’est envoyé automatiquement.</p>
         <div class="hero-actions"><button id="export-diagnostics" type="button" class="button secondary">Exporter le journal</button><button id="clear-diagnostics" type="button" class="button secondary">Effacer le journal</button></div>
         <p id="diagnostics-status" class="hint" role="status"></p>
+      </section>
+      <section id="apropos" class="panel backup-panel about-panel">
+        <p class="eyebrow">WINTERLIGHT</p><h2>À propos</h2>
+        <p class="intro" id="about-version" data-i18n-skip></p>
+        <p class="hint" id="about-web">Les mises à jour automatiques concernent l’application de bureau.</p>
+        <div data-native hidden>
+          <h3>Mises à jour</h3>
+          <label class="setting-row" id="autoUpdate-row"><span><strong>Vérifier automatiquement</strong><small>Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.</small></span><input id="autoUpdate" type="checkbox" role="switch" /></label>
+          <p id="update-status" class="hint" role="status" aria-live="polite"></p>
+          <div id="update-notes" class="update-notes" hidden><strong id="update-notes-title" data-i18n-skip></strong><p id="update-notes-text" data-i18n-skip></p></div>
+          <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button><button id="download-page" class="button secondary" type="button" hidden>Ouvrir la page de téléchargement</button></div>
+          <progress id="update-progress" max="1" value="0" hidden aria-label="Téléchargement de la mise à jour…"></progress>
+        </div>
       </section>
       <footer>Winterlight <span>Les réglages sont conservés sur cet appareil.</span></footer>
     </div>
@@ -381,6 +397,7 @@ function update(save = true) {
   for (const key of [...desktopRanges, ...desktopSelects]) $(key).value = settings[key];
   for (const key of desktopRanges) $(`${key}-value`).textContent = desktopFormats[key](settings[key]);
   for (const key of desktopChecks) $(key).checked = settings[key];
+  $('autoUpdate').checked = settings.autoUpdate;
   $('gpuTempLimit').disabled = $('cpuTempLimit').disabled = !settings.pauseOnHeat;
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
@@ -496,6 +513,7 @@ function updateLanguage() {
     group.label = t(group.dataset.i18nLabel);
   });
   localizeCustomScenes(next);
+  $('about-version').textContent = t('Version {version}', { version: desktopState?.version ?? appVersion });
   // Textes posés par le code (textContent) : translateTree ne connaît plus leur source.
   if (!$('pause').disabled) $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
   if (desktopState) {
@@ -510,7 +528,7 @@ function updateLanguage() {
   } }).catch(() => {});
 }
 // Navigation : le lien actif et le fil d'Ariane suivent la section visible.
-const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE' };
+const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
 let currentSection = 'accueil';
 function updateSection() {
   $('topbar-section').textContent = t(sectionNames[currentSection] || sectionNames.accueil);
@@ -811,6 +829,10 @@ function wireDesktopControls() {
     if (native) invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
   });
   $('restart-onboarding').addEventListener('click', () => openOnboarding());
+  $('autoUpdate').addEventListener('change', event => {
+    settings = { ...settings, autoUpdate: event.target.checked }; update();
+    if (settings.autoUpdate) maybeCheckUpdate();
+  });
 }
 wireDesktopControls();
 
@@ -887,22 +909,69 @@ function setWallpaperState() {
     : pauseView.reasons.length ? `${t('Pause automatique')} · ${screens}` : `${t('Actif')} · ${screens}`;
 }
 
+// ——— Mises à jour (application de bureau) ———
+// Codes d'erreur renvoyés par updates.rs. Une vérification automatique reste silencieuse en cas
+// d'échec (aucune Release publiée, hors ligne…) ; une vérification manuelle explique le problème.
+const updateErrors = {
+  'no-release': 'Aucune version publiée pour le moment (version installée : {version}).',
+  offline: 'Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.',
+  signature: 'Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.',
+  'invalid-manifest': 'Informations de mise à jour illisibles. Réessayez plus tard.',
+  'no-pending': 'La mise à jour n’est plus disponible. Relancez la recherche.'
+};
+const UPDATE_CHECK_KEY = 'winterlight.update-check';
+const installedVersion = () => desktopState?.version ?? appVersion;
+let updateBusy = false;
+function showPackageUpdateHelp() {
+  $('update-status').textContent = t('Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.');
+  $('download-page').hidden = false;
+  $('check-update').hidden = true;
+  $('autoUpdate-row').hidden = true;
+}
+function showUpdateNotes(update) {
+  const notes = update?.notes?.trim();
+  $('update-notes').hidden = !notes;
+  if (!notes) return;
+  $('update-notes-title').textContent = t('Nouveautés de la version {version}', { version: update.version });
+  $('update-notes-text').textContent = notes.length > 4000 ? `${notes.slice(0, 4000)}…` : notes;
+}
 async function checkUpdate(silent = false) {
+  if (updateBusy) return;
+  updateBusy = true;
   const status = $('update-status');
   $('check-update').disabled = true;
-  status.textContent = t('Recherche d’une mise à jour…');
+  if (!silent) status.textContent = t('Recherche d’une mise à jour…');
   try {
     const update = await invoke('check_update');
+    try { storage?.setItem(UPDATE_CHECK_KEY, String(Date.now())); } catch { /* stockage indisponible */ }
     if (update) {
       status.textContent = t('Version {version} disponible (actuelle : {current}).', { version: update.version, current: update.currentVersion });
+      showUpdateNotes(update);
       $('install-update').hidden = false;
+      $('install-update').disabled = false;
       if (silent) showNotice(t('Winterlight {version} est disponible.', { version: update.version }));
-    } else status.textContent = t('Winterlight est à jour (version {version}).', { version: desktopState?.version ?? '' });
+    } else {
+      showUpdateNotes(null);
+      $('install-update').hidden = true;
+      if (!silent) status.textContent = t('Winterlight est à jour (version {version}).', { version: installedVersion() });
+    }
   } catch (error) {
-    status.textContent = String(error) === 'unsupported-package'
-      ? t('Installez l’AppImage ou utilisez le gestionnaire de paquets pour mettre à jour.')
-      : t('Impossible de vérifier les mises à jour. Réessayez plus tard.');
-  } finally { $('check-update').disabled = false; }
+    const code = String(error);
+    if (code === 'unsupported-package') showPackageUpdateHelp();
+    else {
+      // Aucune Release publiée : ce n'est pas une panne, la prochaine vérification aura lieu demain.
+      if (code === 'no-release') try { storage?.setItem(UPDATE_CHECK_KEY, String(Date.now())); } catch { /* stockage indisponible */ }
+      else if (code !== 'offline') diagnostics.record('update-failed');
+      if (!silent) status.textContent = t(updateErrors[code] ?? 'Impossible de vérifier les mises à jour. Réessayez plus tard.', { version: installedVersion() });
+    }
+  } finally { $('check-update').disabled = false; updateBusy = false; }
+}
+/** Vérification automatique : au plus une par jour, réessayée à l'heure suivante après un échec. */
+function maybeCheckUpdate() {
+  if (!desktopState?.updater || !settings.autoUpdate || updateBusy || !$('install-update').hidden) return;
+  let last = 0;
+  try { last = Number(storage?.getItem(UPDATE_CHECK_KEY) || 0); } catch { /* stockage indisponible */ }
+  if (Date.now() - last > 86400000) void checkUpdate(true);
 }
 function showNotice(message) {
   const notice = $('error');
@@ -924,9 +993,15 @@ window.__winterlightHost = (event, payload) => {
     case 'autostart': $('autostart').checked = !!payload; break;
     case 'update-progress': {
       const bar = $('update-progress');
-      bar.hidden = false; bar.max = payload.total || 1; bar.value = payload.downloaded;
+      bar.hidden = false;
+      // Taille inconnue : barre indéterminée plutôt que pleine dès le premier paquet.
+      if (payload.total) { bar.max = payload.total; bar.value = Math.min(payload.downloaded, payload.total); } else bar.removeAttribute('value');
       break;
     }
+    case 'update-installing':
+      $('update-progress').hidden = true;
+      $('update-status').textContent = t('Installation… Winterlight va redémarrer.');
+      break;
     case 'hidden': audio?.dispose(); audio = null;
       for (const name of ['fire', 'wind', 'forest']) $(`audio-${name}-enabled`).checked = false;
       break;
@@ -949,11 +1024,14 @@ async function initializeDesktop() {
   $('autostart').checked = desktopState.autostart;
   $('system-screensaver').hidden = !desktopState.systemScreensaver;
   $('check-update').hidden = !desktopState.updater;
+  $('about-web').hidden = true;
   hostState = desktopState.host;
   desktopActive = desktopState.wallpaperActive;
   renderMonitors();
   invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
   $('update-status').textContent = t('Version installée : {version}', { version: desktopState.version });
+  $('about-version').textContent = t('Version {version}', { version: desktopState.version });
+  if (!desktopState.updater) showPackageUpdateHelp();
 
   $('quit-app').addEventListener('click', () => invoke('quit_app'));
   $('autostart').addEventListener('change', async event => {
@@ -986,11 +1064,24 @@ async function initializeDesktop() {
     }
   });
   $('check-update').addEventListener('click', () => checkUpdate());
+  $('download-page').addEventListener('click', () => invoke('open_download_page')
+    .catch(() => showError('Impossible d’ouvrir la page de téléchargement.')));
   $('install-update').addEventListener('click', async () => {
-    $('install-update').disabled = true;
+    $('install-update').disabled = $('check-update').disabled = true;
+    updateBusy = true;
     $('update-status').textContent = t('Téléchargement de la mise à jour…');
     try { await invoke('install_update'); }
-    catch { $('update-status').textContent = t('La mise à jour a échoué. Vos réglages sont intacts.'); $('install-update').disabled = false; }
+    catch (error) {
+      const code = String(error);
+      diagnostics.record('update-failed');
+      // Le processus natif a consommé la mise à jour en attente : une nouvelle recherche est nécessaire.
+      $('update-status').textContent = t(code === 'offline' ? 'Téléchargement interrompu. Vérifiez la connexion puis réessayez.'
+        : updateErrors[code] ?? 'La mise à jour a échoué. Vos réglages sont intacts.', { version: installedVersion() });
+      $('install-update').hidden = true;
+      $('update-progress').hidden = true;
+      $('check-update').disabled = false;
+      updateBusy = false;
+    }
   });
 
   if (!desktopState.wallpaperSupported) {
@@ -1052,14 +1143,10 @@ async function initializeDesktop() {
   }
   updateHostView();
   translateTree(document.body);
-  // Vérification discrète des mises à jour, une fois par jour au plus.
-  try {
-    const last = Number(storage?.getItem('winterlight.update-check') || 0);
-    if (desktopState.updater && Date.now() - last > 86400000) {
-      storage?.setItem('winterlight.update-check', String(Date.now()));
-      setTimeout(() => checkUpdate(true), 8000);
-    }
-  } catch { /* stockage indisponible */ }
+  // Vérification discrète des mises à jour : peu après le démarrage, puis toutes les heures
+  // (Winterlight reste ouvert des jours dans la zone de notification), au plus une fois par jour.
+  setTimeout(maybeCheckUpdate, 8000);
+  setInterval(maybeCheckUpdate, 3600000);
 }
 
 function openOnboarding() {

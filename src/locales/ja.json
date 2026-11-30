@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "霜の房飾りのモミ",
  "Sapin aux gradins enneigés": "雪の段々のモミ",
  "Flèche étroite sous la neige": "雪の細い尖塔",
- "Épicéa aux branchettes enneigées": "雪をのせた小枝のトウヒ"
+ "Épicéa aux branchettes enneigées": "雪をのせた小枝のトウヒ",
+ "À propos": "情報",
+ "À PROPOS": "情報",
+ "Version {version}": "バージョン {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "自動アップデートはデスクトップアプリで利用できます。",
+ "Vérifier automatiquement": "自動的に確認",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "1 日に最大 1 回、バックグラウンドで確認します。すべてのアップデートは署名され、インストール前に検証されます。",
+ "Ouvrir la page de téléchargement": "ダウンロードページを開く",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": ".deb または .rpm パッケージでインストールされています。パッケージマネージャーで更新するか、最新版をダウンロードしてください。",
+ "Nouveautés de la version {version}": "バージョン {version} の新機能",
+ "Aucune version publiée pour le moment (version installée : {version}).": "公開されたバージョンはまだありません（インストール済み：{version}）。",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "アップデートサーバーに接続できません。接続を確認してもう一度お試しください。",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "アップデートの署名が無効です。何もインストールされていません。設定はそのままです。",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "アップデート情報を読み取れません。後でもう一度お試しください。",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "このアップデートは利用できなくなりました。もう一度確認してください。",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "ダウンロードが中断されました。接続を確認してもう一度お試しください。",
+ "Installation… Winterlight va redémarrer.": "インストール中… Winterlight が再起動します。",
+ "Impossible d’ouvrir la page de téléchargement.": "ダウンロードページを開けませんでした。"
 }

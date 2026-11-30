@@ -28,7 +28,11 @@ nav a.active, nav a[aria-current] { background: var(--surface-selected); color: 
 nav a svg { width: 18px; height: 18px; flex: none; }
 .sidebar-note { display: grid; gap: var(--space-2); }
 .sidebar-note p { margin: 0; }
-.sidebar-note .quit { width: 100%; margin-top: var(--space-2); }
+.sidebar-note .quit { width: 100%; margin-top: var(--space-2); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.sidebar-note .quit svg { width: 16px; height: 16px; flex: none; }
+.update-notes { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: 10px; max-height: 220px; overflow: auto; }
+.update-notes p { margin: var(--space-2) 0 0; white-space: pre-wrap; color: var(--text-secondary); font-size: 13px; }
+#update-progress { width: 100%; margin-top: var(--space-3); }
 
 /* ——— Barre supérieure ——— */
 .topbar { position: sticky; top: 0; z-index: 20; height: 56px; background: color-mix(in srgb, var(--bg-canvas) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -149,8 +153,12 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 @media (max-width: 850px) {
   .sidebar { width: 72px; flex-basis: 72px; padding: var(--space-6) var(--space-2); }
   nav a { justify-content: center; }
-  /* La règle de base (display: grid) ci-dessus l'emporterait sur celle de style.css. */
-  .sidebar-note { display: none; }
+  /* Barre repliée : seule l'icône « Quitter » reste (l'app de bureau doit pouvoir s'arrêter). */
+  .sidebar-note { display: grid; padding: var(--space-4) 0 0; border-top: 1px solid var(--border-subtle); }
+  .sidebar-note > strong, .sidebar-note > p { display: none; }
+  .sidebar-note .quit { padding: 10px 0; }
+  .sidebar-note .quit span { display: none; }
+  .sidebar-note:has(> .quit[hidden]) { display: none; }
   .desktop-grid { grid-template-columns: 1fr; }
   .onboarding__dialog { grid-template-columns: 1fr; }
   .onboarding__aside { display: none; }

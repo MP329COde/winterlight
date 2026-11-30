@@ -61,6 +61,8 @@ const schema = {
   audioMaster: range(0, 1), audioFire: range(0, 1), audioWind: range(0, 1), audioForest: range(0, 1),
   fireQuality: choice('low', 'medium', 'high'), treeQuality: choice('low', 'medium', 'high'),
   automatic: bool, wallpaperPaused: bool,
+  // Recherche quotidienne des mises à jour (application de bureau).
+  autoUpdate: bool,
   theme: choice('midnight', 'snowlight', 'system'),
   language: choice('auto', ...LANGUAGES),
   onboarded: bool,
@@ -108,7 +110,7 @@ export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, theme: 'midnight', language: 'auto', onboarded: false,
+  automatic: false, wallpaperPaused: false, autoUpdate: true, theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,

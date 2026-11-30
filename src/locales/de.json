@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "Tanne mit Raureiffransen",
  "Sapin aux gradins enneigés": "Tanne mit verschneiten Stufen",
  "Flèche étroite sous la neige": "Schmale Spitze im Schnee",
- "Épicéa aux branchettes enneigées": "Fichte mit verschneiten Zweiglein"
+ "Épicéa aux branchettes enneigées": "Fichte mit verschneiten Zweiglein",
+ "À propos": "Über",
+ "À PROPOS": "ÜBER",
+ "Version {version}": "Version {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "Automatische Updates gibt es in der Desktop-App.",
+ "Vérifier automatiquement": "Automatisch suchen",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "Höchstens einmal täglich im Hintergrund. Jedes Update ist signiert und wird vor der Installation geprüft.",
+ "Ouvrir la page de téléchargement": "Downloadseite öffnen",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": "Über ein .deb- oder .rpm-Paket installiert: Aktualisiere mit der Paketverwaltung oder lade die neueste Version herunter.",
+ "Nouveautés de la version {version}": "Neu in Version {version}",
+ "Aucune version publiée pour le moment (version installée : {version}).": "Noch keine Version veröffentlicht (installierte Version: {version}).",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "Update-Server nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "Ungültige Update-Signatur: Es wurde nichts installiert. Deine Einstellungen sind unverändert.",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "Update-Informationen sind unlesbar. Versuche es später erneut.",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "Das Update ist nicht mehr verfügbar. Suche erneut.",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download unterbrochen. Prüfe die Verbindung und versuche es erneut.",
+ "Installation… Winterlight va redémarrer.": "Installation läuft … Winterlight wird neu gestartet.",
+ "Impossible d’ouvrir la page de téléchargement.": "Die Downloadseite konnte nicht geöffnet werden."
 }

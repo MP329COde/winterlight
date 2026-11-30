@@ -10,7 +10,8 @@ const levels = {
   'backup-invalid': 'warning',
   'autostart-failed': 'error',
   'screensaver-failed': 'error',
-  'preview-released': 'info'
+  'preview-released': 'info',
+  'update-failed': 'warning'
 };
 const limit = 100;
 const key = 'winterlight.diagnostics.v1';

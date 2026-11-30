@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "Abete dalle frange di brina",
  "Sapin aux gradins enneigés": "Abete dalle gradinate innevate",
  "Flèche étroite sous la neige": "Guglia stretta sotto la neve",
- "Épicéa aux branchettes enneigées": "Abete rosso dai rametti innevati"
+ "Épicéa aux branchettes enneigées": "Abete rosso dai rametti innevati",
+ "À propos": "Informazioni",
+ "À PROPOS": "INFORMAZIONI",
+ "Version {version}": "Versione {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "Gli aggiornamenti automatici riguardano l’app desktop.",
+ "Vérifier automatiquement": "Controlla automaticamente",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "Al massimo una volta al giorno, in background. Ogni aggiornamento è firmato e verificato prima dell’installazione.",
+ "Ouvrir la page de téléchargement": "Apri la pagina di download",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": "Installato da un pacchetto .deb o .rpm: aggiornalo con il gestore di pacchetti o scarica l’ultima versione.",
+ "Nouveautés de la version {version}": "Novità della versione {version}",
+ "Aucune version publiée pour le moment (version installée : {version}).": "Nessuna versione pubblicata per ora (versione installata: {version}).",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "Server degli aggiornamenti non raggiungibile. Controlla la connessione e riprova.",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "Firma dell’aggiornamento non valida: non è stato installato nulla. Le impostazioni sono intatte.",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "Informazioni di aggiornamento illeggibili. Riprova più tardi.",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "L’aggiornamento non è più disponibile. Ripeti la ricerca.",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download interrotto. Controlla la connessione e riprova.",
+ "Installation… Winterlight va redémarrer.": "Installazione… Winterlight si riavvierà.",
+ "Impossible d’ouvrir la page de téléchargement.": "Impossibile aprire la pagina di download."
 }

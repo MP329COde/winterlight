@@ -560,5 +560,22 @@
  "Sapin aux franges de givre": "霜边冷杉",
  "Sapin aux gradins enneigés": "雪阶冷杉",
  "Flèche étroite sous la neige": "雪中细尖塔",
- "Épicéa aux branchettes enneigées": "雪枝云杉"
+ "Épicéa aux branchettes enneigées": "雪枝云杉",
+ "À propos": "关于",
+ "À PROPOS": "关于",
+ "Version {version}": "版本 {version}",
+ "Les mises à jour automatiques concernent l’application de bureau.": "自动更新适用于桌面应用。",
+ "Vérifier automatiquement": "自动检查",
+ "Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.": "每天最多一次，在后台进行。每个更新都经过签名，并在安装前验证。",
+ "Ouvrir la page de téléchargement": "打开下载页面",
+ "Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.": "通过 .deb 或 .rpm 软件包安装：请使用软件包管理器更新，或下载最新版本。",
+ "Nouveautés de la version {version}": "版本 {version} 的新内容",
+ "Aucune version publiée pour le moment (version installée : {version}).": "目前尚未发布任何版本（已安装版本：{version}）。",
+ "Serveur des mises à jour injoignable. Vérifiez la connexion puis réessayez.": "无法连接更新服务器。请检查网络连接后重试。",
+ "Signature de la mise à jour invalide : rien n’a été installé. Vos réglages sont intacts.": "更新签名无效：未安装任何内容。您的设置保持不变。",
+ "Informations de mise à jour illisibles. Réessayez plus tard.": "更新信息无法读取。请稍后重试。",
+ "La mise à jour n’est plus disponible. Relancez la recherche.": "此更新已不可用。请重新检查。",
+ "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "下载已中断。请检查网络连接后重试。",
+ "Installation… Winterlight va redémarrer.": "正在安装… Winterlight 将重新启动。",
+ "Impossible d’ouvrir la page de téléchargement.": "无法打开下载页面。"
 }
