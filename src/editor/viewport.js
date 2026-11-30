@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { Engine } from '../engine.js';
-import { listBaseObjects } from '../scene-overlay.js';
+import { isEffectObject } from '../scene-data.js';
+import { baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
 
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
 const shared = { data: null, freeCamera: false };
@@ -40,23 +41,47 @@ export class Viewport {
     this.helpers.add(this.grid);
     this.selection = null;
     this.showHelpers = true;
+    this.group = [];
+    this.boxes = [];
+    // Pivot de la multi-sélection : la poignée le déplace, les objets suivent.
+    this.pivot = new THREE.Object3D();
+    this.helpers.add(this.pivot);
     this.gizmo.addEventListener('dragging-changed', event => {
       this.orbit.enabled = !event.value;
-      if (event.value) this.callbacks.onTransformStart?.(); else this.callbacks.onTransformEnd?.();
+      if (event.value) {
+        // État d'origine des objets de base conservé (annuler, rétablir la position d'origine).
+        for (const item of this.group) if (item.kind === 'base' && item.object) this.overlay?.captureBase(item.object);
+        this.pivot.updateMatrixWorld(true);
+        this.dragStart = { pivot: this.pivot.matrixWorld.clone(), items: this.group.map(item => item.object.matrixWorld.clone()) };
+        this.callbacks.onTransformStart?.(this.group);
+      } else { this.dragStart = null; this.callbacks.onTransformEnd?.(this.group); }
     });
+    const delta = new THREE.Matrix4(), world = new THREE.Matrix4(), parentInverse = new THREE.Matrix4();
     this.gizmo.addEventListener('objectChange', () => {
-      // Le déplacement libre ne doit pas enfoncer un objet sous le sol (les lumières restent libres).
-      const object = this.selection?.object;
-      if (object && object.position.y < 0) {
-        let light = false;
-        object.traverse(child => { light ||= child.isLight; });
-        if (!light) object.position.y = 0;
+      if (this.gizmo.object === this.pivot && this.dragStart) {
+        this.pivot.updateMatrixWorld(true);
+        delta.copy(this.pivot.matrixWorld).multiply(new THREE.Matrix4().copy(this.dragStart.pivot).invert());
+        this.group.forEach((item, i) => {
+          const object = item.object;
+          world.copy(delta).multiply(this.dragStart.items[i]);
+          parentInverse.copy(object.parent.matrixWorld).invert();
+          world.premultiply(parentInverse).decompose(object.position, object.quaternion, object.scale);
+          object.updateMatrixWorld(true);
+        });
+      } else {
+        // Le déplacement libre ne doit pas enfoncer un objet sous le sol (les lumières restent libres).
+        const object = this.selection?.object;
+        if (object && this.selection.kind === 'element' && object.position.y < 0) {
+          let light = false;
+          object.traverse(child => { light ||= child.isLight; });
+          if (!light) object.position.y = 0;
+        }
       }
-      this.callbacks.onTransform?.(this.selection);
+      this.callbacks.onTransform?.(this.selection, this.group);
     });
     this.engine.afterRender = (renderer, camera) => {
       if (shared.freeCamera) this.orbit.update();
-      if (this.selection?.object && this.box.visible) this.box.box.setFromObject(this.selection.object, true);
+      this.group.forEach((item, i) => { if (item.object && this.boxes[i]) this.boxes[i].box.setFromObject(item.object, !item.object.isInstancedMesh && this.group.length < 8); });
       if (!this.showHelpers) return;
       const autoClear = renderer.autoClear, toneMapping = renderer.toneMapping;
       renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
@@ -71,13 +96,13 @@ export class Viewport {
 
   // Applique de nouveaux réglages ; rebuild force la reconstruction complète (changement de base).
   apply(settings, data, { rebuild = false } = {}) {
-    const previous = this.selection;
+    const previous = this.selection, extras = this.group.filter(item => item !== previous);
     this.select(null);
     shared.data = data;
     if (rebuild) this.engine.builtKey = null;
     else this.engine.createOverlay(this.engine.settings ?? settings, data);
     this.engine.apply(settings);
-    if (previous) this.reselect(previous);
+    if (previous) this.reselect(previous, extras);
   }
 
   setFreeCamera(free) {
@@ -101,23 +126,66 @@ export class Viewport {
   }
   setHelpersVisible(visible) { this.showHelpers = visible; }
 
-  // Sélection : { kind: 'element', id } ou { kind: 'base', name } ; object est l'objet 3D.
-  select(selection) {
+  // Sélection : { kind: 'element', id } ou { kind: 'base', name } (name : cible, nom ou chemin) ;
+  // extras : autres objets de la multi-sélection. object est l'objet 3D.
+  select(selection, extras = []) {
     this.gizmo.detach();
     this.box.visible = false;
+    this.boxes.forEach(box => { this.helpers.remove(box); box.dispose(); });
+    this.boxes = [];
     this.selection = selection;
+    this.group = [];
     if (!selection) return;
-    const object = selection.kind === 'element' ? this.overlay?.holder(selection.id) : this.baseObject(selection.name);
-    selection.object = object ?? null;
-    if (object) { this.gizmo.attach(object); this.box.visible = true; }
+    const resolve = item => item.kind === 'element' ? this.overlay?.holder(item.id) : this.baseObject(item.name);
+    for (const item of [...extras, selection]) {
+      item.object = resolve(item) ?? null;
+      if (item.object && !this.group.some(other => other.object === item.object)) this.group.push(item);
+    }
+    if (!selection.object) return;
+    for (let i = 0; i < this.group.length; i++) {
+      const box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(this.group[i] === selection ? 0x9bd3c0 : 0x6a9fd8));
+      this.boxes.push(box); this.helpers.add(box);
+    }
+    if (this.group.length > 1) {
+      const center = new THREE.Vector3();
+      this.group.forEach(item => center.add(item.object.getWorldPosition(new THREE.Vector3())));
+      this.pivot.position.copy(center.divideScalar(this.group.length));
+      this.pivot.quaternion.identity(); this.pivot.scale.set(1, 1, 1);
+      this.pivot.updateMatrixWorld(true);
+      this.gizmo.attach(this.pivot);
+    } else this.gizmo.attach(selection.object);
   }
-  reselect(selection) { this.select({ kind: selection.kind, id: selection.id, name: selection.name }); }
+  reselect(selection, extras = []) {
+    const plain = item => ({ kind: item.kind, id: item.id, name: item.name });
+    this.select(plain(selection), extras.map(plain));
+  }
 
-  baseObject(name) { return listBaseObjects(this.engine.scene).find(object => object.name === name) ?? null; }
+  baseObject(target) { return resolveTarget(this.engine.scene, target)[0] ?? null; }
   baseObjects() {
     const seen = new Map();
     for (const object of listBaseObjects(this.engine.scene)) if (!seen.has(object.name)) seen.set(object.name, object);
     return [...seen.values()];
+  }
+  // Arborescence des objets de base : racines et enfants affichables.
+  baseRoots() { return this.engine.scene ? baseChildren(this.engine.scene).filter(object => !object.isCamera && isRenderable(object)) : []; }
+  baseKids(object) { return baseChildren(object).filter(child => !child.isCamera && isRenderable(child)); }
+  targetOf(object, counts) { return targetOf(this.engine.scene, object, counts); }
+  // Unité sélectionnée par un clic : on remonte du maillage touché vers ses ancêtres tant
+  // qu'ils restent compacts (un sapin entier, une bougie, la cheminée), sans jamais prendre
+  // tout un décor (« reference:… ») ni une pièce entière.
+  selectionUnit(hit) {
+    const size = object => {
+      const box = new THREE.Box3().setFromObject(object, false);
+      return box.isEmpty() ? 0 : box.getSize(new THREE.Vector3()).length();
+    };
+    let unit = hit, unitSize = size(hit);
+    for (let parent = hit.parent; parent && parent !== this.engine.scene; parent = parent.parent) {
+      if (parent.name?.startsWith('reference:') || parent.name === 'scene-overlay') break;
+      const parentSize = size(parent);
+      if (parentSize > 8 || (parentSize > 2 * unitSize + .6 && parentSize > 2.5)) break;
+      unit = parent; unitSize = parentSize;
+    }
+    return unit;
   }
 
   focus() {
@@ -131,15 +199,26 @@ export class Viewport {
     this.camera.position.copy(center).addScaledVector(direction, Math.max(1.2, size * 1.6));
   }
 
-  // Point du sol (plan y = 0) visé par le centre de la vue : position d'un nouvel élément.
+  // Point du sol visé par le centre de la vue : position d'un nouvel élément. Premier objet
+  // touché s'il regarde vers le haut (sol, table) ; sur un mur, juste devant lui, posé sur le sol.
   dropPoint() {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const point = ray.ray.intersectPlane(ground, new THREE.Vector3());
-    // Vue vers le ciel ou trop rasante : sous la cible de la caméra.
-    const result = point && point.distanceTo(this.camera.position) < 40 ? point : this.orbit.target.clone().setY(0);
-    return result.toArray().map(v => Math.round(v * 100) / 100);
+    const round = point => point.toArray().map(v => Math.round(v * 100) / 100);
+    const scene = this.engine.scene, overlay = this.overlay?.root;
+    const visible = object => { for (let o = object; o; o = o.parent) if (!o.visible || o === overlay) return false; return true; };
+    const hit = ray.intersectObjects(scene.children, true).find(item => item.object.isMesh && !item.object.isInstancedMesh && visible(item.object) &&
+      !(item.object.material?.transparent && item.object.material.opacity < .9) && item.distance < 60);
+    let point = hit ? hit.point.clone() : null;
+    if (hit) {
+      const normal = hit.face?.normal?.clone().transformDirection(hit.object.matrixWorld);
+      if (!normal || normal.y < .6) point.addScaledVector(ray.ray.direction, -.5);
+      else return round(point);
+    }
+    if (!point) point = this.orbit.target.clone();
+    const y = surfaceHeight(scene, point.x, point.z, point.y + .5, overlay);
+    point.y = y ?? 0;
+    return round(point);
   }
 
   installPicking() {
@@ -152,22 +231,26 @@ export class Viewport {
       const rect = this.canvas.getBoundingClientRect();
       pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
       ray.setFromCamera(pointer, this.camera);
-      this.callbacks.onSelect?.(this.pick(ray));
+      this.callbacks.onSelect?.(this.pick(ray, { precise: event.altKey }), { additive: event.shiftKey || event.ctrlKey || event.metaKey });
     });
   }
 
-  pick(ray) {
+  // precise : l'objet exact sous le curseur (Alt+clic) plutôt que son unité.
+  pick(ray, { precise = false } = {}) {
     const visible = object => { for (let o = object; o; o = o.parent) if (!o.visible) return false; return true; };
-    const hits = ray.intersectObjects(this.engine.scene.children, true).filter(hit => !hit.object.isPoints && !hit.object.isSprite && visible(hit.object));
-    const bases = new Set(listBaseObjects(this.engine.scene));
+    const hits = ray.intersectObjects(this.engine.scene.children, true)
+      .filter(hit => !hit.object.isPoints && !hit.object.isSprite && !hit.object.isLine && visible(hit.object) && hit.object.material?.visible !== false);
+    const effect = object => { for (let o = object; o; o = o.parent) if (isEffectObject(o.name)) return true; return false; };
     for (const hit of hits) {
       for (let object = hit.object; object; object = object.parent) {
         if (object.userData.elementId) return { kind: 'element', id: object.userData.elementId };
       }
-      // Objet de base : le plus proche ancêtre nommé qui figure dans la liste éditable.
-      let named = null;
-      for (let object = hit.object; object; object = object.parent) if (bases.has(object)) { named = object; break; }
-      if (named) return { kind: 'base', name: named.name };
+      // Brumes, ombres de contact, reflets : traversés par le clic (Alt+clic pour les atteindre).
+      if (!precise && effect(hit.object)) continue;
+      // Objet de base : unité compacte autour du maillage touché, adressée par sa cible.
+      const unit = precise ? hit.object : this.selectionUnit(hit.object);
+      const target = this.targetOf(unit);
+      if (target) return { kind: 'base', name: target };
     }
     return null;
   }

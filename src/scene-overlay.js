@@ -7,6 +7,8 @@ import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createGifts } from './christmas-tree-scene.js';
 import { TREE_MODELS } from './tree-models.js';
 import { ELEMENT_TYPES } from './scene-data.js';
+import { buildSnowTracks } from './snow-tracks.js';
+import { propBuilders } from './props.js';
 
 const OVERLAY = 'scene-overlay';
 
@@ -63,6 +65,8 @@ const isInterior = id => TREE_MODELS.some(model => model.id === id && model.inte
 
 // Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
 const builders = {
+  tracks: spec => buildSnowTracks(spec),
+  ...propBuilders,
   tree(spec, { textures, settings }) {
     const p = spec.params;
     const model = isInterior(p.model) ? p.model : 'nordmann';
@@ -173,14 +177,123 @@ function applyTransform(object, spec) {
 export function listBaseObjects(scene, maxDepth = 3) {
   const found = [];
   const visit = (object, depth) => {
-    for (const child of object.children) {
-      if (child.name === OVERLAY || child.userData.editorHelper) continue;
+    for (const child of baseChildren(object)) {
       if (child.name && !child.isCamera) found.push(child);
       if (depth < maxDepth) visit(child, depth + 1);
     }
   };
   visit(scene, 1);
   return found;
+}
+
+// --- Adressage des objets de base -------------------------------------------------
+// Une cible (« target » des surcharges, entrée de « remove ») désigne un objet de la scène
+// procédurale :
+//  - par son nom quand il est unique (« wicker », « decorated-tree ») ; un nom porté par
+//    plusieurs objets (ancien format) les désigne tous ;
+//  - sinon par un chemin « ancre/i/j… » : l'ancre est le plus proche ancêtre au nom unique
+//    (vide pour la racine de la scène), suivi des rangs des enfants. Les objets ajoutés par
+//    l'éditeur ou la surcharge ne comptent pas dans les rangs : les chemins restent stables.
+export const isPathTarget = target => typeof target === 'string' && target.includes('/');
+
+// Enfants « de base » : ni la racine de la surcharge, ni les aides de l'éditeur.
+export function baseChildren(object) {
+  return object.children.filter(child => child.name !== OVERLAY && !child.userData.editorHelper);
+}
+
+// Compte des noms dans la scène de base (pour savoir lesquels sont uniques).
+export function nameCounts(scene) {
+  const counts = new Map();
+  const visit = object => {
+    for (const child of baseChildren(object)) {
+      if (child.name) counts.set(child.name, (counts.get(child.name) ?? 0) + 1);
+      visit(child);
+    }
+  };
+  visit(scene);
+  return counts;
+}
+
+function findNamed(scene, name) {
+  const found = [];
+  const visit = object => { for (const child of baseChildren(object)) { if (child.name === name) found.push(child); visit(child); } };
+  visit(scene);
+  return found;
+}
+
+// Cible d'un objet de base (counts : cache facultatif de nameCounts).
+export function targetOf(scene, object, counts = nameCounts(scene)) {
+  const unique = o => o.name && !o.name.includes('/') && counts.get(o.name) === 1;
+  if (unique(object)) return object.name;
+  const indices = [];
+  let node = object;
+  while (node && node !== scene && !(node !== object && unique(node))) {
+    const parent = node.parent;
+    if (!parent) return null;
+    const index = baseChildren(parent).indexOf(node);
+    if (index < 0) return null;
+    indices.unshift(index);
+    node = parent;
+  }
+  if (!node) return null;
+  return `${node === scene ? '' : node.name}/${indices.join('/')}`;
+}
+
+// Objets désignés par une cible (liste vide si elle ne correspond à rien).
+export function resolveTarget(scene, target) {
+  if (typeof target !== 'string' || !target) return [];
+  if (!isPathTarget(target)) return findNamed(scene, target);
+  const [anchorName, ...rest] = target.split('/');
+  let node = scene;
+  if (anchorName) {
+    const anchors = findNamed(scene, anchorName);
+    if (anchors.length !== 1) return [];
+    node = anchors[0];
+  }
+  for (const part of rest) {
+    if (!/^\d+$/.test(part)) return [];
+    node = baseChildren(node)[Number(part)];
+    if (!node) return [];
+  }
+  return node === scene ? [] : [node];
+}
+
+// Un objet (ou ses descendants) produit-il quelque chose à l'écran ?
+export function isRenderable(object) {
+  let found = false;
+  object.traverse(child => { found ||= child.isMesh || child.isPoints || child.isLine || child.isSprite || child.isLight; });
+  return found;
+}
+
+// Hauteur de la surface (sol, neige, plancher) sous le point (x, z), cherchée vers le bas
+// depuis fromY : premier maillage opaque dont la face regarde vers le haut. Les arbres
+// instanciés, particules et objets transparents sont ignorés. null si rien n'est trouvé.
+const surfaceRay = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), origin = new THREE.Vector3();
+const surfaceBox = new THREE.Box3();
+export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
+  const candidates = [];
+  const visit = object => {
+    if (!object.visible || object === skip || object.userData.editorHelper) return;
+    if (object.isMesh && !object.isInstancedMesh && !object.isSkinnedMesh) {
+      const material = Array.isArray(object.material) ? object.material[0] : object.material;
+      if (material && !(material.transparent && material.opacity < .9) && material.colorWrite !== false && material.visible !== false) {
+        if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+        surfaceBox.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld);
+        if (x >= surfaceBox.min.x - .01 && x <= surfaceBox.max.x + .01 && z >= surfaceBox.min.z - .01 && z <= surfaceBox.max.z + .01 &&
+            surfaceBox.min.y <= fromY) candidates.push(object);
+      }
+    }
+    for (const child of object.children) visit(child);
+  };
+  visit(scene);
+  if (!candidates.length) return null;
+  surfaceRay.set(origin.set(x, fromY, z), down);
+  surfaceRay.far = 200;
+  for (const hit of surfaceRay.intersectObjects(candidates, false)) {
+    const normal = hit.face?.normal?.clone().transformDirection(hit.object.matrixWorld);
+    if (!normal || Math.abs(normal.y) > .45) return hit.point.y;
+  }
+  return null;
 }
 
 // Studio vide : sol enneigé, ciel nocturne et lumière principale qui projette des ombres.
@@ -209,6 +322,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   const models = new Map();
   const items = new Map();
   const touched = new Map();
+  let settled = false;
   let current = settings;
   const context = {
     textures, onLoad, onError,
@@ -220,6 +334,8 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   };
 
   function create(spec) {
+    // Copie : le document de l'éditeur est modifié en place avant d'être revalidé.
+    spec = structuredClone(spec);
     const built = builders[spec.type](spec, context);
     const holder = new THREE.Group();
     holder.name = `element:${spec.id}`;
@@ -232,11 +348,20 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
         new THREE.MeshBasicMaterial({ color: srgb(spec.params.color), toneMapped: false }));
       marker.userData.editorHelper = true; holder.add(marker);
     }
+    holder.visible = !spec.hidden;
     root.add(holder);
     const item = { spec, holder, built };
     items.set(spec.id, item);
     built.apply?.(current);
+    place(item);
     return item;
+  }
+
+  // Éléments posés sur le relief (traces dans la neige, congères) : recalés après chaque déplacement.
+  function place(item) {
+    if (!item.built.place) return;
+    scene.updateMatrixWorld();
+    item.built.place(item.holder, (x, z, fromY) => surfaceHeight(scene, x, z, fromY, root));
   }
 
   function remove(id) {
@@ -248,25 +373,37 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     items.delete(id);
   }
 
+  // État d'origine d'un objet de base, relevé avant toute modification (surcharge ou poignée).
+  function capture(object) {
+    if (!touched.has(object)) touched.set(object, { position: object.position.clone(), quaternion: object.quaternion.clone(),
+      scale: object.scale.clone(), visible: object.visible, hidden: false });
+    return touched.get(object);
+  }
+  function restore(object, original) {
+    object.position.copy(original.position); object.quaternion.copy(original.quaternion); object.scale.copy(original.scale);
+    // Visibilité : seulement si c'est la surcharge qui l'a masqué (le moteur gère les variantes).
+    if (original.hidden && !object.visible) object.visible = original.visible;
+    original.hidden = false;
+  }
+
   function applyBase(next) {
     data = next ?? data;
-    const removed = new Set(data?.remove ?? []);
-    const overrides = new Map((data?.overrides ?? []).map(item => [item.target, item]));
     // Rétablit d'abord les objets modifiés auparavant, puis applique l'état demandé.
-    for (const [object, original] of touched) {
-      object.position.copy(original.position); object.quaternion.copy(original.quaternion); object.scale.copy(original.scale);
-      if (original.hidden) object.visible = original.visible;
+    for (const [object, original] of touched) restore(object, original);
+    for (const item of data?.overrides ?? []) {
+      for (const object of resolveTarget(scene, item.target)) {
+        capture(object);
+        if (item.position) object.position.fromArray(item.position);
+        if (item.rotation) object.rotation.set(...item.rotation.map(THREE.MathUtils.degToRad));
+        if (item.scale) object.scale.fromArray(item.scale);
+      }
     }
-    touched.clear();
-    for (const object of listBaseObjects(scene)) {
-      const override = overrides.get(object.name);
-      if (!override && !removed.has(object.name)) continue;
-      touched.set(object, { position: object.position.clone(), quaternion: object.quaternion.clone(), scale: object.scale.clone(),
-        visible: object.visible, hidden: removed.has(object.name) });
-      if (override?.position) object.position.fromArray(override.position);
-      if (override?.rotation) object.rotation.set(...override.rotation.map(THREE.MathUtils.degToRad));
-      if (override?.scale) object.scale.fromArray(override.scale);
-      if (removed.has(object.name)) object.visible = false;
+    for (const target of data?.remove ?? []) {
+      for (const object of resolveTarget(scene, target)) {
+        const original = capture(object);
+        if (!original.hidden) { original.visible = object.visible; original.hidden = true; }
+        object.visible = false;
+      }
     }
   }
 
@@ -281,26 +418,37 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       current = next;
       items.forEach(item => item.built.apply?.(next));
       applyBase();
+      // Premier réglage : la scène de base est en place, les éléments posés sur le relief s'y recalent.
+      if (!settled) { settled = true; items.forEach(place); }
     },
     animate(time, next = current) { items.forEach(item => item.built.animate?.(time, next)); },
     // Mise à jour d'un élément : simple transformation, ou reconstruction si ses paramètres changent.
     setElement(spec) {
+      spec = structuredClone(spec);
       const item = items.get(spec.id);
       if (item && item.spec.type === spec.type && item.spec.model === spec.model &&
           JSON.stringify(item.spec.params) === JSON.stringify(spec.params)) {
+        const moved = JSON.stringify([item.spec.position, item.spec.rotation, item.spec.scale]) !== JSON.stringify([spec.position, spec.rotation, spec.scale]);
         item.spec = spec; applyTransform(item.holder, spec);
+        item.holder.visible = !spec.hidden;
+        if (moved) place(item);
         return item.holder;
       }
       remove(spec.id);
       return create(spec).holder;
     },
     removeElement: remove,
+    // Recale un élément sur le relief (après un déplacement à la poignée).
+    placeElement(id) { const item = items.get(id); if (item) place(item); },
     setBase: applyBase,
+    // À appeler avant de déplacer un objet de base à la main : son état d'origine est conservé.
+    captureBase: capture,
     holder: id => items.get(id)?.holder ?? null,
     ready: () => Promise.all([...items.values()].map(item => item.built.ready).filter(Boolean)),
     dispose() {
       [...items.keys()].forEach(remove);
-      for (const [object, original] of touched) if (original.hidden) object.visible = original.visible;
+      // La scène de base retrouve son état d'origine (une nouvelle surcharge peut suivre).
+      for (const [object, original] of touched) restore(object, original);
       touched.clear();
       scene.remove(root);
       for (const promise of models.values()) promise.then(gltf => disposeObject(gltf.scene)).catch(() => {});

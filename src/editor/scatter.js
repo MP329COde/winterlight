@@ -196,13 +196,13 @@ export function openScatterDialog(ui, { types, models = {}, existing = [], area:
     const keys = state.type === 'tree' ? TREE_SCATTER_PARAMS.filter(key => spec.params[key])
       : Object.keys(spec.params).filter(key => key !== 'height' && ['number', 'enum'].includes(spec.params[key].type));
     for (const key of keys) {
-      const rule = spec.params[key], name = PARAM_LABELS[key] ?? key, label = spec.help?.[key] ? `${name} — ${spec.help[key]}` : name;
+      const rule = spec.params[key], name = spec.labels?.[key] ?? PARAM_LABELS[key] ?? key, label = spec.help?.[key] ? `${name} — ${spec.help[key]}` : name;
       if (rule.type === 'number') {
         const d = spec.defaults[key];
         controls.params[key] = pair(label, [d, d], rule);
       } else if (rule.type === 'enum') {
         // Sapins : décorations et guirlandes variées par défaut ; autres types : la valeur par défaut seule.
-        controls.params[key] = checklist(label, rule.values.map(v => [v, valueLabels[v] ?? v]), type === 'tree' ? undefined : [spec.defaults[key]]);
+        controls.params[key] = checklist(label, rule.values.map(v => [v, spec.valueLabels?.[v] ?? valueLabels[v] ?? v]), state.type === 'tree' ? undefined : [spec.defaults[key]]);
       } else continue;
       nodes.push(controls.params[key]);
     }

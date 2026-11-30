@@ -154,6 +154,86 @@ export const ELEMENT_TYPES = {
   }
 };
 
+// Éléments de vie (extérieurs surtout) : traces dans la neige et accessoires procéduraux.
+// labels : libellés des paramètres propres au type ; valueLabels : libellés des valeurs.
+Object.assign(ELEMENT_TYPES, {
+  tracks: {
+    label: 'Traces dans la neige', category: 'outdoor',
+    description: 'Empreintes de pas, d’animaux, traces de luge ou de ski imprimées dans la neige. La piste part du repère de l’élément et avance vers l’avant (axe −Z) ; elle épouse le relief du sol, y compris celui des vues par les fenêtres.',
+    params: { kind: choice('boots', 'deer', 'fox', 'hare', 'sled', 'ski'), length: num(.5, 40, .1), curve: num(-180, 180, 1),
+      density: int(1, 6), depth: num(.005, .15, .005), seed: int(0, 999) },
+    defaults: { kind: 'boots', length: 6, curve: 15, density: 1, depth: .04, seed: 1 },
+    labels: { kind: 'Type de traces', length: 'Longueur (m)', curve: 'Courbure (°)', density: 'Densité (passages)', depth: 'Profondeur (m)', seed: 'Variante' },
+    valueLabels: { boots: 'Pas de randonneur', deer: 'Chevreuil', fox: 'Renard', hare: 'Lièvre', sled: 'Luge', ski: 'Ski de fond' },
+    help: {
+      kind: 'Ce qui a laissé la piste : bottes, sabots de chevreuil, renard (pas alignés), lièvre (bonds), patins de luge ou skis avec bâtons.',
+      length: 'Longueur de la piste en mètres, depuis le repère de l’élément.',
+      curve: 'Virage total de la piste sur sa longueur, en degrés (négatif : vers la gauche).',
+      density: 'Nombre de passages côte à côte : 1 pour une piste isolée, davantage pour un sentier battu.',
+      depth: 'Profondeur des empreintes en mètres : 1 cm pour une neige dure, 10 cm pour une poudreuse.',
+      seed: 'Change le tirage aléatoire (irrégularités des pas, écarts entre passages).'
+    }
+  },
+  snowdrift: {
+    label: 'Congère', category: 'outdoor',
+    description: 'Tas de neige soufflé par le vent, pente douce d’un côté et corniche plus raide de l’autre. Sert à adoucir un pied de mur, une lisière ou à cacher une jonction de sol.',
+    params: { width: num(.3, 12), depth: num(.3, 12), height: num(.05, 2), seed: int(0, 999) },
+    defaults: { width: 2.4, depth: 1.4, height: .45, seed: 1 },
+    labels: { seed: 'Variante' },
+    help: {
+      width: 'Largeur de la congère (axe X), en mètres.', depth: 'Profondeur de la congère (axe Z), en mètres.',
+      height: 'Hauteur au sommet, en mètres.', seed: 'Change la forme (ondulations, crête).'
+    }
+  },
+  snowman: {
+    label: 'Bonhomme de neige', category: 'outdoor',
+    description: 'Bonhomme de neige à trois boules tassées, yeux et boutons de charbon, nez en carotte, bras en branches, écharpe et chapeau.',
+    params: { height: num(.4, 2.5, .05), scarf: color, hat: bool, arms: bool, seed: int(0, 999) },
+    defaults: { height: 1.5, scarf: '#a8242c', hat: true, arms: true, seed: 1 },
+    labels: { scarf: 'Écharpe', hat: 'Chapeau', arms: 'Bras en branches', seed: 'Variante' },
+    help: {
+      height: 'Hauteur totale, chapeau compris, en mètres.', scarf: 'Couleur de l’écharpe en laine.',
+      hat: 'Coiffe le bonhomme d’un chapeau haut-de-forme.', arms: 'Ajoute deux branches en guise de bras.',
+      seed: 'Change les irrégularités des boules et la pose des bras.'
+    }
+  },
+  lantern: {
+    label: 'Lanterne', category: 'outdoor',
+    description: 'Lanterne en métal vitrée avec une bougie allumée et sa lueur chaude. À poser sur une marche, un muret, au bord d’un sentier ou sur une table.',
+    params: { height: num(.15, 1.2, .01), metal: color, lit: bool, glow: num(0, 4, .05) },
+    defaults: { height: .38, metal: '#24262a', lit: true, glow: 1 },
+    labels: { metal: 'Métal', glow: 'Intensité de la lueur' },
+    help: {
+      height: 'Hauteur de la lanterne, anse comprise, en mètres.', metal: 'Couleur du métal (noir, laiton, cuivre…).',
+      lit: 'Allume la bougie : flamme et lumière portée.', glow: 'Puissance de la lueur (1 : bougie normale).'
+    }
+  },
+  logpile: {
+    label: 'Tas de bûches', category: 'outdoor',
+    description: 'Bûches fendues empilées en rangées, écorce et bois de bout visibles, avec une couche de neige sur le dessus en extérieur.',
+    params: { length: num(.25, 1.5), width: num(.3, 4), rows: int(1, 8), snow: bool, seed: int(0, 999) },
+    defaults: { length: .5, width: 1.1, rows: 4, snow: true, seed: 1 },
+    labels: { length: 'Longueur des bûches (m)', width: 'Largeur du tas (m)', rows: 'Rangées', snow: 'Neige sur le dessus', seed: 'Variante' },
+    help: {
+      length: 'Longueur des bûches (profondeur du tas), en mètres.', width: 'Largeur du tas, en mètres.',
+      rows: 'Nombre de rangées empilées.', snow: 'Dépose une couche de neige sur les bûches du dessus.',
+      seed: 'Change le diamètre et la disposition des bûches.'
+    }
+  },
+  sled: {
+    label: 'Luge', category: 'outdoor',
+    description: 'Luge en bois à lattes, patins recourbés à l’avant et corde de traction.',
+    params: { length: num(.6, 1.8, .05), wood: color, runners: choice('wood', 'metal'), rope: bool, snow: bool },
+    defaults: { length: 1, wood: '#8a5a32', runners: 'metal', rope: true, snow: false },
+    labels: { length: 'Longueur (m)', wood: 'Bois', runners: 'Patins', rope: 'Corde', snow: 'Neige sur les lattes' },
+    valueLabels: { wood: 'Bois', metal: 'Acier' },
+    help: {
+      length: 'Longueur de la luge, en mètres.', wood: 'Teinte du bois des lattes.', runners: 'Patins en bois cintré ou cerclés d’acier.',
+      rope: 'Corde de traction nouée à l’avant.', snow: 'Un peu de neige déposée sur les lattes.'
+    }
+  }
+});
+
 // Objets procéduraux des scènes de base, tels que la hiérarchie de l'éditeur les liste
 // (noms Three.js ; les noms « famille:variante » sont décrits par leur famille).
 export const BASE_OBJECT_HELP = {
@@ -189,6 +269,17 @@ export const BASE_OBJECT_HELP = {
   'chalet-building': 'Bâtiment du chalet vu de l’extérieur.', 'reflecting-lake': 'Lac gelé qui reflète le ciel.',
   'glasshouse-frame': 'Structure vitrée du jardin d’hiver.', 'string-light-bulbs': 'Guirlande d’ampoules tendue dans le décor.',
   // Studio vide.
+  'contact-shadow': 'Ombre de contact douce posée sous un objet (assombrit le sol à son pied).',
+  haze: 'Voile de brume de la vue par la fenêtre.', 'valley-mist': 'Brume de vallée au loin.',
+  curtain: 'Rideau de la fenêtre.', 'window-dressing': 'Habillage de la fenêtre : rideaux et tringle.',
+  'tree-contact': 'Ombre douce au pied du sapin.', 'tree-skirt': 'Jupe de sapin posée au sol.',
+  'tree-led-halos': 'Halos lumineux des ampoules de la guirlande.', cushions: 'Coussins du canapé.',
+  'cabin-bounce': 'Lumière de rebond qui éclaire doucement la pièce.', 'far-range': 'Montagnes lointaines.',
+  'life-distant-cabin': 'Chalet lointain aux fenêtres allumées, dans le paysage.', 'chimney-smoke': 'Fumée qui s’échappe d’une cheminée.',
+  steam: 'Vapeur qui monte d’une boisson chaude.', plume: 'Panache de fumée ou de vapeur.', 'hot-chocolate': 'Tasse de chocolat chaud fumante.',
+  'sleeping-cat': 'Chat endormi en boule.', 'glass-reflection': 'Reflet de la pièce dans la vitre de la fenêtre.',
+  'glass-reflection-probe': 'Capture utilisée pour calculer le reflet de la vitre (technique).', 'reflection-closure': 'Fermeture du reflet de la vitre (technique).',
+  'sill-snow': 'Neige accumulée sur le rebord de la fenêtre.', 'branch-snowfall': 'Paquets de neige qui tombent des branches.',
   studio: 'Studio vide : sol et éclairage neutres.', 'studio-ground': 'Sol enneigé du studio vide.',
   'studio-sky': 'Lumière d’ambiance du ciel (éclaire tout uniformément).', 'studio-key': 'Lumière principale du studio, qui projette les ombres.'
 };
@@ -197,6 +288,7 @@ export const BASE_FAMILY_HELP = {
   conifer: 'Conifère du paysage (sapins de la forêt ou de l’arrière-plan), un objet par modèle d’arbre.',
   'tree-foliage': 'Feuillage du sapin décoré pour un modèle de conifère.',
   'tree-base': 'Pied du sapin : bois, panier, pot ou support métallique.',
+  'tree-baubles': 'Boules du sapin d’une même finition (laquée, satinée, verre…).',
   reference: 'Décor complet d’une composition (chalet, village, lac…).',
   element: 'Élément ajouté depuis l’éditeur.'
 };
@@ -217,11 +309,31 @@ export const BASE_OBJECT_LABELS = {
   'snow-ground': 'Sol enneigé', rocks: 'Rochers', 'rocks-snow': 'Neige des rochers', 'falling-snow': 'Neige qui tombe',
   'chalet-building': 'Chalet', 'reflecting-lake': 'Lac gelé', 'glasshouse-frame': 'Structure vitrée',
   'string-light-bulbs': 'Guirlande d’ampoules', studio: 'Studio', 'studio-ground': 'Sol du studio',
-  'studio-sky': 'Lumière du ciel', 'studio-key': 'Lumière principale'
+  'studio-sky': 'Lumière du ciel', 'studio-key': 'Lumière principale',
+  'contact-shadow': 'Ombre de contact', haze: 'Brume de la vue', 'valley-mist': 'Brume de vallée', curtain: 'Rideau',
+  'window-dressing': 'Habillage de fenêtre', 'tree-contact': 'Ombre du sapin', 'tree-skirt': 'Jupe du sapin',
+  'tree-led-halos': 'Halos des ampoules', cushions: 'Coussins', 'cabin-bounce': 'Lumière de rebond', 'far-range': 'Montagnes lointaines',
+  'life-distant-cabin': 'Chalet lointain', 'chimney-smoke': 'Fumée de cheminée', steam: 'Vapeur', plume: 'Panache de fumée',
+  'hot-chocolate': 'Chocolat chaud', 'sleeping-cat': 'Chat endormi', 'glass-reflection': 'Reflet de la vitre',
+  'glass-reflection-probe': 'Capture du reflet', 'reflection-closure': 'Fermeture du reflet', 'sill-snow': 'Neige du rebord',
+  'branch-snowfall': 'Neige qui tombe des branches', 'valley-mist': 'Brume de vallée', 'falling-snow': 'Neige qui tombe', 'reflection-lamp': 'Lampe du reflet'
 };
 
+// Objets purement techniques ou d'ambiance (ombres de contact, brumes, reflets, particules) :
+// la hiérarchie les range dans un groupe « Effets » replié.
+export const EFFECT_OBJECTS = new Set(['contact-shadow', 'reflection-lamp', 'haze', 'valley-mist', 'tree-contact', 'tree-shadow-proxy', 'cabin-bounce',
+  'glass-reflection', 'glass-reflection-probe', 'reflection-closure', 'falling-snow', 'fire-sparks', 'branch-snowfall',
+  'chimney-smoke', 'steam', 'plume', 'studio-sky', 'studio-key']);
+export const isEffectObject = name => EFFECT_OBJECTS.has(name);
+
+// Repli lisible pour un nom technique inconnu : « chimney-smoke » → « Chimney smoke ».
+export function readableName(name) {
+  const text = String(name).replace(/[-_:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return text ? text[0].toUpperCase() + text.slice(1) : String(name);
+}
+
 export const BASE_FAMILY_LABELS = {
-  conifer: 'Conifères du paysage', 'tree-foliage': 'Feuillage du sapin', 'tree-base': 'Pied du sapin',
+  conifer: 'Conifères du paysage', 'tree-foliage': 'Feuillage du sapin', 'tree-base': 'Pied du sapin', 'tree-baubles': 'Boules du sapin',
   reference: 'Décor', element: 'Élément ajouté'
 };
 const TREE_BASE_LABELS = { wood: 'Pied en bois', basket: 'Pied en panier', pot: 'Pied en pot', stand: 'Pied à support métallique' };
@@ -231,10 +343,10 @@ export function baseObjectLabel(name) {
   if (typeof name !== 'string') return '';
   if (BASE_OBJECT_LABELS[name]) return BASE_OBJECT_LABELS[name];
   const index = name.indexOf(':');
-  if (index < 0) return name;
+  if (index < 0) return readableName(name);
   const family = name.slice(0, index), variant = name.slice(index + 1);
   const label = BASE_FAMILY_LABELS[family];
-  if (!label) return name;
+  if (!label) return readableName(name);
   if (!variant) return label;
   return family === 'tree-base' ? TREE_BASE_LABELS[variant] ?? `${label} · ${variant}` : `${label} · ${variant}`;
 }
@@ -251,6 +363,15 @@ const isObject = value => !!value && typeof value === 'object' && !Array.isArray
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const vector = (value, size = 3) => Array.isArray(value) && value.length === size && value.every(finite);
 const HEX = /^#[0-9a-f]{6}$/i;
+
+// Cible d'un objet de base : son nom, ou un chemin « ancre/i/j » (ancre : nom d'un ancêtre,
+// vide pour la racine de la scène ; i, j : rangs des enfants). Voir scene-overlay.js.
+export function validTarget(target) {
+  if (typeof target !== 'string' || !target || target.length > 120) return false;
+  if (!target.includes('/')) return true;
+  const [anchor, ...rest] = target.split('/');
+  return rest.length > 0 && rest.every(part => /^\d{1,4}$/.test(part)) && !/[\s]/.test(anchor);
+}
 
 export function validModelPath(path) {
   return typeof path === 'string' && /^content\/models\/[a-z0-9][a-z0-9._-]{0,80}$/i.test(path) &&
@@ -294,6 +415,8 @@ function validateElement(element, index, errors, ids) {
   }
   const result = { id: element.id, type: element.type, ...transform, params };
   if (typeof element.name === 'string' && element.name.trim()) result.name = element.name.trim().slice(0, 80);
+  if (element.hidden !== undefined && typeof element.hidden !== 'boolean') errors.push(`${where} : hidden doit être vrai ou faux.`);
+  else if (element.hidden) result.hidden = true;
   if (element.type === 'model') {
     if (!validModelPath(element.model)) errors.push(`${where} : modèle « ${element.model} » invalide (fichier .glb ou .gltf dans content/models/).`);
     else result.model = element.model;
@@ -343,13 +466,14 @@ export function validateSceneData(data, { expectedId } = {}) {
   if (data.elements !== undefined && !Array.isArray(data.elements)) errors.push('elements doit être un tableau.');
   const ids = new Set();
   const elements = (Array.isArray(data.elements) ? data.elements : []).map((element, i) => validateElement(element, i, errors, ids)).filter(Boolean);
-  const names = list => Array.isArray(list) && list.every(name => typeof name === 'string' && name.length > 0 && name.length <= 120);
-  if (data.remove !== undefined && !names(data.remove)) errors.push('remove doit être une liste de noms d’objets.');
+  const names = list => Array.isArray(list) && list.every(validTarget);
+  if (data.remove !== undefined && !names(data.remove)) errors.push('remove doit être une liste de noms ou de chemins d’objets (« nom » ou « ancre/0/3 »).');
   const overrides = [];
   if (data.overrides !== undefined) {
     if (!Array.isArray(data.overrides)) errors.push('overrides doit être un tableau.');
     else data.overrides.forEach((item, i) => {
       if (!isObject(item) || typeof item.target !== 'string' || !item.target) { errors.push(`overrides[${i}] : target manquant.`); return; }
+      if (!validTarget(item.target)) { errors.push(`overrides[${i}] : target « ${item.target} » invalide (nom, ou chemin « ancre/0/3 »).`); return; }
       const entry = { target: item.target };
       for (const key of ['position', 'rotation', 'scale']) {
         if (item[key] === undefined) continue;

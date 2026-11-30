@@ -1,8 +1,14 @@
 // Panneaux de l'éditeur : bibliothèque, hiérarchie et inspecteur.
-import { ELEMENT_TYPES, baseObjectLabel, describeBaseObject, isBaseId } from '../scene-data.js';
+import { ELEMENT_TYPES, baseObjectLabel, describeBaseObject, isBaseId, isEffectObject } from '../scene-data.js';
+import { nameCounts } from '../scene-overlay.js';
 import { PARAM_LABELS, VALUE_LABELS, el, field, vectorField } from './fields.js';
 
-const TYPE_ICONS = { tree: '🌲', gift: '🎁', candle: '🕯', light: '💡', primitive: '◼', model: '⬡' };
+const TYPE_ICONS = { tree: '🌲', gift: '🎁', candle: '🕯', light: '💡', primitive: '◼', model: '⬡',
+  tracks: '👣', snowdrift: '❄', snowman: '☃', lantern: '🏮', logpile: '🪵', sled: '🛷' };
+
+// Libellés des valeurs propres aux nouveaux types (Chevreuil, Acier…), sans écraser les existants.
+for (const spec of Object.values(ELEMENT_TYPES)) for (const [value, text] of Object.entries(spec.valueLabels ?? {})) VALUE_LABELS[value] ??= text;
+const paramLabel = (type, key) => ELEMENT_TYPES[type]?.labels?.[key] ?? PARAM_LABELS[key] ?? key;
 
 // Aide d'un champ : petit texte sous le champ, relié au contrôle (aria-describedby)
 // et repris en info-bulle sur le libellé.
@@ -39,17 +45,24 @@ export const SCENE_SETTINGS = {
   moonLight: { type: 'number', min: 0, max: 2, step: .01, label: 'Clair de lune' }
 };
 
+function addGrid(ed, keep) {
+  return el('div', { className: 'ed-add-grid' }, ...Object.entries(ELEMENT_TYPES).filter(keep).map(([type, spec]) => {
+    const button = el('button', { type: 'button', className: 'ed-add', title: `${spec.label} — ${spec.description}` },
+      el('span', { className: 'ed-add-icon', textContent: TYPE_ICONS[type] ?? '◆', ariaHidden: 'true' }), el('span', { textContent: spec.label }));
+    button.setAttribute('aria-description', spec.description);
+    button.dataset.add = type;
+    button.addEventListener('click', () => ed.addElement(type));
+    return button;
+  }));
+}
+
 export function renderLibrary(ed, root) {
   fill(root, 
     el('h3', { textContent: 'Ajouter' }),
-    el('div', { className: 'ed-add-grid' }, ...Object.entries(ELEMENT_TYPES).filter(([type]) => type !== 'model').map(([type, spec]) => {
-      const button = el('button', { type: 'button', className: 'ed-add', title: `${spec.label} — ${spec.description}` },
-        el('span', { className: 'ed-add-icon', textContent: TYPE_ICONS[type], ariaHidden: 'true' }), el('span', { textContent: spec.label }));
-      button.setAttribute('aria-description', spec.description);
-      button.dataset.add = type;
-      button.addEventListener('click', () => ed.addElement(type));
-      return button;
-    })),
+    addGrid(ed, ([type, spec]) => type !== 'model' && spec.category !== 'outdoor'),
+    el('h3', { textContent: 'Vie extérieure' }),
+    el('p', { className: 'ed-hint', textContent: 'Traces dans la neige et accessoires : à poser dehors ou sur le sol des vues par les fenêtres.' }),
+    addGrid(ed, ([, spec]) => spec.category === 'outdoor'),
     (() => {
       const scatter = el('button', { type: 'button', className: 'ed-button secondary ed-scatter', textContent: 'Disperser…',
         title: 'Placer d’un coup de nombreux éléments tous différents (taille, modèle, réglages) dans une zone' });
@@ -77,57 +90,129 @@ export function renderLibrary(ed, root) {
   );
 }
 
+// Libellé d'un objet de base : son nom lisible, sinon une description déduite de sa forme.
+const GEOMETRY_LABELS = { BoxGeometry: 'Boîte', PlaneGeometry: 'Panneau', CylinderGeometry: 'Cylindre', SphereGeometry: 'Sphère',
+  CircleGeometry: 'Disque', TorusGeometry: 'Anneau', TubeGeometry: 'Tube', ConeGeometry: 'Cône', LatheGeometry: 'Pièce tournée',
+  ExtrudeGeometry: 'Pièce profilée', ShapeGeometry: 'Forme plate', RingGeometry: 'Anneau plat', CapsuleGeometry: 'Capsule' };
+export function objectLabel(object) {
+  if (object.name) return baseObjectLabel(object.name);
+  if (object.isLight) return object.isSpotLight ? 'Projecteur' : object.isPointLight ? 'Lumière ponctuelle' : object.isDirectionalLight ? 'Lumière directionnelle'
+    : object.isHemisphereLight ? 'Lumière du ciel' : 'Lumière';
+  if (object.isPoints) return 'Particules';
+  if (object.isMesh) {
+    const box = new object.position.constructor(), size = new object.position.constructor();
+    const bounds = (object.geometry.boundingBox ?? (object.geometry.computeBoundingBox(), object.geometry.boundingBox)).clone().applyMatrix4(object.matrixWorld);
+    bounds.getSize(size); bounds.getCenter(box);
+    const max = Math.max(size.x, size.y, size.z);
+    let label = GEOMETRY_LABELS[object.geometry.type] ?? 'Maillage';
+    if (max > 2 && size.y < max * .06) label = box.y < .4 ? 'Sol' : box.y > 3 ? 'Plafond' : 'Plateau';
+    else if (max > 2.4 && Math.min(size.x, size.z) < max * .06 && size.y > 2) label = 'Mur';
+    return object.isInstancedMesh ? `${label} ×${object.count}` : label;
+  }
+  return `Groupe (${object.children.length})`;
+}
+
 export function renderHierarchy(ed, root) {
-  const { doc, selection } = ed;
-  const selected = item => (selection?.kind === 'element' && selection.id === item) || (selection?.kind === 'base' && selection.name === item);
+  const { doc, viewport: vp } = ed;
+  const additive = event => event.shiftKey || event.ctrlKey || event.metaKey;
+  const choose = (event, item) => additive(event) ? ed.toggleSelect(item) : ed.select(item);
   const rows = doc.elements.map(element => {
-    const row = el('li', { className: `ed-row${selected(element.id) ? ' selected' : ''}`, title: ELEMENT_TYPES[element.type].description },
-      el('span', { className: 'ed-row-icon', textContent: TYPE_ICONS[element.type] }),
-      el('span', { className: 'ed-row-name', textContent: element.name || element.id }),
+    const item = { kind: 'element', id: element.id };
+    const eye = el('button', { type: 'button', className: 'ed-eye', textContent: element.hidden ? '◌' : '●', title: element.hidden ? 'Afficher (H)' : 'Masquer (H)' });
+    eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleElementHidden(element.id); });
+    const row = el('li', { className: `ed-row${ed.isSelected(item) ? ' selected' : ''}${element.hidden ? ' hidden-object' : ''}`, title: `${TYPE_ICONS[element.type] ?? ''} ${ELEMENT_TYPES[element.type].description}` },
+      eye, el('span', { className: 'ed-row-name', textContent: element.name || element.id }),
       el('small', { textContent: ELEMENT_TYPES[element.type].label }));
     row.dataset.element = element.id;
-    row.addEventListener('click', () => ed.select({ kind: 'element', id: element.id }));
+    row.addEventListener('click', event => choose(event, item));
     return row;
   });
+
+  // Objets de la scène : arborescence (racines de la scène, enfants dépliables), cibles calculées une fois.
+  const scene = vp.engine.scene, counts = nameCounts(scene);
   const removed = new Set(doc.remove), moved = new Set(doc.overrides.map(item => item.target));
-  const baseRow = object => {
-    const hidden = removed.has(object.name);
+  const selectedObjects = new Set(ed.selectedItems.filter(item => item.kind === 'base').map(item => vp.baseObject(item.name)).filter(Boolean));
+  // Les ancêtres des objets sélectionnés sont dépliés.
+  ed.openNodes ??= new Set();
+  const openAuto = new Set();
+  for (const object of selectedObjects) for (let o = object.parent; o && o !== scene; o = o.parent) openAuto.add(o);
+  const LIMIT = 150;
+  const nodeRows = (object, depth) => {
+    const target = vp.targetOf(object, counts);
+    if (!target) return [];
+    const item = { kind: 'base', name: target };
+    const hidden = removed.has(target), inactive = !hidden && !object.visible;
+    const kids = vp.baseKids(object);
+    const open = kids.length > 0 && (ed.openNodes.has(target) || openAuto.has(object));
     const eye = el('button', { type: 'button', className: 'ed-eye', textContent: hidden ? '◌' : '●', title: hidden ? 'Afficher' : 'Masquer' });
-    eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleBase(object.name); });
-    const description = describeBaseObject(object.name), label = baseObjectLabel(object.name);
-    const technical = label !== object.name
-      ? el('small', { className: 'ed-row-technical', textContent: object.name, style: 'opacity:.6;font-family:var(--font-mono);font-size:10px' }) : null;
-    const row = el('li', { className: `ed-row base${hidden ? ' hidden-object' : ''}${selected(object.name) ? ' selected' : ''}`,
-      title: [label, label !== object.name ? `(${object.name})` : null, description ? `— ${description}` : null].filter(Boolean).join(' ') },
-    eye, el('span', { className: 'ed-row-name' }, label, technical ? ' ' : null, technical), moved.has(object.name) ? el('small', { textContent: 'déplacé' }) : null);
-    row.dataset.base = object.name;
-    row.addEventListener('click', () => ed.select({ kind: 'base', name: object.name }));
-    return row;
+    eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleBase(target); });
+    const toggle = el('span', { textContent: kids.length ? (open ? '▾ ' : '▸ ') : '', style: 'display:inline-block;min-width:1.1em;color:var(--text-muted)', title: kids.length ? `${kids.length} sous-objet(s)` : '' });
+    toggle.addEventListener('click', event => {
+      if (!kids.length) return;
+      event.stopPropagation();
+      if (open) { ed.openNodes.delete(target); for (let o = object; o && o !== scene; o = o.parent) openAuto.delete(o); } else ed.openNodes.add(target);
+      renderHierarchy(ed, root);
+    });
+    const label = objectLabel(object), description = object.name ? describeBaseObject(object.name) : null;
+    const technical = object.name && label !== object.name ? el('small', { className: 'ed-row-technical', textContent: object.name, style: 'opacity:.6;font-family:var(--font-mono);font-size:10px' }) : null;
+    const badge = hidden ? 'masqué' : moved.has(target) ? 'déplacé' : inactive ? 'inactif' : kids.length ? String(kids.length) : null;
+    const row = el('li', { className: `ed-row base${hidden || inactive ? ' hidden-object' : ''}${ed.isSelected(item) ? ' selected' : ''}`,
+      title: [label, object.name && label !== object.name ? `(${object.name})` : `(${target})`, description ? `— ${description}` : null,
+        inactive ? '— variante inactive (masquée par les réglages de la scène)' : null].filter(Boolean).join(' ') },
+    eye, el('span', { className: 'ed-row-name', style: `padding-left:${depth * 12}px` }, toggle, label, technical ? ' ' : null, technical), badge ? el('small', { textContent: badge }) : null);
+    row.dataset.base = target;
+    row.addEventListener('click', event => choose(event, item));
+    row.addEventListener('dblclick', () => { ed.select(item); vp.focus(); });
+    const list = [row];
+    if (open) {
+      for (const kid of kids.slice(0, LIMIT)) list.push(...nodeRows(kid, depth + 1));
+      if (kids.length > LIMIT) list.push(el('li', { className: 'ed-hint', style: `padding-left:${(depth + 1) * 12 + 34}px`, textContent: `… ${kids.length - LIMIT} autres (cliquez dans la vue pour les atteindre)` }));
+    }
+    return list;
   };
-  // Les objets nommés « famille:variante » (conifères, variantes de décor…) sont regroupés et repliés.
-  const groups = new Map();
-  for (const object of ed.viewport.baseObjects()) {
-    const family = object.name.includes(':') ? object.name.split(':')[0] : '';
-    if (!groups.has(family)) groups.set(family, []);
-    groups.get(family).push(object);
+  // Racines rangées : objets, familles « famille:variante » repliées, effets techniques à part.
+  const groups = new Map(), plain = [], effects = [];
+  const roots = vp.baseRoots();
+  for (const object of roots) {
+    if (isEffectObject(object.name)) effects.push(object);
+    else if (object.name.includes(':') && !object.name.startsWith('reference:')) {
+      const family = object.name.split(':')[0];
+      if (!groups.has(family)) groups.set(family, []);
+      groups.get(family).push(object);
+    } else plain.push(object);
   }
-  const count = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
-  const bases = [...(groups.get('') ?? []).map(baseRow), ...[...groups].filter(([family]) => family).map(([family, list]) => {
-    // Un groupe ouvert à la main reste ouvert quand le panneau est reconstruit.
-    ed.openFamilies ??= new Set();
-    const open = ed.openFamilies.has(family) || list.some(object => selected(object.name) || removed.has(object.name) || moved.has(object.name));
+  ed.openFamilies ??= new Set();
+  const familyBlock = (key, title, tip, list) => {
+    const open = ed.openFamilies.has(key) || list.some(object => selectedObjects.has(object) || openAuto.has(object));
     const details = el('details', { open });
-    details.addEventListener('toggle', () => { if (details.open) ed.openFamilies.add(family); else ed.openFamilies.delete(family); });
-    details.append(el('summary', { title: [`${baseObjectLabel(`${family}:`)} (${family})`, describeBaseObject(`${family}:`)].filter(Boolean).join(' — ') }, el('span', { textContent: baseObjectLabel(`${family}:`) }), el('small', { textContent: String(list.length) })),
-      el('ul', { className: 'ed-list' }, ...list.map(baseRow)));
+    details.addEventListener('toggle', () => { if (details.open) ed.openFamilies.add(key); else ed.openFamilies.delete(key); });
+    details.append(el('summary', { title: tip }, el('span', { textContent: title }), el('small', { textContent: String(list.length) })),
+      el('ul', { className: 'ed-list' }, ...list.flatMap(object => nodeRows(object, 0))));
     return el('li', { className: 'ed-family' }, details);
-  })];
-  fill(root, 
+  };
+  const bases = [...plain.flatMap(object => nodeRows(object, 0)),
+    ...[...groups].map(([family, list]) => familyBlock(family, baseObjectLabel(`${family}:`), [`${baseObjectLabel(`${family}:`)} (${family})`, describeBaseObject(`${family}:`)].filter(Boolean).join(' — '), list)),
+    effects.length ? familyBlock('@effects', 'Effets', 'Ombres de contact, brumes, reflets, particules et lumières techniques.', effects) : null].filter(Boolean);
+  // Objets masqués : rappel avec un bouton pour les rétablir (même ceux enfouis dans l'arborescence).
+  const hiddenRows = doc.remove.map(target => {
+    const object = vp.baseObject(target);
+    const restore = el('button', { type: 'button', className: 'ed-mini', textContent: 'Rétablir', title: 'Afficher à nouveau cet objet' });
+    restore.addEventListener('click', event => { event.stopPropagation(); ed.toggleBase(target); });
+    const row = el('li', { className: `ed-row base hidden-object${ed.isSelected({ kind: 'base', name: target }) ? ' selected' : ''}`, title: target },
+      el('span', { textContent: '◌' }), el('span', { className: 'ed-row-name', textContent: object ? objectLabel(object) : `${target} (introuvable)` }), restore);
+    row.addEventListener('click', event => object && choose(event, { kind: 'base', name: target }));
+    return row;
+  });
+  fill(root,
     el('h3', {}, 'Éléments ajoutés ', el('small', { textContent: String(doc.elements.length) })),
-    rows.length ? el('ul', { className: 'ed-list' }, ...rows) : el('p', { className: 'ed-hint', textContent: 'Ajoutez des sapins, cadeaux, lumières ou modèles depuis la bibliothèque.' }),
-    el('h3', {}, 'Objets de la scène ', el('small', { textContent: String(count) })),
-    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: 'Le studio vide ne contient que le sol et les lumières.' })
+    rows.length ? el('ul', { className: 'ed-list' }, ...rows) : el('p', { className: 'ed-hint', textContent: 'Ajoutez des sapins, cadeaux, lumières, traces ou modèles depuis la bibliothèque.' }),
+    el('h3', {}, 'Objets de la scène ', el('small', { textContent: String(roots.length) })),
+    el('p', { className: 'ed-hint', textContent: 'Maj+clic : sélection multiple · ▸ : sous-objets · double-clic : cadrer.' }),
+    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: 'Le studio vide ne contient que le sol et les lumières.' }),
+    hiddenRows.length ? el('h3', {}, 'Objets masqués ', el('small', { textContent: String(hiddenRows.length) })) : null,
+    hiddenRows.length ? el('ul', { className: 'ed-list' }, ...hiddenRows) : null
   );
+  root.querySelector('.ed-row.selected')?.scrollIntoView?.({ block: 'nearest' });
 }
 
 // replaceChildren n'ignore pas null : on retire les blocs optionnels absents.
@@ -150,6 +235,7 @@ function transformFields(ed, value, commit) {
 export function renderInspector(ed, root) {
   const { doc, selection } = ed;
   ed.transformInputs = null;
+  if (selection && ed.extras.length) { renderMultiInspector(ed, root); return; }
   if (selection?.kind === 'element') {
     const element = doc.elements.find(item => item.id === selection.id);
     if (!element) { ed.select(null); return; }
@@ -161,11 +247,13 @@ export function renderInspector(ed, root) {
       if (element.type === 'model' && key in type.params && !['overrideMaterial', 'castShadow'].includes(key)) return element.params.overrideMaterial;
       return true;
     }).map(([key, rule]) => withHelp(field(key, rule, element.params[key], {
+      label: paramLabel(element.type, key),
       onInput: value => ed.previewParam(element.id, key, value),
       onCommit: value => ed.updateElement(element.id, item => { item.params[key] = value; }, 'element')
     }), type.help?.[key]));
     const actions = el('div', { className: 'ed-actions' },
       button('Dupliquer', () => ed.duplicate(), 'secondary', 'Ctrl+D'),
+      button(element.hidden ? 'Afficher' : 'Masquer', () => ed.toggleHidden(), 'secondary', 'H'),
       button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr'),
       button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'));
     fill(root, 
@@ -180,22 +268,63 @@ export function renderInspector(ed, root) {
   }
   if (selection?.kind === 'base') {
     const object = ed.viewport.baseObject(selection.name);
+    const scene = ed.viewport.engine.scene, counts = nameCounts(scene);
+    const parent = object?.parent && object.parent !== scene ? object.parent : null;
+    const parentTarget = parent ? ed.viewport.targetOf(parent, counts) : null;
+    const kids = object ? ed.viewport.baseKids(object) : [];
     const override = doc.overrides.find(item => item.target === selection.name);
     const toDeg = r => [r.x, r.y, r.z].map(v => v * 180 / Math.PI);
     const current = { position: object ? object.position.toArray() : [0, 0, 0], rotation: object ? toDeg(object.rotation) : [0, 0, 0], scale: object ? object.scale.toArray() : [1, 1, 1] };
     const hidden = doc.remove.includes(selection.name);
     fill(root, 
-      el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'OBJET DE LA SCÈNE' }), el('h2', { textContent: baseObjectLabel(selection.name) }),
-        baseObjectLabel(selection.name) !== selection.name ? el('p', { className: 'ed-hint', textContent: selection.name, style: 'font-family:var(--font-mono);margin-top:0' }) : null,
-        describeBaseObject(selection.name) ? el('p', { className: 'ed-hint ed-type-description', textContent: describeBaseObject(selection.name) }) : null,
-        el('p', { className: 'ed-hint', textContent: 'Objet procédural : vous pouvez le masquer ou le déplacer ; la modification est enregistrée dans la scène.' })),
+      el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'OBJET DE LA SCÈNE' }), el('h2', { textContent: object ? objectLabel(object) : baseObjectLabel(selection.name) }),
+        el('p', { className: 'ed-hint', textContent: selection.name, style: 'font-family:var(--font-mono);margin-top:0' }),
+        object?.name && describeBaseObject(object.name) ? el('p', { className: 'ed-hint ed-type-description', textContent: describeBaseObject(object.name) }) : null,
+        el('p', { className: 'ed-hint', textContent: 'Objet procédural : vous pouvez le déplacer, le masquer ou le supprimer (il est alors masqué dans la scène, et rétablissable) ; la modification est enregistrée dans le JSON de la scène.' }),
+        object && !object.visible && !hidden ? el('p', { className: 'ed-hint', textContent: 'Variante inactive : masquée par les réglages de la scène (modèle de pied, de tapis…).' }) : null),
       section('Affichage', field('visible', { type: 'bool' }, !hidden, { label: 'Visible', onCommit: () => ed.toggleBase(selection.name) })),
       section('Transformation', ...transformFields(ed, current, (key, value) => ed.overrideBase(selection.name, { [key]: value }))),
       el('div', { className: 'ed-actions' }, override ? button('Rétablir la position d’origine', () => ed.resetBase(selection.name), 'secondary') : null,
-        button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F')));
+        button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'),
+        hidden ? button('Rétablir', () => ed.toggleBase(selection.name), 'secondary', 'H') : button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr')),
+      parentTarget || kids.length ? section('Structure',
+        parentTarget ? button(`↑ Parent : ${objectLabel(parent)}`, () => ed.select({ kind: 'base', name: parentTarget }), 'secondary') : null,
+        kids.length ? el('ul', { className: 'ed-list' }, ...kids.slice(0, 40).map(kid => {
+          const target = ed.viewport.targetOf(kid, counts);
+          const row = el('li', { className: `ed-row${kid.visible ? '' : ' hidden-object'}`, title: target ?? '' }, el('span', { textContent: '↳' }),
+            el('span', { className: 'ed-row-name', textContent: objectLabel(kid) }), el('small', { textContent: ed.viewport.baseKids(kid).length ? `${ed.viewport.baseKids(kid).length}` : '' }));
+          if (target) row.addEventListener('click', () => ed.select({ kind: 'base', name: target }));
+          return row;
+        }), kids.length > 40 ? el('li', { className: 'ed-hint', textContent: `… ${kids.length - 40} autres` }) : null) : null,
+        el('p', { className: 'ed-hint', textContent: 'Un clic dans la vue choisit l’objet entier ; Alt+clic la pièce exacte.' })) : null);
     return;
   }
   renderSceneProperties(ed, root);
+}
+
+// Plusieurs objets sélectionnés : liste, actions groupées ; la poignée les déplace ensemble.
+function renderMultiInspector(ed, root) {
+  const items = ed.selectedItems;
+  const label = item => {
+    if (item.kind === 'element') { const element = ed.doc.elements.find(e => e.id === item.id); return element ? `${TYPE_ICONS[element.type] ?? ''} ${element.name || element.id}` : item.id; }
+    const object = ed.viewport.baseObject(item.name);
+    return object ? objectLabel(object) : item.name;
+  };
+  const elements = items.filter(item => item.kind === 'element').length;
+  fill(root,
+    el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'SÉLECTION MULTIPLE' }), el('h2', { textContent: `${items.length} objets` }),
+      el('p', { className: 'ed-hint', textContent: 'La poignée déplace, tourne ou met à l’échelle tout le groupe autour de son centre (G, R, S). Maj+clic retire un objet de la sélection.' })),
+    section('Objets', el('ul', { className: 'ed-list' }, ...items.map(item => {
+      const row = el('li', { className: `ed-row${item === ed.selection ? ' selected' : ''}` }, el('span', { textContent: item.kind === 'element' ? '◆' : '●' }),
+        el('span', { className: 'ed-row-name', textContent: label(item) }), el('small', { textContent: item.kind === 'element' ? 'élément' : 'scène' }));
+      row.addEventListener('click', event => event.shiftKey ? ed.toggleSelect(item) : ed.select(item));
+      return row;
+    }))),
+    el('div', { className: 'ed-actions' },
+      elements ? button('Dupliquer', () => ed.duplicate(), 'secondary', 'Ctrl+D') : null,
+      button('Masquer / afficher', () => ed.toggleHidden(), 'secondary', 'H'),
+      button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr'),
+      button('Désélectionner', () => ed.select(null), 'secondary', 'Échap')));
 }
 
 function button(text, onClick, variant = 'secondary', shortcut) {

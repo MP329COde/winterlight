@@ -20,6 +20,12 @@ import { buildShell, setStatus, openDialog } from './shell.js';
 const ui = buildShell(document.querySelector('#editor'));
 const clone = value => structuredClone(value);
 const json = value => JSON.stringify(value);
+const sameItem = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'element' ? a.id === b.id : a.name === b.name);
+// Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
+const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
+const PLURAL = new Set(['tracks']);
+const added = type => PLURAL.has(type) ? 'ajoutées' : FEMININE.has(type) ? 'ajoutée' : 'ajouté';
+export const SCATTER_TYPES = ['tree', 'gift', 'candle', 'light', 'primitive', 'model', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled', 'tracks'];
 
 const BASE_ENTRIES = [
   ...['fireplace', 'forest', 'tree', 'night', 'cabin'].map(id => ({ id, label: BASE_LABELS[id], group: 'Scènes de l’application' })),
@@ -27,7 +33,7 @@ const BASE_ENTRIES = [
 ];
 
 const ed = {
-  doc: null, saved: null, history: new History(), selection: null, models: [], custom: [], viewport: null,
+  doc: null, saved: null, history: new History(), selection: null, extras: [], models: [], custom: [], viewport: null,
   tab: 'scene', trees: null,
   quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
 
@@ -54,20 +60,26 @@ const ed = {
     this.doc = clone(validateSceneData(doc));
     this.saved = json(this.doc);
     this.history.reset();
-    this.selection = null;
+    this.selection = null; this.extras = [];
     if (!isBaseId(id)) registerScene(this.doc);
     const settings = this.settingsFor(this.doc);
     if (!this.viewport) {
       this.viewport = new Viewport(ui.canvas, {
         settings, data: this.doc,
-        onSelect: selection => this.select(selection),
+        onSelect: (selection, { additive } = {}) => additive ? this.toggleSelect(selection) : this.select(selection),
         onTransformStart: () => this.history.begin(json(this.doc)),
-        onTransform: selection => this.syncTransform(selection),
-        onTransformEnd: () => { this.history.end(json(this.doc)); this.refreshChrome(); },
+        onTransform: (selection, group) => this.syncTransform(selection, group),
+        onTransformEnd: group => {
+          this.history.end(json(this.doc));
+          // Les éléments posés sur le relief (traces) s'y recalent à leur nouvelle place.
+          for (const item of group ?? []) if (item.kind === 'element') this.viewport.overlay?.placeElement(item.id);
+          renderHierarchy(this, ui.hierarchy);
+          this.refreshChrome();
+        },
         onError: message => setStatus(ui, message, 'error')
       });
     } else this.viewport.apply(settings, this.doc, { rebuild: true });
-    history.replaceState(null, '', `?scene=${id}`);
+    history.replaceState(null, '', `?scene=${id}${this.tab === 'trees' ? '&tab=trees' : ''}`);
     ui.sceneSelect.value = id;
     this.renderAll();
     setStatus(ui, `Scène « ${this.doc.label.fr || this.sceneName(id)} » prête.`);
@@ -102,18 +114,35 @@ const ed = {
     if (kind === 'settings' || kind === 'camera' || kind === 'all') viewport.apply(settings, this.doc);
     else if (kind === 'base') { viewport.overlay?.setBase(this.doc); viewport.engine.renderer.shadowMap.needsUpdate = true; }
     if (kind === 'camera' && !viewport.engine.freeCamera) viewport.engine.apply(viewport.engine.requested);
-    this.viewport.select(this.selection ? { ...this.selection } : null);
+    this.viewSelect();
     renderHierarchy(this, ui.hierarchy);
     if (kind !== 'transform') renderInspector(this, ui.inspector);
     else this.updateTransformInputs();
     this.refreshChrome();
   },
 
-  select(selection) {
-    this.selection = selection;
-    this.viewport.select(selection ? { ...selection } : null);
+  // Sélection principale (selection) et autres objets sélectionnés (extras, Maj+clic).
+  select(selection, extras = []) {
+    const plain = item => item && (item.kind === 'element' ? { kind: 'element', id: item.id } : { kind: 'base', name: item.name });
+    this.selection = plain(selection) ?? null;
+    this.extras = this.selection ? extras.map(plain).filter(item => !sameItem(item, this.selection)) : [];
+    this.viewSelect();
     renderHierarchy(this, ui.hierarchy);
     renderInspector(this, ui.inspector);
+  },
+  viewSelect() {
+    this.viewport.select(this.selection ? { ...this.selection } : null, this.extras.map(item => ({ ...item })));
+  },
+  get selectedItems() { return this.selection ? [...this.extras, this.selection] : []; },
+  isSelected(item) { return this.selectedItems.some(other => sameItem(other, item)); },
+  // Maj+clic : ajoute l'objet à la sélection, ou l'en retire s'il y est déjà.
+  toggleSelect(selection) {
+    if (!selection) return;
+    if (!this.selection) { this.select(selection); return; }
+    if (this.isSelected(selection)) {
+      const rest = this.selectedItems.filter(item => !sameItem(item, selection));
+      this.select(rest.at(-1) ?? null, rest.slice(0, -1));
+    } else this.select(selection, this.selectedItems);
   },
 
   // Dispersion : un lot d'éléments tous différents, annulable d'un seul Ctrl+Z.
@@ -121,7 +150,7 @@ const ed = {
     // Centre de la zone : la cible de la caméra (dans la pièce), pas le point visé qui peut passer derrière un mur.
     const target = this.viewport.orbit.target, x = Math.round(target.x * 100) / 100, z = Math.round(target.z * 100) / 100;
     openScatterDialog(ui, {
-      types: ['tree', 'gift', 'candle', 'light', 'primitive', 'model'],
+      types: SCATTER_TYPES,
       models: { tree: interiorModels.map(m => ({ id: m.id, label: m.label })), model: this.models.map(m => ({ path: m.path, name: m.name })) },
       existing: this.doc.elements,
       area: { x, z, width: 4, depth: 4 },
@@ -149,7 +178,7 @@ const ed = {
     this.viewport.overlay.apply(this.viewport.engine.settings);
     this.select({ kind: 'element', id });
     // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
-    setStatus(ui, `${spec.label} ${['candle', 'light', 'primitive'].includes(type) ? 'ajoutée' : 'ajouté'}.`);
+    setStatus(ui, `${spec.label} ${added(type)}.${spec.category === 'outdoor' ? ' Déplacez-le sur la neige (G), orientez-le (R).' : ''}`);
   },
 
   updateElement(id, change, kind) {
@@ -174,7 +203,12 @@ const ed = {
   },
 
   // La poignée déplace l'objet : on recopie sa transformation dans le document.
-  syncTransform(selection) {
+  syncTransform(selection, group = [selection]) {
+    for (const item of group?.length ? group : [selection]) this.syncOne(item);
+    this.updateTransformInputs();
+    ui.dirty.hidden = false; ui.save.classList.add('dirty');
+  },
+  syncOne(selection) {
     const object = selection?.object;
     if (!object) return;
     const round = v => Math.round(v * 1000) / 1000;
@@ -188,8 +222,6 @@ const ed = {
       const override = this.doc.overrides.find(item => item.target === selection.name);
       if (override) Object.assign(override, transform); else this.doc.overrides.push({ target: selection.name, ...transform });
     }
-    this.updateTransformInputs();
-    ui.dirty.hidden = false; ui.save.classList.add('dirty');
   },
   updateTransformInputs() {
     const sel = this.selection, object = this.viewport.selection?.object;
@@ -211,33 +243,71 @@ const ed = {
   },
   resetBase(name) { this.mutate(doc => { doc.overrides = doc.overrides.filter(item => item.target !== name); }, 'base'); },
 
+  // Ctrl+D : duplique les éléments sélectionnés (les objets de la scène ne se dupliquent pas).
   duplicate() {
-    if (this.selection?.kind !== 'element') return;
-    const source = this.doc.elements.find(item => item.id === this.selection.id);
-    const copy = clone(source);
-    copy.id = uniqueId(source.id, this.doc.elements.map(item => item.id));
-    copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
-    this.mutate(doc => { doc.elements.push(copy); }, 'element');
-    this.viewport.overlay.setElement(copy);
+    const sources = this.selectedItems.filter(item => item.kind === 'element').map(item => this.doc.elements.find(element => element.id === item.id)).filter(Boolean);
+    if (!sources.length) {
+      if (this.selection) setStatus(ui, 'Les objets de la scène ne peuvent pas être dupliqués : ajoutez un élément depuis la bibliothèque.', 'error');
+      return;
+    }
+    const taken = this.doc.elements.map(item => item.id), copies = sources.map(source => {
+      const copy = clone(source);
+      copy.id = uniqueId(source.id, taken); taken.push(copy.id);
+      copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
+      return copy;
+    });
+    this.mutate(doc => { doc.elements.push(...copies); }, 'element');
+    for (const copy of copies) this.viewport.overlay.setElement(this.doc.elements.find(item => item.id === copy.id));
     this.viewport.overlay.apply(this.viewport.engine.settings);
-    this.select({ kind: 'element', id: copy.id });
+    const items = copies.map(copy => ({ kind: 'element', id: copy.id }));
+    this.select(items.at(-1), items.slice(0, -1));
+    setStatus(ui, copies.length > 1 ? `${copies.length} éléments dupliqués.` : `Élément « ${copies[0].id} » dupliqué.`);
   },
+  // Suppr : supprime les éléments ; masque les objets de la scène (restaurables par l'œil).
   deleteSelection() {
-    if (this.selection?.kind === 'base') { this.toggleBase(this.selection.name); return; }
-    if (this.selection?.kind !== 'element') return;
-    const id = this.selection.id;
-    this.selection = null;
+    const items = this.selectedItems;
+    if (!items.length) return;
+    const ids = new Set(items.filter(item => item.kind === 'element').map(item => item.id));
+    const targets = items.filter(item => item.kind === 'base').map(item => item.name);
+    this.selection = null; this.extras = [];
     this.viewport.select(null);
-    this.viewport.overlay.removeElement(id);
-    this.mutate(doc => { doc.elements = doc.elements.filter(item => item.id !== id); }, 'element');
-    setStatus(ui, `Élément « ${id} » supprimé.`);
+    ids.forEach(id => this.viewport.overlay.removeElement(id));
+    this.mutate(doc => {
+      doc.elements = doc.elements.filter(item => !ids.has(item.id));
+      doc.remove = [...new Set([...doc.remove, ...targets])];
+    }, targets.length ? 'base' : 'element');
+    const parts = [];
+    if (ids.size) parts.push(ids.size > 1 ? `${ids.size} éléments supprimés` : `Élément « ${[...ids][0]} » supprimé`);
+    if (targets.length) parts.push(targets.length > 1 ? `${targets.length} objets de la scène masqués` : `Objet « ${targets[0]} » masqué (œil de la hiérarchie pour le rétablir)`);
+    setStatus(ui, `${parts.join(' ; ')}.`);
+  },
+  // H : masque ou affiche la sélection (éléments comme objets de la scène), sans la supprimer.
+  toggleHidden() {
+    const items = this.selectedItems;
+    if (!items.length) return;
+    const hide = items.some(item => item.kind === 'element' ? !this.doc.elements.find(e => e.id === item.id)?.hidden : !this.doc.remove.includes(item.name));
+    this.mutate(doc => {
+      for (const item of items) {
+        if (item.kind === 'element') { const element = doc.elements.find(e => e.id === item.id); if (element) element.hidden = hide || undefined; }
+        else doc.remove = hide ? [...new Set([...doc.remove, item.name])] : doc.remove.filter(name => name !== item.name);
+      }
+    }, 'base');
+    for (const item of items) if (item.kind === 'element') this.viewport.overlay.setElement(this.doc.elements.find(e => e.id === item.id));
+    setStatus(ui, hide ? 'Sélection masquée (H pour l’afficher).' : 'Sélection affichée.');
+  },
+  toggleElementHidden(id) {
+    this.mutate(doc => { const element = doc.elements.find(e => e.id === id); if (element) element.hidden = !element.hidden || undefined; }, 'meta');
+    const element = this.doc.elements.find(e => e.id === id);
+    if (element) this.viewport.overlay.setElement(element);
   },
 
   restore(snapshot) {
     if (snapshot === null) return;
     const before = new Set(this.doc.elements.map(item => item.id));
     this.doc = JSON.parse(snapshot);
-    if (this.selection?.kind === 'element' && !this.doc.elements.some(item => item.id === this.selection.id)) this.selection = null;
+    const exists = item => item.kind !== 'element' || this.doc.elements.some(element => element.id === item.id);
+    this.extras = this.extras.filter(exists);
+    if (this.selection && !exists(this.selection)) { this.selection = this.extras.pop() ?? null; }
     // Annuler une suppression : l'élément qui revient est resélectionné.
     const back = this.doc.elements.filter(item => !before.has(item.id));
     if (!this.selection && back.length === 1) this.selection = { kind: 'element', id: back[0].id };
@@ -410,8 +480,29 @@ const ed = {
 
 window.__editor = ed;
 ui.bind(ed);
+// Raccourcis de gestion des éléments (en plus de ceux de shell.js, écoutés avant eux) :
+// G / R / S : déplacer, tourner, mettre à l'échelle (comme Blender ; W et E restent valables),
+// H : masquer ou afficher la sélection, Ctrl+A : sélectionner tous les éléments ajoutés.
+function setGizmoMode(mode) {
+  ed.viewport.setMode(mode);
+  ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+}
+window.addEventListener('keydown', event => {
+  if (ed.tab === 'trees' || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open) return;
+  const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
+  const handled = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+  if (mod && key === 'a') { handled(); const items = ed.doc.elements.map(element => ({ kind: 'element', id: element.id })); ed.select(items.at(-1) ?? null, items.slice(0, -1)); return; }
+  if (mod || event.altKey) return;
+  if (key === 'g') { handled(); setGizmoMode('translate'); }
+  else if (key === 'r') { handled(); setGizmoMode('rotate'); }
+  else if (key === 's') { handled(); setGizmoMode('scale'); }
+  else if (key === 'h') { handled(); ed.toggleHidden(); }
+}, { capture: true });
+ui.modes.forEach((button, i) => { button.title = `${['Déplacer', 'Tourner', 'Mettre à l’échelle'][i]} (${'GRS'[i]})`; });
+ui.help.textContent = 'Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner';
 await ed.refreshSceneList();
 try { ed.models = await api.listModels(); } catch { ed.models = []; }
-const requested = new URLSearchParams(location.search).get('scene');
+// Paramètres lus avant le chargement : loadScene réécrit l'URL (?scene=…).
+const params = new URLSearchParams(location.search), requested = params.get('scene'), requestedTab = params.get('tab');
 await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
-if (['modeles', 'trees'].includes(new URLSearchParams(location.search).get('tab'))) ed.setTab('trees');
+if (['modeles', 'trees'].includes(requestedTab)) ed.setTab('trees');
