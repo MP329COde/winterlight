@@ -159,6 +159,51 @@ function createWaxMaterial() {
   return material;
 }
 
+// Bruit de valeur périodique simple (textures calculées sans canevas).
+function valueNoise(size, cells, seed) {
+  const grid = new Float32Array(cells * cells);
+  let state = seed;
+  for (let i = 0; i < grid.length; i++) grid[i] = (state = (state * 16807) % 2147483647) / 2147483647;
+  return (x, y) => {
+    const fx = x / size * cells, fy = y / size * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+    const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const g = (a, b) => grid[((b % cells) + cells) % cells * cells + ((a % cells) + cells) % cells];
+    return g(ix, iy) * (1 - sx) * (1 - sy) + g(ix + 1, iy) * sx * (1 - sy) + g(ix, iy + 1) * (1 - sx) * sy + g(ix + 1, iy + 1) * sx * sy;
+  };
+}
+function dataTexture(size, height, fill, srgb = true) {
+  const data = new Uint8Array(size * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < size; x++) data.set(fill(x, y), (y * size + x) * 4);
+  const texture = new THREE.DataTexture(data, size, height, THREE.RGBAFormat);
+  if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true; texture.needsUpdate = true;
+  return texture;
+}
+// Fonte : noir graphité légèrement moucheté, plaques de rouille brun-orangé discrètes.
+function rustTexture() {
+  const size = 128, a = valueNoise(size, 6, 7), b = valueNoise(size, 23, 11), c = valueNoise(size, 64, 13);
+  return dataTexture(size, size, (x, y) => {
+    const patch = Math.min(1, Math.max(0, (a(x, y) * .65 + b(x, y) * .35 - .58) / .14));
+    const speck = .85 + .3 * c(x, y);
+    const iron = [28, 27, 27].map(v => v * speck), rust = [92 + 30 * b(x, y), 46 + 12 * c(x, y), 26];
+    return [...iron.map((v, i) => v + (rust[i] - v) * patch * .75), 255];
+  });
+}
+// Cendre poudreuse : alpha irrégulier, dense au fond (contre le foyer), qui s'éclaircit vers l'avant.
+function ashTexture() {
+  const w = 128, h = 48, a = valueNoise(w, 9, 17), b = valueNoise(w, 31, 19), c = valueNoise(w, 90, 23);
+  return dataTexture(w, h, (x, y) => {
+    const back = y / h; // v = 1 : côté foyer
+    const edge = Math.min(1, Math.min(x, w - 1 - x) / (w * .12));
+    const density = Math.max(0, (a(x, y * 2.6) * .6 + b(x, y * 2.6) * .4) - .62 + .55 * back * back) * 1.8;
+    const alpha = Math.min(1, density * edge) * (.55 + .45 * c(x, y * 2.6));
+    const v = 180 + 50 * c(x, y * 2.6);
+    return [v, v * .98, v * .95, Math.round(255 * Math.min(.85, alpha))];
+  });
+}
+
 // Halo de flamme : disque additif très doux (diffusion dans l'air et l'objectif).
 function haloTexture() {
   // Profil calculé (pas de canevas : la scène se construit aussi hors navigateur, dans les tests).
@@ -388,12 +433,22 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   sootWall(.08, 2.7, 1, -1.02, 1.35, -3.1, [1, 36, 14]);
   sootWall(.08, 2.7, 1, 1.02, 1.35, -3.1, [1, 36, 14]);
   addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55);
-  // Chenets en fonte.
-  const iron = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: .9, roughness: .55 });
+  // Chenets et grille en fonte : noir mat graphité, rouille légère par plaques (texture calculée,
+  // sans canevas : la scène se construit aussi hors navigateur).
+  const iron = new THREE.MeshStandardMaterial({ map: rustTexture(), color: 0xffffff, metalness: .55, roughness: .72 });
   for (const x of [-.55, .55]) {
     addMesh(hearth, new THREE.BoxGeometry(.05, .05, .7), iron, x, .3, -2.65);
     addMesh(hearth, new THREE.CylinderGeometry(.025, .025, .3, 8), iron, x, .3, -2.32);
   }
+  // Grille à bûches : deux longerons sur pieds courts, barreaux ronds en travers.
+  for (const x of [-.46, .46]) {
+    addMesh(hearth, new THREE.BoxGeometry(.035, .03, .74), iron, x, .19, -2.7);
+    for (const z of [-2.38, -3.02]) addMesh(hearth, new THREE.BoxGeometry(.03, .06, .03), iron, x, .16, z);
+  }
+  const bar = new THREE.CylinderGeometry(.011, .011, .98, 8).rotateZ(Math.PI / 2);
+  for (let k = 0; k < 6; k++) addMesh(hearth, bar, iron, 0, .2, -2.4 - k * .12);
+  // Barreau avant relevé (retient les bûches).
+  addMesh(hearth, bar, iron, 0, .28, -2.36);
 
   // Lit de braises : morceaux de charbon dont la lueur suit l'intensité du feu.
   const coalSet = textures.pbr('stone', { tone: [1, .55, .25], cells: 12, seed: 33 });
@@ -439,6 +494,33 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   ashMaterial.userData.ember.emberTime = emberMaterial.userData.ember.emberTime;
   ashBed.onBeforeRender = () => { ashMaterial.emissiveIntensity = emberMaterial.emissiveIntensity; };
   hearth.add(ashBed);
+  // Cendre tombée sur les dalles devant l'ouverture : voile gris clair poudreux, irrégulier,
+  // dense contre le foyer et qui s'éclaircit vers la pièce.
+  const ashDust = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .8), new THREE.MeshLambertMaterial({ color: 0x8a8580,
+    map: ashTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  ashDust.rotation.x = -Math.PI / 2; ashDust.position.set(0, .1405, -2.12); ashDust.receiveShadow = true;
+  hearth.add(ashDust);
+  // Quelques braises tombées sur l'âtre : mêmes morceaux, plus petits, qui rougeoient faiblement.
+  const strayMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: coalSet.normalMap,
+    emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 15, crackWidth: .7, gain: .7, ash: true });
+  const strays = new THREE.InstancedMesh(coalGeometry, strayMaterial, 9);
+  {
+    let seed = 91;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const strayColor = new THREE.Color();
+    for (let i = 0; i < strays.count; i++) {
+      t.position.set((random() - .5) * 1.3, .148, -2.42 + random() * random() * .45);
+      t.rotation.set(random() * .6, random() * 6.28, random() * .6);
+      t.scale.setScalar(.25 + random() * .3); t.updateMatrix(); strays.setMatrixAt(i, t.matrix);
+      strayColor.setRGB(...(random() < .35 ? [.16, .155, .15] : [.03, .026, .024]));
+      strays.setColorAt(i, strayColor);
+    }
+    t.scale.setScalar(1);
+  }
+  strays.castShadow = strays.receiveShadow = true;
+  strayMaterial.userData.ember.emberTime = emberMaterial.userData.ember.emberTime;
+  strays.onBeforeRender = () => { strayMaterial.emissiveIntensity = emberMaterial.emissiveIntensity * .9; };
+  hearth.add(strays);
 
   const burningLogs = createBurningLogs(textures);
   burningLogs.root.position.set(0, -.08, -.55);
@@ -562,8 +644,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       holder.add(flame); candle.add(holder); candleFlames.push(flame);
       candle.position.set(x, 3.7, -2.5); candles.add(candle);
       const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
-      // Au niveau de la flamme, à peine devant : la lumière part de la flamme, pas d'un point flottant.
-      light.position.set(x, 3.7 + height + .04, -2.44);
+      // Juste au-dessus de la flamme, dans l'axe : la cire proche n'est éclairée qu'en lumière rasante
+      // (elle garde sa matière) ; la pièce reçoit la même lumière.
+      light.position.set(x, 3.7 + height + .16, -2.48);
       let written = NaN, base = light.intensity;
       flame.onBeforeRender = () => {
         if (light.intensity !== written) base = light.intensity;
@@ -587,19 +670,18 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Trois festons sur le devant de la tablette (accroches en haut, creux entre elles) ; retombées
   // aux deux extrémités. La courbe est reconstruite selon la retombée (garlandModel.sag).
   let curve;
+  // Arête avant de la tablette : z = −2,18, y = 3,70 (tablette 4,4 × 0,3 × 0,68 m) ; extrémités x = ±2,2.
   function garlandCurve(sag) {
-    const dip = .32 * sag, front = -2.14, hang = 3.62;
-    const anchors = [-1.5, -.5, .5, 1.5];
-    const points = [new THREE.Vector3(-2.2, hang - .32 * Math.min(1.4, sag + .3), front - .02), new THREE.Vector3(-2.12, hang, front)];
+    const edge = 3.69, front = -2.11, dip = THREE.MathUtils.clamp(.16 * sag, .06, .3), drop = .35;
+    const anchors = [-2.12, -.71, .71, 2.12];
+    const points = [new THREE.Vector3(-2.25, edge - drop, -2.16), new THREE.Vector3(-2.24, edge - drop * .45, -2.13)];
     anchors.forEach((x, i) => {
-      if (i > 0) points.push(new THREE.Vector3((x + anchors[i - 1]) / 2, hang - dip, front + .05));
-      points.push(new THREE.Vector3(x, hang, front + .01));
+      // Creux du feston : sous l'arête, un peu bombé vers la pièce (le poids l'écarte du bandeau).
+      if (i > 0) points.push(new THREE.Vector3((x + anchors[i - 1]) / 2, edge - dip, front + .04));
+      points.push(new THREE.Vector3(x, edge, front));
     });
-    points.push(new THREE.Vector3(2.12, hang, front), new THREE.Vector3(2.2, hang - .32 * Math.min(1.4, sag + .3), front - .02));
-    // Entre les accroches, le feston passe par le bord de la tablette jusqu'aux extrémités.
-    const full = [points[0], points[1], new THREE.Vector3(-1.85, hang - dip * .7, front + .04), ...points.slice(2, -2),
-      new THREE.Vector3(1.85, hang - dip * .7, front + .04), ...points.slice(-2)];
-    return new THREE.CatmullRomCurve3(full, false, 'centripetal');
+    points.push(new THREE.Vector3(2.24, edge - drop * .45, -2.13), new THREE.Vector3(2.25, edge - drop, -2.16));
+    return new THREE.CatmullRomCurve3(points, false, 'centripetal');
   }
   curve = garlandCurve(1);
   const garlandMaterials = createConiferMaterials(textures, 'fir');
@@ -664,18 +746,22 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const u = Math.min(1, (i + random()) / sprigs);
       curve.getPointAt(u, point); curve.getTangentAt(u, tangent);      up.set(0, 1, 0); side.crossVectors(tangent, up).normalize(); up.crossVectors(side, tangent).normalize();
       // Angle autour de la corde, surtout vers le haut et l'avant (le dos touche le manteau).
-      const a = -Math.PI * .15 + random() * Math.PI * 1.3;
+      // Vers le haut, l'avant et le bas, jamais vers l'arrière (la pierre du bandeau).
+      const a = Math.PI * .5 + random() * Math.PI;
       radial.copy(up).multiplyScalar(Math.sin(a)).addScaledVector(side, -Math.cos(a));
       // Grappes : rameaux regroupés par paquets, plus ou moins écartés de la corde (volume).
-      const offset = .02 + random() * random() * .12;
+      // Festons lisibles : la corde est pincée aux accroches (rameaux plus courts et serrés), pleine aux creux.
+      const swag = THREE.MathUtils.clamp((3.69 - point.y) / THREE.MathUtils.clamp(.16 * sag, .06, .3), 0, 1);
+      const offset = (.02 + random() * random() * .12) * (.45 + .55 * swag);
       point.addScaledVector(radial, offset);
       // Rameau : vers l'extérieur, incliné dans le sens de la pose (les rameaux se chevauchent).
       dir.copy(radial).multiplyScalar(.75).addScaledVector(tangent, (random() < .5 ? 1 : -1) * (.45 + random() * .35))
         .add(normal.set(random() - .5, random() - .5, random() - .5).multiplyScalar(.35)).normalize();
+      if (dir.z < 0) { dir.z *= -.3; dir.normalize(); }
       normal.copy(radial).cross(dir).normalize();
       if (normal.lengthSq() < .01) normal.set(0, 0, 1);
       side.crossVectors(dir, normal).normalize();
-      const s = .15 + random() * .15;
+      const s = (.15 + random() * .15) * (.75 + .3 * swag);
       m.makeBasis(side, dir, normal).scale(scale.set(s * .75, s, 1)).setPosition(point);
       cards.setMatrixAt(i, m);
       needleTint.setRGB(.78 + random() * .3, .85 + random() * .25, .75 + random() * .25).multiply(foliage);
@@ -870,7 +956,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         const top = body.position.y + height*sy/2;
         thread.position.y = top-.02; flame.position.y = top-.002;
         flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
-        light.position.y = 3.7 + (top + .04) / hp.height;
+        light.position.y = 3.7 + (top + .16) / hp.height;
       }
       const gkey = [gp.density, gp.bulbCount, gp.sag, gp.foliageTint].join('|');
       if (gkey !== garlandKey) { buildGarland(gp.density, gp.bulbCount, gp.sag, gp.foliageTint); garlandKey = gkey; }
