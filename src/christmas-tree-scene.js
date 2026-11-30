@@ -1,60 +1,11 @@
 import * as THREE from 'three';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
-import { createRug, pouchGeometry } from './textile-decor.js';
+import { createRug, createGifts } from './textile-decor.js';
 import { selectVariant } from './decor-models.js';
 
-export function createGifts(textures, layout) {
-  const gifts = new THREE.Group();
-  const ribbon = new THREE.MeshPhysicalMaterial({ color: 0xd8b46a, roughness: .35, metalness: .3, sheen: 1, sheenColor: 0xfff0c8, sheenRoughness: .3 });
-  const papers = [
-    textures.pbr('paper', { color: [.42, .04, .04], accent: [.85, .68, .36], seed: 41 }),
-    textures.pbr('paper', { color: [.05, .2, .12], accent: [.9, .88, .82], seed: 42 }),
-    textures.pbr('paper', { color: [.72, .62, .46], accent: [.5, .08, .06], seed: 43 }),
-    textures.pbr('paper', { color: [.08, .12, .28], accent: [.78, .78, .82], seed: 44 })
-  ].map(set => new THREE.MeshStandardMaterial({ ...set, roughness: .7 }));
-  const loop = new THREE.TorusGeometry(1, .28, 10, 24);
-  const felt = new THREE.MeshStandardMaterial({ color: 0x7d2428, roughness: .97, side: THREE.DoubleSide });
-  const pouch = pouchGeometry();
-  const hat = new THREE.CylinderGeometry(1, 1, 1, 48);
-  const variants = [];
-  layout.forEach(([x, z, w, h, d, rotation, paper], i) => {
-    const box = new THREE.Group();
-    const parcel = new THREE.Group(); parcel.name = 'parcel'; box.add(parcel);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 2, 2), papers[paper % papers.length]);
-    body.position.y = h/2;
-    parcel.add(body);
-    const band = (bw, bd) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, h + .006, bd), ribbon);
-      m.position.y = h/2; parcel.add(m);
-    };
-    band(.04, d + .006); band(w + .006, .04);
-    const bowSize = Math.min(w, d) * .14;
-    for (const side of [-1, 1]) {
-      const bow = new THREE.Mesh(loop, ribbon);
-      bow.scale.set(bowSize, bowSize * .8, bowSize * .5);
-      bow.position.set(side * bowSize * .9, h + bowSize * .55, 0);
-      bow.rotation.set(0, 0, side * .5);
-      parcel.add(bow);
-    }
-    const hatbox = new THREE.Group(); hatbox.name = 'hatbox';
-    const cylinder = new THREE.Mesh(hat, papers[(paper+1) % papers.length]);
-    cylinder.scale.set(w*.5,h,d*.5); cylinder.position.y = h/2; hatbox.add(cylinder);
-    const lid = new THREE.Mesh(hat, ribbon);
-    lid.scale.set(w*.53,h*.11,d*.53); lid.position.y = h; hatbox.add(lid);
-    const bag = new THREE.Group(); bag.name = 'pouch';
-    const sack = new THREE.Mesh(pouch, felt); sack.scale.set(w*.46,h*1.5,d*.46); bag.add(sack);
-    const tie = new THREE.Mesh(loop, ribbon); tie.rotation.x = Math.PI/2;
-    tie.scale.set(w*.17,d*.17,.025); tie.position.y = h*1.24; bag.add(tie);
-    box.add(hatbox, bag); variants.push(box);
-    box.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    box.position.set(x, 0, z); box.rotation.y = rotation;
-    gifts.add(box);
-  });
-  gifts.setModel = id => variants.forEach(box => selectVariant(box, id));
-  gifts.setModel('parcel');
-  return gifts;
-}
+// Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
+export { createGifts };
 
 export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium' } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
