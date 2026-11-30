@@ -42,33 +42,59 @@ const fragmentShader = `
       if (r > .985) {
         vec3 center = (cell + .5 + (vec3(hash(cell+1.3), hash(cell+2.7), hash(cell+4.1)) - .5) * .6) / 260.0;
         float dist = length(d - normalize(center)) * 260.0;
-        float magnitude = pow(hash(cell + 7.0), 6.0) * 3.0 + .15;
-        float twinkle = .75 + .25 * sin(time * (1.5 + 3.0 * r) + r * 40.0);
-        vec3 tint = mix(vec3(.75, .85, 1.0), vec3(1.0, .85, .7), hash(cell + 9.0));
-        color += tint * magnitude * twinkle * exp(-dist * dist * 9.0) * smoothstep(-.02, .15, d.y) * starsOn;
+        // Magnitudes en loi de puissance : une multitude d'étoiles à peine visibles, de rares brillantes.
+        float magnitude = pow(hash(cell + 7.0), 9.0) * 3.2 + .06 + .12 * hash(cell + 5.0);
+        // Scintillement : imperceptible au zénith, marqué près de l'horizon (plus d'air turbulent).
+        float low = 1.0 - smoothstep(.05, .55, d.y);
+        float twinkle = 1.0 + (.05 + .4 * low) * (.6 * sin(time * (2.0 + 4.0 * r) + r * 40.0) + .4 * sin(time * (5.3 + 3.0 * hash(cell + 3.0)) + r * 17.0));
+        float temperature = hash(cell + 9.0);
+        vec3 tint = temperature < .2 ? vec3(.72, .82, 1.0) : temperature < .75 ? vec3(.95, .95, 1.0) : temperature < .93 ? vec3(1.0, .9, .74) : vec3(1.0, .76, .55);
+        // Extinction atmosphérique près de l'horizon.
+        color += tint * magnitude * twinkle * exp(-dist * dist * 9.0) * smoothstep(-.02, .2, d.y) * (1.0 - .55 * low) * starsOn;
       }
       // Voie lactée : bande diffuse et poussières sombres.
       vec3 galactic = normalize(vec3(.35, .5, -.8));
       float band = exp(-pow(dot(d, galactic) * 3.2, 2.0));
       float dust = fbm(d * 7.0);
       float clouds = fbm(d * 3.0 + 4.0);
-      color += vec3(.032, .035, .045) * band * smoothstep(.35, .8, clouds) * (1.0 - smoothstep(.45, .7, dust) * .8) * smoothstep(0.0, .25, d.y) * starsOn;
+      color += vec3(.026, .028, .036) * band * smoothstep(.35, .8, clouds) * (1.0 - smoothstep(.45, .7, dust) * .8) * smoothstep(0.0, .25, d.y) * starsOn;
     }
-    // Lune texturée avec halo atmosphérique.
+    // Lune : régolithe texturé, mers sombres et cratères discrets (procéduraux), teinte légèrement
+    // chaude, presque pas d'assombrissement au bord (pleine lune, effet d'opposition). Exposée pour que
+    // le relief reste lisible au lieu d'un disque blanc saturé.
     float c = dot(d, moonDirection);
     float angle = acos(clamp(c, -1.0, 1.0));
     float size = .019;
-    if (angle < size) {
+    if (angle < size * 1.05) {
       vec3 right = normalize(cross(vec3(0, 1, 0), moonDirection));
       vec3 up = cross(moonDirection, right);
       vec2 uv = vec2(dot(d - moonDirection, right), dot(d - moonDirection, up)) / size;
-      float limb = sqrt(max(0.0, 1.0 - dot(uv, uv)));
+      float r = length(uv);
+      float limb = sqrt(max(0.0, 1.0 - r * r));
+      // Coordonnées sur la sphère lunaire : les motifs se resserrent vers le limbe.
+      vec3 sphere = vec3(uv, limb);
       vec3 surface = texture2D(moonMap, uv * .5 + .5).rgb;
-      float edge = 1.0 - smoothstep(.96, 1.0, length(uv));
-      color = mix(color, surface * moonBrightness * (.55 + .45 * limb) * vec3(1.0, .98, .94), edge);
+      float maria = smoothstep(.5, .66, fbm(sphere * 2.3 + vec3(1.7, .3, 4.1)) + .18 * (uv.x - uv.y) * .5);
+      float albedo = mix(1.0, .55, maria) * (.9 + .2 * fbm(sphere * 9.0));
+      // Cratères : cuvettes claires à rebord, quelques-uns à rayons (Tycho, Copernic) très atténués.
+      vec3 cp = sphere * 7.0, ci = floor(cp);
+      vec3 cc = ci + .5 + (vec3(hash(ci), hash(ci + 3.1), hash(ci + 6.7)) - .5) * .7;
+      float cd = length(cp - cc) / (.18 + .25 * hash(ci + 9.2));
+      albedo *= 1.0 + step(.62, hash(ci + 1.9)) * (.18 * exp(-pow((cd - 1.0) * 5.0, 2.0)) - .08 * (1.0 - smoothstep(.0, .9, cd)));
+      float rays = exp(-length(uv - vec2(-.25, -.55)) * 4.0) * (.5 + .5 * sin(atan(uv.y + .55, uv.x + .25) * 23.0));
+      albedo += .12 * rays * (1.0 - maria);
+      vec3 lunar = mix(vec3(1.0), surface / max(dot(surface, vec3(.333)), .05), .35) * albedo * (.86 + .14 * limb);
+      float edge = 1.0 - smoothstep(.975, 1.0, r);
+      color = mix(color, lunar * vec3(1.0, .96, .88) * moonBrightness * .11, edge);
     }
-    color += vec3(.6, .68, .8) * moonBrightness * .004 * exp(-angle * 30.0);
-    color += vec3(.5, .6, .75) * moonBrightness * .0012 * exp(-angle * 4.0);
+    // Auréole (diffusion avant par les aérosols et la brume givrante) : cœur serré, large voile doux.
+    color += vec3(.62, .66, .74) * moonBrightness * .006 * exp(-angle * 28.0);
+    color += vec3(.5, .58, .72) * moonBrightness * .0035 * exp(-angle * 7.0);
+    color += vec3(.42, .5, .66) * moonBrightness * .0009 * exp(-angle * 1.8);
+    // Halo de glace de 22° (cristaux hexagonaux) : anneau à peine perceptible, rougeâtre côté intérieur.
+    float ring = angle - .384;
+    color += moonBrightness * .0007 * (vec3(.9, .55, .4) * exp(-pow((ring + .006) / .007, 2.0)) + vec3(.4, .55, .8) * exp(-pow((ring - .008) / .012, 2.0)))
+      * smoothstep(-.05, .1, d.y);
     gl_FragColor = vec4(color, 1.0);
   }
 `;

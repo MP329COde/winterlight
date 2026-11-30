@@ -8,17 +8,23 @@ import { createBoulderGeometry, createSnowCapGeometry, boulderSpots, MAX_BOULDER
 import { decorParams, resolveDecorSettings } from './decor-models.js';
 import { addSnowSurfaceDetail, createValleyMist } from './snow-ground.js';
 
-// Aurore : rideaux à rayons verticaux, bord inférieur net, émission HDR (vert de l'oxygène
-// à 557,7 nm en bas, rouge-violet de l'azote en altitude).
+// Aurore : voiles repliés (draperies), émission HDR. Le bord inférieur, net, suit une ligne qui
+// ondule et se replie ; là où le voile se présente par la tranche, la lumière s'additionne (plis plus
+// brillants). Rayons fins verticaux qui glissent latéralement, vert de l'oxygène (557,7 nm) en bas,
+// rouge-magenta (630 nm, azote) en haut, intensité qui pulse lentement, extinction près de l'horizon.
 const auroraVertex = `
   varying vec2 uv0;
+  varying vec3 vWorld;
   void main() {
     uv0 = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 const auroraFragment = `
   varying vec2 uv0;
+  varying vec3 vWorld;
   uniform float time;
   uniform float intensity;
   uniform int style;
@@ -28,48 +34,94 @@ const auroraFragment = `
   #define T (time * auroraSpeed)
   float hash(float n) { return fract(sin(n) * 43758.5453); }
   float noise(float x) { float i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(hash(i), hash(i+1.0), f); }
-  float curtain(vec2 uv, float offset, float speed) {
-    float x = uv.x * 3.0 + offset;
-    float base = .22 + .14*sin(x*1.7 + T*speed) + .07*sin(x*4.3 - T*speed*1.6) + .04*noise(x*9.0 + T*.2);
+  // Ligne de base d'un voile et sa pente : plis lents, plus petites ondulations qui se propagent.
+  float fold(float x, float seed) {
+    return .06*sin(x*2.1 + seed + T*.05) + .065*sin(x*5.3 - seed*1.7 - T*.09) + .035*sin(x*9.7 + seed*3.1 + T*.17)
+      + .04*(noise(x*4.0 + seed*7.0 + T*.04) - .5);
+  }
+  // Un voile : retourne (luminance, hauteur relative au-dessus du bord).
+  vec2 curtain(vec2 uv, float seed, float level, float reach) {
+    float x = uv.x * 3.0;
+    float base = level + fold(x, seed);
+    float slope = (fold(x + .01, seed) - fold(x - .01, seed)) / .02;
     float y = uv.y - base;
-    float edge = smoothstep(-.015, .02, y) * exp(-max(y, 0.0) * 3.2);
-    float rays = .45 + .55*noise(uv.x*180.0 + offset*30.0 + T*.6) * noise(uv.x*47.0 - T*.3);
-    return edge * rays;
+    // Bord inférieur net, maximum juste au-dessus, décroissance vers le haut plus ou moins longue.
+    float edge = smoothstep(-.006, .012, y);
+    float height = y / reach;
+    float body = edge * (exp(-max(height, 0.0) * 2.2) * .8 + .2 * exp(-max(height, 0.0) * .6)) * (1.0 - smoothstep(.75, 1.4, height));
+    // Pli vu par la tranche : la lumière traverse plus de voile.
+    float folds = 1.0 + 1.6 * smoothstep(.15, 1.2, abs(slope));
+    // Rayons fins verticaux qui glissent le long du voile.
+    float drift = T * (.25 + .1 * seed);
+    float rays = .35 + .65 * noise(uv.x*230.0 + seed*40.0 + drift*8.0) * (.5 + .5*noise(uv.x*61.0 - drift*3.0 + seed*9.0));
+    rays = mix(rays, 1.0, .25 * smoothstep(0.0, .1, -y + .1));
+    // Chaque voile n'occupe qu'une partie du ciel : il naît, s'étire et s'efface le long de l'horizon.
+    float presence = smoothstep(.28, .62, noise(x * .9 + seed * 5.3 + T * .015));
+    return vec2(body * folds * rays * presence, max(height, 0.0));
   }
   void main() {
     vec2 uv = uv0;
     if (style == 2) uv = vec2(uv.x*1.4, uv.y + .06*sin(uv.x*27.0+T*.09));
-    float a = curtain(uv, 0.0, .11) + .7*curtain(uv, 2.7, .08) + .45*curtain(uv, 5.1, .13);
+    vec2 a1 = curtain(uv, 0.0, .45, .34), a2 = curtain(uv, 2.7, .56, .24), a3 = curtain(uv, 5.1, .38, .18);
+    float a = a1.x + .65*a2.x + .4*a3.x;
+    float h = (a1.x*a1.y + .65*a2.x*a2.y + .4*a3.x*a3.y) / max(a, 1e-4);
     if (style == 1) {
-      float arc = uv.y - .38 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(T*.12);
-      a = .83*exp(-abs(arc)*15.0) * (.8+.2*noise(uv.x*66.0+T*.1));
+      float arc = uv.y - .5 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(T*.12);
+      float above = max(arc, 0.0);
+      a = smoothstep(-.008, .01, arc) * exp(-above*9.0) * (.6 + .4*noise(uv.x*180.0 + T*.6)) * .9;
+      h = above * 4.0;
     }
-    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.75, 1.0, uv0.y));
-    vec3 green = vec3(.12, 1.0, .45);
-    vec3 violet = vec3(.55, .12, .65);
-    vec3 color = mix(green * primary, violet * secondary, smoothstep(.35, .8, uv0.y));
-    if (style == 2) color = mix(vec3(.69,.12,.48) * primary,vec3(.22,.15,.65) * secondary,uv0.y);
-    gl_FragColor = vec4(color * a * fade * .55 * intensity, 1.0);
+    // Pulsation lente, décalée le long du voile.
+    a *= .72 + .28 * sin(T*.31 + uv.x*4.0) * sin(T*.17 + 1.3);
+    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.8, 1.0, uv0.y));
+    // Extinction par la brume vers l'horizon (hauteur angulaire vue depuis la caméra).
+    float elevation = normalize(vWorld - cameraPosition).y;
+    fade *= smoothstep(.0, .16, elevation);
+    vec3 green = vec3(.1, 1.0, .42);
+    vec3 red = vec3(.7, .08, .42);
+    vec3 color = mix(green * primary, red * secondary, smoothstep(.25, 1.0, h));
+    // Liseré rose-magenta sous le bord inférieur des voiles les plus actifs.
+    color += vec3(.5, .05, .3) * primary * exp(-h * 40.0) * .25;
+    if (style == 2) color = mix(vec3(.69,.12,.48) * primary, vec3(.22,.15,.65) * secondary, clamp(h, 0.0, 1.0));
+    gl_FragColor = vec4(color * a * fade * .4 * intensity, 1.0);
   }
 `;
 
+// Étoiles brillantes du dôme : magnitudes en loi de puissance (beaucoup de faibles, quelques
+// brillantes à petite aigrette de diffusion), couleur selon la température (bleutées à orangées),
+// scintillement discret au zénith, plus fort près de l'horizon (turbulence d'une plus grande épaisseur d'air).
 const starVertex = `
   attribute float phase;
   attribute float magnitude;
+  attribute vec3 tint;
   varying float brightness;
+  varying vec3 vTint;
+  varying float vSize;
   uniform float time;
   void main() {
-    brightness = magnitude * (.7 + .3*sin(time*(1.1 + fract(phase)*2.0) + phase));
+    vec3 dir = normalize(position);
+    float low = 1.0 - smoothstep(.05, .6, dir.y);
+    float scint = .06 + .4 * low;
+    float flicker = sin(time*(2.3 + fract(phase)*4.0) + phase) * .6 + sin(time*(5.1 + fract(phase*3.7)*3.0) + phase*2.0) * .4;
+    brightness = magnitude * (1.0 + scint * flicker) * (1.0 - .6 * low);
+    vTint = tint;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-    gl_PointSize = 1.5 + magnitude * 1.8;
+    vSize = 2.0 + magnitude * 2.6;
+    gl_PointSize = vSize;
   }
 `;
 const starFragment = `
   varying float brightness;
+  varying vec3 vTint;
+  varying float vSize;
   void main() {
-    float d = length(gl_PointCoord - .5);
-    float core = exp(-d*d*40.0);
-    gl_FragColor = vec4(vec3(.85,.92,1.0) * brightness * 3.0 * core, core);
+    vec2 q = (gl_PointCoord - .5) * vSize;
+    float r2 = dot(q, q);
+    // Cœur ponctuel (étalé sur ~1 px) et halo de diffusion très faible pour les plus brillantes.
+    float core = exp(-r2 * 1.1);
+    float halo = exp(-r2 * .18) * .06 * smoothstep(.8, 1.6, brightness);
+    float light = brightness * (core + halo);
+    gl_FragColor = vec4(vTint * light * 2.2, 1.0);
   }
 `;
 
@@ -386,21 +438,30 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     }
   }
   // Étoiles brillantes au premier plan du dôme ; le champ stellaire fin est dans le ciel.
-  const count = 260;
-  const positions = new Float32Array(count*3), phases = new Float32Array(count), magnitudes = new Float32Array(count);
+  const count = 320;
+  const positions = new Float32Array(count*3), phases = new Float32Array(count), magnitudes = new Float32Array(count), tints = new Float32Array(count*3);
+  let starSeed = 917;
+  const starRandom = () => ((starSeed = (starSeed * 16807) % 2147483647) - 1) / 2147483646;
+  const temperature = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    const azimuth = ((i*73) % 360) * Math.PI/180 + i*.013;
-    const elevation = .12 + Math.pow(((i*47) % 149)/149, .8) * 1.3;
+    const azimuth = starRandom() * Math.PI * 2;
+    // Répartition uniforme sur la sphère (au-dessus de l'horizon).
+    const elevation = Math.asin(.03 + starRandom() * .97);
     positions[i*3] = Math.cos(azimuth)*Math.cos(elevation)*60;
     positions[i*3+1] = Math.sin(elevation)*60;
     positions[i*3+2] = Math.sin(azimuth)*Math.cos(elevation)*60;
-    phases[i] = i*1.73;
-    magnitudes[i] = .25 + Math.pow(((i*31) % 97)/97, 4) * 1.4;
+    phases[i] = starRandom() * 100;
+    // Loi de puissance : la plupart très faibles, une poignée de brillantes.
+    magnitudes[i] = .12 + Math.pow(starRandom(), 7) * 2.2;
+    const t = starRandom();
+    temperature.setRGB(...(t < .2 ? [.72, .82, 1] : t < .75 ? [.95, .95, 1] : t < .92 ? [1, .9, .74] : [1, .76, .55]));
+    tints.set([temperature.r, temperature.g, temperature.b], i*3);
   }
   const starGeometry = new THREE.BufferGeometry();
   starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   starGeometry.setAttribute('phase', new THREE.BufferAttribute(phases, 1));
   starGeometry.setAttribute('magnitude', new THREE.BufferAttribute(magnitudes, 1));
+  starGeometry.setAttribute('tint', new THREE.BufferAttribute(tints, 3));
   const starMaterial = new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 } }, vertexShader: starVertex, fragmentShader: starFragment,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
