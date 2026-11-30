@@ -16,6 +16,7 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
+import { createLibraryMiddleware } from './library.mjs';
 import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -141,6 +142,7 @@ export function editorPlugin(options = {}) {
       const bakeQueue = createBakeQueue({ root: projectRoot }).start();
       server.middlewares.use(createBakeQueueMiddleware(bakeQueue));
       server.httpServer?.once('close', () => bakeQueue.stop());
+      server.middlewares.use(createLibraryMiddleware({ contentDir: dir }));
       server.middlewares.use(createEditorMiddleware({ ...options, dir }));
     },
     // Les enregistrements de l'éditeur ne doivent pas recharger la page en cours d'édition.

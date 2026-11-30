@@ -1,0 +1,99 @@
+# Bibliothèque de créations (GitHub)
+
+La bibliothèque permet de partager une scène créée dans l’éditeur avec d’autres personnes.
+Chaque création est publiée comme une *release* GitHub d’un dépôt dédié : une archive
+`<scène>.winterlight.tar.gz` qui contient
+
+- la scène (`content/scenes/<id>.json`) ;
+- les modèles 3D qu’elle utilise (`content/models/*.glb`) ;
+- les modèles de sapins personnalisés qu’elle utilise (`content/trees/<id>.json`) ;
+- sa boucle précalculée (`baked/<variante>/` : manifeste, vidéo, affiche) ;
+- un inventaire `winterlight-item.json` (nom, auteur, date, empreinte de rendu, liste des
+  fichiers avec leur empreinte sha256, vérifiée à l’installation).
+
+Tout passe par l’outil officiel GitHub CLI (`gh`) : aucun mot de passe n’est stocké par Winterlight.
+
+## 1. Se connecter
+
+1. Installez GitHub CLI : <https://cli.github.com> (macOS : `brew install gh`, Windows : `winget install GitHub.cli`).
+2. Connectez-vous une fois pour toutes :
+
+   ```sh
+   gh auth login
+   ```
+
+   Choisissez « GitHub.com », puis « Login with a web browser » et suivez les indications.
+3. Vérifiez :
+
+   ```sh
+   node tools/library.mjs auth
+   ```
+
+   Réponse attendue : « Connecté à GitHub en tant que <votre-nom>. »
+
+## 2. Créer le dépôt bibliothèque
+
+Par défaut, la bibliothèque est le dépôt `<votre-nom>/winterlight-library`. Il n’est jamais
+créé automatiquement ; créez-le une fois :
+
+```sh
+gh repo create <votre-nom>/winterlight-library --public --description "Bibliothèque de créations Winterlight"
+```
+
+(`--private` fonctionne aussi : seules les personnes invitées sur le dépôt pourront alors installer.)
+
+Pour utiliser un autre dépôt (bibliothèque familiale, d’un club…), au choix, par ordre de priorité :
+
+- option `--repo propriétaire/dépôt` de la commande ;
+- variable d’environnement `WINTERLIGHT_LIBRARY_REPO=propriétaire/dépôt` ;
+- fichier `.winterlight/library.json` à la racine du projet : `{ "repo": "propriétaire/dépôt" }`.
+
+Si le dépôt n’existe pas, Winterlight s’arrête et affiche la commande `gh repo create` à lancer.
+
+## 3. Publier une création
+
+La boucle doit d’abord être précalculée **sur votre ordinateur**, avec le code de rendu actuel :
+
+```sh
+npm run bake -- --variants <scène>      # ou le bouton « Précalculer » de l’éditeur
+node tools/library.mjs publish <scène> --notes "Quelques mots sur la création"
+```
+
+Si la boucle est absente, ou périmée (son empreinte de rendu ne correspond plus à celle donnée
+par `npm run bake -- --hash`), la publication est refusée avec le message
+« Précalculez d’abord sur votre ordinateur ».
+
+La release reçoit l’étiquette `<scène>-<AAAAMMJJ-HHMM>` ; l’auteur est votre nom GitHub
+(modifiable avec `--author`).
+
+## 4. Voir et installer des créations
+
+```sh
+node tools/library.mjs list
+node tools/library.mjs install <étiquette>
+```
+
+L’installation télécharge l’archive, vérifie chaque fichier (sha256), puis copie la scène, les
+modèles et les sapins dans `content/`, la boucle dans `baked/`, ajoute la variante au catalogue
+`content/bake-catalog.json` et reconstruit `baked/index.json`.
+
+Une scène locale du même identifiant (ou une boucle déjà présente, ou un modèle du même nom mais
+différent) n’est **jamais écrasée** sans `--overwrite` :
+
+```sh
+node tools/library.mjs install <étiquette> --overwrite
+```
+
+## Depuis l’éditeur
+
+Avec `npm run editor`, les mêmes opérations sont disponibles :
+
+| Requête | Effet |
+| --- | --- |
+| `GET /__editor/library` | créations publiées |
+| `GET /__editor/library/auth` | état de la connexion GitHub |
+| `POST /__editor/library/publish/<scène>` | publie (corps JSON facultatif : `notes`, `author`, `repo`) |
+| `POST /__editor/library/install/<étiquette>` | installe (corps JSON facultatif : `overwrite`, `repo`) |
+
+Les requêtes POST exigent l’en-tête `X-Winterlight-Editor: 1` et une origine locale, comme le
+reste de l’API de l’éditeur.
