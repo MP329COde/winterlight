@@ -144,6 +144,131 @@ function scaledBox(w, h, d, texel = 1, segments = [1, 1, 1]) {
   return geometry;
 }
 
+
+// Ombrage de la pièce (murs enduits, parquet) chaîné après le détail de surface des textures :
+//  - occlusion des angles : jonctions mur/sol, mur/plafond et coins de la pièce plus sombres ;
+//  - marbrure basse fréquence de l'enduit (reprises de truelle, chaux inégale) ;
+//  - lumière du feu renvoyée (indirecte) : chaude, décroît avec la distance au foyer, suit
+//    l'intensité de la lumière du feu ;
+//  - parquet : teinte propre à chaque rang de lames (plus blond, plus brun, plus gris).
+// Uniforms partagés : un seul programme par matériau, aucune boucle.
+const roomShadingChunk = `
+  varying vec3 vRoomPos;
+  uniform vec3 roomFirePos;
+  uniform float roomFire;
+  uniform vec4 roomBox; // demi-largeur, z du mur du fond, hauteur, profondeur
+  float roomHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float roomNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+    return mix(mix(roomHash(i), roomHash(i + vec2(1, 0)), u.x), mix(roomHash(i + vec2(0, 1)), roomHash(i + vec2(1, 1)), u.x), u.y);
+  }
+`;
+function roomShading(material, uniforms, { plaster = false, planks = false } = {}) {
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vRoomPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${roomShadingChunk}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 p = vRoomPos;
+          ${plaster ? `
+          // Enduit : marbrure large et douce, voile plus fin.
+          vec2 q = vec2(p.x + p.z, p.y);
+          float m = .6 * roomNoise(q * .45) + .4 * roomNoise(q * 1.7 + 11.0);
+          diffuseColor.rgb *= .9 + .2 * m;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.03, 1.0, .95), roomNoise(q * .2 + 3.0));` : ''}
+          ${planks ? `
+          // Rang de lames (8 par tuile de texture) : teinte et valeur propres.
+          #ifdef USE_MAP
+            float row = floor(vMapUv.y * 8.0), tileX = floor(vMapUv.x);
+            float h = roomHash(vec2(row + 17.0 * floor(vMapUv.y), tileX * 3.1));
+            float g = roomHash(vec2(row * 1.7, tileX + 5.0));
+            diffuseColor.rgb *= mix(vec3(.8, .8, .84), vec3(1.16, 1.07, .96), h) * (.92 + .16 * g);
+          #endif` : ''}
+          // Occlusion des angles et jonctions.
+          float occ = mix(.55, 1.0, smoothstep(.0, .9, p.y));
+          occ *= mix(.6, 1.0, smoothstep(.0, 1.4, roomBox.z - p.y));
+          occ *= mix(.5, 1.0, smoothstep(.0, 1.8, roomBox.x - abs(p.x)));
+          occ *= mix(.55, 1.0, smoothstep(.0, 1.6, p.z - roomBox.y));
+          ${planks ? 'occ = mix(1.0, occ, .6);' : ''}
+          diffuseColor.rgb *= occ;
+        }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          // Lumière du feu renvoyée par la pièce : décroît avec la distance au foyer.
+          vec3 d = vRoomPos - roomFirePos;
+          float fall = 1.0 / (1.0 + dot(d, d) * .45);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, .5, .2) * roomFire * fall;
+        }`);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|room:${plaster ? 1 : 0}${planks ? 1 : 0}`;
+  material.needsUpdate = true;
+}
+
+// Finitions de la pièce : plinthes moulurées sur trois murs, chambranle et appui de fenêtre épais.
+function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight, hearth) {
+  const uniforms = { roomFirePos: { value: new THREE.Vector3() }, roomFire: { value: 0 }, roomBox: { value: new THREE.Vector4(width / 2, wallZ, 7, depth) } };
+  const update = () => {
+    fireLight.getWorldPosition(uniforms.roomFirePos.value);
+    uniforms.roomFire.value = hearth.visible && fireLight.visible ? fireLight.intensity * .012 : 0;
+  };
+  roomShading(room.plaster, uniforms, { plaster: true });
+  const floorMaterial = room.floor.material;
+  roomShading(floorMaterial, uniforms, { planks: true });
+  // Vernis satiné : le reflet du feu s'allonge sur les lames.
+  floorMaterial.roughness = .46;
+  // Sous le vernis, le fil du bois se lit à la couleur, à peine au relief : reflet lisse, non bosselé.
+  floorMaterial.normalScale.setScalar(.35);
+  room.floor.onBeforeRender = update;
+  // Plinthe d'origine : remplacée par une plinthe plus haute, peinte, à moulure.
+  let sill = null, frame = null;
+  root.traverse(mesh => {
+    const p = mesh.geometry?.parameters;
+    if (!mesh.isMesh || mesh.geometry.type !== 'BoxGeometry') return;
+    if (Math.abs(p.width - width) < 1e-3 && Math.abs(p.height - .16) < 1e-3) mesh.visible = false;
+    if (win && Math.abs(p.width - (win.w + .35)) < 1e-3 && Math.abs(p.height - .06) < 1e-3) { sill = mesh; frame = mesh.material; }
+  });
+  const paint = new THREE.MeshStandardMaterial({ color: 0xbdb3a2, roughness: .5 });
+  const add = (geometry, material, x, y, z, ry = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z); mesh.rotation.y = ry;
+    mesh.castShadow = mesh.receiveShadow = true; root.add(mesh);
+    return mesh;
+  };
+  const skirting = (length, x, z, ry) => {
+    add(new THREE.BoxGeometry(length, .2, .028), paint, x, .1, z, ry);
+    // Moulure : quart-de-rond en tête et petite doucine.
+    const cap = add(new THREE.CylinderGeometry(.016, .016, length, 8), paint, x, .2, z, ry);
+    cap.rotation.set(0, ry, Math.PI / 2, 'YXZ');
+  };
+  // Devant le lambris (face avant à 5 cm du mur).
+  skirting(width, 0, wallZ + .064, 0);
+  for (const side of [-1, 1]) skirting(depth, side * (width / 2 - .014), wallZ + depth / 2, side * Math.PI / 2);
+  if (win && frame) {
+    const { x, y, w, h } = win, left = x - w / 2, right = x + w / 2, bottom = y - h / 2, top = y + h / 2;
+    // Chambranle (12 cm, en saillie de 3 cm) avec chapeau mouluré au-dessus.
+    const casing = .13, t = .032, z = wallZ + t / 2;
+    add(new THREE.BoxGeometry(casing, h + casing, t), frame, left - casing / 2, y + casing / 2, z);
+    add(new THREE.BoxGeometry(casing, h + casing, t), frame, right + casing / 2, y + casing / 2, z);
+    add(new THREE.BoxGeometry(w + casing * 2, casing, t), frame, x, top + casing / 2, z);
+    add(new THREE.BoxGeometry(w + casing * 2 + .08, .045, t + .03), frame, x, top + casing + .022, z + .015);
+    // Appui épais (tablette de 4,5 cm qui déborde de 22 cm) et bandeau dessous.
+    if (sill) {
+      sill.geometry.dispose();
+      sill.geometry = new THREE.BoxGeometry(w + casing * 2 + .12, .045, .52);
+      sill.position.set(x, bottom - .0225, wallZ + .1);
+    }
+    add(new THREE.BoxGeometry(w + casing * 2, .12, t), frame, x, bottom - .045 - .06, z);
+  }
+}
+
 export function createFireplaceScene(scene, { textures, cabin = false, settings, quality = 'medium' }) {
   const root = new THREE.Group();
   scene.add(root);
@@ -161,6 +286,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   scene.add(moon);
 
   let floor, room = null;
+  const roomSpec = { width: 18, depth: 16, wallZ: -4, window: { x: -4.6, y: 3.4, w: 2.3, h: 2.6 } };
   if (cabin) {
     const floorSet = textures.pbr('planks', { tone: [.4, .26, .15], planks: 8, seed: 3 }, [15/2.4, 12/1.6]);
     // Parquet ciré : légèrement satiné (un vernis clearcoat coûterait un programme de shader de plus).
@@ -168,7 +294,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       new THREE.MeshStandardMaterial({ ...floorSet, roughness: .82 }), 0, 0, 2, { cast: false });
     floor.rotation.x = -Math.PI/2;
   } else {
-    room = buildRoom(root, textures, { width: 18, depth: 16, wallZ: -4, window: { x: -4.6, y: 3.4, w: 2.3, h: 2.6 }, quality });
+    room = buildRoom(root, textures, { ...roomSpec, quality });
     floor = room.floor;
   }
 
@@ -282,6 +408,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   fireLight.shadow.bias = -.002; fireLight.shadow.radius = 6;
   fireLight.shadow.camera.near = .2;
   hearth.add(fireLight);
+  if (room) refineRoom(root, room, roomSpec, fireLight, hearth);
 
   // Panier de bûches à côté de l'âtre.
   const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [3,1]), roughness: .88 });
@@ -509,7 +636,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1), new THREE.MeshBasicMaterial({ color: 0x050302, map: texture,
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    mesh.position.set(0, 2.38 + .5, -2.522); mesh.visible = false; mesh.userData.noAO = true;
+    mesh.position.set(0, 2.38 + .5, -2.522); mesh.userData.noAO = true;
     hearth.add(mesh);
     return mesh;
   })();
@@ -556,7 +683,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         candles.position.y = garland.position.y = lift;
         soot.color.copy(sootBase).multiplyScalar(hp.soot ? .45 : 1);
         slate.color.copy(slateBase).multiplyScalar(hp.soot ? .7 : 1);
-        smudge.visible = hp.soot;
+        // Voile de suie toujours présent au-dessus de l'ouverture (un foyer qui sert), dense avec « Suie ».
+        smudge.material.opacity = hp.soot ? 1 : .8;
         hearthKey = key;
       }
       burningLogs.setModel(s.logModel, lp);
