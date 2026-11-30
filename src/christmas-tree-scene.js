@@ -4,6 +4,9 @@ import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
 import { addFiberDetail, contactShadow, createRug, createGifts } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
+import { createLifeClock, onSceneRender } from './life-common.js';
+import { createGlassReflections } from './life-glass.js';
+import { createSillSnow } from './life-outdoor.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
@@ -111,7 +114,30 @@ function curtainGeometry(width, height, seed) {
   return geometry;
 }
 
-function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame }) {
+// Rideaux vivants : l'air tiède de la pièce qui monte le long de la vitre froide (et un filet
+// d'air sous la fenêtre) fait respirer à peine le bas du tissu — 1 à 2 cm, très lentement.
+function curtainSway(material, time) {
+  const previous = material.onBeforeCompile;
+  const previousKey = material.customProgramCacheKey?.call(material) ?? '';
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    shader.uniforms.swayTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float swayTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          vec4 wp = modelMatrix * vec4(position, 1.);
+          float hang = clamp((wp.y - 4.) / -3.6, 0., 1.); // 0 à la tringle, 1 au sol
+          float gust = .6 + .4 * sin(swayTime * .13 + wp.x * .7);
+          float sway = sin(swayTime * .55 + wp.x * 2.1 + position.y * .8) * .7 + sin(swayTime * 1.13 - position.x * 5.) * .3;
+          transformed.z += hang * hang * gust * sway * .016;
+          transformed.x += hang * hang * gust * sin(swayTime * .41 + wp.x) * .006;
+        }`);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|wl-curtain-sway`;
+}
+
+function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime }) {
   const group = new THREE.Group(); group.name = 'window-dressing';
   const add = (geometry, material, px, py, pz) => {
     const m = new THREE.Mesh(geometry, material); m.position.set(px, py, pz);
@@ -136,6 +162,7 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame }) {
   const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.5, .14, .12], seed: 63 }, [2, 6]),
     roughness: .95, sheen: .8, sheenRoughness: .55, sheenColor: 0xb06058, side: THREE.DoubleSide });
   addFiberDetail(fabric, [10, 10], { strength: .18, relief: .4 });
+  if (lifeTime) curtainSway(fabric, lifeTime);
   const height = rodY - .03, cw = .78;
   for (const side of [-1, 1]) {
     const cx = side < 0 ? left - .3 : right + .3;
@@ -153,7 +180,7 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame }) {
   scene.add(group);
 }
 
-export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false, dressing = false } = {}) {
+export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false, dressing = false, lifeTime = null, reflections = null } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
   // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: .68, envMapIntensity: 1 }));
@@ -242,16 +269,20 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     const reveal = new THREE.MeshStandardMaterial({ color: 0xd8cfbf, roughness: .8 });
     const jamb = (jw, jh, jd, jx, jy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(jw, jh, jd), reveal); m.position.set(jx, jy, wallZ - jd/2); m.receiveShadow = m.castShadow = true; scene.add(m); };
     jamb(.04, h, .3, left - .02, y); jamb(.04, h, .3, right + .02, y); jamb(w + .08, .04, .3, x, top + .02); jamb(w + .08, .04, .3, x, bottom - .02);
-    view = createWindowView(scene, textures, { wallZ: wallZ - .3, x, quality });
+    view = createWindowView(scene, textures, { wallZ: wallZ - .3, x, quality, time: lifeTime });
     const frame = new THREE.MeshStandardMaterial({ color: 0xeae4d8, roughness: .45 });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .02, metalness: 0, transparent: true, opacity: .05, envMapIntensity: .3, depthWrite: false }));
     glass.position.set(x, y, wallZ - .15); glass.userData.noAO = true; scene.add(glass);
+    reflections?.addPane(glass, w, h);
+    // Neige tassée contre le bas de la vitre, côté extérieur, plus haute dans les angles.
+    const drift = createSillSnow(w - .02, .13, .2, x);
+    drift.position.set(x, bottom - .02, wallZ - .235); scene.add(drift);
     const bar = (bw, bh, px, py, pz = wallZ - .12) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .08), frame); m.position.set(px, py, pz); m.castShadow = true; scene.add(m); };
     bar(w, .09, x, top - .045); bar(w, .12, x, bottom + .06); bar(.09, h, left + .045, y); bar(.09, h, right - .045, y);
     bar(.05, h, x, y); bar(w, .05, x, y + h * .12);
     const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .3), frame);
     sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; scene.add(sill);
-    if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame });
+    if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime });
   }
   return { floor, wall, plaster, view };
 }
@@ -371,7 +402,17 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
   lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
 
-  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true });
+  // Vie : horloge (temps du moteur quand il anime le sapin, sinon temps réel) et reflets de la
+  // pièce dans la vitre (carte cubique capturée de loin en loin, voir life-glass.js).
+  const clock = createLifeClock();
+  const reflections = createGlassReflections(scene, { box: { min: [-12, 0, -5.4], max: [12, 7, 11] }, probe: [0, 1.8, 2.5],
+    enabled: initialQuality !== 'low', closure: [
+      { size: [24, 7], position: [0, 3.5, 11], rotation: [0, Math.PI, 0], color: 0x9c8466 },
+      { size: [24, 16], position: [0, 7, 3], rotation: [Math.PI / 2, 0, 0], color: 0xb0a490 },
+      { lamp: [-8.7, 3.45, 10.9] }] });
+  const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true,
+    lifeTime: clock.time, reflections });
+  onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer); });
   const painting = createPainting();
   painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);
@@ -412,10 +453,11 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
       selectVariant(rug, decorBase('rugModel', s.rugModel));
       rug.setParams(decorParams(s, 'rugModel'));
     },
-    dispose() { room.view?.dispose(); },
+    dispose() { room.view?.dispose(); reflections.dispose(); },
     get branchCount() { return decorated.branchCount; },
     get branchMatrixBytes() { return decorated.branchMatrixBytes; },
     animate(time, mode, strength) {
+      clock.sync(time);
       decorated.animate(time, mode, strength);
       // Le mur est à près de 4 m : la lueur arrière doit porter plus loin que celle du devant.
       // (animate ne recalcule l'intensité que si la guirlande est visible : pas d'emballement.)

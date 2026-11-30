@@ -1,0 +1,168 @@
+import * as THREE from 'three';
+import { contactShadow } from './textile-decor.js';
+
+// ── Chat endormi en boule ────────────────────────────────────────────────────────────────
+// Silhouette simple mais lisible : corps en haricot (ellipsoïde courbé autour du centre), tête
+// posée sur les pattes avant, oreilles, queue enroulée autour du corps. Pelage tigré gris (bandes
+// en travers du dos, ventre et poitrail plus clairs) avec un voile de « sheen » pour le duvet.
+// La respiration (≈ 2,8 s) gonfle le flanc et soulève à peine la tête ; de loin en loin, une
+// oreille frémit. Tout se passe dans le shader de sommets : aucun calcul par image côté CPU.
+// Repère : posé au sol en y = 0, tête vers −x, dos vers +z.
+const PART = { body: 0, head: 1, ear: 2, tail: 3 };
+
+function withAttributes(geometry, part, spine = null) {
+  const n = geometry.attributes.position.count;
+  geometry.setAttribute('catPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
+  geometry.setAttribute('catSpine', new THREE.BufferAttribute(spine ?? new Float32Array(n), 1));
+  return geometry;
+}
+
+// Ellipsoïde courbé : s ∈ [−1, 1] le long de l'échine, enroulé sur un cercle de rayon R.
+function bodyGeometry() {
+  const geometry = new THREE.SphereGeometry(1, 40, 24);
+  const p = geometry.attributes.position, spine = new Float32Array(p.count);
+  const a = .2, b = .13, c = .12, R = .17;
+  for (let i = 0; i < p.count; i++) {
+    const s = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const hip = 1 + .16 * s; // arrière-train plus large que les épaules
+    let ly = y * b * hip, lz = z * c * hip;
+    ly = Math.max(ly, -b * .62) + b * .62; // ventre aplati au sol
+    const theta = s * a / R;
+    const r = R + lz;
+    p.setXYZ(i, Math.sin(theta) * r, ly, R - Math.cos(theta) * r);
+    spine[i] = s;
+  }
+  // La courbure inverse l'axe z (symétrie) : on retourne l'ordre des triangles pour garder les
+  // normales vers l'extérieur.
+  const index = geometry.index.array;
+  for (let i = 0; i < index.length; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
+  geometry.computeVertexNormals();
+  return withAttributes(geometry, PART.body, spine);
+}
+
+function tailGeometry() {
+  const points = [[.24, .05, .08], [.27, .04, -.05], [.17, .035, -.155], [0, .032, -.175], [-.14, .035, -.14], [-.22, .045, -.06]]
+    .map(v => new THREE.Vector3(...v));
+  const curve = new THREE.CatmullRomCurve3(points);
+  const tubular = 40, radial = 10;
+  const geometry = new THREE.TubeGeometry(curve, tubular, .027, radial, false);
+  const p = geometry.attributes.position, center = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= tubular; i++) {
+    const t = i / tubular, taper = 1 - .45 * t;
+    curve.getPointAt(t, center);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      v.fromBufferAttribute(p, k).sub(center).multiplyScalar(taper);
+      v.y *= .85;
+      p.setXYZ(k, center.x + v.x, Math.max(0, center.y + v.y), center.z + v.z);
+    }
+  }
+  geometry.computeVertexNormals();
+  const spine = new Float32Array(p.count);
+  for (let k = 0; k < p.count; k++) spine[k] = 1 + Math.floor(k / (radial + 1)) / tubular; // 1 → 2 le long de la queue
+  return withAttributes(geometry, PART.tail, spine);
+}
+
+function headGeometry() {
+  const head = new THREE.SphereGeometry(.078, 28, 18);
+  head.scale(1.05, .82, 1);
+  // Museau : légère avancée vers l'avant (−x) et le bas.
+  const p = head.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    if (x < -.03) { p.setX(i, x * (1 + .25 * Math.max(0, -y / .056 + .3))); }
+  }
+  head.computeVertexNormals();
+  return withAttributes(head, PART.head);
+}
+
+function earGeometry(side) {
+  const ear = new THREE.ConeGeometry(.03, .06, 4, 1);
+  ear.scale(1, 1, .45);
+  ear.rotateZ(.25); ear.rotateX(side * .45);
+  ear.translate(-.005, .075, side * .043);
+  return withAttributes(ear, PART.ear);
+}
+
+export function createSleepingCat(time, { scale = 1 } = {}) {
+  const group = new THREE.Group();
+  group.name = 'sleeping-cat';
+  const material = new THREE.MeshPhysicalMaterial({
+    color: 0xa8683a, roughness: .9, sheen: .6, sheenRoughness: .6, sheenColor: 0x7a5a40
+  });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.catTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float catTime;
+        attribute float catPart, catSpine;
+        varying float vCatPart, vCatSpine;
+        varying vec3 vCatLocal;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vCatPart = catPart; vCatSpine = catSpine; vCatLocal = position;
+        {
+          // Respiration : inspiration un peu plus courte que l'expiration, pause en fin de souffle.
+          float ph = fract(catTime / 2.8);
+          float breath = smoothstep(0., .38, ph) * (1. - smoothstep(.42, .95, ph));
+          if (catPart < .5) {
+            float flank = smoothstep(-.9, .1, catSpine) * (1. - smoothstep(.6, 1., catSpine)) * smoothstep(.01, .08, position.y);
+            transformed += normal * breath * .0065 * flank;
+          } else if (catPart < 2.5) {
+            transformed.y += breath * .0025;
+            if (catPart > 1.5) {
+              // Frémissement d'oreille, rare et bref.
+              float tw = fract(catTime / 13.7);
+              float flick = sin(tw * 6.2832 * 40.) * (1. - smoothstep(0., .02, tw));
+              transformed.z += flick * .012 * smoothstep(.045, .085, position.y);
+            }
+          } else {
+            // Le bout de la queue ondule à peine.
+            float tip = smoothstep(1.6, 2., catSpine);
+            transformed.x += tip * .006 * sin(catTime * .9);
+          }
+        }`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vCatPart, vCatSpine;
+        varying vec3 vCatLocal;
+        float catHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float catNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(catHash(i), catHash(i + vec2(1, 0)), f.x), mix(catHash(i + vec2(0, 1)), catHash(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          // Tigré : bandes sombres en travers de l'échine, irrégulières ; dessous et poitrail crème.
+          float along = vCatPart < .5 ? vCatSpine * 9. : vCatPart > 2.5 ? vCatSpine * 14. : vCatLocal.x * 40.;
+          float n = catNoise(vCatLocal.xz * 38.) * .9 + catNoise(vCatLocal.xy * 90.) * .3;
+          float stripe = smoothstep(.55, .85, sin(along * 3.1416 + n * 2.2) * .5 + .5);
+          float top = smoothstep(.03, .09, vCatLocal.y + (vCatPart > .5 ? .05 : 0.));
+          vec3 fur = diffuseColor.rgb * (.85 + .3 * catNoise(vCatLocal.xz * 160.));
+          fur = mix(fur, fur * vec3(.68, .58, .5), stripe * top * (vCatPart > 1.5 && vCatPart < 2.5 ? 0. : 1.));
+          float belly = (1. - top) * (vCatPart < .5 ? 1. : 0.) + (vCatPart > .5 && vCatPart < 1.5 ? smoothstep(-.02, -.06, vCatLocal.x) * smoothstep(.0, -.03, vCatLocal.y) : 0.);
+          fur = mix(fur, vec3(.78, .66, .52), belly * .6);
+          
+          diffuseColor.rgb = fur;
+        }`);
+  };
+  material.customProgramCacheKey = () => 'wl-sleeping-cat';
+  const add = (geometry, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh); return mesh;
+  };
+  add(bodyGeometry());
+  add(tailGeometry());
+  // Tête posée à l'avant de la boule, un peu tournée vers le centre, menton sur les pattes.
+  const head = new THREE.Group();
+  head.position.set(-.2, .085, .08); head.rotation.set(.1, -.6, -.08);
+  group.add(head);
+  for (const geometry of [headGeometry(), earGeometry(1), earGeometry(-1)]) {
+    const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; head.add(mesh);
+  }
+  // Pattes avant repliées sous le menton.
+  const paw = withAttributes(new THREE.SphereGeometry(.028, 12, 8).scale(1.6, .7, 1), PART.head);
+  for (const dz of [.035, .085]) add(paw, -.2, .016, dz);
+  const shade = contactShadow(.62, .5, { kind: 'round', opacity: .55 });
+  shade.position.set(0, .003, -.02); group.add(shade);
+  group.scale.setScalar(scale);
+  return group;
+}

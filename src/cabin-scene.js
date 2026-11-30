@@ -7,6 +7,7 @@ import { fbm } from './textures.js';
 import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createHaze, moonlitHaze } from './window-view.js';
+import { createSillSnow } from './life-outdoor.js';
 
 const LOG = .34; // diamètre des rondins
 
@@ -132,7 +133,7 @@ function glassFresnel(material) {
         float wlFrost = saturate((diffuseColor.a - .07) / .45);
         outgoingLight = mix(outgoingLight, vec3(.035, .042, .055), wlFrost);
         float wlF = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 4.);
-        diffuseColor.a = saturate(diffuseColor.a + wlF * .45 * (1. - wlFrost) + .03);
+        diffuseColor.a = saturate(diffuseColor.a + wlF * .2 * (1. - wlFrost) + .02);
       }
       #include <opaque_fragment>`);
   };
@@ -204,7 +205,7 @@ function drapeGeometry(width = .7, length = 1.05) {
 }
 
 // Chalet en rondins : le mur du fond garde deux grandes baies pour que la neige reste dehors.
-export function createCabinEnvironment(scene, { floor, textures, quality = 'medium' }) {
+export function createCabinEnvironment(scene, { floor, textures, quality = 'medium', reflections = null }) {
   // Rondins : le fil du bois court le long du rondin (UV permutées : u = axe), à l'échelle réelle
   // quelle que soit la longueur de l'instance (u multiplié par la longueur dans le shader), avec un
   // décalage propre à chaque rondin. Couleurs de sommets : les flancs haut et bas, tournés vers les
@@ -291,7 +292,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   // Verre de nuit : presque invisible de face, il devient miroir en incidence rasante (Fresnel)
   // et renvoie l'intérieur chaud ; givre et buée dans les coins bas de chaque carreau.
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: frostTexture(), roughness: .03, transparent: true,
-    opacity: frostTexture() ? 1 : .1, envMapIntensity: 3, depthWrite: false, specularIntensity: 1 });
+    opacity: frostTexture() ? 1 : .1, envMapIntensity: 1.2, depthWrite: false, specularIntensity: 1 });
   glassFresnel(glass);
   const glazing = [];
   const bar = (w, h, d, x, y, z, radius = .018) => {
@@ -313,6 +314,12 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
     pane.position.set(cx, cy, -3.95); pane.userData.noAO = true; pane.renderOrder = 2; scene.add(pane);
     glazing.push(pane);
+    // Reflet réel de la pièce (carte cubique, voir life-glass.js), au-dessus du paysage.
+    reflections?.addPane(pane, w, h);
+    // Neige accumulée sur l'appui extérieur, plus haute contre les montants.
+    const drift = createSillSnow(w - .1, .2, .2, cx);
+    drift.position.set(cx, 1.69, -4.14); scene.add(drift);
+    glazing.push(drift);
   }
 
   // Suspension : abat-jour en verre dépoli et ampoule HDR ; intensité réglable.

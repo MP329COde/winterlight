@@ -7,6 +7,7 @@ import { fbm } from './textures.js';
 import { createBoulderGeometry, createSnowCapGeometry, boulderSpots, MAX_BOULDERS } from './boulders.js';
 import { decorParams, resolveDecorSettings } from './decor-models.js';
 import { addSnowSurfaceDetail, createValleyMist } from './snow-ground.js';
+import { createDistantCabin, createBranchSnowfall, clearConifers } from './life-outdoor.js';
 
 // Aurore : voiles repliés (draperies), émission HDR. Le bord inférieur, net, suit une ligne qui
 // ondule et se replie ; là où le voile se présente par la tranche, la lumière s'additionne (plis plus
@@ -338,6 +339,24 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   ] });
   scene.add(...forest.meshes, ground);
 
+  // Vie : une cabane habitée au bout de la clairière (fenêtres chaudes, fumée) et, de loin en
+  // loin, un paquet de neige qui glisse d'une branche. Temps : celui du ciel (avancé à chaque image).
+  const lifeTime = sky.material.uniforms.time;
+  const hut = createDistantCabin(lifeTime);
+  const hutX = night ? -4.6 : -3.2, hutZ = -27;
+  hut.position.set(hutX, forestGroundHeight(hutX, hutZ) - .05, hutZ);
+  hut.rotation.y = .38; hut.scale.setScalar(.85);
+  clearConifers(scene, { minX: hutX - 2.8, maxX: hutX + 2.8, minZ: hutZ - 2.6, maxZ: hutZ + 2.6 });
+  scene.add(hut);
+  const dumpSources = trees.filter(t => t.z < -5 && t.z > -15).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, 5)
+    .map((t, i) => {
+      const height = t.scale * 3.6;
+      const x = t.x - Math.sign(t.x) * height * .16, z = t.z + height * .08;
+      return { x, y: t.y + height * (.42 + .1 * (i % 3)), z, period: [14, 19, 23, 29, 17][i], groundY: forestGroundHeight(x, z) };
+    });
+  const branchSnow = createBranchSnowfall(lifeTime, dumpSources);
+  scene.add(branchSnow);
+
   // Blocs de granit arrondis, à demi enfouis, coiffés d'une calotte de neige épaisse.
   const stoneSet = textures.pbr('stone', { tone: [.36, .35, .34], cells: 3, seed: 13 }, [1, 1]);
   const rockMaterial = enhanceMaterial(new THREE.MeshStandardMaterial({ ...stoneSet, roughness: .95 }), { snowCover: .3 });
@@ -539,7 +558,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
 
   return {
     moonlight, aurora, auroraMaterial, stars, starMaterial, fog, sky, applySettings, valleyMist,
-    snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees, setTreesVisible: forest.setTreesVisible,
+    snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees,
+    setTreesVisible(value) { forest.setTreesVisible(value); branchSnow.material.visible = value; }, hut,
     dispose: forest.dispose
   };
 }

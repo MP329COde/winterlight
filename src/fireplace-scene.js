@@ -11,6 +11,9 @@ import { selectVariant, decorParams } from './decor-models.js';
 import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createHotChocolate } from './life-common.js';
+import { createGlassReflections } from './life-glass.js';
+import { createSleepingCat } from './life-cat.js';
 
 // Flamme de bougie : goutte en révolution, rendue en émission additive (bords doux, sans voile).
 // Vue de face, l'enveloppe jaune-blanc est plus lumineuse sur le pourtour que la zone sombre du
@@ -365,6 +368,34 @@ function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight,
   }
 }
 
+// Applique : platine de laiton, bras court, abat-jour de lin éclairé de l'intérieur (émission),
+// et flaque de lumière douce sur le mur (dégradé additif, sans lumière dynamique de plus).
+function createSconce(wallX, y, z) {
+  const group = new THREE.Group(); group.name = 'wall-sconce';
+  group.position.set(wallX, y, z);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa8854a, metalness: .85, roughness: .35 });
+  addMesh(group, new THREE.CylinderGeometry(.06, .06, .02, 24).rotateZ(Math.PI / 2), brass, .01, -.12, 0);
+  addMesh(group, new THREE.CylinderGeometry(.012, .012, .2, 8).rotateZ(Math.PI / 2), brass, .1, -.1, 0);
+  const shade = addMesh(group, new THREE.CylinderGeometry(.09, .14, .2, 32, 1, true), new THREE.MeshStandardMaterial({
+    color: 0xeadcc2, emissive: 0xffa85a, emissiveIntensity: 2.2, roughness: .95, side: THREE.DoubleSide }), .2, 0, 0, { cast: false });
+  shade.userData.noAO = true;
+  const size = 64, data = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const u = (i + .5) / size * 2 - 1, v = (j + .5) / size * 2 - 1;
+    // Cône de lumière vers le haut et vers le bas depuis l'abat-jour ouvert.
+    const a = Math.exp(-(u * u) / (.12 + .3 * Math.abs(v))) * Math.exp(-v * v * 2.2);
+    const g = Math.round(255 * Math.min(1, a)); data.set([g, g, g, 255], (j * size + i) * 4);
+  }
+  const glowMap = new THREE.DataTexture(data, size, size); glowMap.needsUpdate = true;
+  glowMap.magFilter = glowMap.minFilter = THREE.LinearFilter;
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), new THREE.MeshBasicMaterial({
+    color: new THREE.Color(1, .62, .32).multiplyScalar(.22), alphaMap: glowMap, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending }));
+  glow.rotation.y = Math.PI / 2; glow.position.set(.006, 0, 0); glow.userData.noAO = true;
+  group.add(glow);
+  return group;
+}
+
 export function createFireplaceScene(scene, { textures, cabin = false, settings, quality = 'medium' }) {
   const root = new THREE.Group();
   scene.add(root);
@@ -381,6 +412,16 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   moon.shadow.bias = -.0005; moon.shadow.normalBias = .03;
   scene.add(moon);
 
+  // Vie : horloge des éléments animés (recopie du temps du feu, avancé à chaque image par le
+  // moteur) et reflets de la pièce dans les vitres (life-glass.js).
+  const lifeTime = { value: 0 };
+  const reflections = createGlassReflections(scene, cabin
+    ? { box: { min: [-7.5, 0, -4.1], max: [7.5, 7, 9] }, probe: [0, 1.8, 2.5], enabled: quality !== 'low',
+      closure: [{ size: [15, 7], position: [0, 3.5, 9], rotation: [0, Math.PI, 0], color: 0x7a5236 },
+        { lamp: [-7, 3.2, 8.8] }, { lamp: [7, 3.2, 8.8] }] }
+    : { box: { min: [-9, 0, -4.4], max: [9, 7, 12] }, probe: [0, 1.8, 3], enabled: quality !== 'low',
+      closure: [{ size: [18, 7], position: [0, 3.5, 12], rotation: [0, Math.PI, 0], color: 0x9a8b78 },
+        { size: [18, 16], position: [0, 7, 4], rotation: [Math.PI / 2, 0, 0], color: 0x9a8b78 }] });
   let floor, room = null;
   const roomSpec = { width: 18, depth: 16, wallZ: -4, window: { x: -4.6, y: 3.4, w: 2.3, h: 2.6 } };
   if (cabin) {
@@ -390,7 +431,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       new THREE.MeshStandardMaterial({ ...floorSet, roughness: .82 }), 0, 0, 2, { cast: false });
     floor.rotation.x = -Math.PI/2;
   } else {
-    room = buildRoom(root, textures, { ...roomSpec, quality });
+    room = buildRoom(root, textures, { ...roomSpec, quality, lifeTime, reflections });
     floor = room.floor;
   }
 
@@ -549,12 +590,17 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   scene.onBeforeRender = (...args) => {
     previousSceneRender?.apply(scene, args);
     if (!hearth.parent) return;
+    lifeTime.value = fireMaterial.uniforms.time.value;
+    reflections.update(args[0]);
     const f = fireFlicker(fireMaterial.uniforms.time.value);
     if (fireLight.intensity !== flickerState.written) flickerState.base = fireLight.intensity;
     flickerState.written = fireLight.intensity = flickerState.base * (1 + .16 * f);
     fireLight.position.set(fireLightHome.x + .05 * f, fireLightHome.y + .04 * f, fireLightHome.z);
   };
   if (room) refineRoom(root, room, roomSpec, fireLight, hearth);
+  // Applique murale allumée sur le mur de gauche : un peu de lumière chaude dans la pénombre,
+  // et c'est elle que la vitre voisine renvoie (reflet, voir life-glass.js).
+  if (room) root.add(createSconce(-roomSpec.width / 2, 3.15, 1.5));
 
   // Panier de bûches à côté de l'âtre.
   const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [3,1]), roughness: .88 });
@@ -841,7 +887,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const gifts = createGifts(textures, [[2.4, -1.4, .55, .42, .55, .3, 0], [4.4, -1.1, .42, .32, .42, -.4, 2], [3.3, -.9, .32, .24, .32, .8, 1]]);
   root.add(gifts);
 
-  const cabinEnvironment = cabin ? createCabinEnvironment(scene, { floor, textures, quality }) : null;
+  const cabinEnvironment = cabin ? createCabinEnvironment(scene, { floor, textures, quality, reflections }) : null;
+
+  // Chat endormi sur la pierre tiède de l'âtre, devant le feu (un peu à gauche), et chocolat chaud fumant posé
+  // à droite. Enfants de la cheminée (masqués avec elle), contre-mis à l'échelle comme les bougies.
+  const cat = createSleepingCat(lifeTime, { scale: 1.15 });
+  cat.position.set(-.62, .14, -2.02); cat.rotation.y = -.25;
+  const cocoa = createHotChocolate(lifeTime);
+  cocoa.position.set(1.62, .14, -1.98); cocoa.rotation.y = 2.4;
+  hearth.add(cat, cocoa);
 
   // --- Paramètres des modèles de composants (hearthModel, candleModel, garlandModel, basketModel, logModel) ---
   const params = (s, family) => ({ ...defaultParams(family), ...decorParams(s, family) });
@@ -887,6 +941,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const garlandColor = new THREE.Color(), bulbTint = new THREE.Color();
   return {
     hearth, fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
+    reflections, cat, cocoa,
     roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs },
     applyDecor(s) {
       const hp = params(s, 'hearthModel'), cp = params(s, 'candleModel'), gp = params(s, 'garlandModel');
@@ -946,6 +1001,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       flameFactor = cp.flameIntensity;
       // Les bougies gardent leurs proportions quelle que soit la taille de la cheminée.
       const inverse = [1 / hp.width, 1 / hp.height, 1 / hp.depth];
+      cat.scale.set(1.15 / hp.width, 1.15 / hp.height, 1.15 / hp.depth); cocoa.scale.set(...inverse);
+      // Pierre du foyer : 0,14 m sous le repère de la cheminée, quelle que soit sa hauteur.
+      cat.position.y = cocoa.position.y = .14;
       for (const { candle, body, thread, flame, foot, cup, light, height } of candleBodies) {
         const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
         const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
@@ -983,6 +1041,6 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       haloColors.needsUpdate = true;
     },
     set settings(value) { settings = value; },
-    dispose() { room?.view?.dispose(); }
+    dispose() { room?.view?.dispose(); reflections.dispose(); }
   };
 }

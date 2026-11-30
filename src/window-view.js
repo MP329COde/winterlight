@@ -3,6 +3,7 @@ import { createSky } from './sky.js';
 import { enhanceMaterial } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
+import { createDistantCabin } from './life-outdoor.js';
 
 // Brume de nuit : voiles verticaux transparents, posés en travers de la vue à des distances
 // croissantes. Chaque voile est dense au ras du sol et s'efface vers le haut ; empilés, ils
@@ -48,7 +49,7 @@ export function moonlitHaze(fogHex) {
 }
 
 // Paysage réel derrière une fenêtre : ciel nocturne, sol enneigé et lisière de conifères.
-export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'medium' }) {
+export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'medium', time = null }) {
   const sky = createSky(scene, textures.moon(), { radius: 45 });
   const moonDirection = new THREE.Vector3(-.35, .32, -1).normalize();
   sky.material.uniforms.moonDirection.value.copy(moonDirection);
@@ -79,6 +80,13 @@ export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'med
     const tx = x - 26 + i / 45 * 52 + (rand() - .5) * 1.2;
     const tz = wallZ - 26 - rand() * 8;
     far.push({ x: tx, z: tz, scale: 1 + rand() * .8, rotation: rand() * 6.3, seed: 700 + i });
+  }
+  // Vie : une maison voisine, fenêtres allumées et cheminée qui fume, dans l'axe de la fenêtre
+  // vu du milieu de la pièce (spectateur supposé à ~12 m devant le mur, en x = 0) ; les sapins de
+  // son emprise sont écartés.
+  const hutDistance = 36, hutX = x + x * hutDistance / 12 + (x < 0 ? 1.5 : -1.5), hutZ = wallZ - hutDistance;
+  if (time) for (let i = trees.length - 1; i >= 0; i--) {
+    if (Math.abs(trees[i].x - hutX) < 3.6 && Math.abs(trees[i].z - hutZ) < 3.4) trees.splice(i, 1);
   }
   const wells = trees.map(({ x: tx, z: tz, scale }) => ({ x: tx, z: tz, r: .7 + scale * .6, depth: .12 + scale * .1 }));
   const heightAt = (wx, wz, withWells = true) => {
@@ -128,5 +136,13 @@ export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'med
       { z: wallZ - 30, y: groundY + .6, height: 12, opacity: .55 }
     ]
   });
-  return { sky, outside, haze, setTreesVisible: forest.setTreesVisible, dispose: forest.dispose };
+  let hut = null;
+  if (time) {
+    hut = createDistantCabin(time, { smoke: true });
+    hut.scale.setScalar(.6);
+    hut.position.set(hutX, heightAt(hutX, hutZ) - .1, hutZ);
+    hut.rotation.y = -x * .04;
+    scene.add(hut);
+  }
+  return { sky, outside, haze, hut, setTreesVisible: forest.setTreesVisible, dispose: forest.dispose };
 }

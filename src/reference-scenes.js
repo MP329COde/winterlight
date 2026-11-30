@@ -7,6 +7,7 @@ import { lightLevel } from './lighting.js';
 import { TREE_MODELS } from './tree-models.js';
 import { sceneBase } from './scene-registry.js';
 import { resolveDecorSettings } from './decor-models.js';
+import { createSteam, createChimneySmoke } from './life-common.js';
 
 // Les indices sont conservés pour les sauvegardes de l'ancienne collection JPEG.
 export const referenceScenes = [
@@ -95,6 +96,11 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     color: 0x4f3420, roughness: .55, emissive: 0xffad57, emissiveIntensity: .7
   });
   const lightObjects = [], trees = [], snowObstacles = [];
+  // Vie : vapeur des tasses, fumée des cheminées (horloge avancée par animate).
+  const lifeTime = { value: 0 };
+  // La cabane lointaine de la forêt de base ferait doublon avec les chalets du décor.
+  const baseHut = scene.getObjectByName?.('life-distant-cabin');
+  if (baseHut && recipe.kind !== 'trail') baseHut.visible = false;
   // Ampoules de guirlande : regroupées en une instance par teinte (quelques appels de dessin
   // pour des centaines d'ampoules), positionnées une fois la scène composée.
   const bulbSlots = [];
@@ -214,6 +220,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     const handle = mesh(parent, mugHandle, material, x + .078, y + .065, z);
     handle.scale.set(1, 1.15, 1);
     mesh(parent, coffeeDisc, coffeeMaterial, x, y + .1, z).castShadow = false;
+    const steam = createSteam(lifeTime, { opacity: recipe.scene === 'cabin' ? .08 : .12 });
+    steam.position.set(x, y + .11, z); parent.add(steam);
   }
   function outdoorTree(parent, x, z, height = 4.4) {
     const tree = createDecoratedTree({ textures, quality, modelName: 'etages-emeraude', height, bulbs: 100 });
@@ -262,6 +270,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     for (const sz of [-1, 1]) mesh(building, new THREE.ExtrudeGeometry(gable, { depth: .14, bevelEnabled: false }), wood, 0, height, sz * depth / 2);
     box(building, .54, 1.8, .6, -width * .28, height + 1.1, -.5, darkWood);
     box(building, .67, .12, .75, -width * .28, height + 2.03, -.5, snow, true);
+    const smoke = createChimneySmoke(lifeTime, { scale: .8 + seed * .05 });
+    smoke.position.set(-width * .28, height + 2.12, -.5); building.add(smoke);
     box(building, width + .8, .2, 1.4, 0, .23, depth / 2 + .6);
     box(building, 1.4, .15, .65, 0, .12, depth / 2 + 1.45, snow, true);
     stringLights(building, [-width / 2, height, depth / 2 + .18], [width / 2, height, depth / 2 + .18]);
@@ -363,6 +373,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     const coffee = table(root, -.3, .6, 2.1, 1.1, .65);
     cup(coffee, -.6, .72, .1); cup(coffee, .6, .72, -.1);
     lantern(coffee, 0, .72, 0);
+    // Les tasses de la table basse fument déjà : pas de troisième tasse sur l'âtre.
+    if (fireplace.cocoa) fireplace.cocoa.visible = kind === 'dining' || kind === 'bedroom';
     if (kind === 'dining') {
       coffee.visible = false;
       const banquet = table(root, 0, .6, 2, 4.1, .9);
@@ -418,6 +430,11 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       for (const x of [-7, -3.5, 0, 3.5, 7]) box(frame, .08, 6.7, .08, x, 3.35, -3.75, iron);
       for (const y of [1.5, 4.1, 6.7]) box(frame, 14, .08, .08, 0, y, -3.75, iron);
       box(frame, 14, 6.5, .025, 0, 3.35, -3.8, glass);
+      // Reflet de la pièce dans la verrière du fond (carte cubique de la scène, life-glass.js).
+      if (fireplace.reflections) {
+        const pane = new THREE.Group(); pane.position.set(0, 3.35, -3.786); frame.add(pane);
+        fireplace.reflections.addPane(pane, 14, 6.5, 0);
+      }
       box(frame, 14, .025, 12, 0, 6.7, 1.8, glass);
       for (const x of [-7, 7]) box(frame, .025, 6.5, 12, x, 3.35, 1.8, glass);
       stringLights(frame, [-6.8, 6.3, -3.5], [6.8, 6.3, -3.5], 64);
@@ -478,6 +495,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       if (couch) couch.visible = decor.seatModel === 'sofa';
     },
     animate(time, settings) {
+      lifeTime.value = time;
       trees.forEach((tree, i) => {
         tree.animate(time, settings.lightAnimation, 1);
         const wind = settings.treeMotion ? settings.wind : 0;
