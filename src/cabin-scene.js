@@ -272,17 +272,18 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   // Enfant des rondins (repère identique) : masqué avec eux dans les scènes de référence.
   instanced.add(chinks);
   instanced.castShadow = instanced.receiveShadow = true;
+  instanced.name = 'log-walls'; chinks.name = 'log-chinking';
   scene.add(instanced);
 
   // Plafond et poutres.
   const ceilingSet = textures.pbr('planks', { tone: [.42, .28, .17], planks: 8, seed: 14 }, [15.4/2.4, 12.4/1.6]);
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(15.4, 12.4), new THREE.MeshStandardMaterial({ ...ceilingSet, roughness: .9, side: THREE.DoubleSide }));
-  ceiling.rotation.x = Math.PI/2; ceiling.position.set(0, 7, 2); scene.add(ceiling);
+  ceiling.rotation.x = Math.PI/2; ceiling.position.set(0, 7, 2); ceiling.name = 'ceiling'; scene.add(ceiling);
   const beamMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.3, .19, .11], planks: 1, seed: 15 }, [1, 4]), roughness: .8 });
   const beams = [];
   for (let x = -6; x <= 6; x += 3) {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(.26, .32, 12), beamMaterial);
-    beam.position.set(x, 6.8, 2); beam.castShadow = true; scene.add(beam);
+    beam.position.set(x, 6.8, 2); beam.castShadow = true; beam.name = `ceiling-beam-${beams.length + 1}`; scene.add(beam);
     beams.push(beam);
   }
 
@@ -295,14 +296,17 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     opacity: frostTexture() ? 1 : .1, envMapIntensity: 1.2, depthWrite: false, specularIntensity: 1 });
   glassFresnel(glass);
   const glazing = [];
+  let windowSide = 'left', windowBar = 0;
   const bar = (w, h, d, x, y, z, radius = .018) => {
     const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2.2, h / 2.2, d / 2.2)), trim);
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    m.name = `window-${windowSide}-bar-${++windowBar}`;
     glazing.push(m);
     return m;
   };
   for (const cx of [-4.175, 4.175]) {
     const w = 5.55, h = 4.05, cy = 3.675;
+    windowSide = cx < 0 ? 'left' : 'right'; windowBar = 0;
     bar(w, .14, .22, cx, 1.68, -3.9); bar(w, .14, .22, cx, 5.66, -3.9);
     bar(.14, h, .22, cx - w/2, cy, -3.9); bar(.14, h, .22, cx + w/2, cy, -3.9);
     // Chambranle intérieur en saillie autour de la baie.
@@ -312,7 +316,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     bar(w, .08, .1, cx, 4.3, -3.94, .012); bar(w, .045, .06, cx, 4.3, -3.87, .01);
     bar(w + .3, .07, .4, cx, 1.62, -3.75, .01);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
-    pane.position.set(cx, cy, -3.95); pane.userData.noAO = true; pane.renderOrder = 2; scene.add(pane);
+    pane.position.set(cx, cy, -3.95); pane.userData.noAO = true; pane.renderOrder = 2; pane.name = `window-${windowSide}-glass`; scene.add(pane);
     glazing.push(pane);
     // Reflet réel de la pièce (carte cubique, voir life-glass.js), au-dessus du paysage.
     reflections?.addPane(pane, w, h);
@@ -330,6 +334,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   interiorLight.castShadow = true;
   interiorLight.shadow.mapSize.set(512, 512); interiorLight.shadow.bias = -.003; interiorLight.shadow.radius = 5;
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1, 6), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+  cord.name = 'pendant-cord'; interiorLight.name = 'pendant-light';
   cord.position.set(-1, 0, 1);
   const bulbMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .75, .45).multiplyScalar(12) });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(.08, 16, 12), bulbMaterial);
@@ -341,14 +346,15 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   // Cloche en laiton : faisceau dirigé vers le sol (cône), la lumière omnidirectionnelle n'en est
   // que le rebond. Toujours présent (intensité nulle hors cloche) : pas de recompilation des shaders.
   const downLight = new THREE.SpotLight(0xffad62, 0, 14, .72, .55, 2);
-  const lamp = new THREE.Group();
+  const lamp = new THREE.Group(); lamp.name = 'pendant-lamp';
   scene.add(lamp); lamp.add(cord);
   // Luminaire (ampoule, abat-jour, cloche, lanterne, lumières) accroché au bas du cordon :
   // lampModel.drop allonge le cordon et descend le luminaire, lampModel.scale l'agrandit.
   const FIXTURE_Y = 4.45, CORD_TOP = 6.95;
   const fixture = new THREE.Group();
-  fixture.position.set(-1, FIXTURE_Y, 1); lamp.add(fixture);
+  fixture.position.set(-1, FIXTURE_Y, 1); fixture.name = 'pendant-fixture'; lamp.add(fixture);
   const hang = (object, dy) => { object.position.set(0, dy, 0); fixture.add(object); };
+  bulb.name = 'pendant-bulb'; shade.name = 'pendant-shade'; downLight.name = 'pendant-downlight';
   hang(interiorLight, -.25); hang(bulb, -.15); hang(shade, -.2); hang(downLight, -.12); hang(downLight.target, -5);
   // Lumière propre à chaque variante : verre dépoli diffus et ombres douces ; lanterne à verre clair,
   // plus blanche et aux ombres nettes ; cloche de laiton : flaque chaude au sol, pièce plus sombre.
@@ -361,8 +367,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const brass = new THREE.MeshStandardMaterial({ color: 0xad8248, roughness: .34, metalness: .78 });
   const bell = new THREE.Mesh(new THREE.ConeGeometry(.43, .44, 48, 1, true), brass);
   brass.side = THREE.DoubleSide;
-  hang(bell, -.02);
-  const cage = new THREE.Group();
+  bell.name = 'pendant-bell'; hang(bell, -.02);
+  const cage = new THREE.Group(); cage.name = 'pendant-cage';
   hang(cage, -.15);
   const post = new THREE.BoxGeometry(.02, .54, .02);
   for (const x of [-.18,.18]) for (const z of [-.18,.18]) {
@@ -432,7 +438,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   // Bois des assises : copie du matériau des poutres (seatModel.woodTint ne teinte pas le plafond).
   const seatWood = beamMaterial.clone();
   const footGeometry = new THREE.LatheGeometry([[0, 0], [.03, 0], [.04, .07], [.045, .1], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
-  const seats = new THREE.Group();
+  const seats = new THREE.Group(); seats.name = 'seating';
   sofa.name = 'sofa'; seats.add(sofa);
   const chair = new THREE.Group(), bench = new THREE.Group();
   chair.name = 'armchair'; bench.name = 'bench'; seats.add(chair, bench); scene.add(seats);
@@ -508,6 +514,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const sky = createSky(scene, textures.moon(), { radius: 60 });
   sky.material.uniforms.moonDirection.value.set(-.3, .25, -1).normalize();
   const outside = new THREE.DirectionalLight(0xb8cdf0, 1.2);
+  outside.name = 'outdoor-moonlight';
   // Lumière lunaire alignée sur la lune visible dans le ciel (contre-jour, ombres vers le chalet).
   outside.target.position.set(0, 0, -12);
   // (même azimut que la lune, un peu plus haute : rasante, elle fuyait sous le bas des rondins).
@@ -528,7 +535,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   }
   groundGeometry.computeVertexNormals();
   const ground = new THREE.Mesh(groundGeometry, snowMaterial);
-  ground.rotation.x = -Math.PI/2; ground.position.set(0, -.05, -24); ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI/2; ground.position.set(0, -.05, -24); ground.receiveShadow = true; ground.name = 'outdoor-ground';
   scene.add(ground);
   const heightAt = (x, z) => {
     const y = -(z + 24); const distance = Math.max(0, y - 2);

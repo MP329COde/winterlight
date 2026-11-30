@@ -69,6 +69,7 @@ export function createHearthFacing(parent, textures) {
   hood.geometry.rotateY(Math.PI / 4);
   hood.scale.z = .33;
   hood.position.set(0, 5.55, -3.44);
+  hood.name = 'hearth-hood';
   hood.castShadow = hood.receiveShadow = true;
   parent.add(hood);
   const surfaces = new Map();

@@ -86,12 +86,12 @@ export function createWinterNightScene(scene, options = {}) {
   };
   rock.customProgramCacheKey = () => `${enhancedKey.call(rock)}|snowline`;
   const rockSnowColor = rock.userData.enhanced.snowColor.value.clone();
-  const ranges = new THREE.Group();
+  const ranges = new THREE.Group(); ranges.name = 'mountain-ranges';
   const rangeSpecs = [[0, -62, 150, 34, 15, 3], [-20, -48, 90, 22, 9, 11], [28, -50, 80, 20, 8, 19]];
   rangeSpecs.forEach(([x, z, w, d, h, seed]) => {
     const mesh = new THREE.Mesh(mountainGeometry(w, d, h, seed), rock);
     mesh.position.set(x, -.3, z);
-    mesh.receiveShadow = true;
+    mesh.receiveShadow = true; mesh.name = `mountain-range-${ranges.children.length + 1}`;
     ranges.add(mesh);
   });
   scene.add(ranges);
@@ -108,7 +108,7 @@ export function createWinterNightScene(scene, options = {}) {
   const clouds = new THREE.Mesh(new THREE.PlaneGeometry(130, 34), cloudMaterial);
   clouds.position.set(0, 22, -58);
   clouds.rotation.x = .3;
-  clouds.renderOrder = -7; clouds.userData.noAO = true;
+  clouds.renderOrder = -7; clouds.userData.noAO = true; clouds.name = 'clouds';
   scene.add(clouds);
   const baseApply = landscape.applySettings;
   const cloudBaseY = clouds.position.y;

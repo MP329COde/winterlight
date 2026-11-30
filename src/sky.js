@@ -110,7 +110,7 @@ export function createSky(scene, moonMap, { radius = 70 } = {}) {
     vertexShader, fragmentShader, side: THREE.BackSide, depthWrite: false, fog: false
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), material);
-  mesh.renderOrder = -10;
+  mesh.renderOrder = -10; mesh.name = 'sky';
   mesh.frustumCulled = false;
   mesh.userData.noAO = true;
   scene.add(mesh);

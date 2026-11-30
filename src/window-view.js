@@ -109,12 +109,13 @@ export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'med
   ground.geometry.computeVertexNormals();
   ground.rotation.x = -Math.PI/2;
   ground.position.set(x, groundY, groundZ);
-  ground.receiveShadow = true;
+  ground.receiveShadow = true; ground.name = 'outdoor-ground';
   scene.add(ground);
 
   // Lune : la lumière vient de la direction de la lune visible dans le ciel (contre-jour léger,
   // ombres longues des sapins vers la fenêtre), pas d'un projecteur placé derrière le spectateur.
   const outside = new THREE.DirectionalLight(0xb8cdf0, .8);
+  outside.name = 'outdoor-moonlight';
   outside.target.position.set(x, 0, wallZ - 14);
   outside.position.copy(outside.target.position).addScaledVector(moonDirection, 30);
   outside.castShadow = true;

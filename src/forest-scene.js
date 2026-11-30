@@ -250,8 +250,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   const fog = new THREE.FogExp2(skyMoods.night.fog, .025);
   scene.fog = fog;
   const hemisphere = new THREE.HemisphereLight(0x8fa8c8, 0x1a2230, .35);
+  hemisphere.name = 'ambient-light';
   scene.add(hemisphere);
   const moonlight = new THREE.DirectionalLight(0xb8cdf0, 1.6);
+  moonlight.name = 'moonlight';
   moonlight.position.set(-7, 12, 4); moonlight.castShadow = true;
   moonlight.shadow.mapSize.set(1024, 1024);
   moonlight.shadow.camera.left = -16; moonlight.shadow.camera.right = 16;
@@ -495,7 +497,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false
   });
   const stars = new THREE.Points(starGeometry, starMaterial);
-  stars.frustumCulled = false; stars.renderOrder = -9;
+  stars.frustumCulled = false; stars.renderOrder = -9; stars.name = 'stars';
   scene.add(stars);
 
   const auroraMaterial = new THREE.ShaderMaterial({
@@ -510,7 +512,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   });
   const aurora = new THREE.Mesh(new THREE.PlaneGeometry(110, 30, 1, 1), auroraMaterial);
   aurora.position.set(4, 16, -55); aurora.rotation.x = .25;
-  aurora.renderOrder = -8; aurora.userData.noAO = true;
+  aurora.renderOrder = -8; aurora.userData.noAO = true; aurora.name = 'aurora';
   scene.add(aurora);
 
   // Brume basse derrière la dernière rangée d'arbres : sépare la forêt de l'horizon.

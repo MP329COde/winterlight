@@ -109,7 +109,16 @@ export function objectLabel(object) {
     else if (max > 2.4 && Math.min(size.x, size.z) < max * .06 && size.y > 2) label = 'Mur';
     return object.isInstancedMesh ? `${label} ×${object.count}` : label;
   }
-  return `Groupe (${object.children.length})`;
+  // Groupe anonyme : nommé d'après son premier descendant nommé (hors effets), sinon « Ensemble ».
+  const kids = object.children.filter(child => !child.userData.editorHelper && child.name !== 'scene-overlay');
+  let named = null;
+  for (let queue = [...kids]; queue.length && !named;) {
+    const next = queue.shift();
+    if (next.name && !isEffectObject(next.name)) named = next;
+    else queue.push(...next.children.filter(child => !child.userData.editorHelper));
+  }
+  if (named) return kids.length > 1 ? `${baseObjectLabel(named.name)} et ${kids.length - 1} autre${kids.length > 2 ? 's' : ''}` : baseObjectLabel(named.name);
+  return kids.length === 1 ? 'Ensemble d’une pièce' : `Ensemble de ${kids.length} pièces`;
 }
 
 export function renderHierarchy(ed, root) {

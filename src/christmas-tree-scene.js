@@ -153,6 +153,7 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTim
   const brass = new THREE.MeshStandardMaterial({ color: 0xa8854a, metalness: .85, roughness: .3 });
   const rodY = top + .38, rodZ = wallZ + .2, rodLength = w + 1.4;
   const rod = add(new THREE.CylinderGeometry(.014, .014, rodLength, 12), brass, x, rodY, rodZ);
+  rod.name = 'curtain-rod';
   rod.rotation.z = Math.PI / 2;
   for (const side of [-1, 1]) {
     add(new THREE.SphereGeometry(.032, 16, 10), brass, x + side * rodLength / 2, rodY, rodZ);
@@ -184,7 +185,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
   // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: .68, envMapIntensity: 1 }));
-  floor.rotation.x = -Math.PI/2; floor.position.z = wallZ + depth/2; floor.receiveShadow = true; scene.add(floor);
+  floor.rotation.x = -Math.PI/2; floor.position.z = wallZ + depth/2; floor.receiveShadow = true; floor.name = 'floor'; scene.add(floor);
   // Papier peint (tuiles de 3 m) ou enduit chaulé.
   const plasterSet = wallpaper ? textures.pbr('wallpaper', {}, [width / 3, height / 3]) : textures.pbr('plaster', { tone: [.62, .58, .5] }, [5, 2]);
   const plaster = wallpaper ? damaskMaterial(plasterSet, width, height) : new THREE.MeshStandardMaterial({ ...plasterSet });
@@ -192,10 +193,11 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), plaster);
     side.position.set(sx, height/2, wallZ + depth/2);
     side.rotation.y = sx < 0 ? Math.PI/2 : -Math.PI/2;
+    side.name = sx < 0 ? 'wall-left' : 'wall-right';
     side.receiveShadow = true; scene.add(side);
   }
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 1, 1), plaster);
-  wall.position.set(0, height/2, wallZ); wall.receiveShadow = true; scene.add(wall);
+  wall.position.set(0, height/2, wallZ); wall.receiveShadow = true; wall.name = 'wall-back'; scene.add(wall);
   // Lambris à panneaux : plates-bandes moulurées (texture « panel ») d'environ 0,95 m, encadrées
   // de vrais montants et traverses en saillie (volume, ombres), sous une cimaise.
   const panels = Math.max(1, Math.round(width / .95)), panelWidth = width / panels;
@@ -203,7 +205,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   const panelTone = { tone: [.5, .34, .2], seed: 5 };
   const panelMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('panel', panelTone, [panels, 1]), roughness: .7 });
   const wainscot = new THREE.Mesh(new THREE.BoxGeometry(width, WAINSCOT, .05), panelMaterial);
-  wainscot.position.set(0, WAINSCOT / 2, wallZ + .025); wainscot.receiveShadow = true; scene.add(wainscot);
+  wainscot.position.set(0, WAINSCOT / 2, wallZ + .025); wainscot.receiveShadow = true; wainscot.name = 'wainscot'; scene.add(wainscot);
   const frameMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('panel', panelTone), roughness: .66 });
   // UV des pièces du cadre recalées sur la zone correspondante de la texture (montant, traverse).
   const framePiece = (w, h, u0, u1, v0, v1) => {
@@ -221,15 +223,16 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     const yRail = k ? WAINSCOT * (1 - RAIL / 2) : WAINSCOT * RAIL / 2;
     rails.setMatrixAt(i * 2 + k, at.makeTranslation(-width / 2 + (i + .5) * panelWidth, yRail, frameZ));
   }
+  stiles.name = 'wainscot-stiles'; rails.name = 'wainscot-rails';
   for (const m of [stiles, rails]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
-  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; scene.add(rail);
+  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; rail.name = 'chair-rail'; scene.add(rail);
   // Ombre portée sous la cimaise (lumière venant d'en haut), plaquée sur le lambris.
   const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
   railShade.rotation.x = Math.PI / 2; railShade.position.set(0, WAINSCOT - .08, wallZ + .067); scene.add(railShade);
   // Plinthe peinte (laque satinée, blanc cassé un peu patiné), qui reçoit l'ombre des meubles.
   const baseboard = new THREE.Mesh(new THREE.BoxGeometry(width, .16, .07), new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .55 }));
-  baseboard.position.set(0, .08, wallZ + .085); baseboard.receiveShadow = true; scene.add(baseboard);
+  baseboard.position.set(0, .08, wallZ + .085); baseboard.receiveShadow = true; baseboard.name = 'baseboard'; scene.add(baseboard);
   // Occlusion des angles rentrants (pied des murs) : sans GTAO, le parquet et les murs se
   // rejoignent sans ombre et la pièce paraît une maquette. Dégradés plaqués au sol le long des
   // murs et sur le bas des murs latéraux.
@@ -252,36 +255,38 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     const { x, y, w, h } = windowSpec;
     // Mur percé : quatre panneaux autour de l'ouverture.
     wall.visible = false;
-    const piece = (pw, ph, px, py) => {
+    const piece = (name, pw, ph, px, py) => {
       if (pw <= 0 || ph <= 0) return;
       const geometry = new THREE.PlaneGeometry(pw, ph);
       const uv = geometry.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (px - pw/2 + uv.getX(i)*pw + width/2) / width, (py - ph/2 + uv.getY(i)*ph) / height);
       const m = new THREE.Mesh(geometry, plaster);
-      m.position.set(px, py, wallZ); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+      m.position.set(px, py, wallZ); m.receiveShadow = true; m.castShadow = true; m.name = name; scene.add(m);
     };
     const left = x - w/2, right = x + w/2, bottom = y - h/2, top = y + h/2;
-    piece(left + width/2, height, (-width/2 + left)/2, height/2);
-    piece(width/2 - right, height, (right + width/2)/2, height/2);
-    piece(w, bottom, x, bottom/2);
-    piece(w, height - top, x, (top + height)/2);
+    piece('wall-back-left', left + width/2, height, (-width/2 + left)/2, height/2);
+    piece('wall-back-right', width/2 - right, height, (right + width/2)/2, height/2);
+    piece('wall-below-window', w, bottom, x, bottom/2);
+    piece('wall-above-window', w, height - top, x, (top + height)/2);
     // Embrasure (épaisseur du mur).
     const reveal = new THREE.MeshStandardMaterial({ color: 0xd8cfbf, roughness: .8 });
-    const jamb = (jw, jh, jd, jx, jy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(jw, jh, jd), reveal); m.position.set(jx, jy, wallZ - jd/2); m.receiveShadow = m.castShadow = true; scene.add(m); };
-    jamb(.04, h, .3, left - .02, y); jamb(.04, h, .3, right + .02, y); jamb(w + .08, .04, .3, x, top + .02); jamb(w + .08, .04, .3, x, bottom - .02);
+    const jamb = (name, jw, jh, jd, jx, jy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(jw, jh, jd), reveal); m.position.set(jx, jy, wallZ - jd/2); m.receiveShadow = m.castShadow = true; m.name = name; scene.add(m); };
+    jamb('window-reveal-left', .04, h, .3, left - .02, y); jamb('window-reveal-right', .04, h, .3, right + .02, y);
+    jamb('window-reveal-top', w + .08, .04, .3, x, top + .02); jamb('window-reveal-bottom', w + .08, .04, .3, x, bottom - .02);
     view = createWindowView(scene, textures, { wallZ: wallZ - .3, x, quality, time: lifeTime });
     const frame = new THREE.MeshStandardMaterial({ color: 0xeae4d8, roughness: .45 });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .02, metalness: 0, transparent: true, opacity: .05, envMapIntensity: .3, depthWrite: false }));
-    glass.position.set(x, y, wallZ - .15); glass.userData.noAO = true; scene.add(glass);
+    glass.position.set(x, y, wallZ - .15); glass.userData.noAO = true; glass.name = 'window-glass'; scene.add(glass);
     reflections?.addPane(glass, w, h);
     // Neige tassée contre le bas de la vitre, côté extérieur, plus haute dans les angles.
     const drift = createSillSnow(w - .02, .13, .2, x);
     drift.position.set(x, bottom - .02, wallZ - .235); scene.add(drift);
-    const bar = (bw, bh, px, py, pz = wallZ - .12) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .08), frame); m.position.set(px, py, pz); m.castShadow = true; scene.add(m); };
-    bar(w, .09, x, top - .045); bar(w, .12, x, bottom + .06); bar(.09, h, left + .045, y); bar(.09, h, right - .045, y);
-    bar(.05, h, x, y); bar(w, .05, x, y + h * .12);
+    const bar = (name, bw, bh, px, py, pz = wallZ - .12) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .08), frame); m.position.set(px, py, pz); m.castShadow = true; m.name = name; scene.add(m); };
+    bar('window-frame-top', w, .09, x, top - .045); bar('window-frame-bottom', w, .12, x, bottom + .06);
+    bar('window-frame-left', .09, h, left + .045, y); bar('window-frame-right', .09, h, right - .045, y);
+    bar('window-mullion', .05, h, x, y); bar('window-transom', w, .05, x, y + h * .12);
     const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .3), frame);
-    sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; scene.add(sill);
+    sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; sill.name = 'window-sill'; scene.add(sill);
     if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime });
   }
   return { floor, wall, plaster, view };
@@ -293,14 +298,14 @@ function createFloorLamp() {
   const lamp = new THREE.Group(); lamp.name = 'floor-lamp';
   const brass = new THREE.MeshStandardMaterial({ color: 0xb08a4e, metalness: .85, roughness: .32 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.17, .2, .035, 40), brass);
-  base.position.y = .018;
+  base.position.y = .018; base.name = 'floor-lamp-base';
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.014, .016, 1.5, 16), brass);
-  pole.position.y = .78;
+  pole.position.y = .78; pole.name = 'floor-lamp-pole';
   // Abat-jour en lin : diffusant, lumineux de l'intérieur (émission chaude), ouvert en haut et en bas.
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(.2, .28, .34, 48, 1, true), new THREE.MeshStandardMaterial({
     color: 0xeadcc2, emissive: 0xffb466, emissiveIntensity: 1.6, roughness: .95, side: THREE.DoubleSide
   }));
-  shade.position.y = 1.56; shade.userData.noAO = true;
+  shade.position.y = 1.56; shade.userData.noAO = true; shade.name = 'floor-lamp-shade';
   lamp.add(base, pole, shade);
   lamp.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = mesh !== shade; });
   lamp.add(contactShadow(.4, .4, { kind: 'round', opacity: .7 }));
@@ -350,7 +355,7 @@ function createPainting(width = 1.15, height = .82) {
   const painting = new THREE.Group(); painting.name = 'wall-painting';
   const canvasMaterial = new THREE.MeshStandardMaterial({ map: paintingTexture(), roughness: .72 });
   const canvas = new THREE.Mesh(new THREE.PlaneGeometry(width, height), canvasMaterial);
-  canvas.position.z = .022;
+  canvas.position.z = .022; canvas.name = 'painting-canvas';
   // Cadre doré en relief : baguette bombée (arêtes arrondies), filet intérieur plus saillant et
   // marie-louise en retrait ; la toile est en fond de feuillure.
   const gilt = new THREE.MeshStandardMaterial({ color: 0x9c7a3c, metalness: .8, roughness: .38 });
@@ -373,7 +378,7 @@ function createPainting(width = 1.15, height = .82) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(width + .1, height + .1), new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: .06, metalness: 0, transparent: true, opacity: .1, envMapIntensity: 1.4, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false
   }));
-  glass.position.z = .05; glass.userData.noAO = true; glass.renderOrder = 2; painting.add(glass);
+  glass.position.z = .05; glass.userData.noAO = true; glass.renderOrder = 2; glass.name = 'painting-glass'; painting.add(glass);
   // Ombre du cadre sur le mur (décollé de quelques millimètres en bas, accroché en haut).
   const shade = contactShadow(width + .3, height + .3, { opacity: .5, spread: 1.25 });
   shade.rotation.x = Math.PI / 2; shade.position.set(0, -.03, .002); painting.add(shade);
@@ -383,9 +388,11 @@ function createPainting(width = 1.15, height = .82) {
 export function createChristmasTreeScene(scene, initialQuality, { textures, settings } = {}) {
   scene.background = new THREE.Color(0x0c0a08);
   const hemisphere = new THREE.HemisphereLight(0xffe2c0, 0x2a1a10, .25);
+  hemisphere.name = 'ambient-light';
   scene.add(hemisphere);
   // Lumière principale : lampe chaude hors champ, ombres douces.
   const keyLight = new THREE.SpotLight(0xffd2a0, 60, 20, .8, .9, 2);
+  keyLight.name = 'key-light';
   keyLight.position.set(-4, 6.5, 6);
   keyLight.target.position.set(0, 1.5, 0);
   keyLight.castShadow = true;
@@ -394,12 +401,14 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   scene.add(keyLight, keyLight.target);
   // Clair de lune entrant par la fenêtre.
   const moon = new THREE.DirectionalLight(0x9db4dc, .5);
+  moon.name = 'moonlight';
   moon.position.set(-8, 8, -12);
   scene.add(moon);
   // Lampadaire près du mur : flaque de lumière chaude sur le papier peint, contre-jour doux.
   const floorLamp = createFloorLamp();
   floorLamp.position.set(4.3, 0, -4.35); scene.add(floorLamp);
   const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
+  lamp.name = 'floor-lamp-light';
   lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
 
   // Vie : horloge (temps du moteur quand il anime le sapin, sinon temps réel) et reflets de la
@@ -443,7 +452,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   ]);
   // Paquets posés sur le tapis : ils enfoncent à peine la laine (sinon leur base et leur ombre de
   // contact disparaissent dans l'épaisseur du tapis).
-  gifts.position.y = .02;
+  gifts.position.y = .02; gifts.name = 'gifts';
   scene.add(gifts);
 
   return {

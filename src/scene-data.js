@@ -281,7 +281,59 @@ export const BASE_OBJECT_HELP = {
   'glass-reflection-probe': 'Capture utilisée pour calculer le reflet de la vitre (technique).', 'reflection-closure': 'Fermeture du reflet de la vitre (technique).',
   'sill-snow': 'Neige accumulée sur le rebord de la fenêtre.', 'branch-snowfall': 'Paquets de neige qui tombent des branches.',
   studio: 'Studio vide : sol et éclairage neutres.', 'studio-ground': 'Sol enneigé du studio vide.',
-  'studio-sky': 'Lumière d’ambiance du ciel (éclaire tout uniformément).', 'studio-key': 'Lumière principale du studio, qui projette les ombres.'
+  'studio-sky': 'Lumière d’ambiance du ciel (éclaire tout uniformément).', 'studio-key': 'Lumière principale du studio, qui projette les ombres.',
+  // Pièces (salon, cheminée, chalet) : murs, sol, menuiseries.
+  floor: 'Plancher de la pièce.', ceiling: 'Plafond en lames du chalet.', 'ceiling-beam': 'Poutre apparente du plafond.',
+  'wall-left': 'Mur latéral gauche de la pièce.', 'wall-right': 'Mur latéral droit de la pièce.', 'wall-back': 'Mur du fond (plein, sans fenêtre).',
+  'wall-back-left': 'Partie du mur du fond à gauche de la fenêtre.', 'wall-back-right': 'Partie du mur du fond à droite de la fenêtre.',
+  'wall-below-window': 'Allège : mur sous la fenêtre.', 'wall-above-window': 'Mur au-dessus de la fenêtre.',
+  wainscot: 'Lambris en bois au bas du mur du fond.', 'wainscot-stiles': 'Montants verticaux du lambris.', 'wainscot-rails': 'Traverses horizontales du lambris.',
+  'chair-rail': 'Cimaise : moulure en haut du lambris.', baseboard: 'Plinthe d’origine au pied du mur du fond.',
+  'skirting-back': 'Plinthe peinte du mur du fond.', 'skirting-left': 'Plinthe peinte du mur gauche.', 'skirting-right': 'Plinthe peinte du mur droit.',
+  'skirting-back-moulding': 'Moulure en tête de la plinthe du fond.', 'skirting-left-moulding': 'Moulure en tête de la plinthe gauche.',
+  'skirting-right-moulding': 'Moulure en tête de la plinthe droite.',
+  'log-walls': 'Murs en rondins du chalet.', 'log-chinking': 'Calfeutrage clair entre les rondins.',
+  'window-glass': 'Vitre de la fenêtre.', 'window-sill': 'Appui (tablette) de la fenêtre, côté pièce.',
+  'window-frame-top': 'Traverse haute du châssis de la fenêtre.', 'window-frame-bottom': 'Traverse basse du châssis de la fenêtre.',
+  'window-frame-left': 'Montant gauche du châssis de la fenêtre.', 'window-frame-right': 'Montant droit du châssis de la fenêtre.',
+  'window-mullion': 'Montant central de la fenêtre.', 'window-transom': 'Petit-bois horizontal de la fenêtre.',
+  'window-reveal-left': 'Embrasure gauche (épaisseur du mur autour de la fenêtre).', 'window-reveal-right': 'Embrasure droite de la fenêtre.',
+  'window-reveal-top': 'Embrasure haute de la fenêtre.', 'window-reveal-bottom': 'Embrasure basse de la fenêtre.',
+  'window-casing-left': 'Chambranle gauche autour de la fenêtre.', 'window-casing-right': 'Chambranle droit autour de la fenêtre.',
+  'window-casing-top': 'Chambranle haut autour de la fenêtre.', 'window-casing-cap': 'Corniche moulurée au-dessus de la fenêtre.',
+  'window-apron': 'Bandeau sous l’appui de la fenêtre.', 'curtain-rod': 'Tringle à rideaux en laiton.',
+  'window-left-bar': 'Pièce de menuiserie de la baie gauche (montant, traverse, petit-bois ou appui).',
+  'window-right-bar': 'Pièce de menuiserie de la baie droite (montant, traverse, petit-bois ou appui).',
+  'window-left-glass': 'Vitrage de la baie gauche.', 'window-right-glass': 'Vitrage de la baie droite.',
+  // Cheminée.
+  hearth: 'Cheminée complète : façade, foyer, feu, bûches, bougies et guirlande du manteau.',
+  'hearth-hood': 'Hotte enduite au-dessus de la cheminée.', 'firebox-back': 'Fond du foyer en briques noircies.',
+  'firebox-side-left': 'Paroi gauche du foyer.', 'firebox-side-right': 'Paroi droite du foyer.', 'hearth-slab': 'Âtre : dalle d’ardoise devant le foyer.',
+  andiron: 'Chenet en fonte.', 'andiron-post': 'Montant avant d’un chenet.', 'grate-rail': 'Longeron de la grille à bûches.',
+  'grate-foot': 'Pied de la grille à bûches.', 'grate-bar': 'Barreau de la grille à bûches.', 'grate-front-bar': 'Barreau avant relevé de la grille.',
+  'ember-bed': 'Lit de braises sous les bûches.', 'ash-bed': 'Lit de cendres au fond du foyer.', 'ash-dust': 'Cendre tombée sur l’âtre.',
+  'stray-embers': 'Braises tombées sur l’âtre.', 'burning-logs': 'Bûches qui brûlent dans le foyer.', log: 'Bûche du feu.',
+  fire: 'Flammes du feu (volume animé).', 'fire-light': 'Lumière du feu, qui éclaire la pièce.', 'soot-smudge': 'Trace de suie au-dessus de l’ouverture du foyer.',
+  'log-basket': 'Panier à bûches près de l’âtre (osier, support en fer ou caisse).', 'spare-logs': 'Bûches de réserve dans le panier.',
+  'spare-log': 'Bûche de réserve.', candles: 'Bougies posées sur le manteau de la cheminée.', candle: 'Bougie du manteau (cire, mèche, flamme, bougeoir).',
+  'candle-light': 'Lumière d’une bougie.', garland: 'Guirlande de sapin sur le manteau de la cheminée.',
+  'garland-sprigs': 'Rameaux de sapin de la guirlande.', 'garland-bulbs': 'Ampoules de la guirlande du manteau.',
+  'garland-sockets': 'Douilles des ampoules de la guirlande.', 'garland-berries': 'Baies de houx de la guirlande.',
+  'garland-wire': 'Fil de la guirlande du manteau.', 'garland-pinecones': 'Pommes de pin de la guirlande.', 'garland-halos': 'Halos lumineux des ampoules de la guirlande.',
+  'wall-sconce': 'Applique murale allumée (abat-jour de lin, lumière sur le mur).',
+  // Mobilier et décor.
+  gifts: 'Paquets cadeaux de la scène.', gift: 'Paquet cadeau (paquet, boîte ronde ou sac selon le modèle).', rug: 'Tapis posé au sol (tissé, ovale ou chemin selon le modèle).',
+  'floor-lamp-base': 'Pied en laiton du lampadaire.', 'floor-lamp-pole': 'Tige du lampadaire.', 'floor-lamp-shade': 'Abat-jour du lampadaire.',
+  'floor-lamp-light': 'Lumière du lampadaire.', 'painting-canvas': 'Toile peinte du tableau.', 'painting-glass': 'Verre de protection du tableau.',
+  'pendant-lamp': 'Suspension du chalet : cordon et luminaire.', 'pendant-cord': 'Cordon de la suspension.', 'pendant-fixture': 'Luminaire de la suspension (abat-jour, cloche, lanterne).',
+  'pendant-light': 'Lumière de la suspension.', 'pendant-bulb': 'Ampoule de la suspension.', 'pendant-shade': 'Abat-jour en verre dépoli de la suspension.',
+  'pendant-bell': 'Cloche en laiton de la suspension.', 'pendant-cage': 'Cage de lanterne de la suspension.', 'pendant-downlight': 'Faisceau dirigé vers le sol (cloche en laiton).', seating: 'Assises du chalet : canapé, fauteuil et banc.',
+  lantern: 'Lanterne à bougie.', chair: 'Chaise en bois.', table: 'Table en bois.', 'string-lights': 'Guirlande lumineuse tendue.', daybed: 'Banquette garnie de coussins.',
+  // Lumières et extérieurs.
+  'ambient-light': 'Lumière d’ambiance douce venant de toutes les directions.', moonlight: 'Clair de lune, qui projette les ombres.',
+  'key-light': 'Lumière principale de la pièce, qui projette les ombres.', 'outdoor-moonlight': 'Clair de lune sur le paysage vu par la fenêtre.',
+  sky: 'Ciel (dégradé, lune et étoiles).', 'outdoor-ground': 'Sol enneigé du paysage vu par la fenêtre.', stars: 'Étoiles scintillantes.',
+  aurora: 'Aurore boréale.', 'mountain-ranges': 'Chaînes de montagnes à l’horizon.', 'mountain-range': 'Chaîne de montagnes.', clouds: 'Nuages.'
 };
 
 export const BASE_FAMILY_HELP = {
@@ -316,7 +368,34 @@ export const BASE_OBJECT_LABELS = {
   'life-distant-cabin': 'Chalet lointain', 'chimney-smoke': 'Fumée de cheminée', steam: 'Vapeur', plume: 'Panache de fumée',
   'hot-chocolate': 'Chocolat chaud', 'sleeping-cat': 'Chat endormi', 'glass-reflection': 'Reflet de la vitre',
   'glass-reflection-probe': 'Capture du reflet', 'reflection-closure': 'Fermeture du reflet', 'sill-snow': 'Neige du rebord',
-  'branch-snowfall': 'Neige qui tombe des branches', 'valley-mist': 'Brume de vallée', 'falling-snow': 'Neige qui tombe', 'reflection-lamp': 'Lampe du reflet'
+  'branch-snowfall': 'Neige qui tombe des branches', 'valley-mist': 'Brume de vallée', 'falling-snow': 'Neige qui tombe', 'reflection-lamp': 'Lampe du reflet',
+  floor: 'Plancher', ceiling: 'Plafond', 'ceiling-beam': 'Poutre', 'wall-left': 'Mur gauche', 'wall-right': 'Mur droit', 'wall-back': 'Mur du fond',
+  'wall-back-left': 'Mur du fond (gauche)', 'wall-back-right': 'Mur du fond (droite)', 'wall-below-window': 'Allège', 'wall-above-window': 'Mur au-dessus de la fenêtre',
+  wainscot: 'Lambris', 'wainscot-stiles': 'Montants du lambris', 'wainscot-rails': 'Traverses du lambris', 'chair-rail': 'Cimaise', baseboard: 'Plinthe d’origine',
+  'skirting-back': 'Plinthe du fond', 'skirting-left': 'Plinthe gauche', 'skirting-right': 'Plinthe droite',
+  'skirting-back-moulding': 'Moulure de la plinthe du fond', 'skirting-left-moulding': 'Moulure de la plinthe gauche', 'skirting-right-moulding': 'Moulure de la plinthe droite',
+  'log-walls': 'Murs en rondins', 'log-chinking': 'Calfeutrage',
+  'window-glass': 'Vitre', 'window-sill': 'Appui de fenêtre', 'window-frame-top': 'Châssis (haut)', 'window-frame-bottom': 'Châssis (bas)',
+  'window-frame-left': 'Châssis (gauche)', 'window-frame-right': 'Châssis (droite)', 'window-mullion': 'Montant central', 'window-transom': 'Petit-bois',
+  'window-reveal-left': 'Embrasure (gauche)', 'window-reveal-right': 'Embrasure (droite)', 'window-reveal-top': 'Embrasure (haut)', 'window-reveal-bottom': 'Embrasure (bas)',
+  'window-casing-left': 'Chambranle (gauche)', 'window-casing-right': 'Chambranle (droite)', 'window-casing-top': 'Chambranle (haut)',
+  'window-casing-cap': 'Corniche de fenêtre', 'window-apron': 'Bandeau sous l’appui', 'curtain-rod': 'Tringle',
+  'window-left-bar': 'Menuiserie baie gauche', 'window-right-bar': 'Menuiserie baie droite', 'window-left-glass': 'Vitre baie gauche', 'window-right-glass': 'Vitre baie droite',
+  hearth: 'Cheminée', 'hearth-hood': 'Hotte', 'firebox-back': 'Fond du foyer', 'firebox-side-left': 'Paroi gauche du foyer', 'firebox-side-right': 'Paroi droite du foyer',
+  'hearth-slab': 'Âtre', andiron: 'Chenet', 'andiron-post': 'Montant de chenet', 'grate-rail': 'Longeron de grille', 'grate-foot': 'Pied de grille',
+  'grate-bar': 'Barreau de grille', 'grate-front-bar': 'Barreau avant', 'ember-bed': 'Braises', 'ash-bed': 'Lit de cendres', 'ash-dust': 'Cendre sur l’âtre',
+  'stray-embers': 'Braises tombées', 'burning-logs': 'Bûches du feu', log: 'Bûche', fire: 'Flammes', 'fire-light': 'Lumière du feu', 'soot-smudge': 'Trace de suie',
+  'log-basket': 'Panier à bûches', 'spare-logs': 'Bûches de réserve', 'spare-log': 'Bûche de réserve', candles: 'Bougies', candle: 'Bougie',
+  'candle-light': 'Lumière de bougie', garland: 'Guirlande du manteau', 'garland-sprigs': 'Rameaux de la guirlande', 'garland-bulbs': 'Ampoules de la guirlande',
+  'garland-sockets': 'Douilles de la guirlande', 'garland-berries': 'Baies de houx', 'garland-wire': 'Fil de la guirlande', 'garland-pinecones': 'Pommes de pin de la guirlande',
+  'garland-halos': 'Halos de la guirlande', 'wall-sconce': 'Applique murale',
+  gifts: 'Cadeaux', gift: 'Cadeau', rug: 'Tapis', 'floor-lamp-base': 'Pied du lampadaire', 'floor-lamp-pole': 'Tige du lampadaire', 'floor-lamp-shade': 'Abat-jour',
+  'floor-lamp-light': 'Lumière du lampadaire', 'painting-canvas': 'Toile', 'painting-glass': 'Verre du tableau',
+  'pendant-lamp': 'Suspension', 'pendant-cord': 'Cordon', 'pendant-fixture': 'Luminaire', 'pendant-light': 'Lumière de la suspension', 'pendant-bulb': 'Ampoule',
+  'pendant-shade': 'Abat-jour en verre', 'pendant-bell': 'Cloche en laiton', 'pendant-cage': 'Cage de lanterne', 'pendant-downlight': 'Faisceau vers le sol', seating: 'Assises',
+  lantern: 'Lanterne', chair: 'Chaise', table: 'Table', 'string-lights': 'Guirlande lumineuse', daybed: 'Banquette',
+  'ambient-light': 'Lumière d’ambiance', moonlight: 'Clair de lune', 'key-light': 'Lumière principale', 'outdoor-moonlight': 'Clair de lune extérieur',
+  sky: 'Ciel', 'outdoor-ground': 'Sol enneigé extérieur', stars: 'Étoiles', aurora: 'Aurore boréale', 'mountain-ranges': 'Montagnes', 'mountain-range': 'Montagne', clouds: 'Nuages'
 };
 
 // Objets purement techniques ou d'ambiance (ombres de contact, brumes, reflets, particules) :
@@ -338,10 +417,18 @@ export const BASE_FAMILY_LABELS = {
 };
 const TREE_BASE_LABELS = { wood: 'Pied en bois', basket: 'Pied en panier', pot: 'Pied en pot', stand: 'Pied à support métallique' };
 
+// Objet d'un lot numéroté (« candle-2 », « window-left-bar-7 ») : nom de base et rang.
+function numberedName(name) {
+  const match = /^(.+)-(\d+)$/.exec(name);
+  return match ? { base: match[1], number: Number(match[2]) } : null;
+}
+
 // Libellé lisible d'un objet de base (ou de sa famille quand le nom finit par « : »).
 export function baseObjectLabel(name) {
   if (typeof name !== 'string') return '';
   if (BASE_OBJECT_LABELS[name]) return BASE_OBJECT_LABELS[name];
+  const lot = numberedName(name);
+  if (lot && BASE_OBJECT_LABELS[lot.base]) return `${BASE_OBJECT_LABELS[lot.base]} ${lot.number}`;
   const index = name.indexOf(':');
   if (index < 0) return readableName(name);
   const family = name.slice(0, index), variant = name.slice(index + 1);
@@ -355,6 +442,8 @@ export function baseObjectLabel(name) {
 export function describeBaseObject(name) {
   if (typeof name !== 'string') return null;
   if (BASE_OBJECT_HELP[name]) return BASE_OBJECT_HELP[name];
+  const lot = numberedName(name);
+  if (lot && BASE_OBJECT_HELP[lot.base]) return BASE_OBJECT_HELP[lot.base];
   const family = name.includes(':') ? name.split(':')[0] : null;
   return family ? BASE_FAMILY_HELP[family] ?? null : null;
 }

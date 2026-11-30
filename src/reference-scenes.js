@@ -156,8 +156,11 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     }
     return mesh(parent, geometry, material, x, y, z);
   };
+  // Lots numérotés (lantern-1, chair-2…) : chaque objet du décor a un nom stable et unique.
+  const serial = {};
+  const numbered = (group, kind) => { group.name = `${kind}-${serial[kind] = (serial[kind] ?? 0) + 1}`; return group; };
   function stringLights(parent, from, to, count = 32) {
-    const group = new THREE.Group(); parent.add(group); lightObjects.push(group);
+    const group = numbered(new THREE.Group(), 'string-lights'); parent.add(group); lightObjects.push(group);
     const points = [];
     for (let i = 0; i <= count; i++) {
       const t = i / count;
@@ -169,7 +172,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     mesh(group, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), count * 2, .006, 4), iron, 0, 0, 0);
   }
   function lantern(parent, x, y, z) {
-    const group = new THREE.Group(); parent.add(group); group.position.set(x, y, z); lightObjects.push(group);
+    const group = numbered(new THREE.Group(), 'lantern'); parent.add(group); group.position.set(x, y, z); lightObjects.push(group);
     box(group, .26, .045, .26, 0, .05, 0, iron);
     box(group, .29, .045, .29, 0, .43, 0, iron);
     for (const sx of [-.11, .11]) for (const sz of [-.11, .11]) box(group, .015, .36, .015, sx, .24, sz, iron);
@@ -187,7 +190,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     stringLights(parent, [-width / 2, y + 1, z + .07], [width / 2, y + 1, z + .07], 40);
   }
   function chair(parent, x, z, rotation = 0) {
-    const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = rotation; parent.add(group);
+    const group = numbered(new THREE.Group(), 'chair'); group.position.set(x, 0, z); group.rotation.y = rotation; parent.add(group);
     // Pieds tournés légèrement évasés, ceinture, coussin rembourré et dossier à barreaux.
     for (const sx of [-.29, .29]) for (const sz of [-.26, .26]) {
       const leg = mesh(group, chairLeg, turned, sx, 0, sz);
@@ -202,7 +205,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     return group;
   }
   function table(parent, x, z, width = 2.2, length = 1.2, height = .75) {
-    const group = new THREE.Group(); group.position.set(x, 0, z); parent.add(group);
+    const group = numbered(new THREE.Group(), 'table'); group.position.set(x, 0, z); parent.add(group);
     // Plateau épais aux chants arrondis, ceinture en retrait et pieds tournés.
     box(group, width, .07, length, 0, height - .035, 0, wood, true);
     box(group, width - .3, .1, length - .3, 0, height - .12, 0, wood);
@@ -407,7 +410,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       }
     }
     if (kind === 'lounge' || kind === 'panorama' || kind === 'glasshouse') {
-      couch = new THREE.Group(); root.add(couch);
+      couch = new THREE.Group(); couch.name = 'daybed'; root.add(couch);
       couch.position.set(-3.2, 0, 1.8); couch.rotation.y = .3;
       // Socle sur pieds de bois, coussins d'assise et de dossier séparés (coutures visibles
       // entre eux), accoudoirs rembourrés, plaid et coussins décoratifs.

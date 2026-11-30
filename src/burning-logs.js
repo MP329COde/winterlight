@@ -195,7 +195,7 @@ function applyCharredEmbers(material, gain = .4) {
   material.needsUpdate = true;
 }
 
-export function createBurningLogs(textures, { count = 3, burning = true } = {}) {
+export function createBurningLogs(textures, { count = 3, burning = true, name = 'log' } = {}) {
   const root = new THREE.Group();
   // Relief de l'écorce (normales) conservé ; la teinte vient des couleurs de sommet.
   const barkSet = textures ? textures.pbr('bark', { tone: [.5, .5, .5], seed: 61 }, [1, 2]) : {};
@@ -213,6 +213,7 @@ export function createBurningLogs(textures, { count = 3, burning = true } = {}) 
   // Bûches construites à la demande (le nombre peut changer avec les paramètres du modèle).
   const addLog = i => {
     const log = new THREE.Group();
+    log.name = `${name}-${i + 1}`;
     const barkMesh = new THREE.Mesh(logGeometry(i*1.7, burning), bark);
     barkMesh.castShadow = true; barkMesh.receiveShadow = true;
     if (burning) barkMesh.onBeforeRender = scaleEmission;

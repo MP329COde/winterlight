@@ -204,7 +204,7 @@ function textileSlab(shape, thickness, segments = 72, { seed = 0, rumple = 0 } =
 }
 
 export function createRug(textures, width, depth) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(); root.name = 'rug';
   const wool = woolMaterial(textures.pbr('wool'), 0x7a5a48);
   const braid = woolMaterial(textures.pbr('braid'), 0x8a7a66);
   const linen = woolMaterial(textures.pbr('wool', {
@@ -416,7 +416,7 @@ export function createGifts(textures, layout) {
   const addBox = ([x, z, w, h, d, rotation, paper], i) => {
     const style = PAPERS[paper % PAPERS.length], ribbon = ribbons[style.ribbon];
     const paperMaterial = papers[paper % papers.length];
-    const box = new THREE.Group();
+    const box = new THREE.Group(); box.name = `gift-${i + 1}`;
     const parcel = new THREE.Group(); parcel.name = 'parcel'; box.add(parcel);
     // Paquet : arêtes arrondies d'un papier plié (quelques millimètres), jamais vives.
     const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(.012, h * .05)), paperMaterial);

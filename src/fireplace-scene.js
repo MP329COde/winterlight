@@ -335,36 +335,36 @@ function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight,
     if (win && Math.abs(p.width - (win.w + .35)) < 1e-3 && Math.abs(p.height - .06) < 1e-3) { sill = mesh; frame = mesh.material; }
   });
   const paint = new THREE.MeshStandardMaterial({ color: 0xbdb3a2, roughness: .5 });
-  const add = (geometry, material, x, y, z, ry = 0) => {
+  const add = (name, geometry, material, x, y, z, ry = 0) => {
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z); mesh.rotation.y = ry;
+    mesh.name = name; mesh.position.set(x, y, z); mesh.rotation.y = ry;
     mesh.castShadow = mesh.receiveShadow = true; root.add(mesh);
     return mesh;
   };
-  const skirting = (length, x, z, ry) => {
-    add(new THREE.BoxGeometry(length, .2, .028), paint, x, .1, z, ry);
+  const skirting = (side, length, x, z, ry) => {
+    add(`skirting-${side}`, new THREE.BoxGeometry(length, .2, .028), paint, x, .1, z, ry);
     // Moulure : quart-de-rond en tête et petite doucine.
-    const cap = add(new THREE.CylinderGeometry(.016, .016, length, 8), paint, x, .2, z, ry);
+    const cap = add(`skirting-${side}-moulding`, new THREE.CylinderGeometry(.016, .016, length, 8), paint, x, .2, z, ry);
     cap.rotation.set(0, ry, Math.PI / 2, 'YXZ');
   };
   // Devant le lambris (face avant à 5 cm du mur).
-  skirting(width, 0, wallZ + .064, 0);
-  for (const side of [-1, 1]) skirting(depth, side * (width / 2 - .014), wallZ + depth / 2, side * Math.PI / 2);
+  skirting('back', width, 0, wallZ + .064, 0);
+  for (const side of [-1, 1]) skirting(side < 0 ? 'left' : 'right', depth, side * (width / 2 - .014), wallZ + depth / 2, side * Math.PI / 2);
   if (win && frame) {
     const { x, y, w, h } = win, left = x - w / 2, right = x + w / 2, bottom = y - h / 2, top = y + h / 2;
     // Chambranle (12 cm, en saillie de 3 cm) avec chapeau mouluré au-dessus.
     const casing = .13, t = .032, z = wallZ + t / 2;
-    add(new THREE.BoxGeometry(casing, h + casing, t), frame, left - casing / 2, y + casing / 2, z);
-    add(new THREE.BoxGeometry(casing, h + casing, t), frame, right + casing / 2, y + casing / 2, z);
-    add(new THREE.BoxGeometry(w + casing * 2, casing, t), frame, x, top + casing / 2, z);
-    add(new THREE.BoxGeometry(w + casing * 2 + .08, .045, t + .03), frame, x, top + casing + .022, z + .015);
+    add('window-casing-left', new THREE.BoxGeometry(casing, h + casing, t), frame, left - casing / 2, y + casing / 2, z);
+    add('window-casing-right', new THREE.BoxGeometry(casing, h + casing, t), frame, right + casing / 2, y + casing / 2, z);
+    add('window-casing-top', new THREE.BoxGeometry(w + casing * 2, casing, t), frame, x, top + casing / 2, z);
+    add('window-casing-cap', new THREE.BoxGeometry(w + casing * 2 + .08, .045, t + .03), frame, x, top + casing + .022, z + .015);
     // Appui épais (tablette de 4,5 cm qui déborde de 22 cm) et bandeau dessous.
     if (sill) {
       sill.geometry.dispose();
       sill.geometry = new THREE.BoxGeometry(w + casing * 2 + .12, .045, .52);
       sill.position.set(x, bottom - .0225, wallZ + .1);
     }
-    add(new THREE.BoxGeometry(w + casing * 2, .12, t), frame, x, bottom - .045 - .06, z);
+    add('window-apron', new THREE.BoxGeometry(w + casing * 2, .12, t), frame, x, bottom - .045 - .06, z);
   }
 }
 
@@ -401,9 +401,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   scene.add(root);
   scene.background = new THREE.Color(0x07090c);
   const hemisphere = new THREE.HemisphereLight(0xa8b8d0, 0x2a1810, .12);
+  hemisphere.name = 'ambient-light';
   scene.add(hemisphere);
   // Clair de lune froid entrant par la fenêtre.
   const moon = new THREE.DirectionalLight(0x9db4dc, .55);
+  moon.name = 'moonlight';
   moon.position.set(-6, 8, -9);
   moon.castShadow = true;
   moon.shadow.mapSize.set(1024, 1024);
@@ -429,7 +431,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     // Parquet ciré : légèrement satiné (un vernis clearcoat coûterait un programme de shader de plus).
     floor = addMesh(root, new THREE.PlaneGeometry(15, 12),
       new THREE.MeshStandardMaterial({ ...floorSet, roughness: .82 }), 0, 0, 2, { cast: false });
-    floor.rotation.x = -Math.PI/2;
+    floor.rotation.x = -Math.PI/2; floor.name = 'floor';
   } else {
     room = buildRoom(root, textures, { ...roomSpec, quality, lifeTime, reflections });
     floor = room.floor;
@@ -437,6 +439,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   // Cheminée en pierres maçonnées, foyer en briques réfractaires noircies, âtre en ardoise.
   const hearth = new THREE.Group();
+  hearth.name = 'hearth';
   root.add(hearth);
   const setFacing = createHearthFacing(hearth, textures);
   // Briques réfractaires (23 × 7,6 cm) noircies par la suie : la texture porte l'appareil, les
@@ -450,7 +453,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // la suie absorbe presque tout.
   const soot = new THREE.MeshLambertMaterial({ map: sootSet.map, normalMap: sootSet.normalMap, vertexColors: true });
   soot.normalScale.set(1.2, 1.2);
-  const sootWall = (w, h, d, x, y, z, segments) => {
+  const sootWall = (name, w, h, d, x, y, z, segments) => {
     const geometry = scaledBox(w, h, d, 1.84, segments);
     const p = geometry.attributes.position, colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
@@ -466,30 +469,33 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       colors[i * 3] = shade; colors[i * 3 + 1] = shade * .93; colors[i * 3 + 2] = shade * .88;
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return addMesh(hearth, geometry, soot, x, y, z);
+    const mesh = addMesh(hearth, geometry, soot, x, y, z);
+    mesh.name = name;
+    return mesh;
   };
   const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });
   const slate = new THREE.MeshStandardMaterial({ ...slateSet, roughness: .55, metalness: .05 });
-  sootWall(2.1, 2.7, .1, 0, 1.35, -3.55, [28, 36, 1]);
-  sootWall(.08, 2.7, 1, -1.02, 1.35, -3.1, [1, 36, 14]);
-  sootWall(.08, 2.7, 1, 1.02, 1.35, -3.1, [1, 36, 14]);
-  addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55);
+  sootWall('firebox-back', 2.1, 2.7, .1, 0, 1.35, -3.55, [28, 36, 1]);
+  sootWall('firebox-side-left', .08, 2.7, 1, -1.02, 1.35, -3.1, [1, 36, 14]);
+  sootWall('firebox-side-right', .08, 2.7, 1, 1.02, 1.35, -3.1, [1, 36, 14]);
+  addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55).name = 'hearth-slab';
   // Chenets et grille en fonte : noir mat graphité, rouille légère par plaques (texture calculée,
   // sans canevas : la scène se construit aussi hors navigateur).
   const iron = new THREE.MeshStandardMaterial({ map: rustTexture(), color: 0xffffff, metalness: .55, roughness: .72 });
-  for (const x of [-.55, .55]) {
-    addMesh(hearth, new THREE.BoxGeometry(.05, .05, .7), iron, x, .3, -2.65);
-    addMesh(hearth, new THREE.CylinderGeometry(.025, .025, .3, 8), iron, x, .3, -2.32);
+  for (const [k, x] of [-.55, .55].entries()) {
+    addMesh(hearth, new THREE.BoxGeometry(.05, .05, .7), iron, x, .3, -2.65).name = `andiron-${k + 1}`;
+    addMesh(hearth, new THREE.CylinderGeometry(.025, .025, .3, 8), iron, x, .3, -2.32).name = `andiron-post-${k + 1}`;
   }
   // Grille à bûches : deux longerons sur pieds courts, barreaux ronds en travers.
-  for (const x of [-.46, .46]) {
-    addMesh(hearth, new THREE.BoxGeometry(.035, .03, .74), iron, x, .19, -2.7);
-    for (const z of [-2.38, -3.02]) addMesh(hearth, new THREE.BoxGeometry(.03, .06, .03), iron, x, .16, z);
+  let gratePart = 0;
+  for (const [k, x] of [-.46, .46].entries()) {
+    addMesh(hearth, new THREE.BoxGeometry(.035, .03, .74), iron, x, .19, -2.7).name = `grate-rail-${k + 1}`;
+    for (const z of [-2.38, -3.02]) addMesh(hearth, new THREE.BoxGeometry(.03, .06, .03), iron, x, .16, z).name = `grate-foot-${++gratePart}`;
   }
   const bar = new THREE.CylinderGeometry(.011, .011, .98, 8).rotateZ(Math.PI / 2);
-  for (let k = 0; k < 6; k++) addMesh(hearth, bar, iron, 0, .2, -2.4 - k * .12);
+  for (let k = 0; k < 6; k++) addMesh(hearth, bar, iron, 0, .2, -2.4 - k * .12).name = `grate-bar-${k + 1}`;
   // Barreau avant relevé (retient les bûches).
-  addMesh(hearth, bar, iron, 0, .28, -2.36);
+  addMesh(hearth, bar, iron, 0, .28, -2.36).name = 'grate-front-bar';
 
   // Lit de braises : morceaux de charbon dont la lueur suit l'intensité du feu.
   const coalSet = textures.pbr('stone', { tone: [1, .55, .25], cells: 12, seed: 33 });
@@ -511,6 +517,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   }
   const coalCount = 120, rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const coals = new THREE.InstancedMesh(coalGeometry, emberMaterial, coalCount);
+  coals.name = 'ember-bed';
   const t = new THREE.Object3D(), coalColor = new THREE.Color();
   for (let i = 0; i < coalCount; i++) {
     const a = i * 2.4, r = Math.sqrt(i / coalCount) * .6;
@@ -529,6 +536,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const ashMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0x3a3634, emissive: 0xff4a0a, emissiveIntensity: .75 }),
     { scale: 34, crackWidth: .22, gain: .18 });
   const ashBed = new THREE.Mesh(new THREE.CircleGeometry(1, 40), ashMaterial);
+  ashBed.name = 'ash-bed';
   ashBed.rotation.x = -Math.PI / 2; ashBed.scale.set(.78, .34, 1); ashBed.position.set(0, .145, -2.75);
   ashBed.receiveShadow = true; ashBed.userData.noAO = true;
   // Même horloge et même intensité que les charbons (pilotés par le moteur) : feu éteint, cendre éteinte.
@@ -540,11 +548,13 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const ashDust = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .8), new THREE.MeshLambertMaterial({ color: 0x8a8580,
     map: ashTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   ashDust.rotation.x = -Math.PI / 2; ashDust.position.set(0, .1405, -2.12); ashDust.receiveShadow = true;
+  ashDust.name = 'ash-dust';
   hearth.add(ashDust);
   // Quelques braises tombées sur l'âtre : mêmes morceaux, plus petits, qui rougeoient faiblement.
   const strayMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: coalSet.normalMap,
     emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 15, crackWidth: .7, gain: .7, ash: true });
   const strays = new THREE.InstancedMesh(coalGeometry, strayMaterial, 9);
+  strays.name = 'stray-embers';
   {
     let seed = 91;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -563,7 +573,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   strays.onBeforeRender = () => { strayMaterial.emissiveIntensity = emberMaterial.emissiveIntensity * .9; };
   hearth.add(strays);
 
-  const burningLogs = createBurningLogs(textures);
+  const burningLogs = createBurningLogs(textures, { name: 'log' });
+  burningLogs.root.name = 'burning-logs';
   burningLogs.root.position.set(0, -.08, -.55);
   hearth.add(burningLogs.root);
 
@@ -571,9 +582,10 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const fire = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fireMaterial);
   fire.scale.set(1.45, 1.8, .7);
   fire.position.set(0, 1.25, -2.85);
-  fire.userData.noAO = true;
+  fire.userData.noAO = true; fire.name = 'fire';
   hearth.add(fire);
   const fireLight = new THREE.PointLight(0xff7a2a, 15, 12, 2);
+  fireLight.name = 'fire-light';
   // Au milieu des flammes, à l'aplomb de l'ouverture et assez haut : trop près des bûches,
   // l'atténuation en 1/d² surexposait l'écorce (gris clair) et le fond de suie.
   fireLight.position.set(0, 1.45, -2.42);
@@ -606,6 +618,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [3,1]), roughness: .88 });
   const crateWood = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.5,.32,.18], planks: 1 }), roughness: .86 });
   const baskets = new THREE.Group();
+  baskets.name = 'log-basket';
   baskets.position.set(-2.6, 0, -2.2); root.add(baskets);
   const basket = addMesh(baskets, new THREE.CylinderGeometry(.42, .36, .45, 28, 1, true), wicker, 0, .225, 0);
   basket.name = 'wicker'; wicker.side = THREE.DoubleSide;
@@ -623,13 +636,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     addMesh(basketCrate, new THREE.BoxGeometry(.05,.4,.52), crateWood, x, .2, 0);
   }
   // Cinq bûches construites, trois visibles par défaut (basketModel.fill règle le nombre affiché).
-  const spare = createBurningLogs(textures, { count: 5, burning: false });
+  const spare = createBurningLogs(textures, { count: 5, burning: false, name: 'spare-log' });
+  spare.root.name = 'spare-logs';
   spare.root.scale.setScalar(.45);
   spare.root.position.set(-2.6, .12, -1.25);
   root.add(spare.root);
 
   // Bougies : cire translucide éclairée par la flamme, coulures, mèche noircie et halo.
   const candles = new THREE.Group();
+  candles.name = 'candles';
   const wax = createWaxMaterial();
   const wick = new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: .9 });
   const flameMaterial = new THREE.ShaderMaterial({ vertexShader: candleFlameVertex, fragmentShader: candleFlameFragment, fog: false,
@@ -674,6 +689,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       // Hauteurs : l'intervalle d'origine (0,26–0,46 m) remappé entre les facteurs min et max.
       const u = (baseHeight - .26) / .2, height = THREE.MathUtils.lerp(.26 * heightMin, .46 * heightMax, u);
       const candle = new THREE.Group();
+      candle.name = `candle-${index + 1}`;
       const body = new THREE.Mesh(candleBodyGeometry(height, index * 3 + 1, drips), wax);
       body.position.y = height/2; body.castShadow = true; body.receiveShadow = true; candle.add(body);
       const thread = new THREE.Mesh(wickGeo, wick);
@@ -690,6 +706,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       holder.add(flame); candle.add(holder); candleFlames.push(flame);
       candle.position.set(x, 3.7, -2.5); candles.add(candle);
       const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
+      light.name = `candle-light-${index + 1}`;
       // Juste au-dessus de la flamme, dans l'axe : la cire proche n'est éclairée qu'en lumière rasante
       // (elle garde sa matière) ; la pièce reçoit la même lumière.
       light.position.set(x, 3.7 + height + .16, -2.48);
@@ -713,6 +730,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // sombre et ampoules miniatures en goutte avec douille. Une seule instance par élément : les
   // couleurs des ampoules passent par la couleur d'instance (un appel de dessin pour toutes).
   const garland = new THREE.Group();
+  garland.name = 'garland';
   // Trois festons sur le devant de la tablette (accroches en haut, creux entre elles) ; retombées
   // aux deux extrémités. La courbe est reconstruite selon la retombée (garlandModel.sag).
   let curve;
@@ -875,6 +893,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   }
   buildGarland(1, 0, 1, '#ffffff');
   let garlandKey = '1|0|1|#ffffff';
+  cards.name = 'garland-sprigs'; garlandBulbs.name = 'garland-bulbs'; sockets.name = 'garland-sockets';
+  berries.name = 'garland-berries'; wire.name = 'garland-wire'; pineCones.name = 'garland-pinecones'; bulbHalo.name = 'garland-halos';
   garland.add(berries, wire, pineCones, bulbHalo); hearth.add(garland);
   const haloColors = bulbHalo.geometry.attributes.color;
 
@@ -885,6 +905,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   tree.root.position.set(3.6, .02, -2.2);
   root.add(tree.root);
   const gifts = createGifts(textures, [[2.4, -1.4, .55, .42, .55, .3, 0], [4.4, -1.1, .42, .32, .42, -.4, 2], [3.3, -.9, .32, .24, .32, .8, 1]]);
+  gifts.name = 'gifts';
   root.add(gifts);
 
   const cabinEnvironment = cabin ? createCabinEnvironment(scene, { floor, textures, quality, reflections }) : null;
@@ -922,6 +943,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1), new THREE.MeshBasicMaterial({ color: 0x050302, map: texture,
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     mesh.position.set(0, 2.38 + .5, -2.522); mesh.userData.noAO = true;
+    mesh.name = 'soot-smudge';
     hearth.add(mesh);
     return mesh;
   })();
