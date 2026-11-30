@@ -172,10 +172,11 @@ export function renderHierarchy(ed, root) {
   };
   // Racines rangées : objets, familles « famille:variante » repliées, effets techniques à part.
   const groups = new Map(), plain = [], effects = [];
-  const roots = vp.baseRoots();
+  // Un groupe racine anonyme (simple conteneur de la scène) est déplié : ses enfants deviennent des racines.
+  const roots = vp.baseRoots().flatMap(object => !object.name && !object.isMesh && !object.isLight && vp.baseKids(object).length > 1 ? vp.baseKids(object) : [object]);
   for (const object of roots) {
-    if (isEffectObject(object.name)) effects.push(object);
-    else if (object.name.includes(':') && !object.name.startsWith('reference:')) {
+    if (isEffectObject(object.name ?? '')) effects.push(object);
+    else if (object.name?.includes(':') && !object.name.startsWith('reference:')) {
       const family = object.name.split(':')[0];
       if (!groups.has(family)) groups.set(family, []);
       groups.get(family).push(object);
