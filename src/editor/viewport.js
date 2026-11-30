@@ -119,10 +119,20 @@ export class Viewport {
   }
 
   setMode(mode) { this.gizmo.setMode(mode); }
-  setSnap(enabled) {
-    this.gizmo.setTranslationSnap(enabled ? .05 : null);
-    this.gizmo.setRotationSnap(enabled ? THREE.MathUtils.degToRad(15) : null);
-    this.gizmo.setScaleSnap(enabled ? .05 : null);
+  // Aimantation proportionnée à l'objet : 1 cm pour une bougie, 5 cm pour un meuble, 25 cm pour un mur.
+  setSnap(enabled) { this.snapEnabled = enabled; this.updateSnap(); }
+  snapStep() {
+    const object = this.group.length > 1 ? null : this.selection?.object;
+    if (!object) return .05;
+    const size = new THREE.Box3().setFromObject(object, true).getSize(new THREE.Vector3());
+    const extent = Math.max(size.x, size.y, size.z) || .5;
+    return extent < .25 ? .01 : extent < 3 ? .05 : .25;
+  }
+  updateSnap() {
+    const on = !!this.snapEnabled;
+    this.gizmo.setTranslationSnap(on ? this.snapStep() : null);
+    this.gizmo.setRotationSnap(on ? THREE.MathUtils.degToRad(15) : null);
+    this.gizmo.setScaleSnap(on ? .05 : null);
   }
   setHelpersVisible(visible) { this.showHelpers = visible; }
 
@@ -154,6 +164,7 @@ export class Viewport {
       this.pivot.updateMatrixWorld(true);
       this.gizmo.attach(this.pivot);
     } else this.gizmo.attach(selection.object);
+    this.updateSnap();
   }
   reselect(selection, extras = []) {
     const plain = item => ({ kind: item.kind, id: item.id, name: item.name });
@@ -196,7 +207,8 @@ export class Viewport {
     const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
     const direction = this.camera.position.clone().sub(this.orbit.target).normalize();
     this.orbit.target.copy(center);
-    this.camera.position.copy(center).addScaledVector(direction, Math.max(1.2, size * 1.6));
+    this.camera.position.copy(center).addScaledVector(direction, Math.max(.4, size * 1.7));
+    this.camera.near = Math.min(.1, Math.max(.03, size * .08)); this.camera.updateProjectionMatrix();
   }
 
   // Point du sol visé par le centre de la vue : position d'un nouvel élément. Premier objet

@@ -225,7 +225,7 @@ function section(title, ...children) {
 
 function transformFields(ed, value, commit) {
   const fields = [
-    vectorField('Position', value.position, { key: 'position', step: .05, onCommit: v => commit('position', v) }),
+    vectorField('Position', value.position, { key: 'position', step: .01, onCommit: v => commit('position', v) }),
     vectorField('Rotation (°)', value.rotation, { key: 'rotation', step: 5, onCommit: v => commit('rotation', v) }),
     vectorField('Échelle', value.scale, { key: 'scale', step: .05, onCommit: v => commit('scale', v.map(n => n === 0 ? .001 : n)) })
   ];

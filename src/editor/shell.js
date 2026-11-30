@@ -22,7 +22,7 @@ export function buildShell(root) {
     button.dataset.mode = mode;
     return button;
   });
-  ui.snap = tool('Aimanter', 'Aimantation : 5 cm, 15°', { className: 'ed-tool ed-toggle', id: 'ed-snap' });
+  ui.snap = tool('Aimanter', 'Aimantation : pas adapté à la taille (1, 5 ou 25 cm), 15°', { className: 'ed-tool ed-toggle', id: 'ed-snap' });
   ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: 'Voir la scène depuis sa caméra fixe du précalcul (P)' }, ...label('Caméra du précalcul', 'Caméra fixe'));
   ui.quality = el('select', { id: 'ed-quality', title: 'Qualité de l’aperçu' },
     el('option', { value: 'edit', textContent: 'Aperçu rapide' }), el('option', { value: 'final', textContent: 'Aperçu final' }));
