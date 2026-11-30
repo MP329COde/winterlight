@@ -91,7 +91,7 @@ export function buildShell(root) {
     window.addEventListener('keydown', event => {
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open;
       const mod = event.ctrlKey || event.metaKey;
-      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); if (ed.tab === 'trees') ed.trees?.save(); else ed.save(); return; }
+      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); if (ed.tab === 'trees') ed.activeModels?.save(); else ed.save(); return; }
       if (ed.tab === 'trees') return;
       if (typing) return;
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) ed.redo(); else ed.undo(); return; }
@@ -107,7 +107,7 @@ export function buildShell(root) {
       else if (key === 'escape') ed.select(null);
       else if (key === 'delete' || key === 'backspace') { event.preventDefault(); ed.deleteSelection(); }
     });
-    window.addEventListener('beforeunload', event => { if (ed.dirty || ed.trees?.dirty) { event.preventDefault(); event.returnValue = ''; } });
+    window.addEventListener('beforeunload', event => { if (ed.dirty || ed.trees?.dirty || ed.components?.dirty) { event.preventDefault(); event.returnValue = ''; } });
 
     // Glisser-déposer de modèles glTF sur la vue.
     const view = ui.canvas.parentElement;

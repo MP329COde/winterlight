@@ -10,6 +10,7 @@ import { Viewport } from './viewport.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
 import { createTreeEditor } from './tree-editor.js';
+import { createComponentEditor } from './component-editor.js';
 import { interiorModels } from '../settings.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
@@ -334,15 +335,42 @@ const ed = {
     ui.root.classList.toggle('trees-mode', tab === 'trees');
     ui.trees.hidden = tab !== 'trees';
     ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
-    if (tab === 'trees') {
-      this.trees ??= createTreeEditor(ui.trees, { api, onChange: event => {
-        if (['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) {
-          setStatus(ui, `Modèle « ${event.id} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}. Rechargez l’éditeur pour l’utiliser dans les scènes.`, 'success');
-        }
-      } });
-      this.trees.setActive(true);
-    } else this.trees?.setActive(false);
+    this.viewport?.engine.setRunning(tab !== 'trees'); // une seule scène 3D rendue à la fois
+    if (tab === 'trees') this.setModelKind(this.modelKind ?? 'trees');
+    else { this.trees?.setActive(false); this.components?.setActive(false); }
   },
+
+  // Onglet Modèles : sapins (content/trees) ou modèles du décor (content/components).
+  setModelKind(kind) {
+    if (!this.modelHosts) {
+      const host = () => el('div', { className: 'ed-models-host', hidden: true });
+      const buttons = [['trees', 'Sapins', 'Modèles de sapins (content/trees)'], ['decor', 'Décors', 'Modèles du décor : cheminée, bougies, neige… (content/components)']].map(([value, label, title]) => {
+        const button = el('button', { type: 'button', className: 'ed-tool', textContent: label, title });
+        button.dataset.kind = value;
+        button.addEventListener('click', () => this.setModelKind(value));
+        return button;
+      });
+      this.modelHosts = { trees: host(), decor: host(), buttons };
+      ui.trees.classList.add('ed-workshop');
+      ui.trees.append(el('div', { className: 'ed-models-bar' }, el('span', { className: 'ed-segment' }, ...buttons),
+        el('small', { textContent: 'Les modèles enregistrés sont proposés dans les scènes après rechargement de l’éditeur.' })),
+        this.modelHosts.trees, this.modelHosts.decor);
+    }
+    this.modelKind = kind;
+    const { trees, decor, buttons } = this.modelHosts;
+    trees.hidden = kind !== 'trees'; decor.hidden = kind !== 'decor';
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kind === kind)));
+    const notify = event => {
+      if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
+      const what = event.family ? `${event.family}/${event.id}` : event.id;
+      setStatus(ui, `Modèle « ${what} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}. Rechargez l’éditeur pour l’utiliser dans les scènes.`, 'success');
+    };
+    if (kind === 'trees') this.trees ??= createTreeEditor(trees, { api, onChange: notify });
+    else this.components ??= createComponentEditor(decor, { api, onChange: notify });
+    this.trees?.setActive(kind === 'trees');
+    this.components?.setActive(kind === 'decor');
+  },
+  get activeModels() { return this.tab !== 'trees' ? null : this.modelKind === 'decor' ? this.components : this.trees; },
 
   setPreview(on) {
     ui.root.classList.toggle('previewing', on);

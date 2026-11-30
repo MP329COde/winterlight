@@ -116,5 +116,5 @@
 .te-title-row { flex-wrap: nowrap; }
 
 /* Intégration dans l'éditeur (onglet « Modèles ») : l'atelier recouvre les trois colonnes de la scène. */
-.ed-trees { grid-row: 2; grid-column: 1 / -1; min-height: 0; z-index: 3; background: var(--bg-canvas); }
+.ed-trees { grid-row: 2; grid-column: 1 / -1; min-height: 0; align-self: stretch; height: 100%; z-index: 3; background: var(--bg-canvas); }
 .ed.trees-mode .ed-top > .ed-group:not(.ed-tabs), .ed.trees-mode #ed-bake, .ed.trees-mode #ed-save, .ed.trees-mode .ed-dirty { display: none; }

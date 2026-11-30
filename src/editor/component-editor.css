@@ -1,0 +1,52 @@
+/* Atelier des modèles de composants (component-editor.js) : reprend les classes te-* de tree-editor.css,
+   sans la colonne de silhouette. Jetons : Winterlight_design-systeme/tokens.css. */
+.te.ce { grid-template-columns: 256px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
+
+/* Famille */
+.ce-family { gap: 4px; }
+.ce-family-select { width: 100%; height: var(--target-min); padding: 0 var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-field);
+  background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.ce-family-help { margin: 0 var(--space-1); }
+.ce-family-pending { margin: 0 var(--space-1); }
+
+/* Paramètres pas encore lus par le rendu : signalés, jamais cachés. */
+.ce-pending { margin: 2px 0 0; padding: 3px 8px; border-radius: var(--radius-field); background: var(--warning-subtle); color: var(--warning);
+  font: 500 11px/1.4 var(--font-sans); }
+.ce-pending::before { content: "◔ "; }
+.ce-pending[hidden] { display: none; }
+
+/* Pastille de liste : anneau si aucune couleur personnalisée, barrée pour « sans ». */
+.ce-swatch.empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.ce-swatch.none { background: linear-gradient(135deg, transparent 45%, var(--text-muted) 45% 55%, transparent 55%); }
+
+/* Inspecteur : valeur modifiée (libellé doré) et retour à la valeur neutre. */
+.ce .te-field { position: relative; }
+.ce-reset { position: absolute; top: -3px; right: 0; z-index: 1; }
+.ce .te-field.changed .ed-number .ce-reset, .ce .te-field.changed > .ce-reset { display: inline-block; }
+.ce .te-field:not(.changed) > .ce-reset { display: none; }
+.ce .te-field.changed .ed-field-label { color: var(--accent-primary); }
+.ce .te-field.changed:has(.ed-number) > .ce-reset { right: 90px; }
+.ce .te-field.changed:has(.ed-switch) > .ce-reset { right: 44px; top: 0; }
+.ce-params-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ce-params-head .te-help { flex: 1; min-width: 0; margin: 0; }
+.ce-params-head .ed-tool { flex: none; }
+.ce .te-field select { width: 100%; }
+
+/* Aperçu */
+.ce-stage { background: #07090c; }
+.ce-placeholder { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-muted); font-size: 13px; pointer-events: none; }
+.ce-scene-select { height: var(--target-min); padding: 0 var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-field);
+  background: color-mix(in srgb, var(--bg-window) 82%, transparent); backdrop-filter: blur(6px); color: var(--text-primary); }
+
+@media (max-width: 1280px) {
+  .te.ce { grid-template-columns: 232px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
+}
+
+/* Onglet « Modèles » de l'éditeur : commutateur Sapins | Décors au-dessus des deux ateliers. */
+.ed-trees.ed-workshop { display: flex; flex-direction: column; align-self: stretch; height: 100%; overflow: hidden; }
+.ed-trees.ed-workshop[hidden] { display: none; }
+.ed-models-bar { display: flex; align-items: center; gap: var(--space-3); flex: none; height: 44px; padding: 0 var(--space-3);
+  background: var(--bg-window); border-bottom: 1px solid var(--border-subtle); }
+.ed-models-bar small { color: var(--text-muted); font: var(--text-caption); }
+.ed-models-host { flex: 1; min-height: 0; }
+.ed-models-host[hidden] { display: none; }

@@ -28,6 +28,10 @@ export const api = {
   saveTree: data => call('PUT', `/__editor/trees/${data.id}`, data),
   createTree: data => call('POST', `/__editor/trees/${data.id}`, data),
   deleteTree: id => call('DELETE', `/__editor/trees/${id}`),
+  listComponents: () => call('GET', '/__editor/components'),
+  saveComponent: (family, data) => call('PUT', `/__editor/components/${family}/${data.id}`, data),
+  createComponent: (family, data) => call('POST', `/__editor/components/${family}/${data.id}`, data),
+  deleteComponent: (family, id) => call('DELETE', `/__editor/components/${family}/${id}`),
   // Précalcul : la réponse arrive au fil de l'eau ; onText reçoit chaque morceau de journal.
   async bake(id, onText) {
     const response = await fetch(`/__editor/bake/${id}`, { method: 'POST', headers });
