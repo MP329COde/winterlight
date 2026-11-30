@@ -25,9 +25,11 @@ const fragmentShader = `
     return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
   }
   void main() {
-    float sourceShape = exp(-pow((uv0.x-.5)/.19,2.0)) * exp(-uv0.y*22.0);
+    // Source de chaleur sur toute la longueur des bûches (et non un foyer ponctuel au centre).
+    float across = abs(uv0.x-.5);
+    float sourceShape = (1.0 - smoothstep(.28, .44, across)) * exp(-uv0.y*22.0);
     if (seed > .5) {
-      float initialHeat = exp(-pow((uv0.x-.5)/(.15+.1*uv0.y),2.0)) * exp(-uv0.y*3.0);
+      float initialHeat = (1.0 - smoothstep(.26 + .08*uv0.y, .44 + .08*uv0.y, across)) * exp(-uv0.y*3.0);
       gl_FragColor = vec4(.5,.53,initialHeat*.8,initialHeat*.08);
       return;
     }

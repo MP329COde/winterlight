@@ -89,8 +89,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const setFacing = createHearthFacing(hearth, textures);
   // Briques réfractaires noircies : appareil régulier, ≈ 23 × 7,5 cm sur le fond de 2,1 × 2,7 m.
   const sootSet = textures.pbr('stone', { tone: [.09, .07, .06], cells: 9, rows: 36, bond: true, seed: 17 });
-  const soot = new THREE.MeshStandardMaterial({ ...sootSet, roughness: 1 });
-  soot.color.multiplyScalar(.26);
+  // Suie : diffusion pure (Lambert), sans reflet. Même à rugosité maximale, le reflet de Fresnel
+  // d'un matériau standard (≈ 4 %) éclaircissait le fond en beige si près de la lumière du feu ;
+  // la suie absorbe presque tout.
+  const soot = new THREE.MeshLambertMaterial({ map: sootSet.map, normalMap: sootSet.normalMap });
+  if (sootSet.color) soot.color.copy(sootSet.color);
+  soot.color.multiplyScalar(2.4); // albédo ≈ 3 % : noir de suie, briques encore lisibles à la lueur du feu
   const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });
   const slate = new THREE.MeshStandardMaterial({ ...slateSet, roughness: .55, metalness: .05 });
   addMesh(hearth, scaledBox(2.1, 2.7, .1, .7), soot, 0, 1.35, -3.55);
@@ -106,19 +110,48 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   // Lit de braises : morceaux de charbon dont la lueur suit l'intensité du feu.
   const coalSet = textures.pbr('stone', { tone: [1, .55, .25], cells: 12, seed: 33 });
-  // Croûte charbonneuse et craquelures incandescentes (voir ember-glow.js).
-  const emberMaterial = applyEmberGlow(new THREE.MeshStandardMaterial({ color: 0x040202, roughness: 1, normalMap: coalSet.normalMap, emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 14, crackWidth: .55 });
-  const coalGeometry = new THREE.DodecahedronGeometry(.06, 0);
-  const coals = new THREE.InstancedMesh(coalGeometry, emberMaterial, 70);
-  const t = new THREE.Object3D();
-  for (let i = 0; i < 70; i++) {
-    const a = i * 2.4, r = Math.sqrt(i / 70) * .55;
-    t.position.set(Math.cos(a) * r * 1.2, .16 + Math.random() * .04, -2.75 + Math.sin(a) * r * .45);
-    t.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-    t.scale.setScalar(.6 + Math.random() * .9); t.updateMatrix();
+  // Charbons : croûte noire, craquelures incandescentes orange-rouge (voir ember-glow.js) ;
+  // la couleur d'instance distingue le charbon (presque noir) de la cendre grise, qui ne luit plus.
+  const emberMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: coalSet.normalMap,
+    emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 15, crackWidth: .7, gain: .9, ash: true });
+  // Morceau bosselé : icosaèdre subdivisé, déformé par un bruit déterministe puis aplati.
+  const coalGeometry = new THREE.IcosahedronGeometry(.06, 1);
+  {
+    const p = coalGeometry.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const bump = .78 + .3 * (.5 + .5 * Math.sin(v.x * 71 + v.y * 37) * Math.sin(v.z * 53 - v.x * 29));
+      v.multiplyScalar(bump); v.y *= .62;
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    coalGeometry.computeVertexNormals();
+  }
+  const coalCount = 120, rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const coals = new THREE.InstancedMesh(coalGeometry, emberMaterial, coalCount);
+  const t = new THREE.Object3D(), coalColor = new THREE.Color();
+  for (let i = 0; i < coalCount; i++) {
+    const a = i * 2.4, r = Math.sqrt(i / coalCount) * .6;
+    const edge = r / .6;
+    t.position.set(Math.cos(a) * r * 1.2, .15 + rand() * .05 - edge * .02, -2.75 + Math.sin(a) * r * .45);
+    t.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    t.scale.setScalar(.55 + rand() * .9); t.updateMatrix();
     coals.setMatrixAt(i, t.matrix);
+    // Cendre surtout en bordure du lit, charbon au centre.
+    const ash = rand() < .08 + .3 * edge * edge;
+    coalColor.setRGB(...(ash ? [.16, .155, .15] : [.03, .026, .024])).multiplyScalar(.85 + rand() * .3);
+    coals.setColorAt(i, coalColor);
   }
   hearth.add(coals);
+  // Lit de cendres sous les charbons : poudre grise mate, quelques points encore rouges.
+  const ashMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0x3a3634, emissive: 0xff4a0a, emissiveIntensity: .75 }),
+    { scale: 34, crackWidth: .22, gain: .18 });
+  const ashBed = new THREE.Mesh(new THREE.CircleGeometry(1, 40), ashMaterial);
+  ashBed.rotation.x = -Math.PI / 2; ashBed.scale.set(.78, .34, 1); ashBed.position.set(0, .145, -2.75);
+  ashBed.receiveShadow = true; ashBed.userData.noAO = true;
+  // Même horloge et même intensité que les charbons (pilotés par le moteur) : feu éteint, cendre éteinte.
+  ashMaterial.userData.ember.emberTime = emberMaterial.userData.ember.emberTime;
+  ashBed.onBeforeRender = () => { ashMaterial.emissiveIntensity = emberMaterial.emissiveIntensity; };
+  hearth.add(ashBed);
 
   const burningLogs = createBurningLogs(textures);
   burningLogs.root.position.set(0, -.08, -.55);
@@ -131,7 +164,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   fire.userData.noAO = true;
   hearth.add(fire);
   const fireLight = new THREE.PointLight(0xff7a2a, 15, 12, 2);
-  fireLight.position.set(0, 1.0, -2.3);
+  // Au milieu des flammes, à l'aplomb de l'ouverture et assez haut : trop près des bûches,
+  // l'atténuation en 1/d² surexposait l'écorce (gris clair) et le fond de suie.
+  fireLight.position.set(0, 1.45, -2.42);
   fireLight.castShadow = true;
   fireLight.shadow.mapSize.set(512, 512);
   fireLight.shadow.bias = -.002; fireLight.shadow.radius = 6;
