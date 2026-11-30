@@ -74,6 +74,110 @@ function logLengthUv(material) {
 }
 
 
+
+// Givre et buée des carreaux : texture d'un vitrage entier (3 × 2 carreaux, petit-bois horizontal
+// à 65 % de la hauteur), alpha faible au centre, givre en éventail dans les coins bas et le long
+// de la traverse basse. null sous Node.
+let frost = null;
+function frostTexture() {
+  if (frost || typeof document === 'undefined') return frost;
+  const W = 1024, H = 768, canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(0, 0, W, H);
+  let state = 5;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const split = 1 - .654; // traverse (y canvas depuis le haut)
+  const cells = [];
+  for (let c = 0; c < 3; c++) for (const [y0, y1] of [[0, split], [split, 1]]) cells.push([c / 3 * W, (c + 1) / 3 * W, y0 * H, y1 * H]);
+  for (const [x0, x1, y0, y1] of cells) {
+    // Buée : voile plus dense vers le bas du carreau.
+    const g = ctx.createLinearGradient(0, y1, 0, y1 - (y1 - y0) * .35);
+    g.addColorStop(0, 'rgba(235,242,250,.16)'); g.addColorStop(1, 'rgba(235,242,250,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    // Givre : cristaux en éventail depuis les deux coins bas.
+    for (const [cx, dir] of [[x0, 1], [x1, -1]]) {
+      const r = (y1 - y0) * (.16 + rand() * .1);
+      const rg = ctx.createRadialGradient(cx, y1, 0, cx, y1, r);
+      rg.addColorStop(0, 'rgba(245,250,255,.5)'); rg.addColorStop(.6, 'rgba(240,247,255,.16)'); rg.addColorStop(1, 'rgba(240,247,255,0)');
+      ctx.fillStyle = rg; ctx.fillRect(cx - r, y1 - r, r * 2, r);
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 140; k++) {
+        const a = -rand() * Math.PI / 2, len = r * (.2 + rand() * .8), sx = cx, sy = y1;
+        const ex = sx + dir * Math.cos(a) * len, ey = sy + Math.sin(a) * len;
+        ctx.strokeStyle = `rgba(250,252,255,${.08 + rand() * .2})`; ctx.lineWidth = .5 + rand();
+        ctx.beginPath(); ctx.moveTo(sx + dir * rand() * 4, sy); ctx.lineTo(ex, ey);
+        // Ramifications.
+        for (let b = 0; b < 3; b++) {
+          const t = rand(), bx = sx + (ex - sx) * t, by = sy + (ey - sy) * t, ba = a + (rand() - .5) * 1.4, bl = len * .25 * rand();
+          ctx.moveTo(bx, by); ctx.lineTo(bx + dir * Math.cos(ba) * bl, by + Math.sin(ba) * bl);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  frost = new THREE.CanvasTexture(canvas);
+  frost.colorSpace = THREE.SRGBColorSpace;
+  return frost;
+}
+
+// Fresnel du verre : l'opacité (et donc le reflet de l'intérieur) monte en incidence rasante.
+function glassFresnel(material) {
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      {
+        float wlF = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 4.);
+        diffuseColor.a = saturate(diffuseColor.a + wlF * .45 + .03);
+      }
+      #include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => 'wl-night-glass';
+}
+
+// Plancher du chalet : teinte et valeur propres à chaque rang de lames, joints creusés (la
+// rugosité de la texture y est maximale), et usure dans le passage (de l'entrée vers le foyer
+// et devant le canapé) : bois éclairci, désaturé et mat, vernis encore satiné sur les bords.
+function cabinFloorShading(material) {
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 wlFloorPos;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        wlFloorPos = (modelMatrix * vec4(transformed, 1.)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 wlFloorPos;
+        float wlFHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float wlFNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(wlFHash(i), wlFHash(i + vec2(1, 0)), f.x), mix(wlFHash(i + vec2(0, 1)), wlFHash(i + vec2(1, 1)), f.x), f.y); }
+        float wlWear() {
+          vec2 p = wlFloorPos.xz;
+          // Passage : bande sinueuse de l'avant de la pièce vers le foyer, et aire devant le canapé.
+          float path = exp(-pow((p.x - .4 - .5 * sin(p.y * .5)) / 1.1, 2.)) * smoothstep(-2.2, .5, p.y);
+          float sofa = exp(-pow(length((p - vec2(-3.1, 2.)) / vec2(1.4, .9)), 2.));
+          float hearth = exp(-pow(length((p - vec2(0., -1.3)) / vec2(1.8, .6)), 2.));
+          return saturate(max(max(path * .85, sofa), hearth * .8)) * (.6 + .4 * wlFNoise(p * 3.));
+        }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+        {
+          float row = floor(vMapUv.y * 8.), tile = floor(vMapUv.x * 2. + wlFHash(vec2(row, 3.)));
+          float h = wlFHash(vec2(row, tile)), g = wlFHash(vec2(tile * 1.7, row + 9.));
+          diffuseColor.rgb *= mix(vec3(.78, .8, .86), vec3(1.2, 1.08, .94), h) * (.9 + .2 * g);
+          float wear = wlWear();
+          vec3 worn = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), .35) * 1.25;
+          diffuseColor.rgb = mix(diffuseColor.rgb, worn, wear * .55);
+        }
+        #endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = saturate(mix(roughnessFactor * .82, 1., wlWear() * .6));`);
+    previous?.call(material, shader, renderer);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|wl-cabin-floor`;
+  material.needsUpdate = true;
+}
+
 // Plaid drapé : nappe à plat sur l'assise (z < 0,3) puis retombant devant le coussin, avec des plis
 // qui s'ouvrent vers le bas et un ourlet légèrement ondulé. Repère : dessus de l'assise en y = 0.
 function drapeGeometry(width = .7, length = 1.05) {
@@ -146,7 +250,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   });
   // Calfeutrage : bande de mortier clair (chaux et filasse) dans le joint entre deux rangs ; un
   // ruban plat par rondin, en retrait, que la rondeur des rondins ne laisse voir que sur 2 à 3 cm.
-  const chinkSet = textures.pbr('plaster', { tone: [.8, .76, .68] }, [6, .2]);
+  const chinkSet = textures.pbr('plaster', { tone: [.66, .61, .53] }, [6, .2]);
   const chinkMaterial = new THREE.MeshStandardMaterial({ ...chinkSet, roughness: .95 });
   const chinkGeometry = new THREE.BoxGeometry(1, 1, 1);
   const chinkRows = logs.filter(({ y }) => y + LOG * .92 < 7);
@@ -176,22 +280,31 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     beams.push(beam);
   }
 
-  // Menuiseries et vitrage des baies.
-  const trim = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.26, .16, .09], planks: 1, seed: 16 }), roughness: .7 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .03, transparent: true, opacity: .1, envMapIntensity: 2, depthWrite: false });
+  // Menuiseries et vitrage des baies : montants à arêtes adoucies (la lumière accroche les
+  // chanfreins), petits-bois à profil étagé (nez étroit devant, feuillure plus large derrière).
+  const trim = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.34, .21, .12], planks: 1, seed: 16 }), roughness: .62 });
+  // Verre de nuit : presque invisible de face, il devient miroir en incidence rasante (Fresnel)
+  // et renvoie l'intérieur chaud ; givre et buée dans les coins bas de chaque carreau.
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: frostTexture(), roughness: .03, transparent: true,
+    opacity: frostTexture() ? 1 : .1, envMapIntensity: 3, depthWrite: false, specularIntensity: 1 });
+  glassFresnel(glass);
   const glazing = [];
-  const bar = (w, h, d, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), trim);
+  const bar = (w, h, d, x, y, z, radius = .018) => {
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2.2, h / 2.2, d / 2.2)), trim);
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
     glazing.push(m);
+    return m;
   };
   for (const cx of [-4.175, 4.175]) {
     const w = 5.55, h = 4.05, cy = 3.675;
     bar(w, .14, .22, cx, 1.68, -3.9); bar(w, .14, .22, cx, 5.66, -3.9);
     bar(.14, h, .22, cx - w/2, cy, -3.9); bar(.14, h, .22, cx + w/2, cy, -3.9);
-    for (const f of [-1/6, 1/6]) bar(.08, h, .14, cx + f * w, cy, -3.92);
-    bar(w, .08, .14, cx, 4.3, -3.92);
-    bar(w + .3, .07, .4, cx, 1.62, -3.75);
+    // Chambranle intérieur en saillie autour de la baie.
+    bar(w + .36, .1, .05, cx, 5.66 + .12, -3.78, .012);
+    for (const sx of [-1, 1]) bar(.1, h + .3, .05, cx + sx * (w / 2 + .13), cy, -3.78, .012);
+    for (const f of [-1/6, 1/6]) { bar(.08, h, .1, cx + f * w, cy, -3.94, .012); bar(.045, h, .06, cx + f * w, cy, -3.87, .01); }
+    bar(w, .08, .1, cx, 4.3, -3.94, .012); bar(w, .045, .06, cx, 4.3, -3.87, .01);
+    bar(w + .3, .07, .4, cx, 1.62, -3.75, .01);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
     pane.position.set(cx, cy, -3.95); pane.userData.noAO = true; pane.renderOrder = 2; scene.add(pane);
     glazing.push(pane);
@@ -346,6 +459,24 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     group.add(set);
     return cushionSets[key] = set;
   };
+  // Plancher : rangs de lames nuancés, usure du passage ; un peu plus clair (chêne ciré).
+  if (floor?.material?.isMeshStandardMaterial) {
+    cabinFloorShading(floor.material);
+    floor.material.color.multiplyScalar(1.18);
+  }
+  // Rebond de lumière : le feu et la suspension éclairent le plancher et le tapis, qui renvoient
+  // une lumière chaude et diffuse vers les murs, le canapé et les rondins sous les baies. Une seule
+  // lumière d'appoint basse, large, à faible décroissance et sans ombre (coût minime).
+  const bounce = new THREE.PointLight(0xffa066, 0, 18, 1);
+  bounce.name = 'cabin-bounce'; bounce.castShadow = false;
+  bounce.position.set(-.8, .55, .6); scene.add(bounce);
+  // Angles rentrants verticaux (fond de la pièce) : pénombre naturelle des coins.
+  for (const side of [-1, 1]) {
+    const shade = contactShadow(7, .6, { kind: 'edge', opacity: .5 });
+    // Plaqué sur le mur de fond, sombre contre le mur latéral.
+    shade.rotation.set(Math.PI / 2, 0, -side * Math.PI / 2, 'ZYX');
+    shade.position.set(side * (7.33 - .3), 3.5, -3.8); scene.add(shade);
+  }
   // Pied des murs de rondins : pénombre au sol le long des trois murs (angle rentrant).
   const footing = (w, x, z, ry) => { const m = contactShadow(w, .6, { kind: 'edge', opacity: .55 }); m.position.set(x, .004, z); m.rotation.y = ry; scene.add(m); };
   footing(15, 0, -3.83 + .3, 0);
@@ -433,6 +564,9 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       outside.intensity = 1.2 * settings.moonLight;
       const power = lamp.visible ? LAMP_POWER * settings.cabinLight * lampParams.intensity : 0;
       interiorLight.intensity = power * look.point;
+      // Rebond : part constante du feu (veilleuse de la pièce) et part de la suspension.
+      bounce.intensity = .9 + .35 * power;
+      bounce.color.copy(interiorLight.color).lerp(new THREE.Color(0xff9a50), .5);
       downLight.intensity = power * look.spot;
       bulbMaterial.color.copy(tintColor(new THREE.Color(1, .75, .45), lampParams.lightColor))
         .multiplyScalar(12 * look.bulb * Math.max(.02, settings.cabinLight * lampParams.intensity));
