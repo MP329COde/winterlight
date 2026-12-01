@@ -807,6 +807,23 @@ export class Engine {
     Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, error: null, exact: true, variant: null });
     if (wasReady) this.schedule();
   }
+  // Garde-fou WebKit/Metal : part de pixels « vert pur » (r, b ≈ 0, g élevé) dans le bas de l'image,
+  // signature des blocs de mémoire graphique non initialisée vus sur certains démarrages macOS.
+  // Aucune scène n'en produit. Renvoie la fraction (0 à 1) sur un échantillon des 12 % du bas.
+  corruptedFraction() {
+    if (this.disposed || this.baking || this.photo.state === 'ready') return 0;
+    const renderer = this.renderer, gl = renderer.getContext();
+    const width = gl.drawingBufferWidth, height = Math.max(1, Math.floor(gl.drawingBufferHeight * .12));
+    this.renderFrame();
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    let bad = 0, total = 0;
+    for (let i = 0; i < pixels.length; i += 4 * 7) {
+      total++;
+      if (pixels[i + 1] > 110 && pixels[i] < 25 && pixels[i + 2] < 25) bad++;
+    }
+    return total ? bad / total : 0;
+  }
   // Image fixe (fond d'écran du système, écran verrouillé) : rendue à la taille actuelle du canevas,
   // sans redimensionner le rendu, puis lue aussitôt dans le tampon (readPixels, comme le précalcul :
   // toDataURL renvoie du noir dans WKWebView sans preserveDrawingBuffer). Une image presque noire

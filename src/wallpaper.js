@@ -117,6 +117,17 @@ window.__winterlightHostState = state => {
 };
 window.__winterlightSuspend = value => { suspended = !!value; syncRunning(); };
 
+// Garde-fou macOS : si le bas de l'image montre des blocs de mémoire graphique non initialisée
+// (bande colorée vue sur certains démarrages), la fenêtre se recharge une fois.
+if (native) for (const delay of [6000, 25000]) setTimeout(() => {
+  try {
+    if (!engine || (engine.corruptedFraction?.() ?? 0) < .04 || sessionStorage.getItem('winterlight.repaired')) return;
+    sessionStorage.setItem('winterlight.repaired', '1');
+    console.warn('Image du bureau corrompue : rechargement.');
+    location.reload();
+  } catch { /* contrôle facultatif */ }
+}, delay);
+
 if (native) {
   let generation = 0, revision = 0;
   window.__winterlightApplySettings = (nextGeneration, nextRevision, payload) => {
