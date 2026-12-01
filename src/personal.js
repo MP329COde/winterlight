@@ -1,0 +1,170 @@
+// Personnalisation de la scène : un prénom sur l'étiquette d'un cadeau et une photo dans le cadre
+// au mur (ou, sans tableau, dans un petit cadre posé sur le manteau de la cheminée).
+// La photo, réduite à 1280 px, est conservée à part (PHOTO_KEY) : les réglages n'en gardent que
+// l'identifiant, ce qui allège la synchronisation avec les fenêtres du bureau.
+import * as THREE from 'three';
+
+export const PHOTO_KEY = 'winterlight.photo.v1';
+export const NAME_MAX = 24;
+
+export function cleanName(value) {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NAME_MAX) : '';
+}
+
+export function storedPhoto(storage = globalThis.localStorage) {
+  try {
+    const value = storage?.getItem(PHOTO_KEY);
+    return typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(value) ? value : null;
+  } catch { return null; }
+}
+
+// Réduit et recadre une image choisie par la personne, l'enregistre et renvoie son identifiant.
+export async function importPhoto(file, storage = globalThis.localStorage) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Choisissez une image (JPEG, PNG ou WebP).');
+  if (file.size > 40 * 1048576) throw new Error('Image trop lourde (40 Mo au plus).');
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const url = canvas.toDataURL('image/jpeg', .88);
+  storage.setItem(PHOTO_KEY, url);
+  return Date.now().toString(36);
+}
+
+export function removePhoto(storage = globalThis.localStorage) {
+  try { storage.removeItem(PHOTO_KEY); } catch { /* stockage indisponible */ }
+}
+
+// Étiquette de cadeau : carte en papier crème, bord découpé, œillet et ficelle, prénom à l'encre.
+function tagTexture(name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  const paper = ctx.createLinearGradient(0, 0, 512, 300);
+  paper.addColorStop(0, '#f3e8d2'); paper.addColorStop(1, '#e6d6b8');
+  ctx.fillStyle = paper; ctx.fillRect(0, 0, 512, 300);
+  // Grain du papier.
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = `rgba(${Math.random() > .5 ? '120,96,60' : '255,250,240'},${.04 + Math.random() * .05})`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 300, 1 + Math.random() * 2, 1);
+  }
+  ctx.strokeStyle = 'rgba(150,40,30,.55)'; ctx.lineWidth = 5;
+  ctx.strokeRect(22, 22, 468, 256);
+  ctx.fillStyle = '#4a2a1c';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let size = 112;
+  const font = s => `italic ${s}px "Cormorant Garamond", "Snell Roundhand", "Segoe Script", Georgia, serif`;
+  ctx.font = font(size);
+  while (ctx.measureText(name).width > 400 && size > 36) { size -= 6; ctx.font = font(size); }
+  ctx.fillText(name, 280, 158);
+  // Œillet.
+  ctx.fillStyle = '#c9b48c'; ctx.beginPath(); ctx.arc(62, 150, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3a2c20'; ctx.beginPath(); ctx.arc(62, 150, 9, 0, Math.PI * 2); ctx.fill();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+  return texture;
+}
+
+function createTag() {
+  const group = new THREE.Group(); group.name = 'gift-tag';
+  const shape = new THREE.Shape();
+  // Carte à angles coupés côté œillet (forme d'étiquette).
+  const w = .11, h = .064, c = .016;
+  shape.moveTo(-w / 2 + c, -h / 2); shape.lineTo(w / 2, -h / 2); shape.lineTo(w / 2, h / 2);
+  shape.lineTo(-w / 2 + c, h / 2); shape.lineTo(-w / 2, h / 2 - c); shape.lineTo(-w / 2, -h / 2 + c); shape.closePath();
+  const geometry = new THREE.ShapeGeometry(shape);
+  const uv = geometry.attributes.uv, p = geometry.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+  const material = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.DoubleSide });
+  const card = new THREE.Mesh(geometry, material); card.castShadow = true; card.receiveShadow = true;
+  group.add(card);
+  const string = new THREE.Mesh(new THREE.CylinderGeometry(.0012, .0012, .07, 5), new THREE.MeshStandardMaterial({ color: 0xc9b48c, roughness: .9 }));
+  string.position.set(-w / 2 + .012, .035, -.002); string.rotation.z = -.5; group.add(string);
+  return { group, material };
+}
+
+// Cadre posé (sans tableau dans la scène) : baguette en bois sombre, verre et pied arrière.
+function createStandingFrame() {
+  const group = new THREE.Group(); group.name = 'photo-frame';
+  const W = .62, H = .47, border = .035;
+  const wood = new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: .55, metalness: .05 });
+  for (const [w, h, x, y] of [[W, border, 0, H / 2 - border / 2], [W, border, 0, -H / 2 + border / 2], [border, H, -W / 2 + border / 2, 0], [border, H, W / 2 - border / 2, 0]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, .018), wood); bar.position.set(x, y, 0); bar.castShadow = true; group.add(bar);
+  }
+  // Photo légèrement lumineuse : lisible à la lueur des bougies, comme un tirage brillant.
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(W - border * 2, H - border * 2), new THREE.MeshStandardMaterial({ roughness: .5, emissive: 0xffffff, emissiveIntensity: .18 }));
+  photo.position.z = .004; photo.name = 'photo-frame-picture'; group.add(photo);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(W - border * 2, H - border * 2), new THREE.MeshPhysicalMaterial({
+    color: 0x000000, roughness: .05, clearcoat: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glass.position.z = .009; group.add(glass);
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(.05, .24, .01), wood);
+  leg.position.set(0, -.06, -.075); leg.rotation.x = -.42; group.add(leg);
+  group.rotation.x = -.12;
+  return { group, photo };
+}
+
+// Recadrage « cover » : la photo remplit la surface sans être déformée.
+function cover(texture, aspect) {
+  const image = texture.image;
+  const ratio = image.width / image.height;
+  texture.repeat.set(1, 1); texture.offset.set(0, 0);
+  if (ratio > aspect) { texture.repeat.x = aspect / ratio; texture.offset.x = (1 - texture.repeat.x) / 2; }
+  else { texture.repeat.y = ratio / aspect; texture.offset.y = (1 - texture.repeat.y) / 2; }
+  texture.needsUpdate = true;
+}
+
+export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
+  let tag = null, tagName = '', photoId = '', photoTexture = null, frame = null;
+  const loadPhoto = (id, onReady) => {
+    if (id === photoId && photoTexture) return photoTexture;
+    photoTexture?.dispose(); photoTexture = null; photoId = id;
+    const url = id ? storedPhoto(storage) : null;
+    if (!url) return null;
+    photoTexture = new THREE.TextureLoader().load(url, onReady);
+    photoTexture.colorSpace = THREE.SRGBColorSpace; photoTexture.anisotropy = 8;
+    return photoTexture;
+  };
+  return {
+    apply(scene, settings, onChange = () => {}) {
+      // Étiquette sur le premier paquet visible.
+      const name = cleanName(settings.giftName);
+      const gifts = scene.getObjectByName('gifts');
+      const box = gifts?.children.find(child => child.visible && child.userData.size);
+      if (name && box) {
+        tag ??= createTag();
+        if (name !== tagName) { tag.material.map?.dispose(); tag.material.map = tagTexture(name); tag.material.needsUpdate = true; tagName = name; }
+        if (tag.group.parent !== box) {
+          const [w, h, d] = box.userData.size;
+          box.add(tag.group);
+          tag.group.position.set(w * .12, h * .55, d / 2 + .004);
+          tag.group.rotation.set(0, 0, -.18);
+          tag.group.scale.setScalar(1.7); // lisible depuis la caméra fixe
+        }
+        tag.group.visible = true;
+      } else if (tag) tag.group.visible = false;
+
+      // Photo : toile du tableau, sinon cadre posé sur le manteau.
+      const id = typeof settings.framePhoto === 'string' ? settings.framePhoto : '';
+      const canvas = scene.getObjectByName('painting-canvas');
+      const hearth = scene.getObjectByName('hearth');
+      const ready = texture => { cover(texture, canvas ? canvas.geometry.parameters.width / canvas.geometry.parameters.height : 1.4); onChange(); };
+      const texture = id ? loadPhoto(id, ready) : (loadPhoto('', null), null);
+      if (canvas) {
+        canvas.userData.originalMap ??= canvas.material.map;
+        const map = texture ?? canvas.userData.originalMap;
+        if (canvas.material.map !== map) { canvas.material.map = map; canvas.material.needsUpdate = true; }
+        if (texture?.image) cover(texture, canvas.geometry.parameters.width / canvas.geometry.parameters.height);
+      }
+      if (!canvas && hearth && texture) {
+        frame ??= createStandingFrame();
+        if (frame.group.parent !== hearth) { hearth.add(frame.group); frame.group.position.set(.5, 3.96, -2.74); }
+        frame.photo.material.map = frame.photo.material.emissiveMap = texture; frame.photo.material.needsUpdate = true;
+        if (texture.image) cover(texture, (.62 - .07) / (.47 - .07));
+        frame.group.visible = true;
+      } else if (frame) frame.group.visible = false;
+    },
+    dispose() { photoTexture?.dispose(); tag?.material.map?.dispose(); }
+  };
+}

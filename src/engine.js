@@ -17,6 +17,7 @@ import { referenceFor, sceneKind, createReferenceElements } from './reference-sc
 import { firePulse } from './lighting.js';
 import { visualKey } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
+import { createPersonalizer } from './personal.js';
 import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
@@ -309,6 +310,9 @@ export class Engine {
     if (this.studio) this.setCamera(Math.sin(angle) * 8, 3.2, Math.cos(angle) * 8, 0, 1.2, 0);
     this.applySceneCamera(settings, angle);
     this.overlay?.apply(settings);
+    // Prénom sur un cadeau et photo dans le cadre (src/personal.js) ; la photo arrive en différé.
+    this.personalizer ??= createPersonalizer();
+    this.personalizer.apply(this.scene, settings, () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); });
     this.post.apply(this.scene, this.camera, settings);
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes

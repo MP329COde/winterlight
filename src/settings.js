@@ -114,7 +114,7 @@ export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', theme: 'midnight', language: 'auto', onboarded: false,
+  automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
@@ -142,6 +142,9 @@ export function validateSettings(value) {
       result[key] = rule.round ? Math.round(n) : n;
     }
   }
+  // Personnalisation (src/personal.js) : prénom du cadeau et identifiant de la photo du cadre.
+  result.giftName = typeof input.giftName === 'string' ? input.giftName.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) : '';
+  result.framePhoto = typeof input.framePhoto === 'string' && /^[a-z0-9]{1,24}$/.test(input.framePhoto) ? input.framePhoto : '';
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
   result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)
     ? [...new Set(input.wallpaperMonitors.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128))].slice(0, 16) : [];

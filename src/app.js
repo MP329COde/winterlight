@@ -7,6 +7,7 @@ import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoade
 import { pauseReasons } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
+import { importPhoto, removePhoto } from './personal.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
@@ -170,6 +171,10 @@ app.innerHTML = `
       <div class="columns">
         <section id="personnalisation" class="panel">
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
+          <div class="personal-fields">
+            <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
+            <div class="field">Photo du cadre<div class="photo-row"><button id="framePhoto-pick" type="button" class="button secondary">Choisir une photo…</button><button id="framePhoto-remove" type="button" class="button secondary" hidden>Retirer</button><input id="framePhoto-file" type="file" accept="image/jpeg,image/png,image/webp" hidden /></div><span id="framePhoto-status" class="hint">Dans le tableau au mur, ou dans un cadre posé sur la cheminée. Elle reste sur cet appareil.</span></div>
+          </div>
           <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
             <details class="tree-gallery" data-fire-only><summary>Comparer les huit cheminées</summary>
               <p class="hint">Les vignettes montrent les références du dépôt. Dans la scène, le feu et les accessoires se règlent séparément.</p>
@@ -449,6 +454,8 @@ function update(save = true) {
   $('filter-favorites').setAttribute('aria-pressed', String(favoritesOnly));
   $('filter-favorites').textContent = t(favoritesOnly ? 'Afficher toutes les scènes' : 'Afficher les favoris');
   $('favorites-empty').hidden = !favoritesOnly || settings.favorites.length > 0;
+  if (document.activeElement !== $('giftName')) $('giftName').value = settings.giftName;
+  $('framePhoto-remove').hidden = !settings.framePhoto;
   $('rotation').value = settings.rotation;
   $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
   const sceneHasHearth = recipe?.hearth !== false;
@@ -653,6 +660,22 @@ $('rotation').addEventListener('change', event => {
   rotationPeriodKey = null; applyRotation(true);
 });
 applyRotation(true);
+// Personnalisation : prénom (appliqué à la saisie) et photo réduite, conservée sur l'appareil.
+$('giftName').addEventListener('input', event => { settings = { ...settings, giftName: event.target.value }; update(); });
+$('framePhoto-pick').addEventListener('click', () => $('framePhoto-file').click());
+$('framePhoto-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0]; event.target.value = '';
+  if (!file) return;
+  try {
+    $('framePhoto-status').textContent = t('Préparation de la photo…');
+    settings = { ...settings, framePhoto: await importPhoto(file) }; update();
+    $('framePhoto-status').textContent = t('Photo placée dans le cadre.');
+  } catch (error) { $('framePhoto-status').textContent = t(error.message); }
+});
+$('framePhoto-remove').addEventListener('click', () => {
+  removePhoto(); settings = { ...settings, framePhoto: '' }; update();
+  $('framePhoto-status').textContent = t('Photo retirée.');
+});
 // Bibliothèque partagée : après une installation, la scène installée est choisie et la page est
 // rechargée (les créations sont enregistrées au démarrage, src/main.js).
 mountLibraryPanel({ $, native, escapeHtml, onInstalled: id => {
