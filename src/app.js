@@ -127,6 +127,7 @@ app.innerHTML = `
             <h3>Fond animé</h3>
             <label class="setting-row"><span><strong>Tous les écrans</strong><small>Inclut automatiquement les écrans branchés plus tard.</small></span><input id="all-monitors" type="checkbox" role="switch" /></label>
             <div id="monitor-list" class="monitor-list" role="group" aria-label="Écrans"></div>
+            <label class="setting-row"><span><strong>Image fixe sur l’écran verrouillé</strong><small>Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.</small></span><input id="stillWallpaper" type="checkbox" role="switch" /></label>
             <label class="setting-row"><span><strong>Lancer à l’ouverture de session</strong><small>Winterlight démarre dans la zone de notification et rétablit le fond animé actif.</small></span><input id="autostart" type="checkbox" role="switch" /></label>
             <label class="field">Images par seconde du bureau <output id="wallpaperFps-value"></output><input id="wallpaperFps" type="range" min="5" max="144" step="1" /></label>
             <label class="field">Résolution du bureau <output id="wallpaperScale-value"></output><input id="wallpaperScale" type="range" min="0.25" max="1.5" step="0.05" /><span class="hint">Chaque écran actif utilise son propre rendu : réduisez ces valeurs avec plusieurs écrans.</span></label>
@@ -318,7 +319,7 @@ const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
-const desktopChecks = ['pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
+const desktopChecks = ['stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
@@ -816,7 +817,11 @@ function wireDesktopControls() {
   for (const key of desktopRanges) $(key).addEventListener('input', event => {
     settings = { ...settings, [key]: Number(event.target.value), ...(key === 'maxPixels' ? { profile: 'custom' } : {}) }; update();
   });
-  for (const key of desktopChecks) $(key).addEventListener('change', event => { settings = { ...settings, [key]: event.target.checked }; update(); });
+  for (const key of desktopChecks) $(key).addEventListener('change', event => {
+    settings = { ...settings, [key]: event.target.checked }; update();
+    // Sans fenêtre de fond active, c'est la fenêtre principale qui rétablit le fond d'origine.
+    if (key === 'stillWallpaper' && !event.target.checked && native) invoke('restore_still_wallpaper').catch(() => {});
+  });
   $('batteryMode').addEventListener('change', event => { settings = { ...settings, batteryMode: event.target.value }; update(); });
   $('language').addEventListener('change', event => { settings = { ...settings, language: event.target.value }; update(); });
   $('gpuPreference').addEventListener('change', event => {

@@ -577,5 +577,7 @@
  "La mise à jour n’est plus disponible. Relancez la recherche.": "L’aggiornamento non è più disponibile. Ripeti la ricerca.",
  "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download interrotto. Controlla la connessione e riprova.",
  "Installation… Winterlight va redémarrer.": "Installazione… Winterlight si riavvierà.",
- "Impossible d’ouvrir la page de téléchargement.": "Impossibile aprire la pagina di download."
+ "Impossible d’ouvrir la page de téléchargement.": "Impossibile aprire la pagina di download.",
+ "Image fixe sur l’écran verrouillé": "Immagine fissa sulla schermata di blocco",
+ "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "Un'immagine della scena diventa lo sfondo di sistema: visibile sulla schermata di blocco, all'avvio e in stop. Disattiva per ripristinare lo sfondo originale."
 }

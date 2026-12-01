@@ -68,6 +68,8 @@ const schema = {
   onboarded: bool,
   // Bureau, multi-écran et économie d'énergie
   wallpaperEnabled: bool,
+  // Image fixe de la scène comme fond du système (écran verrouillé, démarrage, veille).
+  stillWallpaper: bool,
   wallpaperFps: range(5, 144, true),
   wallpaperScale: range(.25, 1.5),
   batteryMode: choice('economy', 'pause', 'ignore'),
@@ -111,7 +113,7 @@ export const defaults = {
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
   automatic: false, wallpaperPaused: false, autoUpdate: true, theme: 'midnight', language: 'auto', onboarded: false,
-  wallpaperEnabled: false, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
+  wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,

@@ -577,5 +577,7 @@
  "La mise à jour n’est plus disponible. Relancez la recherche.": "このアップデートは利用できなくなりました。もう一度確認してください。",
  "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "ダウンロードが中断されました。接続を確認してもう一度お試しください。",
  "Installation… Winterlight va redémarrer.": "インストール中… Winterlight が再起動します。",
- "Impossible d’ouvrir la page de téléchargement.": "ダウンロードページを開けませんでした。"
+ "Impossible d’ouvrir la page de téléchargement.": "ダウンロードページを開けませんでした。",
+ "Image fixe sur l’écran verrouillé": "ロック画面の静止画",
+ "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "シーンの画像がシステムの壁紙になり、ロック画面、起動時、スリープ中に表示されます。オフにすると元の壁紙に戻ります。"
 }

@@ -577,5 +577,7 @@
  "La mise à jour n’est plus disponible. Relancez la recherche.": "此更新已不可用。请重新检查。",
  "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "下载已中断。请检查网络连接后重试。",
  "Installation… Winterlight va redémarrer.": "正在安装… Winterlight 将重新启动。",
- "Impossible d’ouvrir la page de téléchargement.": "无法打开下载页面。"
+ "Impossible d’ouvrir la page de téléchargement.": "无法打开下载页面。",
+ "Image fixe sur l’écran verrouillé": "锁屏静态图像",
+ "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "场景画面将成为系统壁纸：在锁屏、启动和睡眠时显示。关闭即可恢复原来的壁纸。"
 }

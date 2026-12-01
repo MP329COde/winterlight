@@ -577,5 +577,7 @@
  "La mise à jour n’est plus disponible. Relancez la recherche.": "A atualização não está mais disponível. Procure novamente.",
  "Téléchargement interrompu. Vérifiez la connexion puis réessayez.": "Download interrompido. Verifique a conexão e tente novamente.",
  "Installation… Winterlight va redémarrer.": "Instalando… o Winterlight será reiniciado.",
- "Impossible d’ouvrir la page de téléchargement.": "Não foi possível abrir a página de download."
+ "Impossible d’ouvrir la page de téléchargement.": "Não foi possível abrir a página de download.",
+ "Image fixe sur l’écran verrouillé": "Imagem fixa na tela de bloqueio",
+ "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "Uma imagem da cena torna-se o fundo do sistema: visível na tela de bloqueio, ao iniciar e em repouso. Desative para restaurar o fundo original."
 }

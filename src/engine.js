@@ -84,7 +84,7 @@ export class Engine {
         this.visible = !document.hidden; this.pacer.reset(); this.sampleStart = 0; this.sampleFrames = 0;
         if (!this.visible) this.cancelScheduled();
         else if (this.running) this.schedule();
-        else this.render();
+        else this.renderStill();
         this.syncPhotoPlayback();
       };
       document.addEventListener('visibilitychange', this.onVisibility);
@@ -158,7 +158,7 @@ export class Engine {
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
-      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running && this.visible) this.render(); }
+      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); }
     }) : null;
   }
   // Caméra fixe de la scène, ou celle définie dans ses données (tournée de cameraAngle autour de la cible).
@@ -411,6 +411,7 @@ export class Engine {
       }
       if ((!pending.length && programs.every(program => program.isReady())) || performance.now() - started > 8000) {
         this.warming = false;
+        if (!this.running) this.renderStill();
         return;
       }
       this.warmTimer = setTimeout(poll, 16);
@@ -520,7 +521,7 @@ export class Engine {
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
     this.snow.material.uniforms.pixelRatio.value = ratio;
-    if (!this.running && this.visible) this.render();
+    if (!this.running) this.renderStill();
   }
   render() {
     if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {
@@ -672,12 +673,28 @@ export class Engine {
       });
     }
   }
+  // Image fixe (pause, économie, mouvement réduit) : dessinée même si la fenêtre se croit masquée
+  // (fond d'écran sous les icônes, écran verrouillé), puis redessinée quelques fois pendant que
+  // les textures générées en tâche de fond et les modèles finissent d'arriver.
+  renderStill() {
+    if (this.disposed || this.running) return;
+    clearTimeout(this.stillTimer);
+    let step = 0;
+    const delays = [0, 250, 900, 2500, 6000, 12000];
+    const draw = () => {
+      this.stillTimer = 0;
+      if (this.disposed || this.running || this.baking) return;
+      try { this.render(); } catch (error) { console.error(error); return; }
+      if (++step < delays.length) this.stillTimer = setTimeout(draw, delays[step] - delays[step - 1]);
+    };
+    draw();
+  }
   setRunning(value) {
     const wasRunning = this.running;
     this.running = value; this.pacer.reset(); this.sampleStart = 0; this.sampleFrames = 0;
     if (!value) {
       this.cancelScheduled();
-      if (wasRunning && this.visible) this.render();
+      this.renderStill();
     }
     this.syncPhotoPlayback();
     this.schedule();
@@ -761,7 +778,7 @@ export class Engine {
       Object.assign(this.photo, { state: 'error', error: String(error?.message || error) });
       this.reportStats();
       this.schedule();
-      if (!this.running && this.visible) this.render();
+      if (!this.running) this.renderStill();
     });
   }
   // Diffuse la boucle livrée (identique aux réglages, sinon la plus proche de la scène).
@@ -793,6 +810,23 @@ export class Engine {
     Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, error: null, exact: true, variant: null });
     if (wasReady) this.schedule();
   }
+  // Image fixe en pleine définition (fond d'écran du système, écran verrouillé) : rendue à la
+  // taille demandée sans toucher à l'affichage, encodée en JPEG dans la même tâche (le tampon
+  // WebGL n'est lisible qu'avant d'être présenté).
+  async captureStill(width, height, quality = .92) {
+    if (this.disposed || this.baking) return null;
+    await this.textures?.ready?.();
+    if (this.disposed || this.baking) return null;
+    const id = this.beginBake(width, height);
+    try {
+      if (this.photo.state === 'ready') this.photo.player.render(this.renderer, width, height);
+      else { this.renderFrame(); this.renderFrame(); }
+      return this.canvas.toDataURL('image/jpeg', quality);
+    } finally {
+      this.endBake(id);
+      if (!this.running) this.renderStill();
+    }
+  }
   // Le précalcul rend à sa propre définition, sans toucher à la taille affichée du canevas.
   beginBake(width, height) {
     this.baking = true;
@@ -817,7 +851,7 @@ export class Engine {
     this.disposed = true;
     clearTimeout(this.warmTimer);
     this.stopPhoto();
-    this.running = false; this.cancelScheduled(); this.resizeObserver?.disconnect();
+    this.running = false; this.cancelScheduled(); clearTimeout(this.stillTimer); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.onContextLost) this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.disposeScene(); this.releaseRetained(); this.envTarget?.dispose(); this.envTarget = null; this.envMood = null;

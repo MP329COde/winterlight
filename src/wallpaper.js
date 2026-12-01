@@ -47,13 +47,38 @@ function syncRunning() {
   canvas.dataset.pauseReasons = pause.reasons.join(',');
 }
 
+// Image fixe de la scène posée comme fond du système : c'est elle que montrent l'écran
+// verrouillé, le démarrage et la veille, où la fenêtre animée n'existe pas. Reprise quand
+// l'ambiance change (clé des réglages visibles), une fois la scène chargée et stabilisée.
+const STILL_KEYS = ['scene', 'look', 'snow', 'snowAmount', 'lights', 'lightColor', 'treeModel', 'fog', 'aurora', 'stars', 'clouds', 'timeOfDay', 'mood', 'photographic'];
+let stillKey = null, stillTimer = 0;
+function scheduleStill() {
+  if (!native || screensaver || !engine || !settings.stillWallpaper) return;
+  const key = JSON.stringify(STILL_KEYS.map(name => settings[name]));
+  if (key === stillKey) return;
+  clearTimeout(stillTimer);
+  stillTimer = setTimeout(async () => {
+    try {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.min(3840, Math.round(screen.width * ratio)), height = Math.min(2160, Math.round(screen.height * ratio));
+      const image = await engine?.captureStill(width, height);
+      if (!image) return;
+      await invoke('set_still_wallpaper', { image });
+      stillKey = key;
+    } catch (error) { console.warn('Image fixe du bureau indisponible', error); }
+  }, 9000);
+}
+
 function applySettings(next) {
   if (!engine) return;
   try {
+    const before = settings.stillWallpaper;
     settings = validateSettings(next);
     engine.apply(effective());
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
+    if (before && !settings.stillWallpaper && native && !screensaver) { stillKey = null; invoke('restore_still_wallpaper').catch(() => {}); }
+    scheduleStill();
   } catch (error) {
     engine.dispose(); engine = null;
     fail('Changement de scène du bureau indisponible', error);
