@@ -970,5 +970,10 @@
  "Pierre sèche": "空積みの石",
  "Tenture de velours": "ベルベットの壁掛け",
  "Enduit ciré": "ろう仕上げの漆喰",
- "Béton banché": "型枠仕上げのコンクリート"
+ "Béton banché": "型枠仕上げのコンクリート",
+ "Niveau d’affichage": "表示レベル",
+ "Expert": "エキスパート",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "要素の配置・移動・削除と基本設定。",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "精密な回転とスケール、雰囲気、プリレンダリングのカメラを追加。",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "生パラメータ、モデル工房、JSON書き出し、識別子を追加。"
 }

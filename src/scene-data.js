@@ -7,6 +7,8 @@
 //    (« fireplace », « tree », « photo-3 »…) : éléments ajoutés, masqués ou déplacés ;
 //  - ou crée un nouveau fond (id libre) construit sur une base procédurale ou « empty ».
 
+import { baseTreeKey, cleanHiddenEntry } from './base-trees.js';
+
 export const SCENE_FORMAT = 1;
 export const ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;
 export const BASE_SCENES = ['fireplace', 'forest', 'tree', 'night', 'photo', 'cabin'];
@@ -84,6 +86,16 @@ export const ELEMENT_TYPES = {
       lights: 'Allume ou éteint la guirlande.',
       ornaments: 'Affiche ou masque les boules, nœuds et la cime.',
       snow: 'Dépose de la neige sur les branches (sapin d’extérieur).'
+    }
+  },
+  conifer: {
+    label: 'Conifère', category: 'outdoor',
+    description: 'Conifère naturel de la forêt, sans décor : même silhouette que les sapins des scènes extérieures. Sert aussi de sapin de base converti dans l’éditeur.',
+    params: { model: { type: 'treeModel' }, height: num(.4, 8, .05) },
+    defaults: { model: 'nordmann', height: 3.6 },
+    help: {
+      model: 'Modèle de conifère (content/trees) : silhouette, densité et port des branches.',
+      height: 'Hauteur du conifère, pied compris, en mètres.'
     }
   },
   gift: {
@@ -590,11 +602,21 @@ export function validateSceneData(data, { expectedId } = {}) {
       overrides.push(entry);
     });
   }
+  // Sapins de base retirés (convertis en élément ou supprimés dans l'éditeur) : espèce, étage, rang.
+  const hiddenBase = [];
+  if (data.hiddenBase !== undefined) {
+    if (!Array.isArray(data.hiddenBase)) errors.push('hiddenBase doit être un tableau.');
+    else data.hiddenBase.forEach((item, i) => {
+      const clean = cleanHiddenEntry(item);
+      if (!clean) errors.push(`hiddenBase[${i}] : espèce, étage ou rang invalide.`);
+      else if (!hiddenBase.some(other => baseTreeKey(other) === baseTreeKey(clean))) hiddenBase.push(clean);
+    });
+  }
   const camera = validateCamera(data.camera, errors);
   if (errors.length) throw new SceneDataError(errors);
   return {
     format: SCENE_FORMAT, id: data.id, base: data.base, label, ...(Object.keys(description).length ? { description } : {}),
-    camera, settings, elements, remove: [...new Set(data.remove || [])], overrides
+    camera, settings, elements, remove: [...new Set(data.remove || [])], overrides, hiddenBase
   };
 }
 
@@ -624,6 +646,7 @@ export function serializeSceneData(data) {
   output.elements = clean.elements;
   if (clean.remove.length) output.remove = clean.remove;
   if (clean.overrides.length) output.overrides = clean.overrides;
+  if (clean.hiddenBase.length) output.hiddenBase = clean.hiddenBase;
   // Vecteurs sur une seule ligne : fichiers courts et diffs lisibles.
   return `${JSON.stringify(output, null, 2).replace(/\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]/g, (_, inner) => `[${inner.split(/,\s+/).join(', ')}]`)}\n`;
 }

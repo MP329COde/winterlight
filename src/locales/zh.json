@@ -970,5 +970,10 @@
  "Pierre sèche": "干砌石",
  "Tenture de velours": "天鹅绒挂毯",
  "Enduit ciré": "蜡质灰泥",
- "Béton banché": "模板混凝土"
+ "Béton banché": "模板混凝土",
+ "Niveau d’affichage": "显示级别",
+ "Expert": "专家",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "放置、移动和删除元素，并提供基本设置。",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "新增精确的旋转和缩放、氛围以及预计算相机。",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "新增原始参数、模型工坊、JSON 导出和标识符。"
 }

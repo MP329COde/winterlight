@@ -10,6 +10,7 @@ import { addSnowSurfaceDetail, createValleyMist } from './snow-ground.js';
 import { createDistantCabin, createBranchSnowfall, clearConifers } from './life-outdoor.js';
 import { createFox } from './life-pets.js';
 import { onSceneRender } from './life-common.js';
+import { hiddenKeys } from './base-trees.js';
 
 // Aurore : voiles repliés (draperies), émission HDR. Le bord inférieur, net, suit une ligne qui
 // ondule et se replie ; là où le voile se présente par la tranche, la lumière s'additionne (plis plus
@@ -249,7 +250,7 @@ export function mountainGeometry(width, depth, peak, seed, roughness = 1) {
 }
 
 
-export function createForestScene(scene, { night = false, textures, quality = 'medium', seed = 0 } = {}) {
+export function createForestScene(scene, { night = false, textures, quality = 'medium', seed = 0, hiddenBase = [] } = {}) {
   const fog = new THREE.FogExp2(skyMoods.night.fog, .025);
   scene.fog = fog;
   const hemisphere = new THREE.HemisphereLight(0x8fa8c8, 0x1a2230, .35);
@@ -338,7 +339,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   const ground = new THREE.Mesh(groundGeometry, snowMaterial);
   ground.name = 'snow-ground';
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
-  const forest = createConiferForest({ textures, stands: [
+  const forest = createConiferForest({ textures, hidden: hiddenKeys(hiddenBase), stands: [
     { trees, quality, foreground: true },
     { trees: backTrees, quality: quality === 'high' ? 'medium' : 'low' }
   ] });

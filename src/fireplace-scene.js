@@ -705,8 +705,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const candles = new THREE.Group();
   candles.name = 'candles';
   // Plateau commun du chauffe-plat : une seule pièce pour toutes les bougies.
-  const warmerPlate = new THREE.Mesh(new THREE.CylinderGeometry(.5, .52, .02, 40), new THREE.MeshStandardMaterial({ color: 0xbb9657, metalness: .78, roughness: .32 }));
-  warmerPlate.position.set(0, 3.694, -2.5); warmerPlate.receiveShadow = true; warmerPlate.visible = false;
+  const warmerPlate = new THREE.Mesh(new THREE.CylinderGeometry(.42, .44, .02, 40), new THREE.MeshStandardMaterial({ color: 0xbb9657, metalness: .78, roughness: .32 }));
+  warmerPlate.position.set(0, 3.716, -2.5); warmerPlate.receiveShadow = true; warmerPlate.visible = false;
   candles.add(warmerPlate);
   const wax = createWaxMaterial();
   const wick = new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: .9 });
@@ -730,7 +730,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Plateau de chauffe-plat (laiton) et lanterne vitrée : pièces ajoutées selon candleModel.
   const trayGeo = new THREE.CylinderGeometry(.13,.14,.012,32), glassGeo = new THREE.CylinderGeometry(.1,.1,.5,24,1,true);
   // Cage de la lanterne (fils de laiton) et candélabre à trois branches : deux bras reliant le fût central aux bougies latérales.
-  const cageGeo = new THREE.CylinderGeometry(.11,.11,.5,8,1,true), cageMat = new THREE.MeshStandardMaterial({ color: 0xbb9657, metalness: .78, roughness: .32, wireframe: true });
+  // Fils de la cage : seules les arêtes vives (montants et cercles), sans les diagonales du maillage.
+  const cageGeo = new THREE.CylinderGeometry(.11,.11,.5,8,1,true), cageEdges = new THREE.EdgesGeometry(cageGeo, 1), cageMat = new THREE.LineBasicMaterial({ color: 0xd9b56a });
   const armPair = new THREE.Group();
   for (const side of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, .02, 0), new THREE.Vector3(side * .065, .12, 0), new THREE.Vector3(side * .13, .2, 0)]), 16, .009, 8, false), brass);
@@ -805,7 +806,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const cup = addMesh(candle, cupGeo, amber, 0,.095,0);
       const stick = addMesh(candle, stickGeo, brass, 0,0,0);
       stick.castShadow = true;
-      const tray = addMesh(candle, trayGeo, brass, 0,.006,0), glass = addMesh(candle, glassGeo, amber, 0,.25,0), cage = addMesh(candle, cageGeo, cageMat, 0,.25,0);
+      const tray = addMesh(candle, trayGeo, brass, 0,.006,0), glass = addMesh(candle, glassGeo, amber, 0,.25,0);
+      const cage = new THREE.LineSegments(cageEdges, cageMat); cage.position.set(0, .25, 0); candle.add(cage);
       tray.visible = glass.visible = cage.visible = false;
       candleBodies.push({ candle, body, thread, flame: holder, foot, cup, stick, tray, glass, cage, light, height });
     });
@@ -1077,7 +1079,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const garlandColor = new THREE.Color(), bulbTint = new THREE.Color();
   return {
     hearth, fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
-    reflections, cat, cocoa,
+    reflections, cat, cocoa, prepareHearth: setFacing.prepare,
     roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs,
       setCandleBurn(fraction) {
         const next = THREE.MathUtils.clamp(fraction, .25, 1);

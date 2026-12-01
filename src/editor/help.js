@@ -24,13 +24,14 @@ export const SHORTCUTS = [
     ['Suppr', 'Supprimer (un objet de base est masqué, rétablissable)'],
     ['Ctrl+Z', 'Annuler'],
     ['Ctrl+Maj+Z / Ctrl+Y', 'Rétablir'],
-    ['Ctrl+S', 'Enregistrer la scène (ou le modèle dans l’onglet Modèles)']]],
+    ['Ctrl+S', 'Enregistrer la scène (ou le modèle dans l’atelier des modèles)']]],
   ['Vue 3D', [
     ['Glisser', 'Tourner autour du point visé'],
     ['Clic droit + glisser', 'Déplacer la vue'],
     ['Molette', 'Zoomer'],
     ['P', 'Voir depuis la caméra du précalcul (et revenir)']]],
-  ['Ateliers Sapins et Décors', [
+  ['Atelier des modèles', [
+    ['M', 'Ouvrir ou fermer l’atelier des modèles'],
     ['Ctrl+Z / Ctrl+Maj+Z', 'Annuler, rétablir dans l’atelier'],
     ['↑ ↓ (liste)', 'Modèle précédent, suivant'],
     ['Double-clic (aperçu)', 'Recadrer'],
@@ -56,7 +57,7 @@ npm run editor                          # http://127.0.0.1:5174/editor.html
 npm run editor -- --port 5180 --no-open</pre>
 <p>La fenêtre a deux onglets :</p>
 <ul><li><b>Scène</b> : à gauche la <b>bibliothèque</b> (ajouter des éléments) et la <b>hiérarchie</b> (ce que contient la scène), au centre la <b>vue 3D</b> rendue par le moteur de l’application, à droite l’<b>inspecteur</b>.</li>
-<li><b>Modèles</b> : les ateliers <b>Sapins</b> et <b>Décors</b>, pour créer des modèles réutilisables dans toutes les scènes.</li></ul>
+<li><b>Atelier des modèles</b> (touche <kbd>M</kbd>) : sapins, cheminée, bougies, sols, murs, plinthes… créés sans code, réutilisables dans toutes les scènes.</li></ul>
 <p>Les colonnes s’élargissent en glissant leur bord (double-clic : largeur par défaut) ; la largeur est mémorisée. La vue 3D affiche ce que l’application affichera : « Aperçu final » donne la qualité du précalcul, plus lente.</p>`],
   ['scene', 'Scènes et éléments', `
 <p>Choisissez la scène dans la liste de la barre : les ambiances et les décors 3D existants sont modifiables. Le fichier <code>content/scenes/&lt;id&gt;.json</code> ne contient que les <b>différences</b> avec la scène procédurale d’origine, qui reste intacte :</p>
@@ -73,8 +74,8 @@ ${shortcutTable(SHORTCUTS.slice(0, 3))}`],
   ['ambiance', 'Ambiance et caméra du précalcul', `
 <p>Sans sélection (Échap), l’inspecteur affiche la scène : nom, <b>caméra du précalcul</b> et <b>ambiance</b> (ciel, étalonnage, exposition, neige, vent, brume, guirlandes, décorations du sapin, feu, clair de lune…). Une valeur propre à la scène est marquée ↺.</p>
 <p>Les fonds sont précalculés depuis une <b>caméra fixe</b>. Placez la vue libre comme vous le souhaitez puis cliquez <b>Utiliser la vue actuelle</b>. <b>Caméra du précalcul</b> (touche P) montre exactement le cadrage livré, sans poignées.</p>`],
-  ['workshops', 'Ateliers Sapins et Décors', `
-<p>L’onglet <b>Modèles</b> réunit deux ateliers. Un modèle enregistré est aussitôt proposé dans les scènes.</p>
+  ['workshops', 'Atelier des modèles', `
+<p>L’onglet <b>Atelier des modèles</b> (touche <kbd>M</kbd>) liste à gauche toutes les familles, groupées par catégorie (Cheminée, Pièce, Sapin, Ciel, Extérieur) ; la barre de recherche filtre la liste (sans tenir compte des accents). À droite s’ouvre l’atelier de la famille choisie. Un modèle enregistré est aussitôt proposé dans les scènes.</p>
 <ul><li><b>Sapins</b> (<code>content/trees/&lt;id&gt;.json</code>) : essence, pied, étages, retombée, volume, aiguilles, teinte… La <b>silhouette</b> se dessine point par point (rayon de la couronne du pied à la pointe) : glisser un point, double-clic pour en ajouter, clic droit pour en retirer, formes prédéfinies (Cône, Colonne, Étages, Ogive), <b>Adoucir</b>, <b>Symétrie</b> (deux moitiés ou demi-silhouette agrandie), <b>Grille</b>, panneau du point choisi (rayon exact).</li>
 <li><b>Décors</b> (<code>content/components/&lt;famille&gt;/&lt;id&gt;.json</code>) : cheminée, feu, neige, nuages, aurore, bougies, guirlande, bûches, cadeaux, tapis… Choisissez la famille, un modèle de base intégré, puis ajustez ses paramètres ; « Tout à neutre » revient au modèle de base. L’aperçu montre le décor dans une scène qui l’utilise.</li></ul>
 <p>Dans les deux ateliers : <b>Avant / après</b> affiche la version de référence pour comparer, <b>Varier</b> tire une variante plausible, <b>Recadrer</b> recentre l’aperçu, annuler/rétablir (Ctrl+Z) sont propres à l’atelier. Nouveau, Dupliquer, Renommer ; un modèle intégré modifié peut être rétabli. Le point • signale un modèle non enregistré.</p>`],
@@ -110,7 +111,7 @@ const TOUR = [
   ['.ed-left > .ed-panel:first-child', 'Bibliothèque', 'Ajoutez des sapins, cadeaux, bougies, lumières ou accessoires d’extérieur, dispersez-en plusieurs d’un coup, ou importez un modèle 3D (.glb). Juste en dessous, la hiérarchie liste tout ce que contient la scène.'],
   ['.ed-view', 'Vue 3D', 'Le rendu de l’application. Clic : sélectionner · glisser : tourner · clic droit : déplacer · molette : zoom. La poignée déplace (G), tourne (R) ou met à l’échelle (S) la sélection.'],
   ['.ed-right', 'Inspecteur', 'Les réglages exacts de la sélection. Sans sélection (Échap) : l’ambiance de la scène et sa caméra du précalcul.'],
-  ['.ed-tab[data-tab=trees]', 'Onglet Modèles', 'Les ateliers Sapins et Décors : dessinez la silhouette d’un sapin, réglez une cheminée ou des bougies, comparez avec Avant / après.'],
+  ['.ed-tab[data-tab=trees]', 'Atelier des modèles', 'Toutes les familles du décor et les sapins : dessinez la silhouette d’un sapin, réglez une cheminée, des bougies ou un sol, comparez avec Avant / après.'],
   ['#ed-bake', 'Précalculer', 'L’application diffuse des boucles vidéo précalculées depuis la caméra fixe : ce bouton prépare celle de la scène ouverte.'],
   ['#ed-save', 'Enregistrer', 'Enregistre la scène dans content/scenes/ (Ctrl+S). Le bouton « ? » rouvre cette aide et cette visite ; la touche « ? » affiche les raccourcis.']
 ];

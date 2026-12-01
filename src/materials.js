@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snowCoverUniforms } from './snow-accumulation.js';
 
 // Modificateurs de MeshStandardMaterial injectés dans les shaders de three.js.
 // - snowCover : dépôt de neige sur les faces orientées vers le haut (selon la normale monde).
@@ -23,7 +24,7 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
   const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
   const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
   material.onBeforeCompile = (shader, renderer) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, snowCoverUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNormal;')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -42,7 +43,7 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
       .replace('#include <common>', `#include <common>
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
-        uniform float snowCover, glintAmount, glintScale, glintStrength;
+        uniform float snowCover, glintAmount, glintScale, glintStrength, snowCoverage;
         uniform vec3 snowColor, glintDirection, glintColor;
         float gHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         vec3 gHash3(vec3 p) { return vec3(gHash(p), gHash(p + 17.13), gHash(p + 31.71)); }
@@ -55,7 +56,10 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
         }
         float snowMask() {
           float n = (gNoise(vWorldPos * 3.0) - .5) * .3 + (gNoise(vWorldPos * 11.0) - .5) * .12;
-          return snowCover * smoothstep(.3, .72, normalize(vWorldNormal).y + n);
+          // Couverture partagée (snowCoverage, 1 hors accumulation) : la neige gagne d'abord les dessus
+          // plats, puis les pentes à mesure qu'elle s'accumule ; à 1, le seuil est celui d'origine.
+          float cov = snowCoverage;
+          return snowCover * mix(.2, 1., cov) * smoothstep(mix(.9, .3, cov), mix(1.05, .72, cov), normalize(vWorldNormal).y + n);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float sMask = snowMask();
@@ -81,5 +85,30 @@ export function enhanceMaterial(material, { snowCover = 0, snowColor = 0xe9f0f8,
     previous?.call(material, shader, renderer);
   };
   material.customProgramCacheKey = () => `${previousKey}|enhanced`;
+  return material;
+}
+
+// Surfaces horizontales d'une couche de neige posée (toits, rebords, tablettes) : la couche
+// s'enfonce et pâlit à mesure que la couverture (snowCoverage) baisse, sans changer à la pleine couverture.
+// thickness : épaisseur (m) de la couche à pleine couverture.
+export function addSnowCover(material, { thickness = .3 } = {}) {
+  const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
+  const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
+  material.onBeforeCompile = (shader, renderer) => {
+    previous?.call(material, shader, renderer);
+    Object.assign(shader.uniforms, snowCoverUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float snowCoverage;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          vec3 scN = normalize(mat3(modelMatrix) * objectNormal);
+          transformed += objectNormal * (snowCoverage - 1.) * ${thickness.toFixed(3)} * smoothstep(.55, .9, scN.y);
+        }`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float snowCoverage;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb *= mix(.72, 1., snowCoverage);`);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|snow-cover`;
   return material;
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createGifts } from './christmas-tree-scene.js';
+import { createConiferForest } from './conifer.js';
 import { TREE_MODELS } from './tree-models.js';
 import { ELEMENT_TYPES } from './scene-data.js';
 import { buildSnowTracks } from './snow-tracks.js';
@@ -83,6 +84,15 @@ const builders = {
       animate: (time, s) => tree.animate(time, s.lightAnimation, 1),
       dispose: () => disposeObject(tree.root)
     };
+  },
+  // Conifère naturel (élément « conifer ») : un arbre de la forêt, à l'espèce et à la hauteur demandées.
+  conifer(spec, { textures }) {
+    const p = spec.params;
+    const forest = createConiferForest({ textures, stands: [{ quality: 'medium', trees: [
+      { x: 0, y: 0, z: 0, scale: p.height / 3.6, rotation: 0, seed: 1, model: p.model }] }] });
+    const group = new THREE.Group();
+    group.add(...forest.meshes);
+    return { object: group, dispose: () => forest.dispose() };
   },
   gift(spec, { textures }) {
     const p = spec.params;

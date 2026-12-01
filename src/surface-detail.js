@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snowCoverUniforms } from './snow-accumulation.js';
 
 // Détail de surface injecté dans les shaders PBR de three.js : les textures procédurales
 // (1024 px au plus) restent nettes de près et ne se répètent plus visiblement de loin.
@@ -101,6 +102,7 @@ export function foliageShading(material, { snow = 0, translucency = .3, silver =
   material.onBeforeCompile = (shader, renderer) => {
     shader.uniforms.wlFoliage = foliage;
     shader.uniforms.wlWindward = plastered;
+    Object.assign(shader.uniforms, snowCoverUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float wlRand;\nvarying vec3 wlFoliagePos;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -114,7 +116,7 @@ export function foliageShading(material, { snow = 0, translucency = .3, silver =
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform vec4 wlFoliage;
-        uniform float wlWindward;
+        uniform float wlWindward, snowCoverage;
         varying float wlRand;
         varying vec3 wlFoliagePos;
         float wlFHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -131,7 +133,8 @@ export function foliageShading(material, { snow = 0, translucency = .3, silver =
           float silverMask = wlFoliage.z * smoothstep(.05, -.65, wlN.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.45, 1.5) + vec3(.025, .035, .045), silverMask);
           float wlPatch = wlFNoise(wlFoliagePos * 5.) * .6 + wlFNoise(wlFoliagePos * 17.) * .4;
-          float snowMask = wlFoliage.x * smoothstep(.25, .7, wlN.y + (wlPatch - .5) * .6);
+          // Couverture (snowCoverage) : givre léger sur les rameaux quand la neige commence, branches chargées à pleine couverture.
+          float snowMask = wlFoliage.x * mix(.25, 1., snowCoverage) * smoothstep(mix(.85, .25, snowCoverage), mix(1., .7, snowCoverage), wlN.y + (wlPatch - .5) * .6);
           // Neige plaquée par le vent sur la face exposée des troncs (vent d’ouest, face exposée vers la vue).
           snowMask = max(snowMask, wlWindward * smoothstep(.6, .95, dot(wlN, normalize(vec3(-.7, 0., .7))) + (wlPatch - .5) * .8));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .96), snowMask);

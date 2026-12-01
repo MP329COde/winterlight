@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { snowDepthUniforms } from './snow-accumulation.js';
+import { snowDepthUniforms, snowCoverUniforms } from './snow-accumulation.js';
 
 // Neige de plein air : ce qui manquait à un manteau photographié de nuit.
 //  - micro-relief en espace monde : rides de vent (sastrugi) orientées, congères douces
@@ -189,7 +189,7 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
   }
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, snowThickness: snowDepthUniforms.snowThickness });
+    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, ...snowCoverUniforms, snowThickness: snowDepthUniforms.snowThickness });
     // Sommet : la neige monte ou s'enfonce autour de l'épaisseur de référence (le sol commence bas,
     // rochers et troncs à demi enfouis, puis le manteau atteint son niveau). Surfaces horizontales seules.
     shader.vertexShader = shader.vertexShader
@@ -230,6 +230,8 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
         // neutre à l'épaisseur de référence (1), plus terne au début.
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.), clamp(snowThickness - 1., 0., 1.) * .55 * sgUp);
         diffuseColor.rgb *= 1. + (snowThickness - 1.) * .05 * sgUp;
+        // Sol à faible couverture : neige fine et grise (sommets nus gris-bleu), blanc plein à 1.
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.84, .86, .9), (1. - snowCoverage) * sgUp);
         diffuseColor.rgb *= 1. + (crust - .5) * .07 + (sgNoise(sgP * 2.1) - .5) * .05 * sgDetail;
         roughnessFactor = clamp(roughnessFactor - crust * .18 + sgCav * .08 - mk.y * .1, .3, 1.);
       }

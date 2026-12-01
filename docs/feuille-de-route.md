@@ -42,7 +42,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 ## Lot 4 — Éditeur
 
 - [x] 🔴 La caméra passe sous le sol.
-- [ ] 🔴 Impossible de sélectionner un seul sapin de base (forêt) — les sapins ajoutés et la neige se sélectionnent désormais un par un, avec tolérance.
+- [x] 🔴 Impossible de sélectionner un seul sapin de base (forêt) Les sapins de base se sélectionnent un par un et se convertissent en éléments modifiables. — les sapins ajoutés et la neige se sélectionnent désormais un par un, avec tolérance.
 - [x] 🔴 Bonhomme de neige : chapeau de travers, taille qui change quand on retire le chapeau, aspect peu neigeux, bras figés.
 - [x] 🔴 Sapins enfoncés avec un creux autour du pied.
 - [x] 🔴 Noms et traductions confus (français / anglais) : nom automatique et traduction claire.
@@ -50,8 +50,8 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Rotation et échelle par boutons (±1°, ±15°…), valeurs mises à jour en direct.
 - [x] 🟠 Caméra du précalcul représentée en 3D, orientable à la main, avec son cadre visible.
 - [x] 🟠 Lumières de la pièce et clair de lune réglables dans l'éditeur (ambiance).
-- [ ] 🟠 Atelier unique pour **tous** les modèles (bûches, cheminée, bougies, maisons…), facile à trouver.
-- [ ] 🟠 Modes simple, avancé et expert.
+- [x] 🟠 Atelier unique pour **tous** les modèles (bûches, cheminée, bougies, maisons…), facile à trouver.
+- [x] 🟠 Modes simple, avancé et expert.
 - [x] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
 - [x] 🟢 Bonhommes de neige plus variés (écharpe, chapeau ou bonnet, boules, nez, boutons, inclinaison).
 - [x] 🟢 Neige qui s'accumule (lente, normale, rapide) et styles de flocons ; à pousser : effet encore discret.
@@ -63,14 +63,14 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [ ] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près (10 nouveaux modèles livrés ; vérification de près à faire).
 - [ ] 🟠 Neige sur les sapins et au sol retravaillée.
 - [ ] 🟠 Feu, fumée, ombres et lumière qui réagissent à leur environnement.
-- [ ] 🟠 Changements de réglage sans attente qui casse l'immersion (chargement progressif, optimisation).
+- [x] 🟠 Changements de réglage sans attente qui casse l'immersion (chargement progressif, optimisation). Worker de textures réparé, file de tâches : plus de saccade > 80 ms mesurée.
 
 ## Lot 6 — Système, multi-écran, mises à jour
 
 - [x] 🟠 Un fond différent par écran (scène choisie écran par écran).
 - [ ] 🟢 Mode « étendre » : une même scène panoramique répartie sur plusieurs écrans.
 - [x] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
-- [ ] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
+- [x] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
 
 ## À vérifier
 

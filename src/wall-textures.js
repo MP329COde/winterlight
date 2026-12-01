@@ -259,9 +259,13 @@ export const wallGenerators = {
     return buildPbr(size, (u, v) => {
       const cx = (u * 3) % 1 - .5, cy = (v * 3) % 1 - .5;
       const a = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
-      // Lobe en huit : rayon modulé par cos(2θ), volute par sin(3θ) ; le tout reste dans la cellule.
-      const lobe = .2 + .08 * Math.cos(2 * a) + .04 * Math.sin(3 * a) + .03 * Math.cos(6 * a);
-      const motif = Math.min(1, smooth(.012, -.012, r - lobe) + .6 * smooth(.035, .015, r) * (1 - smooth(.03, .045, Math.abs(r - .05))));
+      // Quatrefoil à pétales pointus (le lobe en huit faisait des « ailes » de chauve-souris),
+      // filet de contour plus fin et cœur clair ; le motif reste dans la cellule.
+      const petal = .09 + .13 * Math.abs(Math.sin(2 * a)) ** 1.5;
+      const body = smooth(.008, -.008, r - petal);
+      const outline = (1 - smooth(0, .012, Math.abs(r - petal - .03))) * .45;
+      const heart = smooth(.04, .02, r);
+      const motif = Math.min(1, body * .7 + outline + heart * .6);
       const n = fbm(u * 6, v * 6, [6, 6], 3, seed);
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
       const s = (.94 + .06 * n) * (.98 + .02 * grain);
@@ -333,7 +337,7 @@ export const wallGenerators = {
   },
 
   // Bois brûlé (shou sugi ban) : planches verticales carbonisées, peau craquelée en réseau clair.
-  burntwood(size, { tone = [.12, .1, .09], seed = 51 } = {}) {
+  burntwood(size, { tone = [.2, .165, .14], seed = 51 } = {}) {
     const boards = 6;
     return buildPbr(size, (u, v) => {
       const x = u * boards, col = Math.floor(x), fx = x - col;
@@ -347,7 +351,7 @@ export const wallGenerators = {
       const char = .8 + .4 * hash2(col, 3, seed);
       const s = char * (.85 + .3 * n) * (.9 + .1 * grain) * (1 - .4 * groove);
       const base = tone.map(c => c * s);
-      const c = base.map((x, i) => mix(x, [.55, .5, .44][i] * (.9 + .1 * grain), ridge * .35));
+      const c = base.map((x, i) => mix(x, [.55, .5, .44][i] * (.9 + .1 * grain), ridge * .45));
       const height = .2 * n - groove * .4 - ridge * .25 + .03 * grain;
       const roughness = .75 + .1 * grain + .1 * ridge - .1 * groove;
       return [...c, height, roughness];

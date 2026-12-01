@@ -970,5 +970,10 @@
  "Pierre sèche": "Trockenmauerwerk",
  "Tenture de velours": "Samtbehang",
  "Enduit ciré": "Gewachste Putzschicht",
- "Béton banché": "Sichtbeton"
+ "Béton banché": "Sichtbeton",
+ "Niveau d’affichage": "Anzeigeebene",
+ "Expert": "Experte",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "Elemente platzieren, verschieben und löschen, mit den Grundeinstellungen.",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "Fügt präzise Drehung und Skalierung, die Stimmung und die Kamera der Vorberechnung hinzu.",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "Fügt Rohparameter, die Modellwerkstatt, den JSON-Export und die Kennungen hinzu."
 }

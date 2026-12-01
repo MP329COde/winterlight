@@ -334,3 +334,10 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-share textarea { width: 100%; resize: vertical; font: inherit; }
 .ed-error { color: #f0a59c; }
 .ed-success { color: #9bd3c0; }
+
+/* Niveau d'affichage : data-mode sur la racine ; un contrôle est visible si son niveau est inférieur ou égal au mode. */
+.ed[data-mode="simple"] [data-level="advanced"],
+.ed[data-mode="simple"] [data-level="expert"],
+.ed[data-mode="advanced"] [data-level="expert"] { display: none !important; }
+.ed-mode-wrap { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.ed-mode-help { color: var(--text-secondary); font-size: 11px; line-height: 1.3; max-width: 260px; }

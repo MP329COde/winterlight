@@ -970,5 +970,10 @@
  "Pierre sèche": "Dry stone",
  "Tenture de velours": "Velvet hanging",
  "Enduit ciré": "Waxed render",
- "Béton banché": "Board-marked concrete"
+ "Béton banché": "Board-marked concrete",
+ "Niveau d’affichage": "Display level",
+ "Expert": "Expert",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "Place, move and delete elements, with basic settings.",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "Adds precise rotation and scale, the mood and the pre-render camera.",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "Adds raw parameters, the model workshop, JSON export and identifiers."
 }

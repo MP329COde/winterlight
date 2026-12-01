@@ -164,12 +164,12 @@ function workerPool() {
   let next = 0;
   const fail = () => {
     // Worker indisponible (CSP, environnement) : la génération redevient synchrone.
-    pool?.workers.forEach(worker => worker.terminate()); pool = false;
+    pool?.workers?.forEach(worker => worker.terminate()); pool = false;
     for (const job of jobs.values()) job.reject(new Error('worker'));
     jobs.clear();
   };
   const workers = Array.from({ length: count }, () => {
-    const worker = new Worker(new URL('./textures.js', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./texture-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const job = jobs.get(data.id);
       if (!job) return;

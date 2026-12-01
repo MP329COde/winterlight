@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { adaptPerformance } from './performance.js';
 import { FramePacer } from './frame-pacing.js';
+import { createWorkQueue } from './work-queue.js';
+import { hearthFinishIds } from './hearth.js';
 import { FLAKES_PER_PARTICLE, createSnowBuffers, obstacleSignature, snowDomain, snowHeightField } from './snow.js';
 import { createSnowMaterial, snowFieldTexture } from './snow-material.js';
 import { updateEmberGlow } from './ember-glow.js';
@@ -21,7 +23,7 @@ import { createPersonalizer } from './personal.js';
 import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
-import { decorParams, resolveDecorSettings } from './decor-models.js';
+import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
 import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
 
@@ -43,6 +45,8 @@ function flakeLook(settings) {
 }
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
+// Réglages de modèle : leur changement peut créer des matériaux (donc des programmes) nouveaux.
+const MODEL_KEYS = [...Object.keys(decorModels), 'treeModel', 'treeStandModel'];
 const INTERIOR = new Set(['fireplace', 'cabin', 'tree']);
 
 export class Engine {
@@ -81,6 +85,7 @@ export class Engine {
     this.cameraTarget = new THREE.Vector3(0, 2.1, 0);
     this.camera.position.set(6.6, 4.1, 9.5);
     this.camera.lookAt(this.cameraTarget);
+    this.work = createWorkQueue();
     try {
       this.buildSelectedScene(settings);
       this.apply(requested);
@@ -131,7 +136,9 @@ export class Engine {
     this.sceneKind = sceneKind(settings);
     this.needsWarmup = true;
     const options = { textures: this.textures, quality: settings.treeQuality, settings,
-      seed: settings.scene === 'photo' ? settings.photoIndex + 1 : 0 };
+      seed: settings.scene === 'photo' ? settings.photoIndex + 1 : 0,
+      // Sapins de base retirés par la scène (convertis ou supprimés dans l'éditeur).
+      hiddenBase: (this.sceneDataOverride ?? sceneDataFor(settings))?.hiddenBase ?? [] };
     if (this.sceneKind === 'forest') {
       this.forest = createForestScene(this.scene, options);
       this.moon = this.forest.moonlight;
@@ -147,6 +154,11 @@ export class Engine {
     } else {
       const cabin = this.sceneKind === 'cabin';
       this.fireplace = createFireplaceScene(this.scene, { ...options, cabin });
+      // Finitions de cheminée : leurs textures sont générées après l'affichage, une par image (tick),
+      // pour qu'un changement de finition ne fige pas le fil principal (environ 100 ms chacune).
+      this.work.clear();
+      const prepareHearth = this.fireplace.prepareHearth;
+      if (prepareHearth) for (const id of hearthFinishIds) this.work.push(() => prepareHearth(id));
       Object.assign(this, {
         fire: this.fireplace.fire, fireMaterial: this.fireplace.fireMaterial, fireLight: this.fireplace.fireLight,
         burningLogs: this.fireplace.burningLogs, emberMaterial: this.fireplace.emberMaterial,
@@ -347,6 +359,9 @@ export class Engine {
     // Ombres activées ou coupées : tous les programmes changent de clé ; ils sont compilés sans
     // bloquer, comme ceux d'une nouvelle scène, au lieu de figer le premier rendu.
     if (previous && previous.shadows !== settings.shadows) this.needsWarmup = true;
+    // Changement de modèle (sapin, cheminée, bougies…) : ses matériaux demandent de nouveaux programmes.
+    // Ils sont compilés en tâche de fond ici ; sinon le premier rendu les lie sur le fil principal (1 à 2 s).
+    if (previous && MODEL_KEYS.some(key => previous[key] !== settings[key])) this.needsWarmup = true;
     if (this.needsWarmup) this.warmup();
     this.updatePhotographic(requested);
     this.reportStats();
@@ -615,6 +630,7 @@ export class Engine {
       // Pendant la compilation des shaders d'une nouvelle scène, la simulation avance mais
       // l'écran garde la dernière image (voir warmup).
       if (!this.warming) this.render();
+      if (this.work.size) this.work.run();
       if (!this.sampleStart) this.sampleStart = now;
       this.sampleFrames++;
       if (now - this.sampleStart >= 5000) {
@@ -738,6 +754,7 @@ export class Engine {
   }
   stop() { this.setRunning(false); }
   disposeScene() {
+    this.work?.clear();
     this.overlay?.dispose(); this.overlay = null; this.studio = null;
     this.cabin?.dispose(); this.cabin = null;
     this.forest?.dispose?.();

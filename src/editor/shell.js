@@ -2,6 +2,7 @@
 import logoUrl from '../../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { el } from './fields.js';
 import { mountHelp } from './help.js';
+import { EDITOR_MODES, EDITOR_MODE_LABELS, EDITOR_MODE_HELP } from './modes.js';
 
 const tool = (label, title, extra = {}) => el('button', { type: 'button', className: 'ed-tool', textContent: label, title, ...extra });
 
@@ -40,12 +41,29 @@ export function buildShell(root) {
   ui.progress = el('div', { className: 'ed-progress', hidden: true }, el('div', { className: 'ed-progress-track' }, ui.progressBar), ui.progressText);
   ui.drop = el('div', { className: 'ed-drop', hidden: true }, el('strong', { textContent: 'Déposez vos modèles .glb / .gltf' }), el('span', { textContent: 'Ils seront copiés dans content/models/' }));
   ui.dialog = el('dialog', { className: 'ed-dialog' });
-  ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trees', 'Modèles', 'Atelier des modèles : créer et modifier les sapins sans code']].map(([tab, label, title]) => {
+  ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trees', 'Atelier des modèles', 'Atelier des modèles (touche M) : sapins, cheminée, bougies, sols, murs, plinthes… créés et modifiés sans code']].map(([tab, label, title]) => {
     const button = tool(label, title, { className: 'ed-tool ed-tab' });
     button.dataset.tab = tab;
     return button;
   });
   ui.trees = el('section', { className: 'ed-trees', hidden: true });
+  // Sélecteur de niveau (Simple / Avancé / Expert) et son aide courte ; le niveau des contrôles est en data-level.
+  ui.modeButtons = EDITOR_MODES.map(mode => {
+    const button = tool(EDITOR_MODE_LABELS[mode], EDITOR_MODE_HELP[mode], { className: 'ed-tool ed-level-mode' });
+    button.dataset.editorMode = mode;
+    return button;
+  });
+  ui.modeHelp = el('small', { className: 'ed-mode-help', id: 'ed-mode-help' });
+  ui.exportJson = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-export', textContent: 'Exporter le JSON', title: 'Télécharge le fichier JSON de la scène éditée' });
+  ui.tabs[1].dataset.level = 'advanced';
+  // En mode Simple, lien discret vers l’atelier (il passe en Avancé) ; masqué dès le mode Avancé.
+  ui.moreModels = el('button', { type: 'button', className: 'ed-link ed-more-models', textContent: 'Plus de modèles…', title: 'Ouvrir l’atelier des modèles (passe en mode Avancé)' });
+  ui.moreModels.dataset.level = 'simple';
+  Object.assign(ui.newScene.dataset, { level: 'advanced' });
+  ui.modes.forEach((button, i) => { button.dataset.level = i === 0 ? 'simple' : 'advanced'; });
+  Object.assign(ui.snap.dataset, { level: 'advanced' }); Object.assign(ui.preview.dataset, { level: 'advanced' });
+  Object.assign(ui.quality.dataset, { level: 'advanced' }); Object.assign(ui.bake.dataset, { level: 'advanced' });
+  Object.assign(ui.exportJson.dataset, { level: 'expert' });
   ui.help = el('p', { className: 'ed-help', textContent: 'Clic : sélectionner · Glisser : tourner · Clic droit : déplacer la vue · Molette : zoom · F : cadrer · Suppr : effacer' });
 
   root.className = 'ed';
@@ -54,13 +72,14 @@ export function buildShell(root) {
   root.append(
     el('header', { className: 'ed-top' },
       el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
-      el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs),
+      el('div', { className: 'ed-mode-wrap' }, el('div', { className: 'ed-group ed-segment ed-level-modes', role: 'group', 'aria-label': 'Niveau d’affichage' }, ...ui.modeButtons), ui.modeHelp),
+      el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs), ui.moreModels,
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.newScene),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo),
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
       el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.quality),
       el('div', { className: 'ed-spacer' }),
-      ui.helpButton, ui.bake, ui.save),
+      ui.helpButton, ui.bake, ui.exportJson, ui.save),
     el('aside', { className: 'ed-left' },
       el('div', { className: 'ed-panel' }, el('p', { className: 'ed-eyebrow', textContent: 'BIBLIOTHÈQUE' }), ui.library),
       el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy), leftSplit),
@@ -121,6 +140,7 @@ export function buildShell(root) {
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open;
       const mod = event.ctrlKey || event.metaKey;
       if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); if (ed.tab === 'trees') ed.activeModels?.save(); else ed.save(); return; }
+      if (!mod && !typing && event.key.toLowerCase() === 'm') { event.preventDefault(); if (ui.root.dataset.mode === 'simple') ui.moreModels.click(); else ed.setTab(ed.tab === 'trees' ? 'scene' : 'trees'); return; }
       if (ed.tab === 'trees') return;
       if (typing) return;
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) ed.redo(); else ed.undo(); return; }

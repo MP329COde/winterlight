@@ -269,10 +269,19 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     baseboard = new THREE.Group(); baseboard.name = 'baseboard';
     const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, .07), material);
     body.position.set(0, h / 2, wallZ + .085); body.receiveShadow = true; baseboard.add(body);
+    // Les murs latéraux reçoivent la même plinthe, qui rejoint celle du fond dans l'angle (plus de bout coupé).
+    for (const side of [-1, 1]) {
+      const run = new THREE.Mesh(new THREE.BoxGeometry(.07, h, depth - .05), material);
+      run.position.set(side * (width / 2 - .035), h / 2, wallZ + .05 + (depth - .05) / 2); run.receiveShadow = true; baseboard.add(run);
+    }
     if (model === 'moulded') {
       // Moulure en saillie sous la tablette : petit bandeau qui accroche la lumière.
       const cap = new THREE.Mesh(new THREE.BoxGeometry(width, .035, .11), material);
       cap.position.set(0, h + .0175, wallZ + .09); cap.castShadow = cap.receiveShadow = true; baseboard.add(cap);
+      for (const side of [-1, 1]) {
+        const sideCap = new THREE.Mesh(new THREE.BoxGeometry(.11, .035, depth - .05), material);
+        sideCap.position.set(side * (width / 2 - .055), h + .0175, wallZ + .05 + (depth - .05) / 2); sideCap.castShadow = sideCap.receiveShadow = true; baseboard.add(sideCap);
+      }
     }
     scene.add(baseboard);
     return true;

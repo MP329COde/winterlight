@@ -78,6 +78,8 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
+- **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul, atelier des modèles) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
+- **Recommandations** : après une mise à jour, les modèles nouveaux proches de ceux que vous utilisez le plus sont proposés (`src/recommend.js`, données locales uniquement).
 - **Faune** : chat, chien ou lapin près du feu, hibou ou rouge-gorge à la fenêtre, renard en forêt (`pet`, `windowBird`, `wildlife`).
 - **Neige** : accumulation progressive (`snowAccumulation`, `snowDepthMax`) et styles de flocons (`snowStyle`).
 - **Préréglages** : une ambiance enregistrée sous un nom, réappliquée d’un clic, exportée ou importée en fichier JSON (`src/presets.js`). Ni la scène, ni les écrans, ni le prénom ou la photo ne voyagent avec elle.

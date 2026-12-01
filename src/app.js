@@ -14,7 +14,8 @@ import { posterUrls } from './photo-store.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
-import { builtinBases, COMPONENT_FAMILIES, resolveComponent } from './component-models.js';
+import { builtinBases, COMPONENT_FAMILIES, resolveComponent, BUILTIN_DECOR_MODELS } from './component-models.js';
+import { recordUsage, recommend, loadUsage, saveUsage, loadSeen, saveSeen } from './recommend.js';
 import { BUILTIN_TREE_DEFINITIONS } from './tree-model-data.js';
 import packageInfo from '../package.json' with { type: 'json' };
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
@@ -122,6 +123,7 @@ app.innerHTML = `
       <section id="scenes" class="panel scenes-panel">
         <p class="eyebrow">COLLECTION</p><h2>Choisir une scène</h2>
         <p class="intro">Cinq ambiances et seize décors reconstruits en 3D, animés et personnalisables.</p>
+        <div class="recommend-band" data-recommend hidden></div>
         <div class="scene-tools"><button id="filter-favorites" type="button" class="button secondary" aria-pressed="false">Afficher les favoris</button>
         <label class="field inline-field">Rotation des favoris<select id="rotation"><option value="off">Désactivée</option><option value="hourly">Un fond par heure</option><option value="daily">Un fond par jour</option></select></label></div>
         <p id="rotation-hint" class="hint" hidden>Ajoutez au moins deux favoris pour la rotation.</p>
@@ -188,6 +190,7 @@ app.innerHTML = `
       <div class="columns">
         <section id="personnalisation" class="panel">
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
+          <div class="recommend-band" data-recommend hidden></div>
           <div class="personal-fields">
             <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
@@ -386,6 +389,39 @@ const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaver
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
+// Nouveautés pour vous : choix du décor jamais vus, proposés d’après les plus utilisés.
+const decorChoiceIds = () => Object.entries(BUILTIN_DECOR_MODELS).flatMap(([family, spec]) => Object.keys(spec.choices).filter(choice => choice !== 'none').map(choice => `${family}:${choice}`));
+let usageCounts = loadUsage(storage);
+let lastUsageRecord = 0;
+let seenChoices = loadSeen(storage);
+if (!seenChoices) { seenChoices = new Set(decorChoiceIds()); saveSeen(storage, [...seenChoices]); } // premier lancement : tout est vu
+function noteUsage() {
+  if (Date.now() - lastUsageRecord < 30000) return;
+  lastUsageRecord = Date.now();
+  usageCounts = recordUsage(usageCounts, settings);
+  saveUsage(storage, usageCounts);
+}
+function renderRecommendations() {
+  const items = recommend(usageCounts, [...seenChoices], decorChoiceIds());
+  const html = items.length ? `<p class="eyebrow">NOUVEAUTÉS POUR VOUS</p><ul class="recommend-list">${items.map(item => {
+    const id = `${item.famille}:${item.choix}`;
+    return `<li><span><strong>${escapeHtml(BUILTIN_DECOR_MODELS[item.famille].choices[item.choix])}</strong> <small>${escapeHtml(BUILTIN_DECOR_MODELS[item.famille].label)} · ${escapeHtml(item.raison)}</small></span><button type="button" data-try="${escapeHtml(id)}">Essayer</button><button type="button" data-ignore="${escapeHtml(id)}">Ignorer</button></li>`;
+  }).join('')}</ul>` : '';
+  document.querySelectorAll('[data-recommend]').forEach(band => { band.hidden = !items.length; band.innerHTML = html; });
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest?.('[data-try], [data-ignore]');
+  if (!button) return;
+  const id = button.dataset.try ?? button.dataset.ignore;
+  seenChoices.add(id);
+  saveSeen(storage, [...seenChoices]);
+  if (button.dataset.try) {
+    const [family, choice] = id.split(':');
+    const select = $(family);
+    if (select) { select.value = choice; select.dispatchEvent(new Event('change')); }
+  }
+  renderRecommendations();
+});
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
   if (photo.state === 'loading') return t('Recherche de la boucle précalculée…');
@@ -584,6 +620,8 @@ function renderFineTune(visible) {
 function update(save = true) {
   let success = true;
   settings = validateSettings(settings);
+  if (save) noteUsage();
+  renderRecommendations();
   updateLanguage();
   const activeScene = sceneKind(settings);
   const recipe = referenceFor(settings);

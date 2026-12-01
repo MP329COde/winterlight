@@ -970,5 +970,10 @@
  "Pierre sèche": "Pietra a secco",
  "Tenture de velours": "Drappeggio di velluto",
  "Enduit ciré": "Intonaco cerato",
- "Béton banché": "Calcestruzzo a vista"
+ "Béton banché": "Calcestruzzo a vista",
+ "Niveau d’affichage": "Livello di visualizzazione",
+ "Expert": "Esperto",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "Posizionare, spostare ed eliminare gli elementi, con le impostazioni di base.",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "Aggiunge rotazione e scala precise, l’atmosfera e la camera del precalcolo.",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "Aggiunge i parametri grezzi, il laboratorio dei modelli, l’esportazione JSON e gli identificativi."
 }

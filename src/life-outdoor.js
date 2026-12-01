@@ -3,6 +3,7 @@ import { createChimneySmoke } from './life-common.js';
 import { propBuilders, endGrain } from './props.js';
 import { buildSnowTracks } from './snow-tracks.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { addSnowCover } from './materials.js';
 
 // ── Cabane lointaine : maison de rondins habitée ─────────────────────────────────────────
 // Quelqu'un habite la forêt : petite maison de rondins empilés (bouts ronds croisés aux angles,
@@ -94,7 +95,7 @@ function cabinMaterials() {
     trim: new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: .8 }),
     shutter: new THREE.MeshStandardMaterial({ color: 0x2f3d33, roughness: .8 }),
     roof: new THREE.MeshStandardMaterial({ color: 0x2c2420, roughness: .92 }),
-    snow: new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: .86 }),
+    snow: addSnowCover(new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: .86 }), { thickness: .3 }),
     stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }),
     mortar: new THREE.MeshStandardMaterial({ color: 0x3e3c3a, roughness: 1 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x1e1e20, roughness: .5, metalness: .8 }),

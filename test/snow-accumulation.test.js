@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SNOW_ACCUMULATION_SECONDS, SNOW_BASE_DEPTH, snowAccumulationProgress, snowThickness,
-  snowStyleLook, snowDepthUniforms, setSnowDepth
+  snowStyleLook, snowDepthUniforms, setSnowDepth, snowCoverFraction, snowCoverUniforms
 } from '../src/snow-accumulation.js';
 import { validateSettings, defaults } from '../src/settings.js';
 
@@ -90,4 +90,32 @@ test('relèvement du sol : nul à l épaisseur de référence, environ .35 m au 
   assert.ok(Math.abs(snowRise(SNOW_BASE_DEPTH) + .35) < .01);
   assert.ok(snowRise(2) > .39);
   assert.equal(SNOW_RISE, .4);
+});
+
+test('couverture : 0 nue, 1 pleine, croissante, lissée (moitié à mi-chemin)', () => {
+  assert.equal(snowCoverFraction(0), 0);
+  assert.equal(snowCoverFraction(1), 1);
+  assert.equal(snowCoverFraction(.5), .5);
+  assert.equal(snowCoverFraction(-3), 0);
+  assert.equal(snowCoverFraction(7), 1);
+  assert.equal(snowCoverFraction(NaN), 0);
+  let previous = -1;
+  for (let p = 0; p <= 1.0001; p += .02) {
+    const c = snowCoverFraction(p);
+    assert.ok(c >= previous && c >= 0 && c <= 1, `couverture non monotone à ${p}`);
+    previous = c;
+  }
+  assert.ok(snowCoverFraction(.25) < .25, 'la neige se tasse : couverture sous la progression en début de course');
+});
+
+test('setSnowDepth met aussi à jour la couverture partagée ; hors accumulation elle reste pleine', () => {
+  setSnowDepth(0, 'fast', 1, 0);
+  assert.equal(snowCoverUniforms.snowCoverage.value, 0);
+  setSnowDepth(0, 'fast', 1, 1);
+  assert.equal(snowCoverUniforms.snowCoverage.value, 1);
+  setSnowDepth(0, 'off', 1);
+  assert.equal(snowCoverUniforms.snowCoverage.value, 1);
+  setSnowDepth(0, 'fast', 1, .5);
+  assert.equal(snowCoverUniforms.snowCoverage.value, snowCoverFraction(.5));
+  setSnowDepth(0, 'off', 1);
 });

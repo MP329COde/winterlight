@@ -2,6 +2,7 @@
 import './editor.css';
 import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
 import { registerScene } from '../scene-registry.js';
+import { addHidden, baseTreeKey, coniferElementFromInstance, removeHidden } from '../base-trees.js';
 import { profiles, validateSettings, defaults } from '../settings.js';
 import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
@@ -9,8 +10,7 @@ import { History } from './state.js';
 import { Viewport } from './viewport.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
-import { createTreeEditor } from './tree-editor.js';
-import { createComponentEditor } from './component-editor.js';
+import { createWorkshop } from './workshop-view.js';
 import { interiorModels } from '../settings.js';
 import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
 import { setCustomComponents } from '../decor-models.js';
@@ -18,6 +18,7 @@ import { renderHierarchy, renderInspector, renderLibrary, nextElementName, isAut
 import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
 import { openShareDialog } from './share-dialog.js';
+import { normalizeEditorMode, readEditorMode, writeEditorMode, EDITOR_MODE_HELP } from './modes.js';
 
 const ui = buildShell(document.querySelector('#editor'));
 let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
@@ -34,7 +35,8 @@ function writeRecovery(doc) {
 function clearRecovery(id) {
   try { localStorage.removeItem(recoveryKey(id)); } catch { /* ignoré */ }
 }
-const sameItem = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'element' ? a.id === b.id : a.name === b.name);
+const sameItem = (a, b) => !!a && !!b && a.kind === b.kind &&
+  (a.kind === 'element' ? a.id === b.id : a.kind === 'tree' ? baseTreeKey(a) === baseTreeKey(b) : a.name === b.name);
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
 const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
 const PLURAL = new Set(['tracks']);
@@ -108,7 +110,11 @@ const ed = {
       this.viewport = new Viewport(ui.canvas, {
         settings, data: this.doc,
         onSelect: (selection, { additive } = {}) => additive ? this.toggleSelect(selection) : this.select(selection),
-        onTransformStart: () => this.history.begin(json(this.doc)),
+        onTransformStart: group => {
+          this.history.begin(json(this.doc));
+          // Première modification d'un sapin de base : il devient un élément (même place) avant le glissement.
+          for (const item of group ?? []) if (item.kind === 'tree') this.convertTree(item);
+        },
         onTransform: (selection, group) => this.syncTransform(selection, group),
         onCameraChange: camera => this.mutate(d => { d.camera = camera; }, 'camera'),
         onTransformEnd: group => {
@@ -118,6 +124,8 @@ const ed = {
           for (const item of group ?? []) if (item.kind === 'element') this.viewport.overlay?.placeElement(item.id);
           renderHierarchy(this, ui.hierarchy);
           this.refreshChrome();
+          // Le sapin converti reste sélectionné, cette fois comme élément.
+          if (this.converted) { const { id } = this.converted; this.converted = null; this.select({ kind: 'element', id }); }
         },
         onError: message => setStatus(ui, message, 'error')
       });
@@ -167,7 +175,9 @@ const ed = {
 
   // Sélection principale (selection) et autres objets sélectionnés (extras, Maj+clic).
   select(selection, extras = []) {
-    const plain = item => item && (item.kind === 'element' ? { kind: 'element', id: item.id } : { kind: 'base', name: item.name });
+    const plain = item => item && (item.kind === 'element' ? { kind: 'element', id: item.id }
+      : item.kind === 'tree' ? { kind: 'tree', species: item.species, stand: item.stand, index: item.index, matrix: item.matrix }
+      : { kind: 'base', name: item.name });
     this.selection = plain(selection) ?? null;
     this.extras = this.selection ? extras.map(plain).filter(item => !sameItem(item, this.selection)) : [];
     this.viewSelect();
@@ -249,6 +259,22 @@ const ed = {
     this.viewport.engine.apply({ ...this.viewport.engine.requested, [key]: value });
   },
 
+  // Sapin de base modifié pour la première fois : il devient un élément « conifer » à la même place,
+  // et l'instance d'origine est retirée (hiddenBase). Fait dans l'entrée d'historique du glissement.
+  convertTree(item) {
+    if (this.converted) return;
+    const id = uniqueId('conifer', this.doc.elements.map(e => e.id));
+    const element = coniferElementFromInstance(item.matrix, { id, model: item.species.slice('conifer:'.length) });
+    element.name = nextElementName('conifer', this.doc.elements);
+    this.doc.elements.push(element);
+    this.doc.hiddenBase = addHidden(this.doc.hiddenBase ?? [], item);
+    this.doc = clone(validateSceneData(this.doc));
+    this.converted = { id, key: baseTreeKey(item) };
+    this.viewport.setBaseTreeHidden(item, true);
+    this.viewport.overlay.setElement(this.doc.elements.at(-1));
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+  },
+
   // La poignée déplace l'objet : on recopie sa transformation dans le document.
   syncTransform(selection, group = [selection]) {
     for (const item of group?.length ? group : [selection]) this.syncOne(item);
@@ -264,6 +290,12 @@ const ed = {
       rotation: [object.rotation.x, object.rotation.y, object.rotation.z].map(r => round(r * 180 / Math.PI)),
       scale: object.scale.toArray().map(round)
     };
+    if (selection.kind === 'tree') {
+      // Sapin converti en cours de glissement : son élément suit le proxy.
+      const element = this.converted?.key === baseTreeKey(selection) ? this.doc.elements.find(item => item.id === this.converted.id) : null;
+      if (element) { Object.assign(element, transform); this.viewport.overlay.setElement(element); }
+      return;
+    }
     if (selection.kind === 'element') Object.assign(this.doc.elements.find(item => item.id === selection.id) ?? {}, transform);
     else {
       const override = this.doc.overrides.find(item => item.target === selection.name);
@@ -318,14 +350,18 @@ const ed = {
     if (!items.length) return;
     const ids = new Set(items.filter(item => item.kind === 'element').map(item => item.id));
     const targets = items.filter(item => item.kind === 'base').map(item => item.name);
+    const trees = items.filter(item => item.kind === 'tree');
     this.selection = null; this.extras = [];
     this.viewport.select(null);
     ids.forEach(id => this.viewport.overlay.removeElement(id));
+    trees.forEach(item => this.viewport.setBaseTreeHidden(item, true));
     this.mutate(doc => {
       doc.elements = doc.elements.filter(item => !ids.has(item.id));
       doc.remove = [...new Set([...doc.remove, ...targets])];
-    }, targets.length ? 'base' : 'element');
+      doc.hiddenBase = trees.reduce((list, item) => addHidden(list, item), doc.hiddenBase ?? []);
+    }, targets.length || trees.length ? 'base' : 'element');
     const parts = [];
+    if (trees.length) parts.push(trees.length > 1 ? `${trees.length} sapins de base supprimés` : 'Sapin de base supprimé (il reste rétablissable en annulant)');
     if (ids.size) parts.push(ids.size > 1 ? `${ids.size} éléments supprimés` : `Élément « ${[...ids][0]} » supprimé`);
     if (targets.length) parts.push(targets.length > 1 ? `${targets.length} objets de la scène masqués` : `Objet « ${targets[0]} » masqué (œil de la hiérarchie pour le rétablir)`);
     setStatus(ui, `${parts.join(' ; ')}.`);
@@ -334,14 +370,18 @@ const ed = {
   toggleHidden() {
     const items = this.selectedItems;
     if (!items.length) return;
-    const hide = items.some(item => item.kind === 'element' ? !this.doc.elements.find(e => e.id === item.id)?.hidden : !this.doc.remove.includes(item.name));
+    const treeHidden = item => (this.doc.hiddenBase ?? []).some(entry => baseTreeKey(entry) === baseTreeKey(item));
+    const hide = items.some(item => item.kind === 'element' ? !this.doc.elements.find(e => e.id === item.id)?.hidden
+      : item.kind === 'tree' ? !treeHidden(item) : !this.doc.remove.includes(item.name));
     this.mutate(doc => {
       for (const item of items) {
         if (item.kind === 'element') { const element = doc.elements.find(e => e.id === item.id); if (element) element.hidden = hide || undefined; }
+        else if (item.kind === 'tree') doc.hiddenBase = hide ? addHidden(doc.hiddenBase ?? [], item) : removeHidden(doc.hiddenBase ?? [], item);
         else doc.remove = hide ? [...new Set([...doc.remove, item.name])] : doc.remove.filter(name => name !== item.name);
       }
     }, 'base');
     for (const item of items) if (item.kind === 'element') this.viewport.overlay.setElement(this.doc.elements.find(e => e.id === item.id));
+    for (const item of items) if (item.kind === 'tree') this.viewport.setBaseTreeHidden(item, hide);
     setStatus(ui, hide ? 'Sélection masquée (H pour l’afficher).' : 'Sélection affichée.');
   },
   toggleElementHidden(id) {
@@ -353,7 +393,10 @@ const ed = {
   restore(snapshot) {
     if (snapshot === null) return;
     const before = new Set(this.doc.elements.map(item => item.id));
+    const hiddenBefore = json(this.doc.hiddenBase ?? []);
     this.doc = JSON.parse(snapshot);
+    // Sapins de base retirés ou rétablis : la forêt se reconstruit (ses instances dépendent des données).
+    if (json(this.doc.hiddenBase ?? []) !== hiddenBefore) this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: true });
     const exists = item => item.kind !== 'element' || this.doc.elements.some(element => element.id === item.id);
     this.extras = this.extras.filter(exists);
     if (this.selection && !exists(this.selection)) { this.selection = this.extras.pop() ?? null; }
@@ -444,6 +487,15 @@ const ed = {
     bakePanel.toggle('scene');
   },
 
+  // Export JSON (niveau Expert) : télécharge le document de la scène tel qu'il sera enregistré.
+  exportJson() {
+    const url = URL.createObjectURL(new Blob([`${JSON.stringify(this.doc, null, 2)}\n`], { type: 'application/json' }));
+    const link = el('a', { href: url, download: `${this.doc.id}.json` });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(ui, `JSON exporté : ${this.doc.id}.json`);
+  },
+
   setQuality(quality) { this.quality = quality; this.viewport.apply(this.settingsFor(this.doc), this.doc); },
   setTab(tab) {
     this.tab = tab;
@@ -480,38 +532,20 @@ const ed = {
     renderInspector(this, ui.inspector);
   },
 
-  // Onglet Modèles : sapins (content/trees) ou modèles du décor (content/components).
-  setModelKind(kind) {
-    if (!this.modelHosts) {
-      const host = () => el('div', { className: 'ed-models-host', hidden: true });
-      const buttons = [['trees', 'Sapins', 'Modèles de sapins (content/trees)'], ['decor', 'Décors', 'Modèles du décor : cheminée, bougies, neige… (content/components)']].map(([value, label, title]) => {
-        const button = el('button', { type: 'button', className: 'ed-tool', textContent: label, title });
-        button.dataset.kind = value;
-        button.addEventListener('click', () => this.setModelKind(value));
-        return button;
-      });
-      this.modelHosts = { trees: host(), decor: host(), buttons };
-      ui.trees.classList.add('ed-workshop');
-      ui.trees.append(el('div', { className: 'ed-models-bar' }, el('span', { className: 'ed-segment' }, ...buttons),
-        el('small', { textContent: 'Les modèles enregistrés sont aussitôt proposés dans les scènes.' })),
-        this.modelHosts.trees, this.modelHosts.decor);
-    }
-    this.modelKind = kind;
-    const { trees, decor, buttons } = this.modelHosts;
-    trees.hidden = kind !== 'trees'; decor.hidden = kind !== 'decor';
-    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kind === kind)));
+  // Atelier des modèles : sapins (content/trees) ou une famille du décor (content/components), choisis dans la liste de gauche.
+  async setModelKind(kind) {
     const notify = event => {
       if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
       const what = event.family ? `${event.family}/${event.id}` : event.id;
       setStatus(ui, `Modèle « ${what} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}, disponible dans les scènes.`, 'success');
       this.modelsChanged(event);
     };
-    if (kind === 'trees') this.trees ??= createTreeEditor(trees, { api, onChange: notify });
-    else this.components ??= createComponentEditor(decor, { api, onChange: notify });
-    this.trees?.setActive(kind === 'trees');
-    this.components?.setActive(kind === 'decor');
+    if (!this.workshop) { ui.trees.classList.add('ed-workshop'); this.workshop = createWorkshop(ui.trees, { api, onChange: notify }); }
+    await this.workshop.show(kind);
+    this.modelKind = this.workshop.activeId;
+    this.trees = this.workshop.trees; this.components = this.workshop.components;
   },
-  get activeModels() { return this.tab !== 'trees' ? null : this.modelKind === 'decor' ? this.components : this.trees; },
+  get activeModels() { return this.tab !== 'trees' ? null : this.modelKind === 'trees' ? this.trees : this.components; },
 
   setPreview(on) {
     ui.root.classList.toggle('previewing', on);
@@ -523,6 +557,26 @@ const ed = {
 
 window.__editor = ed;
 ui.bind(ed);
+
+// Niveau d'affichage : le CSS masque les contrôles de niveau supérieur (data-level) selon data-mode.
+const editorMode = readEditorMode(localStorage);
+function applyEditorMode(mode) {
+  ui.root.dataset.mode = mode;
+  ui.modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.editorMode === mode)));
+  ui.modeHelp.textContent = EDITOR_MODE_HELP[mode];
+  if (mode === 'simple' && ed.tab === 'trees') ed.setTab('scene');
+}
+ui.modeButtons.forEach(button => button.addEventListener('click', () => {
+  const mode = normalizeEditorMode(button.dataset.editorMode);
+  writeEditorMode(localStorage, mode);
+  applyEditorMode(mode);
+}));
+ui.exportJson.addEventListener('click', () => ed.exportJson());
+ui.moreModels.addEventListener('click', () => {
+  ui.modeButtons.find(button => button.dataset.editorMode === 'advanced')?.click();
+  ed.setTab('trees');
+});
+applyEditorMode(editorMode);
 // Raccourcis de gestion des éléments (en plus de ceux de shell.js, écoutés avant eux) :
 // G / R / S : déplacer, tourner, mettre à l'échelle (comme Blender ; W et E restent valables),
 // H : masquer ou afficher la sélection, Ctrl+A : sélectionner tous les éléments ajoutés.
@@ -557,4 +611,4 @@ window.addEventListener('beforeunload', event => {
 });
 
 await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
-if (['modeles', 'trees'].includes(requestedTab)) ed.setTab('trees');
+if (['modeles', 'trees'].includes(requestedTab) && editorMode !== 'simple') ed.setTab('trees');

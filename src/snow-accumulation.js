@@ -40,6 +40,16 @@ export function snowStyleLook(style = 'fluffy') {
 // snowDepth : progression 0..1 ; snowThickness : progression × épaisseur finale (snowDepthMax).
 export const snowDepthUniforms = { snowDepth: { value: 1 }, snowThickness: { value: 1 } };
 
+// Couverture des surfaces horizontales (toits, rebords, rochers, souches, branches) : 0 = nues, 1 = pleines.
+// Lue par les matériaux neigeux (materials.js, surface-detail.js) ; 1 par défaut, donc inchangée hors accumulation.
+export const snowCoverUniforms = { snowCoverage: { value: 1 } };
+
+// Couverture 0..1 pour une progression 0..1 : lissée (la neige se pose vite au début, puis se tasse).
+export function snowCoverFraction(progress) {
+  const t = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
+  return t * t * (3 - 2 * t);
+}
+
 // Relèvement du sol (m) par unité d'épaisseur au-dessus de la référence : 0 à 1, négatif en dessous.
 // Même valeur que le shader du sol (snow-ground.js, .4) et que le suivi des flocons (snow-material.js).
 export const SNOW_RISE = .4;
@@ -52,5 +62,6 @@ export function setSnowDepth(seconds, mode = 'off', depthMax = 1, debug = -1) {
   const progress = debug >= 0 ? Math.min(1, debug) : snowAccumulationProgress(seconds, mode);
   snowDepthUniforms.snowDepth.value = progress;
   snowDepthUniforms.snowThickness.value = snowThickness(progress, depthMax);
+  snowCoverUniforms.snowCoverage.value = snowCoverFraction(progress);
   return progress;
 }

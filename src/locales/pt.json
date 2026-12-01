@@ -970,5 +970,10 @@
  "Pierre sèche": "Pedra seca",
  "Tenture de velours": "Cortinado de veludo",
  "Enduit ciré": "Reboco encerado",
- "Béton banché": "Betão cofrado"
+ "Béton banché": "Betão cofrado",
+ "Niveau d’affichage": "Nível de exibição",
+ "Expert": "Especialista",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "Colocar, mover e apagar elementos, com as definições básicas.",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "Acrescenta a rotação e a escala precisas, a atmosfera e a câmara da pré-renderização.",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "Acrescenta os parâmetros brutos, a oficina de modelos, a exportação JSON e os identificadores."
 }

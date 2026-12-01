@@ -459,7 +459,7 @@ function buildConiferGeometry(model, quality, { crownOnly }) {
   return geometry;
 }
 
-export function createConiferForest({ textures, stands, throughWindow = false, viewerX = 0, viewerZ = 8 }) {
+export function createConiferForest({ textures, stands, throughWindow = false, viewerX = 0, viewerZ = 8, hidden = null }) {
   const speciesMaterials = new Map();
   function materialsFor(species) {
     if (!speciesMaterials.has(species)) {
@@ -525,6 +525,8 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
               diffuseColor.rgb = mix(diffuseColor.rgb, wlSnow, wlSnowCover);
             }
           #endif
+          // Neige peinte de la ramure : à faible couverture, les rameaux restent presque nus (vert sombre).
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.5, .66, .56), (1. - snowCoverage) * wlSnowCover * .8);
           #if defined( USE_COLOR )
             diffuseColor.rgb *= mix(vColor, vec3(1.), wlSnowCover);
           #endif`).replace('#include <opaque_fragment>', `
@@ -546,12 +548,13 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), tint = new THREE.Color();
   // Relu à chaque construction : l'éditeur met TREE_MODELS à jour à chaud.
   const outdoorModels = TREE_MODELS.filter(model => model.outdoor);
-  for (const { trees, quality, foreground = false } of stands) {
+  for (const [standIndex, { trees, quality, foreground = false }] of stands.entries()) {
     const random = rng(trees[0]?.seed ?? 1);
     const offset = Math.floor(random() * outdoorModels.length);
     const batches = new Map();
     trees.forEach((tree, i) => {
-      const model = outdoorModels[(i + offset) % outdoorModels.length];
+      // Arbre d'une espèce imposée (élément « conifer ») ; sinon le tirage habituel de la forêt.
+      const model = TREE_MODELS.find(item => item.id === tree.model) ?? outdoorModels[(i + offset) % outdoorModels.length];
       if (!batches.has(model)) batches.set(model, []);
       batches.get(model).push(tree);
     });
@@ -560,6 +563,7 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality, { crownOnly: throughWindow }),
         [materials.needles, materials.bark, materials.snow, materials.crown], instances.length);
       mesh.name = `conifer:${model.id}`;
+      mesh.userData.stand = standIndex;
       mesh.castShadow = foreground && !throughWindow;
       mesh.receiveShadow = true;
       const lean = mesh.userData.lean = new Float32Array(instances.length * 2);
@@ -572,6 +576,9 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
         // Fût à peine incliné (±1,5°) : aucun arbre d'une forêt n'est parfaitement vertical.
         lean[i * 2] = (random() - .5) * .05 * height; lean[i * 2 + 1] = (random() - .5) * .05 * height;
         matrix.elements[4] = lean[i * 2]; matrix.elements[6] = lean[i * 2 + 1];
+        // Sapin de base retiré (converti ou supprimé dans l'éditeur) : instance réduite à zéro.
+        // Sans inclinaison : le vent ne peut pas la faire réapparaître en tranche.
+        if (hidden?.has(`${mesh.name}/${standIndex}/${i}`)) { matrix.makeScale(0, 0, 0); lean[i * 2] = 0; lean[i * 2 + 1] = 0; }
         mesh.setMatrixAt(i, matrix);
         // Teinte propre à chaque arbre, entre vert-noir bleuté (ombre, épicéa) et vert olive (pousses jaunies).
         const [r, g, b] = model.tint;

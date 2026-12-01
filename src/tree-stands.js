@@ -48,6 +48,15 @@ function shapedLathe(profile, segments, relief = () => 1) {
     p.setXYZ(i, x * k, y, z * k);
   }
   geometry.computeVertexNormals();
+  // Couture : le lathe duplique la colonne du méridien d'origine (i = 0 et i = segments) ; on moyenne
+  // leurs normales pour que la révolution ne montre pas de trait sombre.
+  const n = geometry.attributes.normal, P = profile.length;
+  for (let j = 0; j < P; j++) {
+    const a = j, b = segments * P + j;
+    const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1;
+    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+  }
+  n.needsUpdate = true;
   return geometry;
 }
 // Profil échantillonné : paroi conique de r0 (pied) à r1 (bord) sur la hauteur h, avec n rangs.
@@ -122,13 +131,10 @@ const BUILDERS = {
   // Croisillon en bois : deux planches croisées au ras du sol, moyeu central, plateau de terre.
   crossstand: m => {
     const parts = [];
-    const bar = () => new THREE.BoxGeometry(.34, .028, .05);
-    parts.push([bar(), 'wood', .02]);
-    parts.push([bar().rotateY(Math.PI / 2), 'wood', .02]);
-    for (const [x, z] of [[.17, 0], [-.17, 0], [0, .17], [0, -.17]]) {
-      const foot = new THREE.CylinderGeometry(.012, .012, .02, 10).translate(x, -.004, z);
-      parts.push([foot, 'iron', 0]);
-    }
+    // Planches posées sur le sol (dessous à y = 0) ; la seconde, plus fine, passe sous la première au croisement
+    // (pas de faces du dessus coplanaires, donc pas de scintillement).
+    parts.push([new THREE.BoxGeometry(.34, .028, .05), 'wood', .0145]);
+    parts.push([new THREE.BoxGeometry(.34, .024, .05).rotateY(Math.PI / 2), 'wood', .012]);
     parts.push([new THREE.CylinderGeometry(.055, .06, .1, 24).translate(0, .05, 0), 'wood', 0]);
     parts.push([new THREE.CylinderGeometry(.084, .084, .018, 40), 'wood', .091]);
     parts.push([new THREE.CircleGeometry(.08, 40), 'soil', .1005, -Math.PI / 2]);

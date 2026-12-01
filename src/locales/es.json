@@ -970,5 +970,10 @@
  "Pierre sèche": "Piedra seca",
  "Tenture de velours": "Tapiz de terciopelo",
  "Enduit ciré": "Revoque encerado",
- "Béton banché": "Hormigón encofrado"
+ "Béton banché": "Hormigón encofrado",
+ "Niveau d’affichage": "Nivel de visualización",
+ "Expert": "Experto",
+ "Placer, déplacer et supprimer les éléments, avec les réglages de base.": "Colocar, mover y eliminar elementos, con los ajustes básicos.",
+ "Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.": "Añade la rotación y la escala precisas, el ambiente y la cámara del precálculo.",
+ "Ajoute les paramètres bruts, l’atelier des modèles, l’export JSON et les identifiants.": "Añade los parámetros en bruto, el taller de modelos, la exportación JSON y los identificadores."
 }

@@ -11,6 +11,8 @@ import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } fr
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
 const shared = { data: null, freeCamera: false };
 const SNOW_TYPES = new Set(['snowdrift', 'tracks']);
+// Objet rattaché à la surcharge de l'éditeur (éléments ajoutés) et non à la scène de base.
+const insideOverlay = object => { for (let o = object; o; o = o.parent) if (o.name === 'scene-overlay') return true; return false; };
 class EditorEngine extends Engine {
   get editing() { return true; }
   get sceneDataOverride() { return shared.data; }
@@ -202,7 +204,8 @@ export class Viewport {
     this.selection = selection;
     this.group = [];
     if (!selection) return;
-    const resolve = item => item.kind === 'element' ? this.overlay?.holder(item.id) : this.baseObject(item.name);
+    const resolve = item => item.kind === 'element' ? this.overlay?.holder(item.id)
+      : item.kind === 'tree' ? this.baseTreeProxy(item) : this.baseObject(item.name);
     for (const item of [...extras, selection]) {
       item.object = resolve(item) ?? null;
       if (item.object && !this.group.some(other => other.object === item.object)) this.group.push(item);
@@ -223,8 +226,42 @@ export class Viewport {
     this.updateSnap();
   }
   reselect(selection, extras = []) {
-    const plain = item => ({ kind: item.kind, id: item.id, name: item.name });
+    const plain = item => item.kind === 'tree'
+      ? { kind: 'tree', species: item.species, stand: item.stand, index: item.index, matrix: item.matrix }
+      : { kind: item.kind, id: item.id, name: item.name };
     this.select(plain(selection), extras.map(plain));
+  }
+
+  // Sapin de base : instance { species, stand, index } de son InstancedMesh (hors surcharges).
+  baseTreeMesh(species, stand) {
+    let found = null;
+    this.engine.scene.traverse(object => {
+      if (!found && object.isInstancedMesh && object.name === species && (object.userData.stand ?? 0) === stand && !insideOverlay(object)) found = object;
+    });
+    return found;
+  }
+  // Proxy invisible de la sélection : position, lacet et boîte de l'instance, à partir de la matrice relevée au clic.
+  baseTreeProxy(item) {
+    const m = item.matrix, height = m[5];
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(height * .55, height, height * .55).translate(0, height / 2, 0));
+    proxy.position.set(m[12], m[13], m[14]);
+    proxy.rotation.y = Math.atan2(-m[2], m[0]);
+    proxy.userData.baseTree = true;
+    return proxy;
+  }
+  // Masque (ou rétablit) une instance de sapin de base en direct : sans reconstruction de la scène.
+  setBaseTreeHidden(item, hidden) {
+    const mesh = this.baseTreeMesh(item.species, item.stand);
+    if (!mesh || item.index >= mesh.count) return;
+    const lean = mesh.userData.lean;
+    if (hidden) {
+      mesh.setMatrixAt(item.index, new THREE.Matrix4().makeScale(0, 0, 0));
+      if (lean) { lean[item.index * 2] = 0; lean[item.index * 2 + 1] = 0; }
+    } else {
+      mesh.setMatrixAt(item.index, new THREE.Matrix4().fromArray(item.matrix));
+      if (lean) { lean[item.index * 2] = item.matrix[4]; lean[item.index * 2 + 1] = item.matrix[6]; }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
   }
 
   baseObject(target) { return resolveTarget(this.engine.scene, target)[0] ?? null; }
@@ -334,6 +371,12 @@ export class Viewport {
       }
       // Une congère traversée avant le sol ou un objet de base est prise.
       if (snow && snow.distance <= hit.distance) return { kind: 'element', id: snow.id };
+      // Sapin de base : une instance d'un InstancedMesh par espèce, sélectionnée seule.
+      if (hit.object.isInstancedMesh && hit.instanceId !== undefined && hit.object.name.startsWith('conifer:') && !insideOverlay(hit.object)) {
+        const matrix = new THREE.Matrix4();
+        hit.object.getMatrixAt(hit.instanceId, matrix);
+        return { kind: 'tree', species: hit.object.name, stand: hit.object.userData.stand ?? 0, index: hit.instanceId, matrix: [...matrix.elements] };
+      }
       // Brumes, ombres de contact, reflets : traversés par le clic (Alt+clic pour les atteindre).
       if (!precise && effect(hit.object)) continue;
       // Objet de base : unité compacte autour du maillage touché, adressée par sa cible.

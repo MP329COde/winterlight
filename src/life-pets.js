@@ -74,6 +74,11 @@ function limb(a, b, ra, rb, material, segments = 10) {
   return mesh;
 }
 
+// Pièces sans couleurs de sommets : teinte blanche, pour que le pelage ne soit pas noir.
+function solid(mesh) { if (!mesh.geometry.attributes.color) paintVertices(mesh.geometry, 0xffffff, null, 1); return mesh; }
+const pblob = (...a) => solid(blob(...a));
+const plimb = (...a) => solid(limb(...a));
+
 // Pose le groupe au sol : le point le plus bas touche y = 0 (contact réel, pas de flottement).
 function grounded(group) {
   group.updateMatrixWorld(true);
@@ -90,43 +95,46 @@ function addShadow(group, width, depth, opacity = .5) {
   shade.position.y = .002; shade.name = 'pet-shadow'; group.add(shade);
 }
 
-// ── Chien couché en boule sur le flanc : fauve, poitrail et museau blancs, oreilles pendantes ─
-// Repère : tête vers −x, queue enroulée le long du flanc, pattes avant repliées sous le museau.
+// ── Chien couché sur le flanc : fauve doré, selle sombre, museau long et clair, oreilles pendantes ─
+// Repère : tête vers −x, patte avant tendue devant la poitrine, queue enroulée au sol.
 // Longueur ≈ 0,9 m (le chat de la cheminée fait ≈ 0,5 m), hauteur ≈ 0,3 m.
 export function createDog() {
   const group = new THREE.Group(); group.name = 'pet-dog';
-  const fawn = furMaterial(0x9c7a58, { repeat: [4, 4] });
-  const head_ = furMaterial(0xc2a383, { repeat: [3, 3] });
-  const white = furMaterial(0xe3d6bc);
-  const dark = furMaterial(0x2a2118);
-  const nose = skinMaterial(0x161210);
-  // Corps ovoïde allongé, couché sur le flanc ; croupe arrondie à droite, poitrail à gauche.
-  const body = blob(.33, .13, .15, [.02, .13, 0], fawn, [40, 24]);
-  body.geometry = paintVertices(body.geometry, 0x9c7a58, (x, y, z) => (x < -.2 || (y < .05 && z < -.02) ? [0xe3d6bc, .6] : null), 2);
+  const fawn = furMaterial(0xc08a50, { repeat: [4, 4] });
+  const cream = furMaterial(0xfdf8ec);
+  const earMat = furMaterial(0x3b2716, { repeat: [3, 3] });
+  const nose = skinMaterial(0x141010);
+  const eye = new THREE.MeshStandardMaterial({ color: 0x0a0604, roughness: .3 });
+  // Corps allongé : selle plus sombre sur le dos, croupe à droite, poitrail à gauche.
+  const body = pblob(.3, .1, .13, [.04, .12, 0], fawn, [40, 24]);
+  body.geometry = paintVertices(body.geometry, 0xc08a50, (x, y) => (y > .165 && x > -.14 && x < .28 ? [0x6b4a2b, .85] : null), 2);
   group.add(body);
-  // Cuisses arrière repliées : deux masses fauves sous la croupe, pieds blancs au contact.
-  group.add(blob(.13, .1, .11, [.2, .1, .02], fawn));
-  group.add(blob(.07, .04, .05, [.12, .03, .14], white));
-  // Queue enroulée le long du flanc, pointe blanche, au sol.
-  const tailCurve = new THREE.CatmullRomCurve3([[.3, .08, .12], [.36, .035, .17], [.22, .025, .21], [.02, .03, .2], [-.12, .04, .17]].map(v => new THREE.Vector3(...v)));
-  const tailGeo = new THREE.TubeGeometry(tailCurve, 30, .048, 10, false);
-  paintVertices(tailGeo, 0x9c7a58, (x, y, z) => (x < -.08 ? [0xe3d6bc, 1] : null), 8);
+  // Poitrail clair, devant les pattes.
+  group.add(pblob(.07, .09, .1, [-.12, .1, 0], cream, [24, 16]));
+  // Cuisse arrière et patte arrière blanche au contact.
+  group.add(pblob(.12, .11, .1, [.19, .11, .05], furMaterial(0xd49a5c, { repeat: [4, 4] })));
+  group.add(pblob(.05, .024, .036, [.22, .02, .12], cream));
+  // Queue enroulée le long du flanc, pointe claire.
+  const tailCurve = new THREE.CatmullRomCurve3([[.3, .07, .13], [.37, .04, .19], [.22, .03, .23], [.04, .035, .21], [-.1, .05, .17]].map(v => new THREE.Vector3(...v)));
+  const tailGeo = new THREE.TubeGeometry(tailCurve, 30, .05, 10, false);
+  paintVertices(tailGeo, 0xc08a50, (x, y, z) => (x < -.02 ? [0xf1e3c6, 1] : null), 8);
   const tail = new THREE.Mesh(tailGeo, fawn); tail.castShadow = true; group.add(tail);
-  // Tête posée sur les pattes avant : crâne, museau long et fin, truffe noire.
-  const head = new THREE.Group(); head.position.set(-.27, .13, 0); head.rotation.z = .12; head.scale.setScalar(1.3); group.add(head);
-  head.add(blob(.1, .09, .09, [0, 0, 0], head_));
-  head.add(blob(.12, .05, .05, [-.12, -.03, 0], white));
-  head.add(blob(.022, .02, .026, [-.23, -.005, 0], nose));
-  // Oreilles tombantes, collées au crâne, leurs pointes retombent vers le sol.
+  // Tête relevée, légèrement penchée : crâne fauve, long museau crème, truffe noire.
+  const head = new THREE.Group(); head.position.set(-.26, .14, 0); head.rotation.z = .18; group.add(head);
+  head.add(pblob(.085, .08, .08, [0, 0, 0], fawn));
+  head.add(pblob(.13, .042, .048, [-.11, -.035, 0], cream));
+  head.add(pblob(.024, .021, .028, [-.245, -.03, 0], nose));
+  head.add(pblob(.012, .012, .012, [-.05, .03, .06], eye), pblob(.012, .012, .012, [-.05, .03, -.06], eye));
+  // Oreilles tombantes et sombres, pendant le long des joues.
   const ears = [];
   for (const side of [1, -1]) {
-    const ear = blob(.03, .07, .02, [.0, -.05, side * .085], fawn, [18, 14]);
-    ear.rotation.x = side * .12; head.add(ear); ears.push(ear);
+    const ear = pblob(.03, .075, .024, [.01, -.07, side * .08], earMat, [18, 14]);
+    ear.rotation.x = side * .22; head.add(ear); ears.push(ear);
   }
-  // Pattes avant serrées, étendues sous le museau : parallèles, sans écart.
-  for (const z of [.035, -.035]) {
-    group.add(limb(new THREE.Vector3(-.2, .08, z), new THREE.Vector3(-.3, .018, z), .03, .024, white));
-    group.add(blob(.035, .018, .03, [-.31, .016, z], white));
+  // Pattes avant : une tendue vers l’avant, devant la poitrine (visible), l’autre à peine décalée.
+  for (const [z, mat] of [[.075, fawn], [-.06, earMat]]) {
+    group.add(plimb(new THREE.Vector3(-.14, .1, z), new THREE.Vector3(-.3, .022, z), .034, .026, mat));
+    group.add(pblob(.042, .02, .036, [-.32, .02, z], cream));
   }
   addShadow(group, 1.0, .42, .5);
   grounded(group);
@@ -135,10 +143,10 @@ export function createDog() {
     update(t) {
       const b = Math.sin(t * 2 * Math.PI / 3.2);
       body.scale.y = 1 + .025 * (b * .5 + .5);
-      head.position.y = .13 + .002 * b;
+      head.position.y = .14 + .002 * b;
       // Oreille : un battement rare, pendant une demi-seconde.
       const tw = (t / 17) % 1; const flick = tw < .03 ? Math.sin(tw / .03 * Math.PI) * .2 : 0;
-      ears[0].rotation.x = .12 + flick;
+      ears[0].rotation.x = .22 + flick;
     }
   };
 }
@@ -244,30 +252,32 @@ export function createOwl() {
   };
 }
 
-// ── Rouge-gorge posé sur le rebord : poitrine orangée, dos brun olive, œil noir ────────────
-// Repère : face vers −x, pattes sur le rebord. Hauteur ≈ 0,15 m.
+// ── Rouge-gorge posé sur le rebord : silhouette ronde, poitrail orange vif, bec court ────────
+// Repère : face vers −x, pattes sur le rebord. Hauteur ≈ 0,2 m (plus grand que l’ancien modèle).
 export function createRobin() {
   const group = new THREE.Group(); group.name = 'pet-robin';
-  const olive = furMaterial(0x6a6040, { repeat: [2, 2] });
-  const breast = furMaterial(0xe8701f, { repeat: [2, 2] });
-  const belly = furMaterial(0xc9b9a0);
+  const olive = furMaterial(0x8c7a4e, { repeat: [2, 2] });
+  const orange = furMaterial(0xff5a12, { repeat: [2, 2] });
+  const belly = furMaterial(0xe9dcc4);
   const leg = skinMaterial(0x5a4a40);
-  const beak = skinMaterial(0x3a302a);
-  const eye = new THREE.MeshStandardMaterial({ color: 0x080606, roughness: .3 });
-  const body = blob(.042, .03, .03, [0, .05, 0], olive);
-  body.rotation.z = -.35; body.geometry = paintVertices(body.geometry, 0x6a6040, (x, y) => (x < -.01 && y > -.005 ? [0xd2612a, .95] : null), 5);
+  const beak = skinMaterial(0x2e2622);
+  const eye = new THREE.MeshStandardMaterial({ color: 0x050303, roughness: .3 });
+  // Corps rond, dos olive ; poitrail orange vif bien visible de face.
+  const body = pblob(.046, .042, .04, [.014, .05, 0], olive);
   group.add(body);
-  group.add(blob(.037, .03, .03, [-.026, .04, 0], breast));
-  group.add(blob(.02, .016, .018, [.02, .03, 0], belly));
-  const head = new THREE.Group(); head.position.set(-.04, .085, 0); group.add(head);
-  head.add(blob(.022, .022, .021, [0, 0, 0], breast));
-  head.add(blob(.007, .007, .006, [-.017, .005, .011], eye), blob(.007, .007, .006, [-.017, .005, -.011], eye));
-  head.add(new THREE.Mesh(new THREE.ConeGeometry(.006, .02, 6).rotateZ(Math.PI / 2).translate(-.03, -.003, 0), beak));
+  group.add(pblob(.042, .04, .04, [-.036, .034, 0], orange));
+  group.add(pblob(.026, .022, .024, [.02, .032, 0], belly));
+  // Tête ronde et sombre, gorge orange, bec court et fin.
+  const head = new THREE.Group(); head.position.set(-.042, .1, 0); group.add(head);
+  head.add(pblob(.03, .03, .029, [0, 0, 0], olive));
+  head.add(pblob(.017, .016, .018, [-.012, -.016, 0], orange));
+  head.add(pblob(.007, .007, .006, [-.02, .008, .016], eye), pblob(.007, .007, .006, [-.02, .008, -.016], eye));
+  head.add(new THREE.Mesh(new THREE.ConeGeometry(.0065, .022, 6).rotateZ(Math.PI / 2).translate(-.04, -.004, 0), beak));
   // Pattes fines, tarses sur le rebord.
-  for (const z of [.009, -.009]) group.add(limb(new THREE.Vector3(.0, .025, z), new THREE.Vector3(.0, 0, z), .0035, .003, leg, 6));
+  for (const z of [.011, -.011]) group.add(plimb(new THREE.Vector3(.005, .03, z), new THREE.Vector3(.005, 0, z), .004, .0035, leg, 6));
   // Queue relevée, brune.
-  const tail = blob(.016, .005, .012, [.07, .06, 0], olive); tail.rotation.z = .5; group.add(tail);
-  group.scale.setScalar(3.2);
+  const tail = pblob(.022, .006, .016, [.08, .07, 0], olive); tail.rotation.z = .5; group.add(tail);
+  group.scale.setScalar(4.6);
   grounded(group);
   return {
     group,

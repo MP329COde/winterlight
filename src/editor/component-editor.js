@@ -20,7 +20,8 @@ import './component-editor.css';
 const FAMILY_LABELS = {
   hearthModel: 'Cheminée', flameModel: 'Feu', flakeModel: 'Neige', cloudModel: 'Nuages', auroraModel: 'Aurore',
   candleModel: 'Bougies', garlandModel: 'Guirlande', logModel: 'Bûches', basketModel: 'Réserve de bois',
-  giftModel: 'Cadeaux', rugModel: 'Tapis', seatModel: 'Assise', lampModel: 'Suspension', rockModel: 'Rochers', ridgeModel: 'Montagnes'
+  giftModel: 'Cadeaux', rugModel: 'Tapis', seatModel: 'Assise', lampModel: 'Suspension', rockModel: 'Rochers', ridgeModel: 'Montagnes',
+  floorModel: 'Sol', wallModel: 'Murs', baseboardModel: 'Plinthes', treeStandModel: 'Pied du sapin'
 };
 const FAMILY_ORDER = Object.keys(FAMILY_LABELS).filter(family => family in COMPONENT_FAMILIES);
 const SCENE_LABELS = { fireplace: 'Salon', cabin: 'Chalet', tree: 'Sapin', forest: 'Forêt', night: 'Nuit d’hiver' };

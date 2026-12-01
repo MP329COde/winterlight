@@ -239,3 +239,13 @@ input[type=text]:focus-visible { outline: 2px solid var(--accent-primary); outli
 .fine-tune-row input[type=color] { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--border-subtle); border-radius: 6px; background: transparent; }
 .fine-tune-reset, .fine-tune-all { font-size: 12px; padding: 4px 10px; }
 .fine-tune-all { margin-top: 6px; }
+
+/* Nouveautés pour vous (src/recommend.js) */
+.recommend-band { margin: .6rem 0 1rem; padding: .75rem 1rem; border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 10px; }
+.recommend-band[hidden] { display: none; }
+.recommend-band .eyebrow { margin: 0 0 .4rem; font-size: .75rem; letter-spacing: .08em; }
+.recommend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.recommend-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.recommend-list small { display: block; opacity: .75; }
+.recommend-list button { font: inherit; padding: .3rem .7rem; border-radius: 999px; cursor: pointer; }
+@media (max-width: 480px) { .recommend-band { margin-inline: 0; } }

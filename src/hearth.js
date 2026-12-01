@@ -24,6 +24,8 @@ const finishes = [
   ['stove', 0x2a2a2a, .55], ['bakeoven', 0x9a5a3e, .9], ['concrete', 0x6e6b67, .7]
 ];
 
+export const hearthFinishIds = finishes.map(([id]) => id);
+
 export function createHearthFacing(parent, textures) {
   const finish = new THREE.MeshStandardMaterial();
   // Enduit à la chaux répété à l'échelle réelle (environ 0,8 m par motif). Pas de couleurs de sommets :
@@ -197,10 +199,9 @@ export function createHearthFacing(parent, textures) {
   parent.add(hood);
   const surfaces = new Map();
   let current;
-  return id => {
-    if (id === current || id === 'none') return;
+  // Textures d'une finition : générées une fois, puis gardées (`surfaces`).
+  const surfaceFor = id => {
     const index = finishes.findIndex(([key]) => key === id);
-    const [, color, roughness] = finishes[index];
     const wooden = ['oak', 'walnut'].includes(id);
     // Un motif couvre 0,9 m : moellons de granite ≈ 30 × 18 cm, briques ≈ 22 × 6,5 cm, pierre de taille ≈ 45 × 30 cm.
     if (!surfaces.has(id)) surfaces.set(id, id === 'granite' ? masonry(textures) : textures.pbr(['georgian', 'concrete'].includes(id) ? 'plaster' : wooden ? 'panel' : 'stone',
@@ -209,7 +210,14 @@ export function createHearthFacing(parent, textures) {
       id === 'oak' ? { seed: index + 70, tone: [.74, .56, .36] }
         : id === 'walnut' ? { seed: index + 70, stile: .17, rail: .17, tone: [.46, .3, .19] } : index === 1 || id === 'bakeoven' ? { cells: 4, rows: 14, bond: true, seed: index + 70 }
         : { cells: index === 0 ? 3 : 2, rows: index === 0 ? 5 : 3, seed: index + 70 }));
-    const surface = surfaces.get(id);
+    return surfaces.get(id);
+  };
+  const setFinish = id => {
+    if (id === current || id === 'none') return;
+    const index = finishes.findIndex(([key]) => key === id);
+    const [, color, roughness] = finishes[index];
+    const wooden = ['oak', 'walnut'].includes(id);
+    const surface = surfaceFor(id);
     finish.map = surface.map;
     finish.normalMap = surface.normalMap;
     finish.roughnessMap = surface.roughnessMap;
@@ -255,4 +263,7 @@ export function createHearthFacing(parent, textures) {
     for (const [name, group] of Object.entries(styled)) group.forEach(mesh => { mesh.visible = name === style; });
     current = id;
   };
+  // Préparation sans effet visuel : les textures d'une finition sont générées avant son choix.
+  setFinish.prepare = id => { if (finishes.some(([key]) => key === id)) surfaceFor(id); };
+  return setFinish;
 }
