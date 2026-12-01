@@ -56,7 +56,7 @@ test('chaque paramètre a un libellé et une description', () => {
 });
 
 test('les modèles intégrés sont valides et inchangés sans paramètres optionnels', () => {
-  assert.equal(BUILTIN_TREE_DEFINITIONS.length, 32);
+  assert.equal(BUILTIN_TREE_DEFINITIONS.length, 42);
   for (const def of BUILTIN_TREE_DEFINITIONS) validateTreeModel(def);
   const nordmann = TREE_MODELS.find(model => model.id === 'nordmann');
   assert.deepEqual([nordmann.species, nordmann.tiers, nordmann.droop, nordmann.shoot, nordmann.irregularity, nordmann.base, nordmann.seed],
@@ -74,7 +74,7 @@ test('la fusion remplace un intégré de même id, ajoute les nouveaux et ignore
     ['sapin-test', valid], ['bleu-glacier', override], ['casse', { ...valid, id: 'casse', tiers: 99 }], ['decale', valid]
   ], { onError: id => ignored.push(id) });
   assert.deepEqual(ignored.sort(), ['casse', 'decale']);
-  assert.equal(models.length, 33);
+  assert.equal(models.length, 43);
   assert.equal(models[1].id, 'bleu-glacier');
   assert.equal(models[1].tiers, 9);
   assert.equal(models[1].seed, 1, 'graine du modèle intégré conservée');
@@ -82,7 +82,7 @@ test('la fusion remplace un intégré de même id, ajoute les nouveaux et ignore
   assert.ok(models[1].custom && models[1].builtin);
   const added = models.at(-1);
   assert.equal(added.id, 'sapin-test');
-  assert.equal(added.seed, 32);
+  assert.equal(added.seed, 42);
   assert.ok(added.custom && !added.builtin && added.interior && added.outdoor && added.frosted);
   assert.equal(added.tint.length, 3);
 });
@@ -117,7 +117,7 @@ async function withServer(run) {
 
 test('l’API de l’éditeur liste, crée, remplace et supprime des modèles de sapins', () => withServer(async ({ dir, call }) => {
   let list = await (await call('GET', '/__editor/trees')).json();
-  assert.equal(list.length, 32);
+  assert.equal(list.length, 42);
   assert.ok(list.every(item => item.builtin && !item.custom));
   assert.equal((await call('POST', '/__editor/trees/sapin-test', JSON.stringify(valid))).status, 201);
   assert.equal((await call('POST', '/__editor/trees/sapin-test', JSON.stringify(valid))).status, 409);

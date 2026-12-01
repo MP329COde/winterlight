@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snowDepthUniforms } from './snow-accumulation.js';
 
 // Neige de plein air : ce qui manquait à un manteau photographié de nuit.
 //  - micro-relief en espace monde : rides de vent (sastrugi) orientées, congères douces
@@ -18,6 +19,7 @@ const COMMON = /* glsl */`
   uniform float sgTracks;
   uniform vec4 sgTrail;   // xy : départ de la piste fraîche (sous la caméra), zw : arrivée (porte)
   uniform vec4 sgOldTrail;
+  uniform float snowThickness; // épaisseur relative (1 = manteau de référence, voir snow-accumulation.js)
   float sgHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float sgNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
@@ -146,7 +148,7 @@ const COMMON = /* glsl */`
     // Plaques de rides discontinues : le vent ne sculpte pas toute la clairière.
     float strength = smoothstep(.45, .85, sgNoise(p * .3 + 4.)) * (.5 + .5 * sgNoise(p * 1.1 + 2.));
     float h = ridge * strength * .02;
-    h += (sgNoise(p * .55 + 9.) - .5) * .09;              // congères douces
+    h += (sgNoise(p * .55 + 9.) - .5) * .09 * (1. + (snowThickness - 1.) * .8); // congères douces, plus grosses à mesure que la neige s'accumule
     h += (sgNoise(p * 9.0) - .5) * .006 * detail;           // grain de la croûte
     marks = sgMarks(p, blur);
     h += -marks.z * .055 + marks.y * .012;                  // creux, bourrelet
@@ -187,7 +189,16 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
   }
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail });
+    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, snowThickness: snowDepthUniforms.snowThickness });
+    // Sommet : la neige monte ou s'enfonce autour de l'épaisseur de référence (le sol commence bas,
+    // rochers et troncs à demi enfouis, puis le manteau atteint son niveau). Surfaces horizontales seules.
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float snowThickness;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          vec3 sgN = normalize(mat3(modelMatrix) * objectNormal);
+          transformed += objectNormal * (snowThickness - 1.) * .4 * smoothstep(.55, .9, sgN.y);
+        }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${COMMON}`)
       .replace('#include <emissivemap_fragment>', `{
@@ -215,6 +226,10 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
         diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .89, 1.04), hollow * .5);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .74, .97), clamp(sgCav * .45 + sgDeep * .4, 0., 1.));
         diffuseColor.rgb *= 1. + mk.y * .1 * sgUp;
+        // Couche plus couvrante : plus blanche et plus lumineuse à mesure que la neige s'accumule ;
+        // neutre à l'épaisseur de référence (1), plus terne au début.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.), clamp(snowThickness - 1., 0., 1.) * .55 * sgUp);
+        diffuseColor.rgb *= 1. + (snowThickness - 1.) * .05 * sgUp;
         diffuseColor.rgb *= 1. + (crust - .5) * .07 + (sgNoise(sgP * 2.1) - .5) * .05 * sgDetail;
         roughnessFactor = clamp(roughnessFactor - crust * .18 + sgCav * .08 - mk.y * .1, .3, 1.);
       }

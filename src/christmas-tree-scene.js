@@ -182,11 +182,27 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTim
 }
 
 // Côté (m) d'une tuile de texture de revêtement, pour des briques, lames et carreaux à l'échelle réelle.
-const SURFACE_TILE = {
+export const SURFACE_TILE = {
   herringbone: 1.2, wideplanks: 2.4, checker: 1.6, terracotta: 1, slate: 2, flagstone: 2.4, marble: 1.6, concrete: 3, carpet: 1, cementtile: .8,
   brickwall: .9, whitebrick: .9, logwall: 1.5, stonewall: 1.6, shiplap: 1.2, beadboard: 1, stripes: 1.4, toile: 1.2,
-  limewash: 2.4, velvet: 1.2, tadelakt: 2.4, concretewall: 2.4
+  limewash: 2.4, velvet: 1.2, tadelakt: 2.4, concretewall: 2.4,
+  damask: 1.6, woodpanel: 1.6, roughcast: 2.4, faience: 1.2, burntwood: 1.2, embossed: 1.2,
+  paintedboards: 1.8, mosaic: .8, pebble: 1.2, boucle: 1.2
 };
+// Joints et motifs personnalisés : l'option n'est transmise au générateur que si elle diffère du
+// blanc (neutre), pour que les textures par défaut gardent leur clé de cache.
+const MORTAR_STYLES = new Set(['brickwall', 'whitebrick', 'stonewall', 'faience']);
+// Couleur d'encre (motif) passée à chaque générateur qui la lit : nom du paramètre côté générateur.
+const ACCENT_OPTION = { damask: 'ink', toile: 'ink', stripes: 'stripe' };
+const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+export function surfaceOptions(id, params = {}) {
+  const options = {};
+  const mortar = params.mortarTint && params.mortarTint !== '#ffffff' ? params.mortarTint : null;
+  const accent = params.accentTint && params.accentTint !== '#ffffff' ? params.accentTint : null;
+  if (mortar && MORTAR_STYLES.has(id)) options.mortar = hexRgb(mortar);
+  if (accent && ACCENT_OPTION[id]) options[ACCENT_OPTION[id]] = hexRgb(accent);
+  return options;
+}
 export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false, dressing = false, lifeTime = null, reflections = null } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
   // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
@@ -237,8 +253,31 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
   railShade.rotation.x = Math.PI / 2; railShade.position.set(0, WAINSCOT - .08, wallZ + .067); scene.add(railShade);
   // Plinthe peinte (laque satinée, blanc cassé un peu patiné), qui reçoit l'ombre des meubles.
-  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(width, .16, .07), new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: .55 }));
-  baseboard.position.set(0, .08, wallZ + .085); baseboard.receiveShadow = true; baseboard.name = 'baseboard'; scene.add(baseboard);
+  // Plinthe au choix (baseboardModel) : 'simple' reproduit la plinthe d'origine, 'moulded' ajoute une
+  // moulure en tête, 'tall' est plus haute. Recréée à la demande par room.setBaseboard.
+  const BASEBOARD_HEIGHT = { simple: .16, moulded: .16, tall: .26 };
+  let baseboard = null, baseboardKey = '';
+  const setBaseboard = (model = 'simple', params = {}) => {
+    const key = `${model}|${params.height ?? 1}|${params.tint ?? ''}|${params.gloss ?? 1}`;
+    if (key === baseboardKey) return false;
+    baseboardKey = key;
+    if (baseboard) { scene.remove(baseboard); baseboard.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); baseboard = null; }
+    if (model === 'none' || !BASEBOARD_HEIGHT[model]) return true;
+    const h = BASEBOARD_HEIGHT[model] * (params.height ?? 1);
+    const material = new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: Math.min(1, .55 * Math.max(.25, 1.5 - .5 * (params.gloss ?? 1))) });
+    if (params.tint && params.tint !== '#ffffff') material.color.multiply(new THREE.Color(params.tint));
+    baseboard = new THREE.Group(); baseboard.name = 'baseboard';
+    const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, .07), material);
+    body.position.set(0, h / 2, wallZ + .085); body.receiveShadow = true; baseboard.add(body);
+    if (model === 'moulded') {
+      // Moulure en saillie sous la tablette : petit bandeau qui accroche la lumière.
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(width, .035, .11), material);
+      cap.position.set(0, h + .0175, wallZ + .09); cap.castShadow = cap.receiveShadow = true; baseboard.add(cap);
+    }
+    scene.add(baseboard);
+    return true;
+  };
+  setBaseboard('simple');
   // Occlusion des angles rentrants (pied des murs) : sans GTAO, le parquet et les murs se
   // rejoignent sans ombre et la pièce paraît une maquette. Dégradés plaqués au sol le long des
   // murs et sur le bas des murs latéraux.
@@ -303,7 +342,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     wall: { material: plaster, base: original(plaster), id: 'classic', key: '', size: [width, height], tile: 2.2 } };
   const applySurface = (surface, id, params = {}) => {
     const tint = params.tint || '#ffffff', scale = params.scale || 1, gloss = params.gloss ?? 1;
-    const key = `${id}|${tint}|${scale}|${gloss}`;
+    const key = `${id}|${tint}|${scale}|${gloss}|${params.mortarTint ?? ''}|${params.accentTint ?? ''}`;
     if (key === surface.key) return false;
     surface.key = key; surface.id = id;
     const m = surface.material, base = surface.base;
@@ -312,7 +351,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
       m.color.copy(base.color); m.normalScale.copy(base.normalScale);
     } else {
       const tile = (SURFACE_TILE[id] ?? surface.tile) * scale;
-      const set = textures.pbr(id, {}, [surface.size[0] / tile, surface.size[1] / tile]);
+      const set = textures.pbr(id, surfaceOptions(id, params), [surface.size[0] / tile, surface.size[1] / tile]);
       Object.assign(m, { map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, bumpMap: null, roughness: 1 });
       m.color.set(0xffffff); m.normalScale.setScalar(1);
     }
@@ -326,7 +365,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     if (changed) setSurfaces.onChange?.(surfaces.floor.id, surfaces.wall.id);
     return !!changed;
   };
-  return { floor, wall, plaster, view, setSurfaces, surfaces };
+  return { floor, wall, plaster, view, setSurfaces, setBaseboard, surfaces };
 }
 
 // Lampadaire : pied en laiton, abat-jour en tissu éclairé de l'intérieur. La lumière de la
@@ -515,6 +554,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
       selectVariant(rug, decorBase('rugModel', s.rugModel));
       rug.setParams(decorParams(s, 'rugModel'));
       room.setSurfaces({ floor: decorBase('floorModel', s.floorModel), wall: decorBase('wallModel', s.wallModel), floorParams: decorParams(s, 'floorModel'), wallParams: decorParams(s, 'wallModel') });
+      room.setBaseboard(decorBase('baseboardModel', s.baseboardModel), decorParams(s, 'baseboardModel'));
     },
     dispose() { room.view?.dispose(); reflections.dispose(); },
     get branchCount() { return decorated.branchCount; },

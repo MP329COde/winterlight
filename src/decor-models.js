@@ -1,4 +1,4 @@
-import { BUILTIN_DECOR_MODELS, COMPONENT_PRESETS, resolveComponent, setCustomComponents as setPresets } from './component-models.js';
+import { BUILTIN_DECOR_MODELS, COMPONENT_FAMILIES, COMPONENT_PRESETS, resolveComponent, setCustomComponents as setPresets, validateParam } from './component-models.js';
 
 // Familles du décor (table intégrée : src/component-models.js) et leurs choix, modèles
 // personnalisés de content/components/<famille>/ compris (libellé = name.fr). Le premier
@@ -21,16 +21,38 @@ export function decorBase(family, id) {
 // intégrés ('granite', 'tapers'…), construisent ainsi les modèles personnalisés.
 // Contrat des builders : chaque famille *Model vaut l'id de sa base intégrée (que le code de construction
 // sait dessiner) et decorParams[famille] porte les paramètres du modèle choisi (défauts neutres si absent).
+// Les réglages fins (settings.decorOverrides, réglés par l'utilisateur) s'ajoutent par-dessus les
+// paramètres du modèle choisi. Un réglage déjà résolu garde ses paramètres de modèle
+// (decorBaseParams) : les surcharges actuelles sont réappliquées, sans les anciennes.
 export function resolveDecorSettings(settings) {
-  if (settings?.decorParams) return settings;
+  const overrides = settings?.decorOverrides ?? {};
+  if (settings?.decorParams) {
+    const base = settings.decorBaseParams ?? settings.decorParams, merged = withOverrides(base, overrides);
+    if (JSON.stringify(merged) === JSON.stringify(settings.decorParams)) return settings;
+    return { ...settings, decorBaseParams: base, decorParams: merged };
+  }
   const result = { ...settings }, decorParams = {};
   for (const family of Object.keys(decorModels)) {
     if (!(family in result)) continue;
     decorParams[family] = resolveComponent(family, result[family]).params;
     result[family] = decorBase(family, result[family]);
   }
-  result.decorParams = decorParams;
+  result.decorBaseParams = decorParams;
+  result.decorParams = withOverrides(decorParams, overrides);
   return result;
+}
+
+// Paramètres de chaque famille, surcharges validées (params connus, valeurs du bon type) par-dessus.
+function withOverrides(params, overrides) {
+  const merged = {};
+  for (const [family, values] of Object.entries(params)) {
+    const schema = COMPONENT_FAMILIES[family]?.params ?? {}, own = overrides[family] ?? {};
+    merged[family] = { ...values };
+    for (const [key, value] of Object.entries(own)) {
+      if (Object.hasOwn(schema, key) && validateParam(schema[key], value)) merged[family][key] = value;
+    }
+  }
+  return merged;
 }
 
 // Paramètres du modèle choisi pour une famille, depuis des réglages résolus ou non.

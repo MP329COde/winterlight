@@ -1,5 +1,6 @@
 import { TREE_MODELS } from './tree-models.js';
 import { decorModels } from './decor-models.js';
+import { COMPONENT_FAMILIES, isComponentFamily, validateParam } from './component-models.js';
 import { SCENES } from './scene-registry.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
@@ -114,7 +115,15 @@ const schema = {
   screensaverClock: bool, screensaverScene: choice('current', 'favorites', 'random'), screensaverDrift: bool,
   uiMode: choice('simple', 'advanced'),
   moonLight: range(0, 2),
+  // Animaux (src/life-pets.js) : intérieur près de la cheminée, rebord de fenêtre, renard dehors.
+  pet: choice('cat', 'dog', 'rabbit', 'none'), windowBird: choice('none', 'owl', 'robin'), wildlife: bool,
   snowSize: range(.5, 2),
+  // Accumulation de la neige au sol et sur les surfaces horizontales (src/snow-accumulation.js).
+  snowAccumulation: choice('off', 'slow', 'normal', 'fast'),
+  snowDepthMax: range(.5, 2),
+  snowStyle: choice('fine', 'fluffy', 'blizzard'),
+  // Réglage caché (non exposé dans l'interface) : fixe la progression 0..1 pour les captures ; -1 = désactivé.
+  snowDepthDebug: range(-1, 1),
   fireColor: range(-1, 1)
 };
 
@@ -132,8 +141,28 @@ export const defaults = {
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
   lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
-  moonLight: 1, snowSize: 1, fireColor: 0
+  moonLight: 1, snowSize: 1, snowAccumulation: 'off', snowDepthMax: 1, snowStyle: 'fluffy', snowDepthDebug: -1, fireColor: 0, pet: 'cat', windowBird: 'none', wildlife: false,
+  decorOverrides: {}
 };
+
+// Réglages fins du décor : { famille: { paramètre: valeur } }, valeurs de COMPONENT_FAMILIES
+// (bornes, entiers, #rrggbb, bool, enum). Tout ce qui est inconnu ou hors schéma est ignoré.
+export const DECOR_OVERRIDE_LIMIT = 40;
+export function sanitizeDecorOverrides(input) {
+  const result = {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return result;
+  let count = 0;
+  for (const [family, params] of Object.entries(input)) {
+    if (!isComponentFamily(family) || !params || typeof params !== 'object' || Array.isArray(params)) continue;
+    const schema = COMPONENT_FAMILIES[family].params;
+    for (const [key, value] of Object.entries(params)) {
+      if (count >= DECOR_OVERRIDE_LIMIT || !Object.hasOwn(schema, key) || !validateParam(schema[key], value)) continue;
+      (result[family] ??= {})[key] = schema[key].type === 'color' ? value.toLowerCase() : value;
+      count++;
+    }
+  }
+  return result;
+}
 
 const number = (value, min, max, fallback) =>
   typeof value === 'number' && Number.isFinite(value)
@@ -156,6 +185,8 @@ export function validateSettings(value) {
   // Couleurs « Personnalisées » : chaîne hex séparée par des virgules (le tri des entrées valides est fait par parseLightColors).
   result.lightCustomColors = typeof input.lightCustomColors === 'string' ? input.lightCustomColors.replace(/[^0-9a-fA-F#, ]/g, '').slice(0, 120) : defaults.lightCustomColors;
   result.framePhoto = typeof input.framePhoto === 'string' && /^[a-z0-9]{1,24}$/.test(input.framePhoto) ? input.framePhoto : '';
+  // Réglages fins du décor (voir sanitizeDecorOverrides) : visuels, donc dans la clé de précalcul.
+  result.decorOverrides = sanitizeDecorOverrides(input.decorOverrides);
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
   result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)
     ? [...new Set(input.wallpaperMonitors.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128))].slice(0, 16) : [];

@@ -1,3 +1,4 @@
+import { resolveTreeStand } from '../src/tree-stands.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, Vector3 } from 'three';
@@ -22,9 +23,9 @@ const positions = object => Array.from({ length: object.count }, (_, i) => {
   return new Vector3().setFromMatrixPosition(matrix);
 });
 
-test('sapins : 32 architectures distinctes et sélectionnables, dont huit formes hivernales', () => {
-  assert.equal(interiorModels.length, 32);
-  assert.equal(TREE_MODELS.filter(model => model.frosted).length, 8);
+test('sapins : 42 architectures distinctes et sélectionnables, dont neuf formes hivernales', () => {
+  assert.equal(interiorModels.length, 42);
+  assert.equal(TREE_MODELS.filter(model => model.frosted).length, 9);
   assert.equal(new Set(TREE_MODELS.map(model => model.species)).size, 4);
   const signatures = new Set();
   for (const model of TREE_MODELS) {
@@ -38,7 +39,7 @@ test('sapins : 32 architectures distinctes et sélectionnables, dont huit formes
       assert.ok(tip.y > 0 && tip.y < 3.6);
     });
   }
-  assert.equal(signatures.size, 32);
+  assert.equal(signatures.size, 42);
 });
 
 test('sapins : les trois LOD gardent les branches porteuses et libèrent les anciennes instances', () => {
@@ -84,8 +85,9 @@ test('sapins : les 60 ornements ont des attaches sur le squelette et des matéri
       assert.ok(skeleton.some(branch => branchPoint(branch, .88 + (i % 3) * .035).distanceTo(top) < 1e-5), model.id);
     }
     const visibleBases = [];
-    mesh(tree, 'tree-bases').traverseVisible(object => { if (object.name.startsWith('tree-base:')) visibleBases.push(object.name); });
-    assert.deepEqual(visibleBases, [`tree-base:${model.base}`]);
+    // Le pied vient du réglage treeStandModel (défaut « auto » : le pied d'origine du modèle).
+    mesh(tree, 'tree-bases').traverseVisible(object => { if (object.name.startsWith('tree-stand:')) visibleBases.push(object.name); });
+    assert.deepEqual(visibleBases, [`tree-stand:${resolveTreeStand('auto', model.base).id}`]);
     const glass = mesh(tree, 'tree-baubles:glass');
     assert.equal(glass.count, 20);
     // Temps réel : pas de passe de transmission, le verre est une coque transparente.

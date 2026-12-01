@@ -1,6 +1,6 @@
 // Préréglages de personnalisation : un ensemble nommé de réglages visuels, enregistrable,
 // applicable, exportable et importable. Module pur : ni DOM ni WebGL.
-import { validateSettings, defaults } from './settings.js';
+import { validateSettings, defaults, sanitizeDecorOverrides } from './settings.js';
 import { visualSettings } from './photo-bake.js';
 
 export const PRESET_STORAGE_KEY = 'winterlight.presets.v1';
@@ -17,8 +17,11 @@ const PRESET_EXCLUDED = new Set([
 const cleanName = name => (typeof name === 'string' ? name.trim().slice(0, NAME_LENGTH) : '') || DEFAULT_NAME;
 
 // Ne garde que les clés connues (celles de defaults) hors contenus propres à l'installation.
+// Réglages fins du décor (decorOverrides) : validés à l'import, comme à l'application.
 function knownValues(values) {
-  return Object.fromEntries(Object.entries(values).filter(([key]) => key in defaults && !PRESET_EXCLUDED.has(key)));
+  return Object.fromEntries(Object.entries(values)
+    .filter(([key]) => key in defaults && !PRESET_EXCLUDED.has(key))
+    .map(([key, value]) => [key, key === 'decorOverrides' ? sanitizeDecorOverrides(value) : value]));
 }
 
 export function capturePreset(name, settings) {

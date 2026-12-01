@@ -49,7 +49,7 @@ test('le décor intégré est inchangé : mêmes choix, même ordre, ids résolu
       assert.equal(decorBase(family, id), id);
     }
   }
-  const { decorParams, ...resolved } = resolveDecorSettings(defaults);
+  const { decorParams, decorBaseParams, ...resolved } = resolveDecorSettings(defaults);
   assert.deepEqual(resolved, defaults);
   for (const family of Object.keys(decorParams)) assert.deepEqual(decorParams[family], defaultParams(family));
   const once = resolveDecorSettings(defaults);

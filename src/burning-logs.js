@@ -12,7 +12,10 @@ function barkRadius(y, angle, seed) {
 // flammes) et milieu de la bûche ; dessus et extrémités restent presque éteints.
 // Repère de la bûche : axe y = longueur ; la bûche est couchée (rotation z de 90°), donc
 // x local < 0 = dessous et z local < 0 = arrière (vers le fond du foyer).
-function logGeometry(seed, burning) {
+// Teinte des sections sciées selon le modèle : bois de chêne (défaut), bouleau blanc, bois fendu
+// (clair, fraîchement coupé), bois flotté (gris délavé, section à peine teintée).
+const CUT = { wood: [.5, .34, .2], birch: [.93, .9, .84], split: [.92, .74, .48], driftwood: [.62, .6, .56] };
+function logGeometry(seed, burning, style = 'wood') {
   const geometry = new THREE.CylinderGeometry(.13, .17, 1.7, 24, 16);
   const positions = geometry.attributes.position;
   const normals = geometry.attributes.normal;
@@ -33,14 +36,22 @@ function logGeometry(seed, burning) {
       // Bois scié : cernes concentriques, cœur plus foncé, bord carbonisé.
       const r = radius / .16, rings = .5 + .5 * Math.sin(r * 38 + seed);
       const charRim = burning ? Math.min(1, Math.max(0, (r - .7) / .3)) : 0;
-      color.setRGB(.5, .34, .2).multiplyScalar(.72 + .2 * rings - .25 * Math.max(0, .25 - r) * 4);
+      color.setRGB(...(CUT[style] ?? CUT.wood)).multiplyScalar(.72 + .2 * rings - .25 * Math.max(0, .25 - r) * 4);
       color.lerp(new THREE.Color(.05, .035, .03), charRim * .9);
       heat[i] = burning ? charRim * .35 : 0;
+    } else if (style === 'birch') {
+      // Écorce de bouleau : blanche, marquée de lenticelles noires (taches allongées dans le sens du fil).
+      const lenticel = Math.sin(angle * 31 + y * 47 + seed) * Math.sin(y * 19 - angle * 7) > .8 ? 1 : 0;
+      color.setRGB(.92, .9, .85).multiplyScalar(.82 + variation * .22);
+      color.lerp(new THREE.Color(.05, .04, .035), lenticel * .85);
+      color.lerp(new THREE.Color(.12, .085, .06), burning ? middle * .3 : 0);
+      const birchUnder = Math.max(0, -x / (radius || 1)), birchBack = Math.max(0, -z / (radius || 1));
+      heat[i] = burning ? Math.min(1, (.2 + .5 * birchUnder + .3 * birchBack) * middle) : 0;
     } else if (burning) {
       // Charbon de bois : brun très sombre à noir, gris de cendre sur les arêtes du dessus.
       const top = Math.max(0, x / (radius || 1)), under = Math.max(0, -x / (radius || 1)), back = Math.max(0, -z / (radius || 1));
       const char = Math.min(1, .55 + .45 * middle);
-      color.setRGB(.12, .085, .06).lerp(new THREE.Color(.022, .018, .016), char);
+      color.setRGB(...(style === 'driftwood' ? [.4, .38, .35] : [.12, .085, .06])).lerp(new THREE.Color(.022, .018, .016), char);
       color.lerp(new THREE.Color(.16, .155, .15), top * middle * .25 * variation);
       // Pas de bruit par sommet (il dessinait des plaques) : la variation vient du shader.
       heat[i] = Math.min(1, (.25 + .75 * Math.pow(middle, .7)) * (.35 + .45 * under + .35 * back) * (.85 + .15 * Math.sin(y * 2.3 + seed * 3.1)));
@@ -211,10 +222,12 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     applyCharredEmbers(bark);
   }
   // Bûches construites à la demande (le nombre peut changer avec les paramètres du modèle).
+  // geomStyle : géométrie courante (modèle de bûche : bouleau, bois fendu, bois flotté ou bois de chêne).
+  let geomStyle = 'wood';
   const addLog = i => {
     const log = new THREE.Group();
     log.name = `${name}-${i + 1}`;
-    const barkMesh = new THREE.Mesh(logGeometry(i*1.7, burning), bark);
+    const barkMesh = new THREE.Mesh(logGeometry(i*1.7, burning, geomStyle), bark);
     barkMesh.castShadow = true; barkMesh.receiveShadow = true;
     if (burning) barkMesh.onBeforeRender = scaleEmission;
     log.add(barkMesh);
@@ -249,20 +262,29 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     emberFactor = params.embers ?? 1;
     const next = [id, n, length, thickness, params.barkTint ?? '#ffffff'].join('|');
     if (key === next) return;
-    while (root.children.length < n) addLog(root.children.length);
+    // yulelog : une seule grosse bûche, au centre du foyer (les autres restent cachées).
+    const yule = id === 'yulelog', shown = yule ? 1 : n;
+    while (root.children.length < shown) addLog(root.children.length);
     bark.color.copy(baseColor).multiply(tint.set(params.barkTint ?? '#ffffff'));
     root.visible = id !== 'none';
     const kindling = id === 'kindling';
+    // Écorce et section propres au modèle : la géométrie est reconstruite quand le modèle change.
+    const style = ['birch', 'split', 'driftwood'].includes(id) ? id : 'wood';
+    if (style !== geomStyle) {
+      geomStyle = style;
+      root.children.forEach((log, i) => { const mesh = log.children[0]; mesh.geometry.dispose(); mesh.geometry = logGeometry(i*1.7, burning, style); });
+    }
+    const fat = yule ? 1.9 : 1;
     root.children.forEach((log, i) => {
-      log.visible = i < n;
-      if (i >= n) return;
-      const { x, row, z, tilt } = layout(n, i);
-      log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : 0, Math.PI/2 + tilt);
-      // Repère local : y = longueur, x/z = diamètre (la bûche est couchée).
-      log.scale.set(thickness, length, thickness);
+      log.visible = i < shown;
+      if (i >= shown) return;
+      const { x, row, z, tilt } = yule ? { x: 0, row: 0, z: -2.2, tilt: 0 } : layout(n, i);
+      log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : 0, Math.PI/2 + tilt * (id === 'driftwood' ? 1.6 : 1));
+      // Repère local : y = longueur, x/z = diamètre (la bûche est couchée). Bois fendu : quartiers plus plats.
+      log.scale.set(thickness * fat, length * (yule ? .8 : 1), thickness * fat * (id === 'split' ? .82 : 1));
       if (kindling) log.scale.multiply(new THREE.Vector3(.5, .75, .48));
       const [y0, step, radius] = kindling ? [.34, .075, .075] : [.42, .12, .15];
-      log.position.set(x, y0 - radius*(1 - thickness) + row*step*(n === count ? 1 : 2)*thickness, z);
+      log.position.set(x, y0 - radius*(1 - thickness * fat) + row*step*(n === count ? 1 : 2)*thickness, z);
     });
     model = id; key = next;
   }

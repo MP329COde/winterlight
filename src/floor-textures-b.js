@@ -141,4 +141,102 @@ export const floorGeneratorsB = {
       return [...c, height, roughness];
     }, { normalStrength: 1.2 });
   },
+
+  // Lames de bois peintes en blanc : planches de 1 m, peinture écaillée par endroits, joints sombres.
+  paintedboards(size, { tone = [.9, .89, .85], wood = [.5, .38, .26], seed = 46 } = {}) {
+    const boards = 6;
+    return buildPbr(size, (u, v) => {
+      const y = v * boards, row = Math.floor(y), fy = y - row;
+      const shift = hash2(row, 2, seed);
+      const x = (u + shift) % 1;
+      // Joints entre lames (longitudinaux) et joints de bout, décalés d'une lame à l'autre.
+      const seam = Math.min(fy, 1 - fy);
+      const endSeam = 1 - smooth(0, .02, Math.min(x, 1 - x));
+      const groove = Math.max(1 - smooth(0, .02, seam), endSeam * .8);
+      const n = fbm(u * 3, v * 12, [3, 12], 4, seed + row);
+      const grain = tileNoise(u * 160, v * 6, [160, 6], seed + 1);
+      // Écaillures : taches rares où la peinture est partie et laisse voir le bois.
+      const chip = smooth(.72, .8, fbm(u * 14, v * 28, [14, 28], 3, seed + 2) + .03 * (grain - .5));
+      const board = .97 + .03 * hash2(row, 4, seed);
+      const s = board * (.97 + .03 * n) * (.98 + .02 * grain) * (1 - .3 * groove);
+      const paint = tone.map(c => c * s);
+      const bare = wood.map(c => c * (.9 + .2 * n) * (.94 + .06 * grain));
+      const surface = paint.map((c, i) => mix(c, bare[i], chip * .9));
+      const c = surface.map(x => mix(x, x * .42, groove));
+      const height = .6 - .5 * groove + .03 * grain - .02 * chip;
+      const roughness = .5 + .08 * grain + .1 * chip + .08 * groove;
+      return [...c, height, roughness];
+    }, { normalStrength: 1.4 });
+  },
+
+  // Mosaïque de smalt : petits tesselles irrégulières (cellules de Voronoï) de bleus, verts et ocres sur fond sombre.
+  mosaic(size, { palette = [[.2, .42, .55], [.12, .5, .45], [.7, .55, .25], [.78, .75, .66]], joint = [.12, .11, .1], seed = 47 } = {}) {
+    const N = 8;
+    return buildPbr(size, (u, v) => {
+      let d1 = 9, d2 = 9, id = 0;
+      const ci = Math.floor(u * N), cj = Math.floor(v * N);
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const px = i + .15 + .7 * hash2(((i % N) + N) % N, ((j % N) + N) % N, seed);
+        const py = j + .15 + .7 * hash2(((i % N) + N) % N, ((j % N) + N) % N, seed + 9);
+        const d = Math.hypot(u * N - px, v * N - py);
+        if (d < d1) { d2 = d1; d1 = d; id = hash2(((i % N) + N) % N, ((j % N) + N) % N, seed + 3); }
+        else if (d < d2) d2 = d;
+      }
+      const gap = d2 - d1;
+      const groove = 1 - smooth(0, .12, gap);
+      const tessera = palette[Math.floor(id * palette.length) % palette.length];
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
+      const shade = .85 + .25 * id;
+      const c = tessera.map((x, i) => mix(x * shade * (.97 + .03 * grain), joint[i], groove));
+      const height = .6 * smooth(0, .3, gap) + .02 * grain;
+      const roughness = .3 + .1 * grain + .3 * groove;
+      return [...c, height, roughness];
+    }, { normalStrength: 2 });
+  },
+
+  // Galets de rivière : pierres ovales serrées, dômes lisses et teintes gris-beige, joints sombres étroits.
+  pebble(size, { tone = [.55, .5, .44], seed = 48 } = {}) {
+    const N = 6;
+    return buildPbr(size, (u, v) => {
+      let d1 = 9, d2 = 9, id = 0;
+      const ci = Math.floor(u * N), cj = Math.floor(v * N);
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const px = i + .2 + .6 * hash2(((i % N) + N) % N, ((j % N) + N) % N, seed);
+        const py = j + .2 + .6 * hash2(((i % N) + N) % N, ((j % N) + N) % N, seed + 7);
+        // Distance elliptique : galets légèrement allongés selon une direction propre à chacun.
+        const dx = u * N - px, dy = v * N - py;
+        const d = Math.hypot(dx * (1 + .3 * hash2(i, j, seed + 2)), dy);
+        if (d < d1) { d2 = d1; d1 = d; id = hash2(((i % N) + N) % N, ((j % N) + N) % N, seed + 4); }
+        else if (d < d2) d2 = d;
+      }
+      const gap = d2 - d1;
+      const joint = smooth(0, .06, gap);
+      const dome = smooth(0, .4, d1);
+      const n = fbm(u * 8, v * 8, [8, 8], 4, seed + 1);
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 5);
+      const s = (.8 + .4 * id) * (.94 + .06 * n) * (.96 + .04 * grain);
+      const body = tone.map(c => c * s);
+      const c = body.map(x => x * (.9 + .1 * dome)).map((x, i) => mix(x * .45, x, joint));
+      const height = dome * .9 + .02 * grain;
+      const roughness = .45 + .1 * grain - .1 * dome;
+      return [...c, height, roughness];
+    }, { normalStrength: 2.4 });
+  },
+
+  // Moquette bouclée : boucles hautes et serrées, reliefs très marqués, teinte libre.
+  boucle(size, { tone = [.5, .46, .42], seed = 49 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u * 3, v * 3, [3, 3], 3, seed);
+      // Boucles : anneaux concentriques autour de nœuds répétés sur une grille fine.
+      const gx = (u * 96) % 1 - .5, gy = (v * 96) % 1 - .5;
+      const loopR = Math.hypot(gx, gy);
+      const loop = .5 + .5 * Math.cos(loopR * 40);
+      const fibre = tileNoise(u * 512, v * 512, [512, 512], seed + 1);
+      const s = (.86 + .14 * n) * (.92 + .08 * loop) * (.95 + .05 * fibre);
+      const c = tone.map(x => x * s);
+      const height = .5 * loop + .2 * fibre + .1 * n;
+      const roughness = .97 - .04 * loop + .02 * (1 - fibre);
+      return [...c, height, roughness];
+    }, { normalStrength: 2 });
+  },
 };

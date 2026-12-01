@@ -222,3 +222,20 @@ input[type=text]:focus-visible { outline: 2px solid var(--accent-primary); outli
   .ui-mode button { padding: 6px 0; font-size: 0; }
   .ui-mode button::first-letter { font-size: 13px; }
 }
+
+/* Réglages fins du décor (app.js, renderFineTune) : un bloc repliable par modèle. */
+.fine-tune-list { margin-top: 12px; }
+.fine-tune { border-top: 1px solid var(--border-subtle); padding: 10px 0; }
+.fine-tune > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.fine-tune-body { padding-top: 4px; }
+.fine-tune-row { margin: 12px 0; }
+.fine-tune-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fine-tune-name { flex: 1 1 auto; }
+.fine-tune-row { box-sizing: border-box; max-width: 100%; }
+.fine-tune-row input[type=range] { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 0; }
+.fine-tune-head output { margin-left: auto; color: var(--accent-primary); font-weight: 600; }
+.fine-tune-row input[type=number] { width: 88px; }
+.fine-tune-row select { max-width: 100%; }
+.fine-tune-row input[type=color] { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--border-subtle); border-radius: 6px; background: transparent; }
+.fine-tune-reset, .fine-tune-all { font-size: 12px; padding: 4px 10px; }
+.fine-tune-all { margin-top: 6px; }

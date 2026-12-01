@@ -23,6 +23,7 @@ import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
 import { decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
+import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
 
 // Identité de chaque neige intégrée (facteurs sur les réglages ; « flakes » = rendu de référence) :
 // poudre = nombreux petits flocons fins et rapides, cristaux = moins nombreux, plus gros et scintillants.
@@ -34,8 +35,11 @@ const FLAKE_LOOKS = {
 // Paramètres effectifs de la neige : base intégrée × paramètres du modèle choisi.
 function flakeLook(settings) {
   const params = decorParams(settings, 'flakeModel'), look = FLAKE_LOOKS[settings.flakeModel] ?? FLAKE_LOOKS.flakes;
-  return { size: look.size * params.size, density: look.density * params.density,
-    fallSpeed: look.fallSpeed * params.fallSpeed, sway: look.sway * params.sway, color: params.color };
+  // Style de flocons (snowStyle) : multiplie taille, densité, vitesse et balancement ; 'fluffy' est neutre.
+  const style = snowStyleLook(settings.snowStyle);
+  return { size: look.size * params.size * style.size, density: look.density * params.density * style.density,
+    fallSpeed: look.fallSpeed * params.fallSpeed * style.speed, sway: look.sway * params.sway * style.sway,
+    drift: style.drift, color: params.color };
 }
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
@@ -335,6 +339,8 @@ export class Engine {
     this.setSnowDensity(this.adaptive.particles);
     this.snowObstacles = [...(this.forest?.snowObstacles ?? []), ...(this.reference?.snowObstacles ?? [])];
     this.updateSnowField();
+    this.updateSnowAccumulation();
+    this.snowDepthAt = this.time;
     this.updateSnowMotion(0);
     this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
     this.resize(true);
@@ -643,13 +649,28 @@ export class Engine {
     this.reference?.animate(this.time, this.settings);
     this.overlay?.animate(this.time, this.settings);
     if (this.fallingSnowEnabled()) this.updateSnowMotion(dt);
+    // Accumulation de la neige : recalculée au plus une fois par seconde (même schéma que les bougies).
+    if (this.time - (this.snowDepthAt ?? -Infinity) >= 1 || this.time < (this.snowDepthAt ?? 0)) {
+      this.snowDepthAt = this.time;
+      this.updateSnowAccumulation();
+    }
   }
   // Accumulateurs de la loi de chute (voir snowPosition) : aucun tampon n'est renvoyé.
+  // Épaisseur de neige au sol et sur les surfaces horizontales (uniforms partagés, src/snow-accumulation.js).
+  // Le précalcul garde le manteau complet : pas d'accumulation dans les boucles livrées.
+  updateSnowAccumulation() {
+    const settings = this.settings;
+    setSnowDepth(this.time, this.baking ? 'off' : settings.snowAccumulation, settings.snowDepthMax, settings.snowDepthDebug);
+    // Les flocons se posent sur le sol relevé (carte des hauteurs inchangée, décalage uniforme).
+    const kind = this.snowKind(), outdoors = kind === 'forest' || kind === 'night';
+    this.snow.material.uniforms.fieldRise.value = outdoors ? snowRise(snowDepthUniforms.snowThickness.value) : 0;
+  }
   updateSnowMotion(dt) {
     const uniforms = this.snow.material.uniforms, settings = this.settings;
     const fallRate = settings.snowSpeed * flakeLook(settings).fallSpeed;
     this.snowState.fall += dt * fallRate;
-    this.snowState.drift += dt * settings.wind * .3;
+    const drift = settings.wind * .3 * flakeLook(settings).drift;
+    this.snowState.drift += dt * drift;
     // Les accumulateurs sont repliés sur une période commune pour garder la précision float32.
     if (this.snowState.fall > 1e4) this.snowState.fall %= 1e4;
     if (Math.abs(this.snowState.drift) > 1e4) this.snowState.drift %= 1e4;
@@ -657,7 +678,7 @@ export class Engine {
     uniforms.drift.value = this.snowState.drift;
     uniforms.time.value = this.time % 3600;
     uniforms.fallRate.value = fallRate;
-    uniforms.driftRate.value = settings.wind * .3;
+    uniforms.driftRate.value = drift;
     // Obturateur à 180° en temps réel ; le précalcul fait son propre flou de bougé.
     uniforms.shutter.value = this.baking ? 0 : Math.min(dt, 1 / 20) * .5;
   }

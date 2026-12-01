@@ -14,7 +14,7 @@ import { posterUrls } from './photo-store.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
-import { builtinBases } from './component-models.js';
+import { builtinBases, COMPONENT_FAMILIES, resolveComponent } from './component-models.js';
 import { BUILTIN_TREE_DEFINITIONS } from './tree-model-data.js';
 import packageInfo from '../package.json' with { type: 'json' };
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
@@ -191,6 +191,9 @@ app.innerHTML = `
           <div class="personal-fields">
             <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
+            <label class="field" data-fire-only>Animal près de la cheminée<select id="pet"><option value="cat">Chat endormi</option><option value="dog">Chien couché</option><option value="rabbit">Lapin assis</option><option value="none">Aucun</option></select></label>
+            <label class="field" data-fire-only>Oiseau sur le rebord<select id="windowBird"><option value="none">Aucun</option><option value="owl">Hibou</option><option value="robin">Rouge-gorge</option></select></label>
+            <label class="setting-row" data-forest-only hidden><span><strong>Renard dans la neige</strong><small>Un renard roux traverse la clairière.</small></span><input id="wildlife" type="checkbox" role="switch" /></label>
             <label class="setting-row"><span><strong>Les bougies se consument au fil de la journée</strong><small>Pleines le matin, à un quart de leur hauteur la nuit.</small></span><input id="candleBurn" type="checkbox" role="switch" /></label>
             <div class="field">Photo du cadre<div class="photo-row"><button id="framePhoto-pick" type="button" class="button secondary">Choisir une photo…</button><button id="framePhoto-remove" type="button" class="button secondary" hidden>Retirer</button><input id="framePhoto-file" type="file" accept="image/jpeg,image/png,image/webp" hidden /></div><span id="framePhoto-status" class="hint">Dans le tableau au mur, ou dans un cadre posé sur la cheminée. Elle reste sur cet appareil.</span></div>
             <div class="photo-crop" id="framePhoto-crop" hidden><label class="field">Zoom de la photo <output id="framePhotoZoom-value"></output><input id="framePhotoZoom" type="range" min="1" max="4" step="0.1" /></label><label class="field">Cadrage horizontal <output id="framePhotoX-value"></output><input id="framePhotoX" type="range" min="-1" max="1" step="0.05" /></label><label class="field">Cadrage vertical <output id="framePhotoY-value"></output><input id="framePhotoY" type="range" min="-1" max="1" step="0.05" /></label></div>
@@ -202,6 +205,7 @@ app.innerHTML = `
             </details>
             ${Object.entries(decorModels).map(([key, spec]) => `<label class="field" data-decor="${key}">${spec.label}<select id="${key}">${Object.entries(spec.choices).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>`).join('')}
           </details>
+          <div id="fine-tune" class="fine-tune-list"></div>
           <div data-interior-scenes>
             <label class="field">Sapin d’intérieur<select id="treeModel"><option value="none">Sans sapin</option>${interiorModels.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</select></label>
             <details class="tree-gallery"><summary id="tree-compare">Comparer les ${interiorModels.length} silhouettes</summary><div class="tree-swatches" role="group" aria-label="Modèles de sapins">${treeSwatches}</div></details>
@@ -236,6 +240,9 @@ app.innerHTML = `
           <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
           <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Taille des flocons <output id="snowSize-value"></output><input id="snowSize" type="range" min="0.5" max="2" step="0.1" /></label>
+          <label class="field" data-falling-snow-scenes>Style des flocons<select id="snowStyle"><option value="fine">Fins et denses</option><option value="fluffy">Gros et duveteux</option><option value="blizzard">Tempête</option></select></label>
+          <label class="field" data-falling-snow-scenes>Accumulation de la neige<select id="snowAccumulation"><option value="off">Désactivée</option><option value="slow">Lente (environ 30 min)</option><option value="normal">Normale (environ 10 min)</option><option value="fast">Rapide (environ 3 min)</option></select><span class="hint">La neige s'accumule au sol et sur les surfaces horizontales pendant la session.</span></label>
+          <label class="field" data-falling-snow-scenes>Épaisseur maximale de la neige <output id="snowDepthMax-value"></output><input id="snowDepthMax" type="range" min="0.5" max="2" step="0.1" /></label>
           <label class="field" data-camera-scenes>Angle de la caméra <output id="cameraAngle-value"></output><input id="cameraAngle" type="range" min="-20" max="20" step="1" /></label>
         </section>
         <section id="performances" class="panel" data-advanced>
@@ -377,8 +384,8 @@ const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'texture
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
-const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'cocoaSteam', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
+const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
+const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
   if (photo.state === 'loading') return t('Recherche de la boucle précalculée…');
@@ -400,7 +407,7 @@ const desktopFormats = {
 };
 const formats = {
   framePhotoZoom: v => `× ${v.toFixed(1)}`, framePhotoX: v => signed(v, 'droite', 'gauche'), framePhotoY: v => signed(v, 'haut', 'bas'),
-  fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent,
+  fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent, snowDepthMax: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
   vignette: percent, grain: percent, chromaticAberration: percent
@@ -445,6 +452,135 @@ function updateTheme() {
   document.querySelectorAll('[data-ui-mode-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.uiModeChoice === settings.uiMode)));
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === settings.theme)));
 }
+// Réglages fins du décor (settings.decorOverrides) : un bloc repliable par modèle visible dans la scène.
+// Reconstruit seulement quand la liste des modèles change ; sinon les valeurs sont resynchronisées,
+// pour qu'un curseur en cours de glissement garde le focus.
+const fineTuneHost = $('fine-tune');
+let fineTuneSignature = null;
+let fineTuneControls = [];
+
+function setDecorOverride(family, key, value) {
+  const overrides = { ...settings.decorOverrides }, params = { ...overrides[family] };
+  if (value === undefined) delete params[key]; else params[key] = value;
+  if (Object.keys(params).length) overrides[family] = params; else delete overrides[family];
+  settings = { ...settings, decorOverrides: overrides }; update();
+}
+
+function resetDecorFamily(family) {
+  const overrides = { ...settings.decorOverrides };
+  delete overrides[family];
+  settings = { ...settings, decorOverrides: overrides }; update();
+}
+
+// Valeur affichée : celle du modèle choisi, réglée par l'éventuelle surcharge.
+const effectiveDecorParams = family => ({ ...resolveComponent(family, settings[family]).params, ...settings.decorOverrides?.[family] });
+
+function fineTuneControl(family, key, rule) {
+  const current = () => effectiveDecorParams(family)[key];
+  const entry = {};
+  if (rule.type === 'bool') {
+    const row = document.createElement('label');
+    row.className = 'setting-row';
+    const text = document.createElement('span');
+    const strong = document.createElement('strong'); strong.textContent = t(rule.label);
+    const small = document.createElement('small'); small.textContent = t(rule.help);
+    text.append(strong, small);
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.setAttribute('role', 'switch');
+    input.addEventListener('change', () => setDecorOverride(family, key, input.checked));
+    row.append(text, input);
+    entry.input = input; entry.sync = () => { input.checked = current(); };
+    entry.element = row;
+    return entry;
+  }
+  const field = document.createElement('div');
+  field.className = 'field fine-tune-row';
+  const head = document.createElement('div');
+  head.className = 'fine-tune-head';
+  const label = document.createElement('span');
+  label.className = 'fine-tune-name';
+  label.textContent = t(rule.label);
+  head.append(label);
+  field.append(head);
+  const hint = document.createElement('span');
+  hint.className = 'hint';
+  hint.textContent = t(rule.help);
+  if (rule.type === 'enum') {
+    const select = document.createElement('select');
+    for (const [value, text] of Object.entries(rule.values)) {
+      const option = document.createElement('option');
+      option.value = value; option.textContent = t(text);
+      select.append(option);
+    }
+    select.addEventListener('change', () => setDecorOverride(family, key, select.value));
+    field.append(select);
+    entry.input = select; entry.sync = () => { select.value = current(); };
+  } else if (rule.type === 'color') {
+    const input = document.createElement('input');
+    input.type = 'color';
+    const reset = document.createElement('button');
+    reset.type = 'button'; reset.className = 'button secondary fine-tune-reset';
+    reset.textContent = t('Valeur d’origine');
+    input.addEventListener('input', () => setDecorOverride(family, key, input.value.toLowerCase()));
+    reset.addEventListener('click', () => setDecorOverride(family, key, undefined));
+    head.append(input, reset);
+    entry.input = input; entry.reset = reset;
+    entry.sync = () => { input.value = current(); reset.disabled = !(key in (settings.decorOverrides?.[family] ?? {})); };
+  } else if (rule.integer) {
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = rule.min; input.max = rule.max; input.step = 1;
+    input.addEventListener('change', () => { if (input.value !== '') setDecorOverride(family, key, Math.round(Number(input.value))); });
+    head.append(input);
+    entry.input = input; entry.sync = () => { input.value = current(); };
+  } else {
+    const output = document.createElement('output');
+    const input = document.createElement('input');
+    input.type = 'range'; input.min = rule.min; input.max = rule.max; input.step = rule.step ?? 0.05;
+    input.addEventListener('input', () => setDecorOverride(family, key, Number(input.value)));
+    head.append(output);
+    field.append(input);
+    entry.input = input; entry.output = output;
+    entry.sync = () => { input.value = current(); output.textContent = number(current(), { maximumFractionDigits: 2 }); };
+  }
+  field.append(hint);
+  entry.element = field;
+  return entry;
+}
+
+function renderFineTune(visible) {
+  const signature = visible.map(([family]) => `${family}:${settings[family]}`).join('|');
+  if (signature !== fineTuneSignature) {
+    fineTuneSignature = signature;
+    fineTuneControls = [];
+    const blocks = visible.map(([family, spec]) => {
+      const details = document.createElement('details');
+      details.className = 'fine-tune';
+      details.setAttribute('data-advanced', '');
+      const summary = document.createElement('summary');
+      summary.textContent = `${t('Réglages fins')} : ${t(spec.label)}`;
+      const body = document.createElement('div');
+      body.className = 'fine-tune-body';
+      const reset = document.createElement('button');
+      reset.type = 'button'; reset.className = 'button secondary fine-tune-all';
+      reset.textContent = t('Tout réinitialiser');
+      reset.addEventListener('click', () => resetDecorFamily(family));
+      const controls = Object.entries(COMPONENT_FAMILIES[family].params).map(([key, rule]) => fineTuneControl(family, key, rule));
+      fineTuneControls.push({ family, reset, controls });
+      body.append(...controls.map(entry => entry.element), reset);
+      details.append(summary, body);
+      return details;
+    });
+    fineTuneHost.replaceChildren(...blocks);
+  }
+  for (const { family, reset, controls } of fineTuneControls) {
+    const overridden = Object.keys(settings.decorOverrides?.[family] ?? {}).length > 0;
+    reset.disabled = !overridden;
+    for (const entry of controls) {
+      if (document.activeElement !== entry.input) entry.sync();
+    }
+  }
+}
+
 function update(save = true) {
   let success = true;
   settings = validateSettings(settings);
@@ -467,7 +603,7 @@ function update(save = true) {
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn']) $(key).checked = settings[key];
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'wildlife']) $(key).checked = settings[key];
   $('fps-value').textContent = fpsLabel(settings.fps);
   $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
@@ -518,6 +654,7 @@ function update(save = true) {
     const hearthSpecific = ['hearthModel', 'candleModel', 'logModel', 'garlandModel', 'flameModel'].includes(key);
     $(key).closest('label').hidden = !spec.scenes.includes(activeScene) || (hearthSpecific && !sceneHasHearth);
   }
+  renderFineTune(Object.entries(COMPONENT_FAMILIES).filter(([family, spec]) => !$(family).closest('label').hidden && settings[family] !== 'none' && Object.keys(spec.params).length));
   for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
   $('candleModel').disabled = hearthAbsent || !settings.candles;
   $('candleBurn').disabled = hearthAbsent || !settings.candles;
@@ -774,7 +911,7 @@ for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input'
 for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn']) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'wildlife']) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });

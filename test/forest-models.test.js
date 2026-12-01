@@ -20,7 +20,7 @@ test('la forêt conserve ses essences extérieures entre LOD et réduit réellem
     const batches = scene.children.filter(isTree);
     assert.equal(batches.reduce((n, mesh) => n + mesh.count, 0), 244);
     assert.ok(batches.every(mesh => mesh.isInstancedMesh && mesh.material[0].alphaTest > 0));
-    assert.equal(new Set(batches.map(mesh => mesh.name)).size, TREE_MODELS.length);
+    assert.equal(new Set(batches.map(mesh => mesh.name)).size, TREE_MODELS.filter(model => model.outdoor).length);
     const profiles = forest.snowObstacles.map(tree => tree.profile);
     assert.ok(new Set(profiles).size > 1);
     assert.ok(profiles.every(profile => TREE_MODELS.some(model => model.profile === profile && model.outdoor)));

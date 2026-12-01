@@ -8,6 +8,8 @@ import { createBoulderGeometry, createSnowCapGeometry, boulderSpots, MAX_BOULDER
 import { decorParams, resolveDecorSettings } from './decor-models.js';
 import { addSnowSurfaceDetail, createValleyMist } from './snow-ground.js';
 import { createDistantCabin, createBranchSnowfall, clearConifers } from './life-outdoor.js';
+import { createFox } from './life-pets.js';
+import { onSceneRender } from './life-common.js';
 
 // Aurore : voiles repliés (draperies), émission HDR. Le bord inférieur, net, suit une ligne qui
 // ondule et se replie ; là où le voile se présente par la tranche, la lumière s'additionne (plis plus
@@ -547,6 +549,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
 
   // Hauteur de l'aurore : le voile s'étire vers le haut, son bord inférieur reste en place.
   const auroraBase = { y: aurora.position.y, z: aurora.position.z, half: 15 };
+  let fox = null; // renard, créé à la demande (réglage wildlife)
   function applySettings(rawSettings) {
     const settings = resolveDecorSettings(rawSettings);
     setRocks(settings.rockModel, decorParams(settings, 'rockModel'));
@@ -568,6 +571,14 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     hemisphere.intensity = .12 + .3 * mood.ambient;
     glintUniforms.glintDirection.value.copy(moonlight.position).normalize();
     glintUniforms.glintStrength.value = settings.moonLight;
+    // Renard (réglage wildlife) : construit à la première activation, dans la neige de la clairière.
+    if (settings.wildlife && !fox) {
+      fox = createFox();
+      fox.group.position.set(-1.2, forestGroundHeight(-1.2, -1.6), -1.6); fox.group.rotation.y = .9;
+      scene.add(fox.group);
+      onSceneRender(scene, fox.group, () => { if (fox.group.visible) fox.update(sky.material.uniforms.time.value); });
+    }
+    if (fox) fox.group.visible = settings.wildlife;
   }
 
   return {

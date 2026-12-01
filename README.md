@@ -77,6 +77,9 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Image fixe sur l’écran verrouillé** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
+- **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
+- **Faune** : chat, chien ou lapin près du feu, hibou ou rouge-gorge à la fenêtre, renard en forêt (`pet`, `windowBird`, `wildlife`).
+- **Neige** : accumulation progressive (`snowAccumulation`, `snowDepthMax`) et styles de flocons (`snowStyle`).
 - **Préréglages** : une ambiance enregistrée sous un nom, réappliquée d’un clic, exportée ou importée en fichier JSON (`src/presets.js`). Ni la scène, ni les écrans, ni le prénom ou la photo ne voyagent avec elle.
 - **Chocolat chaud** : la tasse fume puis refroidit comme une vraie (une tasse fraîche toutes les 45 minutes), reste toujours fumante, ou n’a pas de vapeur.
 - **Sol et murs** : 11 sols (parquet à lames ou à chevrons, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 13 revêtements muraux (badigeon, rayures, toile de Jouy, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
@@ -212,7 +215,7 @@ Toutes les scènes utilisent une chaîne de rendu physique : matériaux PBR (alb
 - **Décorations** : 60 ornements (boules laquées, satinées, gouttes de verre), rubans en tissu, pommes de pin, étoile à facettes, LED avec filament et culot ; pieds en bois, céramique, vannerie ou métal.
 - **Ciel** (`src/sky.js`) : dôme HDR selon l’heure, champ stellaire, voie lactée, lune texturée, aurore ; le brouillard prend la couleur de l’horizon.
 - **Neige** : paillettes en micro-facettes, enneigement selon la pente, flocons de tailles et profondeurs variables poussés individuellement par le vent, interceptés par le sol, les sapins et les toitures.
-- **Cheminées et décors** : huit cheminées maçonnées en géométrie (sans photo plaquée), bougies, guirlandes, réserves de bois, tapis, assises, suspensions, chacun en trois variantes.
+- **Cheminées et décors** : treize cheminées en géométrie (sans photo plaquée : granit, brique, chalet, manteau blanc, poêle en fonte, four à pain, béton…), bougies, guirlandes, réserves de bois, tapis, assises, suspensions, chacun en trois variantes.
 
 ### Temps réel et photographique
 

@@ -97,7 +97,7 @@ test('sapins : galerie complète, sélection hivernale et réglages conservés',
     }));
   });
   await page.goto('/');
-  await expect(page.locator('#treeModel option')).toHaveCount(33);
+  await expect(page.locator('#treeModel option')).toHaveCount(43);
   await page.locator('[data-interior-scenes] .tree-gallery summary').click();
   await expect(page.locator('[data-model]')).toHaveCount(32);
   await page.locator('[data-model="coussins-de-neige"]').click();

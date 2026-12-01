@@ -23,7 +23,8 @@ export const TREE_NUMBERS = {
   branchDensity: { min: 0.3, max: 2, step: 0.05, default: 1 },
   needleLength: { min: 0.5, max: 2, step: 0.05, default: 1 },
   crownWidth: { min: 0.5, max: 1.6, step: 0.05, default: 1 },
-  trunkHeight: { min: 0, max: 0.4, step: 0.01, default: 0 }
+  trunkHeight: { min: 0, max: 0.4, step: 0.01, default: 0 },
+  height: { min: 0.4, max: 1.2, step: 0.01, default: 1 }
 };
 export const PROFILE_LENGTH = { min: 8, max: 64 };
 const KEYS = new Set(['id', 'name', 'species', 'base', 'profile', 'seed', 'frosted', 'outdoor', 'tint', ...Object.keys(TREE_NUMBERS)]);
@@ -46,7 +47,8 @@ export const TREE_PARAM_INFO = {
   branchDensity: { label: 'Densité des branches', description: 'Multiplie le nombre de branches et de rameaux par étage, sans changer les étages (1 = inchangé).' },
   needleLength: { label: 'Longueur des aiguilles', description: 'Allonge ou raccourcit les rameaux d’aiguilles (1 = inchangé).' },
   crownWidth: { label: 'Largeur de la couronne', description: 'Élargit ou affine toute la silhouette (1 = inchangé).' },
-  trunkHeight: { label: 'Hauteur du fût', description: 'Part de tronc nu sous la couronne, en fraction de la hauteur : la silhouette est ramenée au-dessus (0 = inchangé).' }
+  trunkHeight: { label: 'Hauteur du fût', description: 'Part de tronc nu sous la couronne, en fraction de la hauteur : la silhouette est ramenée au-dessus (0 = inchangé).' },
+  height: { label: 'Taille', description: 'Taille du sapin par rapport à la hauteur de la scène (1 = inchangé ; un petit sapin de table est à 0,6).' }
 };
 
 // Architecture botanique des modèles intégrés :
@@ -84,15 +86,28 @@ const habits = {
   'franges-de-givre': ['cedar', 16, .55, .47, .27, 'wood'],
   'neige-en-gradins': ['fir', 12, .24, .48, .24, 'basket'],
   'fleche-enneigee': ['spruce', 26, .2, .27, .12, 'pot'],
-  'branchettes-blanches': ['spruce', 20, .26, .33, .21, 'stand']
+  'branchettes-blanches': ['spruce', 20, .26, .33, .21, 'stand'],
+  // Paramètres optionnels propres à un modèle (septième case) : height, crownWidth, branchDensity…
+  'sapin-scandinave': ['fir', 30, .06, .26, .06, 'pot'],
+  'nordmann-dense': ['fir', 20, .14, .4, .04, 'wood', { branchDensity: 1.35 }],
+  'epicea-branches-retombantes': ['spruce', 20, .42, .36, .2, 'stand', { needleLength: 1.2 }],
+  'pin-etages-espaces': ['pine', 9, -.08, .55, .3, 'wood', { crownWidth: 1.1 }],
+  'sapin-givre-blanc': ['fir', 18, .2, .32, .12, 'pot', { branchDensity: 1.2 }],
+  'petit-sapin-de-table': ['spruce', 7, .2, .45, .08, 'pot', { height: .6, branchDensity: .7 }],
+  'sapin-artificiel-regulier': ['fir', 16, .05, .3, 0, 'stand', { needleLength: .9 }],
+  'sapin-penche-campagne': ['spruce', 17, .26, .3, .34, 'basket', { crownWidth: .9 }],
+  'arbre-etages-nuages': ['cedar', 12, .3, .4, .25, 'stand', { trunkHeight: .1 }],
+  'sapin-tordu-montagne': ['pine', 13, -.05, .45, .4, 'wood', { crownWidth: .95, needleLength: 1.1 }]
 };
 
 // Modèles intégrés, au format des fichiers content/trees (silhouette brute de la vignette).
+// frosted : par défaut, un modèle hors intérieur (interior: false du catalogue) est givré.
 export const BUILTIN_TREE_DEFINITIONS = catalog.models.map((model, seed) => {
-  const [species, tiers, droop, shoot, irregularity, base] = habits[model.id];
+  const [species, tiers, droop, shoot, irregularity, base, extra = {}] = habits[model.id];
   return {
     id: model.id, name: { fr: model.label }, species, tiers, droop, shoot, irregularity, base,
-    profile: [...model.profile], seed, frosted: !model.interior, outdoor: model.outdoor !== false, tint: [...model.tint]
+    profile: [...model.profile], seed, frosted: !model.interior, outdoor: model.outdoor !== false, tint: [...model.tint],
+    ...extra
   };
 });
 export const BUILTIN_TREE_IDS = new Set(BUILTIN_TREE_DEFINITIONS.map(model => model.id));
@@ -179,7 +194,7 @@ export function validateTreeModel(raw, { expectedId } = {}) {
 export function serializeTreeModel(raw, options) {
   const data = validateTreeModel(raw, options);
   const order = ['id', 'name', 'species', 'base', 'tiers', 'droop', 'shoot', 'irregularity', 'seed', 'frosted', 'outdoor',
-    'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'profile'];
+    'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'height', 'profile'];
   const sorted = Object.fromEntries(order.filter(key => data[key] !== undefined).map(key => [key, data[key]]));
   return `${JSON.stringify(sorted, null, 2)}\n`;
 }
@@ -219,7 +234,7 @@ export function buildTreeModel(def, { seed = 0, custom = false } = {}) {
     tiers: def.tiers, droop: def.droop, shoot: def.shoot,
     irregularity: def.irregularity, base: def.base,
     seed: def.seed ?? seed,
-    branchDensity, needleLength, crownWidth, trunkHeight,
+    branchDensity, needleLength, crownWidth, trunkHeight, height: def.height ?? 1,
     custom, builtin: BUILTIN_TREE_IDS.has(def.id)
   };
 }

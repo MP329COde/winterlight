@@ -11,9 +11,10 @@ import { selectVariant, decorParams, decorBase } from './decor-models.js';
 import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createHotChocolate } from './life-common.js';
+import { createHotChocolate, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSleepingCat } from './life-cat.js';
+import { createDog, createRabbit, createOwl, createRobin } from './life-pets.js';
 
 // Flamme de bougie : goutte en révolution, rendue en émission additive (bords doux, sans voile).
 // Vue de face, l'enveloppe jaune-blanc est plus lumineuse sur le pourtour que la zone sombre du
@@ -703,6 +704,10 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Bougies : cire translucide éclairée par la flamme, coulures, mèche noircie et halo.
   const candles = new THREE.Group();
   candles.name = 'candles';
+  // Plateau commun du chauffe-plat : une seule pièce pour toutes les bougies.
+  const warmerPlate = new THREE.Mesh(new THREE.CylinderGeometry(.5, .52, .02, 40), new THREE.MeshStandardMaterial({ color: 0xbb9657, metalness: .78, roughness: .32 }));
+  warmerPlate.position.set(0, 3.694, -2.5); warmerPlate.receiveShadow = true; warmerPlate.visible = false;
+  candles.add(warmerPlate);
   const wax = createWaxMaterial();
   const wick = new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: .9 });
   const flameMaterial = new THREE.ShaderMaterial({ vertexShader: candleFlameVertex, fragmentShader: candleFlameFragment, fog: false,
@@ -722,6 +727,16 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
   const amber = new THREE.MeshPhysicalMaterial({ color: 0xda9a59, transparent: true, opacity: .48, roughness: .13, side: THREE.DoubleSide, depthWrite: false });
   const footGeo = new THREE.CylinderGeometry(.052,.09,.08,24);
+  // Plateau de chauffe-plat (laiton) et lanterne vitrée : pièces ajoutées selon candleModel.
+  const trayGeo = new THREE.CylinderGeometry(.13,.14,.012,32), glassGeo = new THREE.CylinderGeometry(.1,.1,.5,24,1,true);
+  // Cage de la lanterne (fils de laiton) et candélabre à trois branches : deux bras reliant le fût central aux bougies latérales.
+  const cageGeo = new THREE.CylinderGeometry(.11,.11,.5,8,1,true), cageMat = new THREE.MeshStandardMaterial({ color: 0xbb9657, metalness: .78, roughness: .32, wireframe: true });
+  const armPair = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, .02, 0), new THREE.Vector3(side * .065, .12, 0), new THREE.Vector3(side * .13, .2, 0)]), 16, .009, 8, false), brass);
+    arm.castShadow = true; armPair.add(arm);
+  }
+  armPair.visible = false;
   // Chandelier tourné en laiton (≈ 22 cm) : pied en doucine, fût à balustre, bobèche sous la chandelle.
   const stickGeo = new THREE.LatheGeometry([[0,0],[.085,0],[.088,.008],[.07,.02],[.04,.032],[.024,.05],[.02,.08],[.032,.1],[.022,.12],
     [.016,.15],[.018,.18],[.03,.19],[.046,.198],[.044,.208],[.026,.212],[.024,.22],[0,.22]].map(([x, y]) => new THREE.Vector2(x, y)), 32), cupGeo = new THREE.CylinderGeometry(.11,.085,.19,32,1,true);
@@ -732,7 +747,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   let flameFactor = 1;
   const original = [[-1.55, .34], [-1.3, .46], [-1.06, .26], [1.4, .38]];
   // Disposition : celle d'origine par défaut ; sinon deux groupes (gauche plus fourni) sur le manteau.
+  // Candélabre à trois branches : bougies centrale et latérales alignées ; chauffe-plat : 3 à 5 bougies basses au centre.
+  let candelabra = false, warmerCount = 0;
   function candleLayout(n) {
+    if (candelabra) return [[-.13, .26], [0, .3], [.13, .26]];
+    if (warmerCount) { const m = warmerCount; return Array.from({ length: m }, (_, i) => [(i - (m - 1) / 2) * .2, .3]); }
     if (!n || n === original.length) return original;
     const left = Math.ceil(n * .6), list = [];
     for (let i = 0; i < n; i++) {
@@ -778,12 +797,17 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         if (light.intensity !== written) base = light.intensity;
         written = light.intensity = base * flameFactor;
       };
+      // Candélabre : une seule lumière, sur la bougie centrale ; ses bras portent les bougies latérales.
+      light.visible = !candelabra || index === 1;
+      if (candelabra && index === 1) candle.add(armPair);
       candleLights.push(light); candles.add(light);
       const foot = addMesh(candle, footGeo, brass, 0,.04,0);
       const cup = addMesh(candle, cupGeo, amber, 0,.095,0);
       const stick = addMesh(candle, stickGeo, brass, 0,0,0);
       stick.castShadow = true;
-      candleBodies.push({ candle, body, thread, flame: holder, foot, cup, stick, light, height });
+      const tray = addMesh(candle, trayGeo, brass, 0,.006,0), glass = addMesh(candle, glassGeo, amber, 0,.25,0), cage = addMesh(candle, cageGeo, cageMat, 0,.25,0);
+      tray.visible = glass.visible = cage.visible = false;
+      candleBodies.push({ candle, body, thread, flame: holder, foot, cup, stick, tray, glass, cage, light, height });
     });
   }
   // Hauteur de chaque bougie : pleine, ou consumée par la base (candleBurn ∈ [.25, 1]). La mèche, la
@@ -996,6 +1020,17 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const cocoa = createHotChocolate(lifeTime);
   cocoa.position.set(1.62, .14, -1.98); cocoa.rotation.y = 2.4;
   hearth.add(cat, cocoa);
+  // Animaux (réglages pet, windowBird) : construits à la première demande, puis seulement affichés ou
+  // masqués. Le chien et le lapin sont posés sur le plancher devant l'âtre ; l'oiseau sur le rebord.
+  const animalBuilders = { dog: createDog, rabbit: createRabbit, owl: createOwl, robin: createRobin };
+  const animalCache = new Map();
+  const animalFor = id => {
+    if (!animalCache.has(id)) { const animal = animalBuilders[id](); root.add(animal.group); animalCache.set(id, animal); }
+    return animalCache.get(id);
+  };
+  const petSpots = { dog: [-.95, 0, -.95, .5], rabbit: [.35, 0, -.7, -.9] };
+  const sillX = -4.9, sillY = 2.1, sillZ = -3.9;
+  onSceneRender(scene, root, () => { for (const animal of animalCache.values()) if (animal.group.visible) animal.update(lifeTime.value); });
 
   // --- Paramètres des modèles de composants (hearthModel, candleModel, garlandModel, basketModel, logModel) ---
   const params = (s, family) => ({ ...defaultParams(family), ...decorParams(s, family) });
@@ -1103,9 +1138,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       }
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       room?.setSurfaces({ floor: decorBase('floorModel', s.floorModel), wall: decorBase('wallModel', s.wallModel), floorParams: decorParams(s, 'floorModel'), wallParams: decorParams(s, 'wallModel') });
+      room?.setBaseboard(decorBase('baseboardModel', s.baseboardModel), decorParams(s, 'baseboardModel'));
       candles.visible = s.candles;
-      const ckey = [cp.count, cp.heightMin, cp.heightMax, cp.drips].join('|');
-      if (ckey !== candleKey) { buildCandles(cp.count, cp.heightMin, cp.heightMax, cp.drips); candleKey = ckey; }
+      candelabra = s.candleModel === 'threearm';
+      warmerCount = s.candleModel === 'warmers' ? Math.min(5, Math.max(3, Math.round(cp.count) || 3)) : 0;
+      const ckey = [cp.count, cp.heightMin, cp.heightMax, cp.drips, candelabra, warmerCount].join('|');
+      if (ckey !== candleKey) { buildCandles(candelabra ? 3 : cp.count, cp.heightMin, cp.heightMax, cp.drips); candleKey = ckey; }
       wax.color.copy(waxBase).multiply(tintColor.set(cp.waxColor));
       flameFactor = cp.flameIntensity;
       // Les bougies gardent leurs proportions quelle que soit la taille de la cheminée.
@@ -1113,12 +1151,33 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       cat.scale.set(1.15 / hp.width, 1.15 / hp.height, 1.15 / hp.depth); cocoa.scale.set(...inverse);
       // Pierre du foyer : 0,14 m sous le repère de la cheminée, quelle que soit sa hauteur.
       cat.position.y = cocoa.position.y = .14;
+      // Animal de l'âtre : le chat reste sur la pierre ; chien et lapin sont posés au sol (contact réel).
+      const pet = s.pet ?? 'cat';
+      cat.visible = pet === 'cat';
+      for (const id of ['dog', 'rabbit']) {
+        if (pet !== id && !animalCache.has(id)) continue;
+        const animal = animalFor(id); const [x, y, z, ry] = petSpots[id];
+        animal.group.visible = pet === id;
+        animal.group.position.set(x, y, z); animal.group.rotation.y = ry;
+      }
+      // Oiseau du rebord (seulement quand la fenêtre est dans la pièce).
+      const bird = room ? (s.windowBird ?? 'none') : 'none';
+      for (const id of ['owl', 'robin']) {
+        if (bird !== id && !animalCache.has(id)) continue;
+        const animal = animalFor(id);
+        animal.group.visible = bird === id;
+        animal.group.position.set(sillX, sillY, id === 'robin' ? sillZ + .12 : sillZ); animal.group.rotation.y = .3;
+      }
       const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives', sticks = s.candleModel === 'candlesticks';
-      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : 1, radius = taper || sticks ? .5 : 1;
-      candleStyle = { sy, radius, lift: taper ? .06 : sticks ? .215 : 0, hpHeight: hp.height };
-      for (const { candle, foot, cup, stick, flame } of candleBodies) {
+      const cierge = s.candleModel === 'cierges', warmer = s.candleModel === 'warmers', lantern = s.candleModel === 'lantern', threearm = s.candleModel === 'threearm';
+      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : cierge ? 2.6 : warmer ? .5 : lantern ? .9 : 1;
+      const radius = taper || sticks || threearm ? .5 : cierge ? 1.6 : warmer ? .95 : lantern ? .8 : 1;
+      candleStyle = { sy, radius, lift: taper ? .06 : sticks || threearm ? .215 : warmer ? .02 : 0, hpHeight: hp.height };
+      warmerPlate.visible = warmer; armPair.visible = threearm;
+      for (const [index, { candle, foot, cup, stick, flame, glass, cage }] of candleBodies.entries()) {
         candle.scale.set(...inverse);
-        foot.visible = taper; cup.visible = votive; stick.visible = sticks;
+        foot.visible = taper; cup.visible = votive; stick.visible = sticks || (threearm && index === 1);
+        glass.visible = cage.visible = lantern;
         flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
       }
       placeCandles();

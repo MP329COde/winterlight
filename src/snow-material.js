@@ -30,6 +30,7 @@ export const snowVertex = `
   uniform vec2 heights;  // haut, bas du volume de chute
   uniform sampler2D field;
   uniform float useField;
+  uniform float fieldRise; // relèvement (m) du sol enneigé, même loi que le shader du sol (snow-ground.js)
   uniform vec3 snowLight;
   varying vec3 vLight;
   varying float vAlpha;
@@ -84,7 +85,7 @@ export const snowVertex = `
     float z = position.z + s.y;
     vec3 p = vec3(x, y, z);
     float floorY = heights.y;
-    if (useField > .5) floorY = texture2D(field, vec2((x - domain.x) / domain.y, (z - domain.z) / max(domain.w, 1e-4))).r;
+    if (useField > .5) floorY = texture2D(field, vec2((x - domain.x) / domain.y, (z - domain.z) / max(domain.w, 1e-4))).r + fieldRise;
 
     vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * viewPosition;
@@ -265,7 +266,7 @@ export function createSnowMaterial() {
       fall: { value: 0 }, drift: { value: 0 }, time: { value: 0 }, fallRate: { value: 1 }, driftRate: { value: 0 },
       shutter: { value: 1 / 60 }, focusDistance: { value: 8 }, aperture: { value: .03 },
       domain: { value: new THREE.Vector4(0, 1, 0, 1) }, heights: { value: new THREE.Vector2(1, 0) },
-      field: { value: field }, useField: { value: 0 },
+      field: { value: field }, useField: { value: 0 }, fieldRise: { value: 0 },
       snowLight: { value: new THREE.Color(.55, .65, .8) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }
     },
     vertexShader: snowVertex, fragmentShader: snowFragment,

@@ -5,6 +5,8 @@ import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { createDecorMaterials, ribbonGeometry, setGlassTransmission } from './decor-materials.js';
 import { lightLevel } from './lighting.js';
 import { foliageShading } from './surface-detail.js';
+import { createTreeStand, resolveTreeStand } from './tree-stands.js';
+import { decorBase, decorParams } from './decor-models.js';
 
 // « ultra » est réservé au précalcul photographique (photoDetail) : trop lourd pour le temps réel.
 export const branchBudgets = { low: 480, medium: 960, high: 1600, ultra: 2400 };
@@ -99,103 +101,30 @@ function shapedLathe(profile, segments, relief) {
 const wall = (r0, r1, h, n) => Array.from({ length: n + 1 }, (_, i) => [r0 + (r1 - r0) * i / n, h * i / n]);
 const bump = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
-// Jupe de sapin : disque de tissu écossais posé au sol, drapé en plis souples, ourlet ondulé.
-function skirtGeometry(inner = .07, outer = .25, sectors = 72, rings = 7) {
-  const positions = [], uvs = [], indices = [];
-  for (let r = 0; r <= rings; r++) for (let s = 0; s <= sectors; s++) {
-    const angle = s / sectors * Math.PI * 2, t = r / rings;
-    const edge = 1 + .05 * Math.sin(angle * 9 + 1.3) + .025 * Math.sin(angle * 17);
-    const radius = inner + (outer * edge - inner) * t;
-    const fold = Math.sin(angle * 9 + 1.3) * .5 + .5;
-    // Plis : bourrelets qui partent du pied et s'affaissent vers l'ourlet, posé à plat au sol.
-    const y = .0015 + .008 * fold * Math.sin(Math.PI * Math.min(1, t * 1.15)) + .004 * (1 - t);
-    positions.push(Math.cos(angle) * radius, y, -Math.sin(angle) * radius);
-    uvs.push(Math.cos(angle) * radius * 4 + .5, Math.sin(angle) * radius * 4 + .5);
-  }
-  for (let r = 0; r < rings; r++) for (let s = 0; s < sectors; s++) {
-    const a = r * (sectors + 1) + s, b = a + 1, c = a + sectors + 1, d = c + 1;
-    indices.push(a, c, b, b, c, d);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
-  return geometry;
-}
-
+// Pied du sapin (treeStandModel) : géométrie dans tree-stands.js, reconstruite seulement si le choix
+// ou ses paramètres changent. Le groupe est mis à l'échelle de la hauteur du sapin.
 function createBases(textures, metal, height) {
   const root = new THREE.Group(); root.name = 'tree-bases';
-  const wood = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.4, .26, .14], planks: 12, seed: 9 }), roughness: .85 });
-  const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', { size: 256 }, [3, 1]), roughness: .9 });
-  // Seau en zinc : métal galvanisé gris, satiné, martelé (les bosses accrochent des reflets).
-  const zinc = new THREE.MeshPhysicalMaterial({ ...textures.pbr('ornament', { size: 256 }), color: 0xa7adb0, metalness: .9, roughness: .34,
-    normalScale: new THREE.Vector2(.25, .25), clearcoat: .2, clearcoatRoughness: .4 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x2a2724, metalness: .75, roughness: .55 });
-  const soil = new THREE.MeshStandardMaterial({ ...textures.pbr('bark', { size: 256 }), color: 0x3b3024, roughness: 1 });
-  const variants = {};
-  const add = (group, geometry, material, y = 0) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.y = y; group.add(mesh); return mesh; };
-  const ring = (radius, tube, material, y, group, segments = 64) => {
-    const mesh = add(group, new THREE.TorusGeometry(radius, tube, 8, segments), material, y); mesh.rotation.x = Math.PI / 2; return mesh;
-  };
-  for (const name of ['wood', 'basket', 'pot', 'stand']) {
-    const group = new THREE.Group(); group.name = `tree-base:${name}`; root.add(group); variants[name] = group;
-    if (name === 'stand') {
-      for (let i = 0; i < 4; i++) {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(.009, .013, .21, 10), metal);
-        foot.rotation.z = Math.PI / 2 - .18; foot.rotation.y = i * Math.PI / 2;
-        foot.position.set(Math.cos(i * Math.PI / 2) * .1, .035, -Math.sin(i * Math.PI / 2) * .1);
-        group.add(foot);
-      }
-      add(group, new THREE.CylinderGeometry(.035, .052, .1, 24), metal, .05);
-      continue;
-    }
-    if (name === 'wood') {
-      // Demi-tonneau : douelles bombées séparées par des joints creux, deux cercles de fer.
-      const profile = wall(.1, .118, .112, 10).map(([x, y]) => [x * (1 + .045 * Math.sin(Math.PI * y / .112)), y]);
-      add(group, shapedLathe([[0, 0], ...profile, [.112, .116]], 96, (a, y) =>
-        1 - .02 * Math.pow(Math.abs(Math.cos(a * 7)), 40) + .004 * (bump(Math.floor(a * 14 / Math.PI), 1) - .5)), wood);
-      for (const y of [.022, .09]) ring(y < .05 ? .108 : .121, .0028, iron, y, group);
-    } else if (name === 'basket') {
-      // Panier tressé : brins horizontaux qui passent alternativement devant et derrière les montants.
-      add(group, shapedLathe([[0, 0], ...wall(.095, .122, .108, 24)], 96, (a, y) => {
-        const row = Math.floor(y / .0045);
-        return 1 + .028 * Math.sin(a * 24 + (row % 2) * Math.PI) * Math.sin(Math.PI * ((y / .0045) % 1));
-      }), wicker);
-      // Bord en torsade (deux brins enroulés).
-      for (const phase of [0, Math.PI]) {
-        const curve = new THREE.CatmullRomCurve3(Array.from({ length: 97 }, (_, i) => {
-          const a = i / 96 * Math.PI * 2, w = a * 36 + phase;
-          return new THREE.Vector3(Math.cos(a) * (.123 + .004 * Math.cos(w)), .109 + .004 * Math.sin(w), Math.sin(a) * (.123 + .004 * Math.cos(w)));
-        }), true);
-        add(group, new THREE.TubeGeometry(curve, 384, .0042, 6, true), wicker);
-      }
-    } else {
-      // Seau en zinc martelé : paroi évasée, bosses de martelage, bord roulé, nervure et anses.
-      add(group, shapedLathe([[0, 0], ...wall(.09, .12, .112, 22), [.1215, .114]], 96, (a, y) => {
-        let dent = 0;
-        for (let k = 0; k < 3; k++) {
-          const u = a * (9 + k * 7) + k * 1.7, v = y * (130 + k * 90) + k * 2.3;
-          dent += Math.pow(Math.max(0, Math.sin(u) * Math.sin(v)), 3) / (1 + k);
-        }
-        return 1 - .012 * dent + .012 * Math.exp(-Math.pow((y - .03) / .003, 2));
-      }), zinc);
-      ring(.1225, .0032, zinc, .1145, group, 96);
-      for (const side of [-1, 1]) {
-        const lug = add(group, new THREE.CylinderGeometry(.007, .007, .004, 12), zinc, .092);
-        lug.rotation.z = Math.PI / 2; lug.position.x = side * .1215;
-      }
-      const handle = add(group, new THREE.TorusGeometry(.124, .0022, 6, 48, Math.PI), iron, .092);
-      handle.rotation.x = -1.35;
-    }
-    const top = add(group, new THREE.CircleGeometry(.104, 32), soil, .097); top.rotation.x = -Math.PI / 2;
-  }
-  // Jupe de sapin en tissu écossais, sous tous les pieds (elle cache aussi les pattes du support).
-  const skirt = add(root, skirtGeometry(), new THREE.MeshStandardMaterial({ ...textures.pbr('fabric', { plaid: true, size: 256 }), roughness: .95 }));
-  skirt.name = 'tree-skirt';
   root.scale.setScalar(height);
-  root.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true; });
-  return { root, setModel(name) { Object.entries(variants).forEach(([id, group]) => { group.visible = id === name; }); } };
+  let current = null, key = null;
+  // « auto » : pied d'origine du modèle de sapin (modelBase), avec sa jupe comme avant.
+  function setStand(id = 'auto', params = {}, modelBase = 'wood') {
+    const resolved = resolveTreeStand(id, modelBase);
+    const next = JSON.stringify([resolved.id, params, resolved.skirt]);
+    if (next === key) return;
+    key = next;
+    if (current) {
+      root.remove(current);
+      current.traverse(object => { object.geometry?.dispose(); object.material?.dispose?.(); });
+    }
+    current = createTreeStand(resolved.id, { textures, metal, ...params, ...(resolved.skirt === null ? {} : { skirt: resolved.skirt }) });
+    current.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true; });
+    root.add(current);
+  }
+  setStand();
+  return { root, setStand };
 }
+
 
 // Ruban drapé : posé sur le bout des rameaux tous les cinquièmes de tour, il fléchit et s'enfonce dans
 // la ramure entre deux appuis (on l'y perd de vue), se présente face au regard (largeur à peu près
@@ -466,6 +395,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     if (!root.visible) return;
     const model = TREE_MODELS.find(item => item.id === name && item.interior);
     if (!model) throw new RangeError(`Modèle de sapin inconnu : ${name}`);
+    // Taille propre au modèle (petit sapin de table) : homothétie de tout le groupe, pied compris.
+    root.scale.setScalar(model.height ?? 1);
     if (quality_ === next && currentModel === model) return;
     if (!snowMaps.has(model.species)) {
       const options = { species: model.species, fir: true, seed: 9 };
@@ -480,7 +411,6 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     const [r, g, b] = model.tint; materials.needles.color.setRGB(r / g, 1, b / g);
     const count = treeCardBudget(model, branchBudgets[next]), { cards, depth, wood, skeleton } = treeBranchMatrices(model, height, count);
     if (currentModel !== model) placeDecorations(model, skeleton);
-    bases.setModel(model.base);
     const newBranches = new THREE.InstancedMesh(shootGeometry, materials.needles, count);
     newBranches.name = `tree-foliage:${model.id}`;
     // Une carte interne par rameau, sur quatre profondeurs : elles comblent l'intérieur de la ramure,
@@ -557,6 +487,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     root, lights, ornaments, snowBranches, star,
     apply(settings) {
       setAppearance(treeDetail(settings), settings.treeModel);
+      // Pied (treeStandModel) : appliqué à chaque réglage, sans toucher à la position du tronc.
+      bases.setStand(decorBase('treeStandModel', settings.treeStandModel), decorParams(settings, 'treeStandModel'),
+        TREE_MODELS.find(item => item.id === settings.treeModel)?.base);
       if (!root.visible) return;
       setPalette(settings.ornamentPalette); setLightColor(settings.lightColor, settings.lightCustomColors);
       lights.visible = settings.lights; ornaments.visible = settings.treeOrnaments; snowBranches.visible = settings.treeSnow;

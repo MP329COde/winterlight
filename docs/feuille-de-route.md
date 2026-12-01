@@ -54,12 +54,13 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [ ] 🟠 Modes simple, avancé et expert.
 - [x] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
 - [x] 🟢 Bonhommes de neige plus variés (écharpe, chapeau ou bonnet, boules, nez, boutons, inclinaison).
-- [ ] 🟢 Neige qui s'accumule et grossit.
-- [ ] 🟢 Avant / après plus complet ; plus de variantes pour chaque modèle.
+- [x] 🟢 Neige qui s'accumule (lente, normale, rapide) et styles de flocons ; à pousser : effet encore discret.
+- [x] 🟢 Plus de variantes : 42 sapins, 13 cheminées, 8 bougies, 7 bûches, 8 pieds de sapin, animaux (chat, chien, lapin, hibou, rouge-gorge, renard).
+- [ ] 🟢 Avant / après plus complet dans l'éditeur.
 
 ## Lot 5 — Réalisme
 
-- [ ] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près, décorations plus belles.
+- [ ] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près (10 nouveaux modèles livrés ; vérification de près à faire).
 - [ ] 🟠 Neige sur les sapins et au sol retravaillée.
 - [ ] 🟠 Feu, fumée, ombres et lumière qui réagissent à leur environnement.
 - [ ] 🟠 Changements de réglage sans attente qui casse l'immersion (chargement progressif, optimisation).
