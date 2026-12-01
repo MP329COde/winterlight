@@ -130,6 +130,18 @@ Les profils vont de **Minimal** (10 i/s, 35 %, sans effets) à **Ultra** (120 i/
 - **Windows** : « Définir comme écran de veille Windows » copie l'exécutable en `%LOCALAPPDATA%\Winterlight\Winterlight.scr` et le déclare pour la session ; Windows le lance alors avec `/s` selon son propre délai. L'aperçu miniature (`/p`) n'est pas pris en charge.
 - **macOS et Linux** : les économiseurs système (`.saver`, xscreensaver) ne peuvent pas héberger cette application ; utilisez l'écran de veille intégré et désactivez celui du système pour éviter qu'il le recouvre.
 
+### Économiseur d'écran, présentation et fond fixe
+
+- **Travelling lent et horloge** (`src/ambient-view.js`) : pendant l'écran de veille et le mode présentation, la vue glisse très lentement (panoramique-zoom composité par le GPU, valable pour le temps réel comme pour les boucles) et une horloge discrète se déplace chaque minute pour ménager les écrans. Les deux se règlent dans **Bureau et écrans**.
+- **Mode présentation** : bouton « Présentation » de l'aperçu ; plein écran sans interface, curseur masqué à l'arrêt, Échap pour quitter. Pratique sur une télévision ou un écran secondaire.
+- **Image fixe sur l'écran verrouillé** : une image de la scène devient le fond du système (macOS, Windows, Linux) ; le fond d'origine est rétabli quand l'option est désactivée.
+
+### Rotation, personnalisation et bibliothèque
+
+- **Rotation des favoris** (`src/rotation.js`) : un fond différent par heure ou par jour parmi les favoris ; les « Décors d'hiver » favoris comptent pour leurs 16 compositions. Le choix est déterministe (même heure, même fond).
+- **Personnalisation** (`src/personal.js`) : un prénom écrit à la main sur l'étiquette d'un cadeau, et une photo dans le tableau au mur ou, à défaut, dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l'appareil.
+- **Bibliothèque partagée** (`src-tauri/src/library.rs`, section **Bibliothèque**) : les créations publiées dans `MP329COde/winterlight-library` se parcourent et s'installent sans ligne de commande ; chaque fichier est vérifié (sha256) et seuls la scène, ses modèles, ses sapins et sa boucle sont acceptés. Proposer une création : voir [docs/regles-bibliotheque.md](docs/regles-bibliotheque.md).
+
 ### Langues et première configuration
 
 L'interface est disponible en français, anglais, espagnol, allemand, italien, portugais, chinois simplifié et japonais (choix automatique selon le système). Les dictionnaires sont dans `src/locales/`, générés depuis `tools/i18n/*.psv` par `node tools/build_locales.mjs` ; `node tools/extract_strings.mjs` liste les textes de l'interface. Au premier lancement, un assistant règle la langue, le thème, la scène, la qualité recommandée selon le matériel détecté (GPU, cœurs, fréquence d'affichage) et, dans l'application de bureau, le fond animé, le lancement automatique, les pauses et l'écran de veille. Il peut être relancé depuis **Apparence**.
