@@ -4,8 +4,8 @@ Winterlight se met à jour tout seul : au plus une fois par jour, l'application 
 
 ## Où sont les fichiers
 
-- **Code** : `MP329COde/winterlight`, privé.
-- **Installateurs et `latest.json`** : `MP329COde/winterlight-releases`, public. Une application installée ne peut pas lire un dépôt privé.
+- **Code** : `MP329COde/winterlight`, public (minutes GitHub Actions gratuites).
+- **Installateurs et `latest.json`** : `MP329COde/winterlight-releases`, public. Dépôt séparé du code : les pages des versions et le site y restent lisibles même si le code redevient privé.
 - **Boucles précalculées par la CI** : Release `baked-loops` du dépôt du code. Elles sont embarquées dans les installateurs et ne sont jamais téléchargées par les utilisateurs.
 
 `tauri.conf.json` liste deux adresses, essayées dans cet ordre : le dépôt de distribution, puis le dépôt du code. Si un jour le dépôt du code devient public, il suffit de retirer le secret `RELEASES_TOKEN` : la publication s'y fera directement.

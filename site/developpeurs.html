@@ -39,8 +39,8 @@
       <article class="path">
         <span class="kicker">03 · développer</span>
         <h3>Étendre le moteur.</h3>
-        <p>Modèles de sapins, décors de cheminée, feu, neige, aurore : chaque famille accepte de nouveaux modèles. Le code source est privé pour l’instant ; l’accès se demande en ouvrant un ticket.</p>
-        <a class="button ghost" href="#contribuer">Contribuer</a>
+        <p>Modèles de sapins, décors de cheminée, feu, neige, aurore : chaque famille accepte de nouveaux modèles. Le code source est public : clonez-le, lancez l’éditeur, proposez vos changements.</p>
+        <a class="button ghost" href="https://github.com/MP329COde/winterlight"><svg><use href="#i-github"/></svg>Voir le code</a>
       </article>
     </div>
   </section>
@@ -158,7 +158,9 @@
       </div>
       <div class="code terminal reveal-scale">
         <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>Terminal<button class="copy" type="button">Copier</button></div>
-<pre data-lang="sh">$ npm run new-scene -- mon-salon --base tree --label "Mon salon"
+<pre data-lang="sh">$ git clone https://github.com/MP329COde/winterlight.git
+$ cd winterlight && npm install
+$ npm run new-scene -- mon-salon --base tree --label "Mon salon"
 $ npm run editor                 # éditeur sur http://127.0.0.1:5174
 $ npm run bake -- --scenes mon-salon
 $ node tools/library.mjs propose mon-salon --license CC-BY-4.0 --accept-rules
@@ -177,7 +179,7 @@ $ npm test && npm run test:e2e   # tests unitaires et Playwright</pre>
       <div class="features" data-stagger>
         <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Proposer une création</h3><p>Une scène, un sapin, un décor : proposez-la depuis l’éditeur. Elle est contrôlée automatiquement, examinée, puis publiée si elle respecte <a href="regles.html">les règles</a>.</p></article>
         <article class="feature"><div class="ico"><svg><use href="#i-flask"/></svg></div><h3>Tester et signaler</h3><p>Essayez la démo et les versions publiées sur votre matériel. Un ticket avec le journal exporté depuis « Assistance » aide beaucoup.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new">Ouvrir un ticket</a></p></article>
-        <article class="feature"><div class="ico"><svg><use href="#i-github"/></svg></div><h3>Accéder au code</h3><p>Le dépôt du code est privé pendant cette première phase. Expliquez votre projet dans un ticket : l’accès en lecture est accordé au cas par cas.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new?title=Demande%20d%E2%80%99acc%C3%A8s%20au%20code">Demander l’accès</a></p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-github"/></svg></div><h3>Modifier le code</h3><p>Le dépôt est public. Clonez-le, installez les dépendances (<code>npm install</code>), lancez <code>npm run dev</code> ou <code>npm run desktop</code>, puis proposez une demande de fusion.</p><p><a href="https://github.com/MP329COde/winterlight">Dépôt du code sur GitHub</a></p></article>
       </div>
     </div>
   </section>

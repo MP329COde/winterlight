@@ -150,7 +150,7 @@ L'interface est disponible en français, anglais, espagnol, allemand, italien, p
 
 `npm run desktop:build` produit les installateurs personnalisés : NSIS multilingue avec bannière et panneau aux couleurs Winterlight (Windows, installation par utilisateur), DMG avec fond illustré (macOS), `.deb`, `.rpm` et AppImage (Linux). `python tools/installer_art.py` (Pillow) régénère les visuels de `src-tauri/installer/`.
 
-Les mises à jour sont signées et publiées dans les Releases GitHub. Le dépôt du code étant privé, les installateurs et `latest.json` vont dans un **dépôt public de distribution**, `MP329COde/winterlight-releases`, que l'application interroge sans authentification. Elle interroge ensuite le dépôt principal, au cas où il deviendrait public. Le guide complet est dans [docs/distribution.md](docs/distribution.md).
+Les mises à jour sont signées et publiées dans les Releases GitHub. Les installateurs et `latest.json` vont dans un **dépôt public de distribution**, séparé du code, `MP329COde/winterlight-releases`, que l'application interroge sans authentification. Elle interroge ensuite le dépôt principal en secours. Le guide complet est dans [docs/distribution.md](docs/distribution.md).
 
 **Mise en place**, une seule fois :
 

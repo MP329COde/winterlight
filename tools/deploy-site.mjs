@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Construit le site (tools/build-site.mjs : pages, médias et démo de l'application) puis le publie sur GitHub Pages, dans le dépôt public des téléchargements (le dépôt du code est
-// privé) : branche gh-pages de MP329COde/winterlight-releases, remplacée à chaque publication.
+// Construit le site (tools/build-site.mjs : pages, médias et démo de l'application) puis le publie sur GitHub Pages, dans le dépôt public des téléchargements : branche gh-pages de MP329COde/winterlight-releases, remplacée à chaque publication.
 //   node tools/deploy-site.mjs [--repo propriétaire/dépôt]
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
