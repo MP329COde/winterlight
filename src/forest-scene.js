@@ -153,10 +153,11 @@ function smoothRamp(v, a, b) { const t = Math.min(1, Math.max(0, (v - a) / (b - 
 function treeWellDepth(x, z, trees) {
   let depth = 0;
   for (const tree of trees) {
-    const dx = x - tree.x, dz = z - tree.z, radius = 1.05 * tree.scale;
+    const dx = x - tree.x, dz = z - tree.z, radius = .85 * tree.scale;
     if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
     const t = 1 - Math.min(1, Math.hypot(dx, dz) / radius);
-    depth = Math.max(depth, .32 * tree.scale * t * t * (3 - 2 * t));
+    // Discrète (7 cm au plus) : plus profonde, la cuvette donnait l'impression d'un sapin enfoncé dans un fossé.
+    depth = Math.max(depth, .07 * tree.scale * t * t * (3 - 2 * t));
   }
   return depth;
 }
@@ -325,7 +326,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
       if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
       canopy += Math.exp(-(dx * dx + dz * dz) / (reach * reach * .35));
     }
-    const k = Math.min(1, canopy * .45) * .32 + Math.min(1, well * 4) * .22;
+    const k = Math.min(1, canopy * .45) * .28 + Math.min(1, well * 6) * .08;
     shade[i * 3] = 1 - k * 1.15; shade[i * 3 + 1] = 1 - k * .95; shade[i * 3 + 2] = 1 - k * .6;
   }
   groundGeometry.setAttribute('color', new THREE.BufferAttribute(shade, 3));

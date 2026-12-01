@@ -23,6 +23,17 @@ const ui = buildShell(document.querySelector('#editor'));
 let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
 const clone = value => structuredClone(value);
 const json = value => JSON.stringify(value);
+
+// Sauvegarde de secours (localStorage) : copie du document non enregistré, une clé par scène.
+const RECOVERY_PREFIX = 'winterlight.editor.recovery.';
+const recoveryKey = id => RECOVERY_PREFIX + id;
+let recoveryTimer = null;
+function writeRecovery(doc) {
+  try { localStorage.setItem(recoveryKey(doc.id), JSON.stringify({ savedAt: Date.now(), doc })); } catch { /* stockage plein ou indisponible : ignoré */ }
+}
+function clearRecovery(id) {
+  try { localStorage.removeItem(recoveryKey(id)); } catch { /* ignoré */ }
+}
 const sameItem = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'element' ? a.id === b.id : a.name === b.name);
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
 const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
@@ -53,6 +64,32 @@ const ed = {
   sceneName(id) { return BASE_ENTRIES.find(entry => entry.id === id)?.label ?? id; },
   get dirty() { return this.doc && json(this.doc) !== this.saved; },
 
+  // Anti-rebond : 800 ms sans nouvelle modification, copie le document non enregistré.
+  scheduleRecovery() {
+    clearTimeout(recoveryTimer);
+    recoveryTimer = setTimeout(() => { recoveryTimer = null; if (this.dirty) writeRecovery(this.doc); }, 800);
+  },
+
+  // Propose de reprendre la sauvegarde de secours d'une scène, si elle diffère du disque.
+  async offerRecovery(id) {
+    let recovered, savedAt;
+    try {
+      const raw = localStorage.getItem(recoveryKey(id));
+      if (!raw) return;
+      const entry = JSON.parse(raw);
+      recovered = clone(validateSceneData(entry.doc));
+      savedAt = entry.savedAt;
+    } catch {
+      // Sauvegarde illisible ou invalide : suppression sans question.
+      clearRecovery(id); return;
+    }
+    if (json(recovered) === this.saved) { clearRecovery(id); return; }
+    const when = new Date(savedAt).toLocaleString('fr-FR');
+    const keep = await openDialog(ui, { title: 'Reprendre le travail non enregistré ?', text: `Une version non enregistrée de cette scène, du ${when}, a été retrouvée.`, confirm: 'Reprendre cette version' });
+    // La scène reste « non enregistrée » : this.saved garde la version du disque.
+    if (keep) this.doc = recovered; else clearRecovery(id);
+  },
+
   async loadScene(id) {
     if (this.dirty && !(await openDialog(ui, { title: 'Modifications non enregistrées', text: 'Quitter cette scène sans enregistrer ?', confirm: 'Abandonner les modifications', danger: true }))) {
       ui.sceneSelect.value = this.doc.id; return;
@@ -62,6 +99,7 @@ const ed = {
     if (!doc) doc = createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) });
     this.doc = clone(validateSceneData(doc));
     this.saved = json(this.doc);
+    await this.offerRecovery(id);
     this.history.reset();
     this.selection = null; this.extras = [];
     if (!isBaseId(id)) registerScene(this.doc);
@@ -74,6 +112,7 @@ const ed = {
         onTransform: (selection, group) => this.syncTransform(selection, group),
         onTransformEnd: group => {
           this.history.end(json(this.doc));
+          this.scheduleRecovery();
           // Les éléments posés sur le relief (traces) s'y recalent à leur nouvelle place.
           for (const item of group ?? []) if (item.kind === 'element') this.viewport.overlay?.placeElement(item.id);
           renderHierarchy(this, ui.hierarchy);
@@ -110,6 +149,7 @@ const ed = {
     if (json(this.doc) === before) return;
     this.history.begin(before); this.history.end(json(this.doc));
     this.refreshView(kind);
+    this.scheduleRecovery();
   },
   refreshView(kind) {
     const viewport = this.viewport, settings = this.settingsFor(this.doc);
@@ -323,6 +363,7 @@ const ed = {
     try {
       const saved = await api.saveScene(this.doc);
       this.doc = clone(saved); this.saved = json(this.doc);
+      clearTimeout(recoveryTimer); clearRecovery(this.doc.id);
       if (!isBaseId(this.doc.id) && !this.custom.some(item => item.id === this.doc.id)) await this.refreshSceneList();
       this.refreshChrome();
       setStatus(ui, `Enregistré dans content/scenes/${this.doc.id}.json`, 'success');
@@ -499,5 +540,14 @@ await ed.refreshSceneList();
 try { ed.models = await api.listModels(); } catch { ed.models = []; }
 // Paramètres lus avant le chargement : loadScene réécrit l'URL (?scene=…).
 const params = new URLSearchParams(location.search), requested = params.get('scene'), requestedTab = params.get('tab');
+// Fermeture ou plantage : écrit la sauvegarde de secours sans attendre l'anti-rebond.
+window.addEventListener('beforeunload', event => {
+  if (!ed.dirty) return;
+  clearTimeout(recoveryTimer);
+  writeRecovery(ed.doc);
+  event.preventDefault();
+  event.returnValue = '';
+});
+
 await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
 if (['modeles', 'trees'].includes(requestedTab)) ed.setTab('trees');

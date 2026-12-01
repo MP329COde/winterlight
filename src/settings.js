@@ -106,6 +106,7 @@ const schema = {
   lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase'),
   ornamentPalette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
   skyMood: choice('night', 'blueHour', 'dusk'),
+  cocoaSteam: choice('realistic', 'always', 'off'),
   moonLight: range(0, 2),
   snowSize: range(.5, 2),
   fireColor: range(-1, 1)
@@ -124,7 +125,7 @@ export const defaults = {
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
-  lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night',
+  lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic',
   moonLight: 1, snowSize: 1, fireColor: 0
 };
 

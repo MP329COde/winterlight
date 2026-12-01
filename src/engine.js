@@ -22,6 +22,7 @@ import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
 import { decorParams, resolveDecorSettings } from './decor-models.js';
+import { cocoaSteamStrength } from './life-common.js';
 
 // Identité de chaque neige intégrée (facteurs sur les réglages ; « flakes » = rendu de référence) :
 // poudre = nombreux petits flocons fins et rapides, cristaux = moins nombreux, plus gros et scintillants.
@@ -435,7 +436,10 @@ export class Engine {
     const size = shadowSizes[settings.shadowQuality];
     this.scene.traverse(object => {
       if (!object.isLight || !object.shadow) return;
-      const target = object.isPointLight ? size / 2 : size;
+      // Lumière ponctuelle : carte cubique (6 faces), donc moitié de la taille… sauf le feu, dont les
+      // ombres couvrent toute la pièce : 1024 au moins hors qualité basse, sinon les bords crénelés
+      // scintillent sur les murs.
+      const target = object.name === 'fire-light' ? Math.min(1024, Math.max(512, size)) : object.isPointLight ? size / 2 : size;
       if (object.shadow.mapSize.x !== target) {
         object.shadow.mapSize.set(target, target);
         object.shadow.map?.dispose(); object.shadow.map = null;
@@ -660,6 +664,8 @@ export class Engine {
   animateFireplace(dt) {
     this.combustion = firePulse(this.time);
     this.fireMaterial.uniforms.time.value = this.time;
+    // Précalcul : feu périodique de la durée de la boucle (raccord sans flammes dédoublées).
+    this.fireMaterial.uniforms.loopPeriod.value = this.baking ? this.bakeLoopSeconds || 0 : 0;
     this.fireMaterial.uniforms.strength.value = this.settings.fireStrength * this.combustion;
     if (this.fireSimulation) {
       this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind, !this.baking);
@@ -670,12 +676,13 @@ export class Engine {
     updateEmberGlow(this.emberMaterial, this.time);
     updateEmberGlow(this.burningLogs?.glow, this.time);
     if (this.settings.lights) this.fireplace.animateDecorations(this.time, this.settings.lightAnimation, 1);
+    this.fireplace?.cocoa?.userData.setSteam?.(this.baking ? 1 : cocoaSteamStrength(this.settings.cocoaSteam));
     if (this.settings.candles) {
       this.roomDetails.candleFlames.forEach((flame, i) => {
         const flicker = .9 + .06*Math.sin(this.time*(7.3+i*1.37)+i*2) + .04*Math.sin(this.time*(17.1+i*2.3));
         flame.scale.set(.92+.08*flicker, flicker, .92+.08*flicker);
         flame.rotation.z = .04*Math.sin(this.time*(2.1+i*.4)) + this.settings.wind*.08;
-        this.roomDetails.candleLights[i].intensity = .55*flicker;
+        this.roomDetails.candleLights[i].intensity = .18*flicker; // même base que fireplace-scene.js
       });
     }
   }
@@ -856,8 +863,9 @@ export class Engine {
     });
   }
   // Le précalcul rend à sa propre définition, sans toucher à la taille affichée du canevas.
-  beginBake(width, height) {
+  beginBake(width, height, loopSeconds = 0) {
     this.baking = true;
+    this.bakeLoopSeconds = loopSeconds;
     this.bakeId = (this.bakeId || 0) + 1;
     // La définition affichée devra être rétablie à la fin du précalcul.
     this.renderRatio = null;

@@ -118,6 +118,18 @@ export function createChimneySmoke(time, { scale = 1, opacity = .3, color = 0x76
     sizeEnd: 2.2 * scale, curl: .35 * scale, drift: drift.map(v => v * scale), color, opacity, name: 'chimney-smoke' });
 }
 
+// Vapeur d'une tasse au fil du temps (réglage « cocoaSteam ») : « realistic », une tasse est
+// resservie toutes les 45 minutes, fume franchement puis refroidit (la vapeur s'éteint en une
+// vingtaine de minutes) ; « always » : fume sans fin ; « off » : jamais.
+export const COCOA_CYCLE_MINUTES = 45;
+export function cocoaSteamStrength(mode, now = Date.now()) {
+  if (mode === 'off') return 0;
+  if (mode === 'always') return 1;
+  const minutes = (now / 60000) % COCOA_CYCLE_MINUTES;
+  const strength = minutes < 1 ? minutes : Math.exp(-(minutes - 1) / 7);
+  return strength < .05 ? 0 : strength;
+}
+
 // Tasse de chocolat chaud fumante : grès émaillé (lèvre, fond), anse, surface du chocolat
 // satinée avec un soupçon de mousse, filets de vapeur. Repère : posée en y = 0.
 export function createHotChocolate(time, { color = 0xe9dcc6 } = {}) {
@@ -135,6 +147,11 @@ export function createHotChocolate(time, { color = 0xe9dcc6 } = {}) {
   for (const mesh of [cup, handle]) { mesh.castShadow = mesh.receiveShadow = true; }
   const steam = createSteam(time);
   steam.position.y = .085;
+  // Intensité de la vapeur (0 : tasse froide, 1 : tout juste servie), réglée à chaque image.
+  group.userData.setSteam = strength => {
+    steam.visible = strength > .02;
+    steam.material.uniforms.opacity.value = .08 * strength;
+  };
   group.add(cup, handle, drink, steam);
   return group;
 }

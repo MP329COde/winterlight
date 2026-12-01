@@ -93,12 +93,22 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             &quit,
         ],
     )?;
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or("Icône de l'application indisponible.")?;
+    // Sur macOS, icône monochrome « template » : le système la teinte comme les autres icônes de la barre.
+    #[cfg(target_os = "macos")]
+    let (icon, icon_as_template) = (
+        tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png"))?,
+        true,
+    );
+    #[cfg(not(target_os = "macos"))]
+    let (icon, icon_as_template) = (
+        app.default_window_icon()
+            .cloned()
+            .ok_or("Icône de l'application indisponible.")?,
+        false,
+    );
     let builder = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
+        .icon_as_template(icon_as_template)
         .tooltip("Winterlight")
         .menu(&menu)
         .on_menu_event(|app, event| {

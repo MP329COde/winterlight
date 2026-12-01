@@ -138,3 +138,13 @@ footer { color: var(--text-muted); font-size: 11px; padding: 35px 0 0; display: 
   .button.secondary { max-width: 100%; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Pas d'élan élastique au défilement (WebView macOS) : la page ne « remonte » plus au-delà de son haut. */
+html, body { overscroll-behavior: none; }
+/* Volet Assistance, replié par défaut sous « À propos ». */
+.support-details { margin-top: 28px; border-top: 1px solid var(--border-subtle); padding-top: 16px; }
+.support-details > summary { cursor: pointer; color: var(--text-secondary); font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.support-details > summary::-webkit-details-marker { display: none; }
+.support-details > summary::before { content: '›'; display: inline-block; transition: transform .15s; color: var(--accent-primary); }
+.support-details[open] > summary::before { transform: rotate(90deg); }
+.support-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }

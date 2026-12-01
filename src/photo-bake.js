@@ -36,7 +36,9 @@ const NON_VISUAL = new Set([
   'language', 'onboarded', 'wallpaperEnabled', 'wallpaperMonitors', 'wallpaperFps', 'wallpaperScale', 'batteryMode',
   'pauseOnFullscreen', 'pauseOnHeat', 'gpuTempLimit', 'cpuTempLimit', 'pauseOnLoad', 'cpuLoadLimit', 'memoryLimit',
   'screensaverMinutes', 'favorites', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', 'look',
-  'renderMode', 'bakeQuality'
+  'renderMode', 'bakeQuality',
+  // La boucle montre toujours une tasse fumante ; le cycle de refroidissement ne vaut qu'en temps réel.
+  'cocoaSteam'
 ]);
 
 function fnv1a(text) {

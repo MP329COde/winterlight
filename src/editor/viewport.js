@@ -27,8 +27,16 @@ export class Viewport {
     this.orbit = new OrbitControls(this.camera, canvas);
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = .12;
+    this.orbit.maxPolarAngle = Math.PI / 2 - .03;
+    this.orbit.minDistance = .15;
+    this.orbit.screenSpacePanning = false;
     this.orbit.target.copy(this.engine.cameraTarget);
     this.orbit.update();
+    // La caméra ne passe jamais sous le sol.
+    this.orbit.addEventListener('change', () => {
+      if (this.orbit.target.y < 0) this.orbit.target.y = 0;
+      if (this.camera.position.y < .08) this.camera.position.y = .08;
+    });
     shared.freeCamera = true;
     this.gizmo = new TransformControls(this.camera, canvas);
     this.gizmo.setSize(.85);
@@ -208,6 +216,7 @@ export class Viewport {
     const direction = this.camera.position.clone().sub(this.orbit.target).normalize();
     this.orbit.target.copy(center);
     this.camera.position.copy(center).addScaledVector(direction, Math.max(.4, size * 1.7));
+    if (this.camera.position.y < .08) this.camera.position.y = .08;
     this.camera.near = Math.min(.1, Math.max(.03, size * .08)); this.camera.updateProjectionMatrix();
   }
 

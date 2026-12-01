@@ -123,9 +123,43 @@ pub fn open_download_page(window: tauri::WebviewWindow) -> Result<(), String> {
     command.arg(DOWNLOAD_PAGE).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Page de signalement GitHub pré-remplie (le journal est joint par la personne, rien n'est envoyé automatiquement).
+#[tauri::command]
+pub fn open_report_page(window: tauri::WebviewWindow, title: String, body: String) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Commande réservée à la fenêtre principale.".into());
+    }
+    let title: String = title.chars().take(120).collect();
+    let body: String = body.chars().take(6000).collect();
+    let url = format!(
+        "https://github.com/MP329COde/winterlight-releases/issues/new?title={}&body={}",
+        percent_encode(&title),
+        percent_encode(&body)
+    );
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut command = std::process::Command::new("explorer");
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Encodage en pourcentage : A-Z a-z 0-9 - _ . ~ restent tels quels, chaque autre octet UTF-8 devient %XX.
+fn percent_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{code, DOWNLOAD_PAGE};
+    use super::{code, percent_encode, DOWNLOAD_PAGE};
     use tauri_plugin_updater::Error;
 
     #[test]
@@ -136,5 +170,10 @@ mod tests {
         assert_eq!(code(&Error::SignatureUtf8("x".into())), "signature");
         assert_eq!(code(&Error::EmptyEndpoints), "failed");
         assert!(DOWNLOAD_PAGE.starts_with("https://github.com/"));
+    }
+
+    #[test]
+    fn percent_encode_escapes_utf8_and_reserved_bytes() {
+        assert_eq!(percent_encode("é a/b"), "%C3%A9%20a%2Fb");
     }
 }

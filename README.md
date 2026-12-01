@@ -77,6 +77,7 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Image fixe sur l’écran verrouillé** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l’appareil.
+- **Chocolat chaud** : la tasse fume puis refroidit comme une vraie (une tasse fraîche toutes les 45 minutes), reste toujours fumante, ou n’a pas de vapeur.
 - **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.
@@ -334,6 +335,7 @@ Les profils vont de **Minimal** (10 i/s, 35 % de résolution, sans effets) à **
 
 - Interface en **français, anglais, espagnol, allemand, italien, portugais, chinois simplifié et japonais**, choisie selon le système. Les dictionnaires (`src/locales/`) sont générés depuis `tools/i18n/*.psv` par `node tools/build_locales.mjs`.
 - **Premier lancement** : un assistant en quatre écrans règle la langue, le thème (Midnight Pine ou Snowlight), la scène, la qualité recommandée selon le matériel et, sur le bureau, le fond animé, le lancement automatique et les pauses. Il peut être relancé depuis **Apparence**.
+- **Une page par section** dans le menu latéral (Vue d’ensemble, Scènes, Personnalisation, Performances…) ; la sauvegarde des réglages est dans **Apparence**, l’assistance dans **À propos**.
 - Navigation complète au clavier, focus visible, libellés accessibles, contrastes vérifiés (design system), respect de la réduction des animations.
 
 ## Tests
@@ -387,7 +389,7 @@ Le site ([mp329code.github.io/winterlight-releases](https://mp329code.github.io/
 | CI : `Failed to download ffmpeg` (statut 618) | Géré par `tools/ci-install.mjs` (nouvelles tentatives) ; la publication n’installe pas ffmpeg |
 | Publication : `Resource not accessible by personal access token` | Le jeton `RELEASES_TOKEN` doit avoir **Contents : Read and write** sur `winterlight-releases` |
 
-Pour signaler un problème : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues), en joignant le journal exporté depuis **Assistance** (100 événements au plus, sans données personnelles, jamais envoyé automatiquement).
+Pour signaler un problème : dans l’application, **À propos › Assistance et journal technique › Signaler un problème** enregistre le journal (100 événements au plus, sans données personnelles, jamais envoyé automatiquement) et ouvre la page de signalement pré-remplie. Sinon, [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
 
 ## Limites connues
 

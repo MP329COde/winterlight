@@ -26,6 +26,9 @@ export const fireFragment = `
   uniform float flameSpread; // étalement de la flambée le long des bûches (1 = inchangé)
   uniform vec3 flameTint;    // teinte multiplicative des flammes (blanc = inchangé)
   uniform float flameIntensity; // éclat des flammes (1 = inchangé)
+  // Précalcul : durée de la boucle (s). Au-delà de 0, tout ce qui dépend du temps devient périodique
+  // de cette durée : la dernière image de la boucle enchaîne exactement sur la première.
+  uniform float loopPeriod;
 
   // Hachage sans sinus (stable en précision float, pas de motifs ni de bandes).
   float hash(vec3 p) {
@@ -67,6 +70,28 @@ export const fireFragment = `
   float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   // Bruit 1D lisse (vie de chaque langue).
   float noise1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash1(i), hash1(i + 1.0), f); }
+  // Versions périodiques (période entière de cellules) pour la boucle précalculée.
+  float noise1p(float x, float period) {
+    float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(hash1(mod(i, period)), hash1(mod(i + 1.0, period)), f);
+  }
+  float noiseYp(vec3 p, float period) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float y0 = mod(i.y, period), y1 = mod(i.y + 1.0, period);
+    return mix(
+      mix(mix(hash(vec3(i.x, y0, i.z)), hash(vec3(i.x + 1., y0, i.z)), f.x), mix(hash(vec3(i.x, y1, i.z)), hash(vec3(i.x + 1., y1, i.z)), f.x), f.y),
+      mix(mix(hash(vec3(i.x, y0, i.z + 1.)), hash(vec3(i.x + 1., y0, i.z + 1.)), f.x), mix(hash(vec3(i.x, y1, i.z + 1.)), hash(vec3(i.x + 1., y1, i.z + 1.)), f.x), f.y), f.z);
+  }
+  // Vitesse ramenée à un nombre entier de périodes sur la boucle (inchangée hors précalcul).
+  float loopRate(float rate, float period) { return period > 0.0 ? max(1.0, floor(rate * period + .5)) / period : rate; }
+  // Vacillement périodique : mêmes sinusoïdes, fréquences calées sur la boucle.
+  float flickerLoop(float t, float period) {
+    if (period <= 0.0) return flickerAt(t);
+    float k = 6.28318530718 / period;
+    return .34 * sin(floor(6.1 / k + .5) * k * t) + .24 * sin(floor(9.7 / k + .5) * k * t + 1.3)
+      + .18 * sin(floor(15.3 / k + .5) * k * t + 4.1) + .24 * sin(floor(2.3 / k + .5) * k * t + .7);
+  }
 
   void main() {
     vec3 direction = normalize(localPosition - localCamera);
@@ -81,7 +106,13 @@ export const fireFragment = `
     start += stepSize * (interleaved(gl_FragCoord.xy + fract(time * 7.0) * 113.0) - .5);
     int octaves = steps >= 30 ? 3 : 2;
     float t = time * flameShape.z;
-    float flick = flickerAt(time);
+    bool looping = loopPeriod > 0.0;
+    float tp = loopPeriod * flameShape.z; // période de la boucle, en unités de t
+    float flick = flickerLoop(time, loopPeriod);
+    // Montée turbulente en boucle : deux couches décalées d'une demi-période se relaient, chacune
+    // repart à zéro quand son poids est nul (technique des « flow maps ») ; la somme des poids vaut 1.
+    float phaseA = looping ? fract(t / tp) : 0.0, phaseB = fract(phaseA + .5);
+    float weightA = looping ? 1.0 - abs(2.0 * phaseA - 1.0) : 1.0;
     // Langues de feu : N cellules le long des bûches, chacune avec sa hauteur, sa vie et sa profondeur.
     const float N = 7.0;
     float span = min(.41 * flameSpread, .46);
@@ -97,10 +128,25 @@ export const fireFragment = `
       float halfDepth = (.2 - .08 * min(height, 1.0)) * flameShape.y;
       if (abs(p.z) > halfDepth + .08 + (smoky ? .22 : 0.0) || abs(p.x) > .49) continue;
       vec4 field = texture2D(fluid, vec2(clamp(p.x + .5, 0.0, 1.0), clamp(height, 0.0, 1.0)));
+      // La simulation 2D ne se répète pas : en boucle, valeurs moyennes (sinon saut au raccord).
+      if (looping) field = vec4(0.0, 0.0, .5, .3);
       // Turbulence montante : motifs advectés vers le haut, plus vite en haut (flottabilité).
       vec3 flow = vec3(p.x * 4.5, height * 2.6 - t * (1.9 + height * 1.4), p.z * 4.0);
-      float turbulence = fbm(flow, octaves);
-      vec2 bend = (vec2(noise(flow * .8 + vec3(4.1, 0.0, 0.0)), noise(flow * .8 + vec3(0.0, 0.0, 7.3))) - .5) * height * .3;
+      float turbulence;
+      vec2 bend;
+      if (looping) {
+        vec3 flowA = vec3(p.x * 4.5, height * 2.6 - phaseA * tp * (1.9 + height * 1.4), p.z * 4.0);
+        vec3 flowB = vec3(p.x * 4.5, height * 2.6 - phaseB * tp * (1.9 + height * 1.4), p.z * 4.0) + vec3(17.3, 5.1, 9.7);
+        turbulence = mix(fbm(flowB, octaves), fbm(flowA, octaves), weightA);
+        // Contraste rétabli : le mélange de deux bruits indépendants est plus plat que chacun d'eux.
+        turbulence = .5 + (turbulence - .5) / sqrt(weightA * weightA + (1.0 - weightA) * (1.0 - weightA));
+        bend = mix(vec2(noise(flowB * .8 + vec3(4.1, 0.0, 0.0)), noise(flowB * .8 + vec3(0.0, 0.0, 7.3))),
+                   vec2(noise(flowA * .8 + vec3(4.1, 0.0, 0.0)), noise(flowA * .8 + vec3(0.0, 0.0, 7.3))), weightA);
+        bend = (bend - .5) * height * .3;
+      } else {
+        turbulence = fbm(flow, octaves);
+        bend = (vec2(noise(flow * .8 + vec3(4.1, 0.0, 0.0)), noise(flow * .8 + vec3(0.0, 0.0, 7.3))) - .5) * height * .3;
+      }
       bend.x -= wind * height * height * .22;
       vec3 q = p + vec3(bend.x, 0.0, bend.y) + (vec3(turbulence) - .5) * vec3(.09, 0.0, .05) * height;
       float edges = 1.0 - smoothstep(span - .02, span + .07, abs(q.x));
@@ -112,12 +158,17 @@ export const fireFragment = `
         float h0 = hash1(id + 3.7), h1 = hash1(id * 1.93 + 11.1), h2 = hash1(id * 2.71 + 5.3);
         float side = ((id + .5) / N) * 2.0 - 1.0;
         // Vie de la langue : grandit, s'effondre, repart ; centre plus haut que les extrémités.
-        float life = noise1(t * (.9 + .9 * h1) + h0 * 37.0) * .7 + noise1(t * (2.6 + 1.5 * h2) + h1 * 19.0) * .3;
+        float life;
+        if (looping) {
+          float r1 = loopRate(.9 + .9 * h1, tp), r2 = loopRate(2.6 + 1.5 * h2, tp);
+          life = noise1p(t * r1 + floor(h0 * 37.0), r1 * tp) * .7 + noise1p(t * r2 + floor(h1 * 19.0), r2 * tp) * .3;
+        } else life = noise1(t * (.9 + .9 * h1) + h0 * 37.0) * .7 + noise1(t * (2.6 + 1.5 * h2) + h1 * 19.0) * .3;
         float tipK = (.42 + .78 * life) * (1.0 - .4 * side * side) * (.86 + .2 * flick) * (.72 + .28 * strength)
           * (.85 + .3 * field.b) * (.75 + .5 * h2);
         float relK = height / max(tipK, .05);
         // Balancement : la langue ondule en montant, chacune à sa phase.
-        float sway = (noise1(height * 2.8 - t * 2.2 + h1 * 23.0) - .5) * .16 * height;
+        float swayRate = loopRate(2.2, tp);
+        float sway = ((looping ? noise1p(height * 2.8 - t * swayRate + floor(h1 * 23.0), swayRate * tp) : noise1(height * 2.8 - t * 2.2 + h1 * 23.0)) - .5) * .16 * height;
         float xk = -span + (id + .5) * cellW + (h0 - .5) * .5 * cellW + sway;
         float zk = (h1 - .5) * halfDepth * .9;
         // Profil en goutte : large à la base (les langues voisines s'y soudent), effilé vers la pointe.
@@ -128,7 +179,9 @@ export const fireFragment = `
         if (dens > body) { body = dens; rel = relK; core = 1.0 - clamp(d, 0.0, 1.0); }
         // Lambeaux : volutes détachées au-dessus de la pointe, emportées vers le haut, qui s'éteignent.
         float above = smoothstep(.85, 1.05, relK) * (1.0 - smoothstep(1.15, 1.7, relK));
-        float blob = noise(vec3(q.x * 11.0 + h0 * 9.0, height * 6.0 - t * 5.5, q.z * 5.0));
+        float blobRate = loopRate(5.5, tp);
+        float blob = looping ? noiseYp(vec3(q.x * 11.0 + h0 * 9.0, height * 6.0 - t * blobRate, q.z * 5.0), blobRate * tp)
+                             : noise(vec3(q.x * 11.0 + h0 * 9.0, height * 6.0 - t * 5.5, q.z * 5.0));
         frag = max(frag, above * smoothstep(.62, .8, blob) * smoothstep(2.2, 1.0, abs(q.x - xk) / cellW));
       }
       // Nappe basse continue le long des bûches (les langues en naissent, pas d'un plan net).
@@ -171,7 +224,7 @@ export function createFireMaterial() {
       time: { value: 0 }, localCamera: { value: new THREE.Vector3() }, steps: { value: 24 }, smokeEnabled: { value: 1 },
       strength: { value: 1 }, wind: { value: 0 }, fluid: { value: null }, brightness: { value: 2.3 }, temperature: { value: 0 },
       flameShape: { value: new THREE.Vector3(1,1,1) }, flameSpread: { value: 1 }, flameTint: { value: new THREE.Color(1, 1, 1) },
-      flameIntensity: { value: 1 }
+      flameIntensity: { value: 1 }, loopPeriod: { value: 0 }
     },
     vertexShader: fireVertex, fragmentShader: fireFragment,
     // Prémultiplié : couleur ajoutée telle quelle (lumière émise), alpha = absorption de la fumée.
@@ -182,6 +235,11 @@ export function createFireMaterial() {
 }
 
 // Même vacillement que flickerAt dans le shader : la lumière portée suit les flammes.
-export function fireFlicker(time) {
+// Avec loopPeriod > 0 (précalcul), fréquences calées sur la boucle, comme flickerLoop.
+export function fireFlicker(time, loopPeriod = 0) {
+  if (loopPeriod > 0) {
+    const k = 2 * Math.PI / loopPeriod, q = f => Math.max(1, Math.round(f / k)) * k;
+    return .34 * Math.sin(q(6.1) * time) + .24 * Math.sin(q(9.7) * time + 1.3) + .18 * Math.sin(q(15.3) * time + 4.1) + .24 * Math.sin(q(2.3) * time + .7);
+  }
   return .34 * Math.sin(time * 6.1) + .24 * Math.sin(time * 9.7 + 1.3) + .18 * Math.sin(time * 15.3 + 4.1) + .24 * Math.sin(time * 2.3 + .7);
 }

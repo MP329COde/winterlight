@@ -192,7 +192,7 @@ Object.assign(ELEMENT_TYPES, {
     defaults: { height: 1.5, scarf: '#a8242c', hat: true, arms: true, seed: 1 },
     labels: { scarf: 'Écharpe', hat: 'Chapeau', arms: 'Bras en branches', seed: 'Variante' },
     help: {
-      height: 'Hauteur totale, chapeau compris, en mètres.', scarf: 'Couleur de l’écharpe en laine.',
+      height: 'Hauteur du corps (les trois boules), en mètres ; le chapeau se pose par-dessus sans changer la taille.', scarf: 'Couleur de l’écharpe en laine.',
       hat: 'Coiffe le bonhomme d’un chapeau haut-de-forme.', arms: 'Ajoute deux branches en guise de bras.',
       seed: 'Change les irrégularités des boules et la pose des bras.'
     }

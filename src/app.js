@@ -178,6 +178,7 @@ app.innerHTML = `
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
           <div class="personal-fields">
             <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
+            <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
             <div class="field">Photo du cadre<div class="photo-row"><button id="framePhoto-pick" type="button" class="button secondary">Choisir une photo…</button><button id="framePhoto-remove" type="button" class="button secondary" hidden>Retirer</button><input id="framePhoto-file" type="file" accept="image/jpeg,image/png,image/webp" hidden /></div><span id="framePhoto-status" class="hint">Dans le tableau au mur, ou dans un cadre posé sur la cheminée. Elle reste sur cet appareil.</span></div>
           </div>
           <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
@@ -297,12 +298,6 @@ app.innerHTML = `
         <div class="hero-actions"><button id="export-settings" type="button" class="button secondary">Exporter les réglages</button><button id="import-settings-button" type="button" class="button secondary">Restaurer et remplacer les réglages</button></div><input id="import-settings" type="file" accept=".json,application/json" hidden />
         <p id="backup-status" class="hint" role="status"></p>
       </section>
-      <section id="diagnostics" class="panel backup-panel">
-        <p class="eyebrow">ASSISTANCE</p><h2>Journal local</h2>
-        <p class="intro">Au maximum 100 événements techniques, sans noms de fichiers ni contenu des réglages. Rien n’est envoyé automatiquement.</p>
-        <div class="hero-actions"><button id="export-diagnostics" type="button" class="button secondary">Exporter le journal</button><button id="clear-diagnostics" type="button" class="button secondary">Effacer le journal</button></div>
-        <p id="diagnostics-status" class="hint" role="status"></p>
-      </section>
       <section id="apropos" class="panel backup-panel about-panel">
         <p class="eyebrow">WINTERLIGHT</p><h2>À propos</h2>
         <p class="intro" id="about-version" data-i18n-skip></p>
@@ -315,6 +310,12 @@ app.innerHTML = `
           <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button><button id="download-page" class="button secondary" type="button" hidden>Ouvrir la page de téléchargement</button></div>
           <progress id="update-progress" max="1" value="0" hidden aria-label="Téléchargement de la mise à jour…"></progress>
         </div>
+          <details class="support-details" id="diagnostics">
+            <summary>Assistance et journal technique</summary>
+            <p class="intro">Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.</p>
+            <div class="hero-actions"><button id="report-problem" type="button" class="button secondary">Signaler un problème</button><button id="export-diagnostics" type="button" class="button secondary">Exporter le journal</button><button id="clear-diagnostics" type="button" class="button secondary">Effacer le journal</button></div>
+            <p id="diagnostics-status" class="hint" role="status"></p>
+          </details>
       </section>
       <footer>Winterlight <span>Les réglages sont conservés sur cet appareil.</span></footer>
     </div>
@@ -344,7 +345,7 @@ const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTem
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
 const desktopChecks = ['ambientDrift', 'ambientClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
+const newSelects = [...Object.keys(decorModels), 'cocoaSteam', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
   if (photo.state === 'loading') return t('Recherche de la boucle précalculée…');
@@ -566,21 +567,36 @@ function updateSection() {
     if (active) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
   });
 }
-// Section active : la dernière dont le haut a franchi le tiers supérieur.
-const trackedSections = [...document.querySelectorAll('main section[id]')].filter(section => sectionNames[section.id]);
-let sectionFrame = 0;
-function trackSection() {
-  sectionFrame = 0;
-  const limit = innerHeight * .3;
-  let active = trackedSections[0]?.id || 'accueil';
-  for (const section of trackedSections) if (section.getBoundingClientRect().top <= limit) active = section.id;
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
-    const last = trackedSections.filter(section => section.getBoundingClientRect().top < innerHeight).at(-1);
-    if (last) active = last.id;
-  }
-  if (active !== currentSection) { currentSection = active; updateSection(); }
+// Une page par entrée du menu : seules les sections de la page choisie sont affichées. Les liens
+// internes (#performances, #bibliotheque…) et le fil d'Ariane suivent la page.
+const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], bureau: ['bureau'],
+  personnalisation: ['personnalisation'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
+  apparence: ['apparence', 'backup'], apropos: ['apropos'] };
+const pageOf = id => {
+  const owner = section => Object.keys(pages).find(page => pages[page].includes(section)) ?? null;
+  return owner(id) ?? owner(document.getElementById(id)?.closest('main section[id]')?.id);
+};
+function showPage(page, { focus = false } = {}) {
+  if (!pages[page]) page = 'accueil';
+  for (const id of Object.values(pages).flat()) { const section = document.getElementById(id); if (section) section.hidden = !pages[page].includes(id); }
+  // Conteneurs de mise en page (grilles) : masqués quand aucune de leurs sections n'est affichée.
+  document.querySelectorAll('main .content > :not(section):not(footer)').forEach(box => {
+    const inner = [...box.querySelectorAll(':scope > section[id]')];
+    if (inner.length) box.hidden = inner.every(section => section.hidden);
+  });
+  if (currentSection !== page) { currentSection = page; scrollTo({ top: 0, behavior: 'instant' }); }
+  updateSection();
+  if (focus) document.querySelector('main h1, main h2:not([hidden])')?.focus?.();
 }
-addEventListener('scroll', () => { sectionFrame ||= requestAnimationFrame(trackSection); }, { passive: true });
+function followHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const page = id ? pageOf(id) : 'accueil';
+  showPage(page || 'accueil');
+  // Lien vers un élément précis d'une page (par exemple un réglage) : il est amené à l'écran.
+  if (id && !pages[id]) document.getElementById(id)?.scrollIntoView({ block: 'center' });
+}
+addEventListener('hashchange', followHash);
+followHash();
 try {
   engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
     const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
@@ -737,6 +753,17 @@ function downloadJson(text, name) {
   link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// Signaler un problème : le journal est enregistré sur l'ordinateur, puis la page de signalement
+// GitHub s'ouvre, pré-remplie (version, système) ; la personne y joint le fichier si elle le souhaite.
+$('report-problem').addEventListener('click', () => {
+  downloadJson(diagnostics.export(), 'winterlight-journal.json');
+  const title = t('Problème : ');
+  const body = [`Winterlight ${appVersion} · ${navigator.userAgent}`, '', t('Ce que j’ai fait :'), '', t('Ce que j’ai vu :'), '', t('Ce que j’attendais :'), '',
+    t('Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.')].join('\n');
+  const url = `https://github.com/MP329COde/winterlight-releases/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  (native ? invoke('open_report_page', { title, body }) : Promise.resolve(open(url, '_blank', 'noopener'))).catch(() => {});
+  $('diagnostics-status').textContent = t('Journal enregistré. Joignez-le au signalement qui s’ouvre.');
+});
 $('export-diagnostics').addEventListener('click', () => {
   downloadJson(diagnostics.export(), 'winterlight-journal.json');
   $('diagnostics-status').textContent = t('Journal exporté.');

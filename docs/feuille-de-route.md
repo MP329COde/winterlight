@@ -1,0 +1,68 @@
+# Feuille de route — retours de test du 1er décembre 2026
+
+Objectif : une application **réaliste, belle, fluide et facile à prendre en main**, où l'on peut
+**tout personnaliser** (priorité n° 1). Chaque point est coché quand il est livré et vérifié.
+
+Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
+
+## Lot 1 — Bugs de rendu de la cheminée et de la pièce
+
+- [x] 🔴 Fumée du chocolat chaud infinie (doit s'estomper puis s'arrêter quand la tasse refroidit).
+- [x] 🔴 Flammes coupées en deux : l'animation s'arrête ou saute à un moment.
+- [x] 🔴 Pas de conduit visible dans la cheminée : flammes et fumée semblent s'évaporer vers le haut.
+- [x] 🔴 Lumière du feu qui traverse le muret latéral : mur éclairé à tort, scintillement, pixels et démarcations (ombres trop grossières, « acné »).
+- [x] 🔴 Lumière des bougies beaucoup trop forte.
+- [ ] 🟠 Éclairage inégal : éléments trop sombres ou trop clairs, lumières non activables sur certains objets ; l'éclairage doit tenir compte des obstacles.
+- [ ] 🟢 Chat à remodéliser (silhouette, pelage).
+- [ ] 🟢 Lune plus réaliste ; neige découpée hors de l'éditeur.
+
+## Lot 2 — Interface de l'application
+
+- [x] 🔴 Défilement infini vers le haut.
+- [x] 🟠 Une page par section (Scènes, Personnalisation, Performances…) au lieu d'une seule longue page.
+- [ ] 🟠 Mode simple / mode avancé ; thème clair, sombre, système plus visible.
+- [x] 🟠 Icône de barre des menus macOS monochrome (modèle « template »), comme les autres.
+- [x] 🟠 Journal local caché dans un sous-menu d'assistance, avec « Signaler un bug » qui joint le journal.
+- [ ] 🟠 Chevauchements et adaptation à toutes les tailles d'écran.
+- [ ] 🟢 Avertissement clair en cas de surconsommation (élément en cause, conseil) ; budget mémoire plus lisible.
+- [ ] 🟢 Écran de veille : plus d'options visibles.
+
+## Lot 3 — Personnalisation approfondie (priorité n° 1)
+
+- [ ] 🟠 Photo du cadre : choix, recadrage (zoom, position), nom.
+- [ ] 🟠 Cadeaux : plusieurs dizaines, nom, papier, ruban, taille, position.
+- [ ] 🟠 Guirlandes : couleur par segment ou par LED, motifs.
+- [ ] 🟠 Murs (10+ styles), sols (10 à 15 : parquets, carrelages, pierre…), reflets, réalisme.
+- [ ] 🟠 Lumière de la pièce : intensité, teinte, sources.
+- [ ] 🟠 Cheminée entièrement personnalisable ; bougies (cire, taille, flamme, **consumation au fil de la journée** si activée), chandeliers.
+- [ ] 🟢 Préréglages de personnalisation exportables et importables.
+
+## Lot 4 — Éditeur
+
+- [x] 🔴 La caméra passe sous le sol.
+- [ ] 🔴 Impossible de sélectionner un seul sapin ; neige difficile à sélectionner.
+- [x] 🔴 Bonhomme de neige : chapeau de travers, taille qui change quand on retire le chapeau, aspect peu neigeux, bras figés.
+- [x] 🔴 Sapins enfoncés avec un creux autour du pied.
+- [ ] 🔴 Noms et traductions confus (français / anglais) : nom automatique et traduction claire.
+- [x] 🟠 Sauvegarde locale automatique (reprise après coupure ou fermeture).
+- [x] 🟠 Rotation et échelle par boutons (±1°, ±15°…), valeurs mises à jour en direct.
+- [ ] 🟠 Caméra du précalcul représentée en 3D, orientable à la main, avec son cadre visible.
+- [ ] 🟠 Lumières de la pièce et soleil réglables dans l'éditeur.
+- [ ] 🟠 Atelier unique pour **tous** les modèles (bûches, cheminée, bougies, maisons…), facile à trouver.
+- [ ] 🟠 Modes simple, avancé et expert.
+- [ ] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
+- [ ] 🟢 Neige qui s'accumule et grossit ; bonhommes de neige plus variés.
+- [ ] 🟢 Avant / après plus complet ; plus de variantes pour chaque modèle.
+
+## Lot 5 — Réalisme
+
+- [ ] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près, décorations plus belles.
+- [ ] 🟠 Neige sur les sapins et au sol retravaillée.
+- [ ] 🟠 Feu, fumée, ombres et lumière qui réagissent à leur environnement.
+- [ ] 🟠 Changements de réglage sans attente qui casse l'immersion (chargement progressif, optimisation).
+
+## Lot 6 — Système, multi-écran, mises à jour
+
+- [ ] 🟠 Un fond différent par écran ; modes de répartition (dupliquer, étendre, par écran).
+- [ ] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
+- [ ] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.

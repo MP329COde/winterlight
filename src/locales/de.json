@@ -623,5 +623,19 @@
  "Heure et date, déplacées régulièrement pour ménager l’écran.": "Uhrzeit und Datum, regelmäßig verschoben, um den Bildschirm zu schonen.",
  "Présentation": "Präsentation",
  "Mode présentation : plein écran avec travelling lent, pour une télévision": "Präsentationsmodus: Vollbild mit langsamer Fahrt, für einen Fernseher.",
- "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "Dieses Bild kann nicht gelesen werden. Versuchen Sie ein anderes Foto (JPEG, PNG oder WebP)."
+ "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "Dieses Bild kann nicht gelesen werden. Versuchen Sie ein anderes Foto (JPEG, PNG oder WebP).",
+ "Chocolat chaud": "Heiße Schokolade",
+ "Fume puis refroidit": "Dampft, kühlt dann ab",
+ "Toujours fumant": "Dauerhaft dampfend",
+ "Sans vapeur": "Ohne Dampf",
+ "Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.": "Realistisch: alle 45 Minuten eine frische Tasse, die beim Abkühlen aufhört zu dampfen.",
+ "Assistance et journal technique": "Hilfe und technisches Protokoll",
+ "Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.": "Ein Problem? Melden Sie es: Das Protokoll (höchstens 100 technische Ereignisse, ohne Dateinamen oder Einstellungsinhalte) wird auf Ihrem Computer gespeichert, um es der Meldung beizufügen. Nichts wird automatisch gesendet.",
+ "Signaler un problème": "Problem melden",
+ "Problème : ": "Problem: ",
+ "Ce que j’ai fait :": "Was ich getan habe:",
+ "Ce que j’ai vu :": "Was ich gesehen habe:",
+ "Ce que j’attendais :": "Was ich erwartet habe:",
+ "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Protokoll: Fügen Sie die Datei winterlight-journal.json bei, die soeben gespeichert wurde.",
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Protokoll gespeichert. Fügen Sie es der sich öffnenden Meldung bei."
 }

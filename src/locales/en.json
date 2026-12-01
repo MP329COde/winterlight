@@ -623,5 +623,19 @@
  "Heure et date, déplacées régulièrement pour ménager l’écran.": "Time and date, moved regularly to spare the screen.",
  "Présentation": "Presentation",
  "Mode présentation : plein écran avec travelling lent, pour une télévision": "Presentation mode: full screen with slow dolly, for a TV.",
- "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "This image can’t be read. Try another photo (JPEG, PNG or WebP)."
+ "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "This image can’t be read. Try another photo (JPEG, PNG or WebP).",
+ "Chocolat chaud": "Hot chocolate",
+ "Fume puis refroidit": "Smokes, then cools",
+ "Toujours fumant": "Always steaming",
+ "Sans vapeur": "No steam",
+ "Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.": "Realistic: a fresh cup every 45 minutes, which stops steaming as it cools.",
+ "Assistance et journal technique": "Help and technical log",
+ "Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.": "Problem? Report it: the log (at most 100 technical events, without file names or settings content) is saved on your computer, to attach to the report. Nothing is sent automatically.",
+ "Signaler un problème": "Report a problem",
+ "Problème : ": "Problem: ",
+ "Ce que j’ai fait :": "What I did:",
+ "Ce que j’ai vu :": "What I saw:",
+ "Ce que j’attendais :": "What I expected:",
+ "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Log: attach the winterlight-journal.json file that has just been saved.",
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Log saved. Attach it to the report that opens."
 }

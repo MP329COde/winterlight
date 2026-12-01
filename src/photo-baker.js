@@ -70,7 +70,8 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
   // sans eux serait livrée telle quelle.
   await engine.textures?.ready();
   check();
-  const bakeId = engine.beginBake(width, height);
+  // La durée de la boucle rend le feu périodique (voir loopPeriod dans fire-shader.js).
+  const bakeId = engine.beginBake(width, height, frames / preset.fps);
   try {
     // Premier rendu : compile les shaders et déclenche les chargements paresseux éventuels,
     // puis on attend de nouveau qu'ils soient terminés.

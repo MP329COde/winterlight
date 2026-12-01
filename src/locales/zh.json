@@ -623,5 +623,19 @@
  "Heure et date, déplacées régulièrement pour ménager l’écran.": "时间和日期会定期移动，以保护屏幕。",
  "Présentation": "演示",
  "Mode présentation : plein écran avec travelling lent, pour une télévision": "演示模式：全屏并缓慢推移，适用于电视。",
- "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "无法读取此图片。请换一张照片（JPEG、PNG 或 WebP）。"
+ "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "无法读取此图片。请换一张照片（JPEG、PNG 或 WebP）。",
+ "Chocolat chaud": "热巧克力",
+ "Fume puis refroidit": "先冒烟，然后变凉",
+ "Toujours fumant": "始终冒烟",
+ "Sans vapeur": "无蒸汽",
+ "Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.": "写实：每45分钟一杯新鲜的，冷却时停止冒烟。",
+ "Assistance et journal technique": "帮助与技术日志",
+ "Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.": "遇到问题？请报告：日志（最多100条技术事件，不含文件名或设置内容）保存在您的电脑上，需附在报告中。不会自动发送任何内容。",
+ "Signaler un problème": "报告问题",
+ "Problème : ": "问题： ",
+ "Ce que j’ai fait :": "我的操作：",
+ "Ce que j’ai vu :": "我看到的现象：",
+ "Ce que j’attendais :": "我的预期：",
+ "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "日志：请附上刚刚保存的 winterlight-journal.json 文件。",
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "日志已保存。请将其附在随即打开的报告中。"
 }

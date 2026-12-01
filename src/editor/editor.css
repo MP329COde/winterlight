@@ -219,6 +219,16 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-axis b { width: 20px; text-align: center; font-size: 10px; align-self: stretch; display: grid; place-items: center; color: #10140f; }
 .ed-axis-x b { background: #e0736b; } .ed-axis-y b { background: #8fcf78; } .ed-axis-z b { background: #74a7e8; }
 .ed-axis input { border: 0; height: 28px; width: 100%; padding: 0 6px; font-family: var(--font-mono); font-size: 12px; background: transparent; }
+.ed-axis-cell { display: grid; gap: 3px; min-width: 0; }
+.ed-nudges { display: flex; gap: 3px; min-width: 0; }
+.ed-nudge { height: 22px; min-width: 0; flex: 1 1 0; padding: 0 4px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-2); color: var(--text-primary); font: 500 11px/1 var(--font-sans); cursor: pointer; white-space: nowrap; transition: background var(--duration-control) var(--ease-standard), border-color var(--duration-control) var(--ease-standard); }
+.ed-nudge:hover:not(:disabled) { background: var(--surface-3); border-color: var(--accent-primary); }
+.ed-nudge:active:not(:disabled) { background: var(--surface-selected); }
+.ed-nudge:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ed-nudge:disabled { color: var(--text-disabled); border-color: var(--border-subtle); cursor: not-allowed; }
+.ed-uniform { align-items: center; margin-top: 2px; }
+.ed-nudge-caption { flex: none; padding-right: 2px; color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+.ed-uniform .ed-nudge { flex: 0 0 auto; min-width: 56px; }
 .ed-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
 .ed-actions .ed-button { height: 30px; padding: 0 12px; font-size: 12px; }
 

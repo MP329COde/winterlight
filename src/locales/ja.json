@@ -623,5 +623,19 @@
  "Heure et date, déplacées régulièrement pour ménager l’écran.": "画面の焼き付きを防ぐため、時刻と日付を定期的に移動します。",
  "Présentation": "プレゼンテーション",
  "Mode présentation : plein écran avec travelling lent, pour une télévision": "プレゼンテーションモード: 全画面表示でゆっくりドリー。テレビ向け。",
- "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "この画像を読み込めません。別の写真（JPEG、PNG、WebP）をお試しください。"
+ "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "この画像を読み込めません。別の写真（JPEG、PNG、WebP）をお試しください。",
+ "Chocolat chaud": "ホットチョコレート",
+ "Fume puis refroidit": "湯気を立てたあと冷める",
+ "Toujours fumant": "常に湯気が立つ",
+ "Sans vapeur": "湯気なし",
+ "Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.": "写実的：45分ごとに淹れたての一杯。冷めると湯気が立たなくなります。",
+ "Assistance et journal technique": "サポートと技術ログ",
+ "Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.": "問題がありますか？報告してください。ログ（技術的なイベントを最大100件。ファイル名や設定の内容は含みません）はお使いのコンピューターに保存されるので、報告に添付してください。自動的には何も送信されません。",
+ "Signaler un problème": "問題を報告",
+ "Problème : ": "問題： ",
+ "Ce que j’ai fait :": "私の操作：",
+ "Ce que j’ai vu :": "見えた内容：",
+ "Ce que j’attendais :": "期待していた動作：",
+ "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "ログ：保存されたばかりの winterlight-journal.json ファイルを添付してください。",
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "ログを保存しました。開く報告に添付してください。"
 }

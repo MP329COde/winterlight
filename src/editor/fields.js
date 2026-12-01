@@ -125,8 +125,16 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
   return wrap;
 }
 
+// Libellé signé d'un pas : « −15 », « +1 » (signe moins typographique).
+export const signedStep = step =>`${step < 0 ? '−' : '+'}${Math.abs(step)}`;
+
 // Vecteur X/Y/Z en saisie numérique (position, rotation en degrés, échelle).
-export function vectorField(label, value, { step = .01, onCommit, key }) {
+// nudges : pas des boutons rapides sous chaque axe (ex. [-15, -1, 1, 15]) ;
+// nudgeAxes : axes concernés ; nudgeMode : 'add' (ajout) ou 'multiply' (facteur, minimum 0.01) ;
+// nudgeLabel(step, axis) et nudgeTitle(step, axis) : libellé et infobulle personnalisés.
+export function vectorField(label, value, {
+  step = .01, onCommit, key, nudges, nudgeAxes = ['x', 'y', 'z'], nudgeMode = 'add', nudgeLabel, nudgeTitle
+} = {}) {
   const wrap = el('div', { className: 'ed-vector' });
   wrap.dataset.field = key;
   const inputs = ['x', 'y', 'z'].map((axis, i) => {
@@ -138,8 +146,28 @@ export function vectorField(label, value, { step = .01, onCommit, key }) {
     });
     return input;
   });
+  const nudge = (input, axis, amount) => {
+    const current = Number(input.value);
+    const base = Number.isFinite(current) ? current : 0;
+    const raw = nudgeMode === 'multiply' ? Math.max(.01, base * amount) : base + amount;
+    input.value = +raw.toFixed(3);
+    const next = inputs.map(item => Number(item.value));
+    if (next.every(Number.isFinite)) onCommit?.(next);
+  };
+  const axisCells = ['x', 'y', 'z'].map((axis, i) => {
+    const axisEl = el('span', { className: `ed-axis ed-axis-${axis}` }, el('b', { textContent: axis.toUpperCase() }), inputs[i]);
+    if (!nudges?.length || !nudgeAxes.includes(axis)) return axisEl;
+    const row = el('div', { className: 'ed-nudges' }, ...nudges.map(amount => el('button', {
+      type: 'button',
+      className: 'ed-nudge',
+      textContent: nudgeLabel ? nudgeLabel(amount, axis) : signedStep(amount),
+      title: nudgeTitle ? nudgeTitle(amount, axis) : `${label} ${axis.toUpperCase()} : ${signedStep(amount)}`,
+      onclick: () => nudge(inputs[i], axis, amount)
+    })));
+    return el('div', { className: 'ed-axis-cell' }, axisEl, row);
+  });
   wrap.append(el('span', { className: 'ed-field-label', textContent: label }),
-    el('div', { className: 'ed-vector-row' }, ...inputs.map((input, i) => el('span', { className: `ed-axis ed-axis-${'xyz'[i]}` }, el('b', { textContent: 'XYZ'[i] }), input))));
+    el('div', { className: 'ed-vector-row' }, ...axisCells));
   wrap.update = next => inputs.forEach((input, i) => { if (document.activeElement !== input) input.value = +(+next[i]).toFixed(3); });
   return wrap;
 }

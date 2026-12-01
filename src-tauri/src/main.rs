@@ -290,7 +290,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             set_wallpaper, get_desktop_capabilities, set_autostart, set_tray_state, quit_app, hide_main, baked_dir,
             sync::begin_wallpaper_sync, sync::sync_wallpaper_settings, sync::get_wallpaper_settings,
-            host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page,
+            host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page, updates::open_report_page,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
             still::set_still_wallpaper, still::restore_still_wallpaper,
             library::library_list, library::library_install, library::library_installed, library::library_remove,
@@ -323,6 +323,7 @@ fn main() {
         updates::check_update,
         updates::install_update,
         updates::open_download_page,
+        updates::open_report_page,
         screensaver::configure_screensaver,
         screensaver::preview_screensaver,
         screensaver::stop_screensaver,

@@ -77,13 +77,14 @@ propBuilders.snowdrift = (spec, { textures }) => {
   return { object: mesh, dispose: () => t.dispose(mesh) };
 };
 
-// Boule de neige tassée : sphère légèrement aplatie et bosselée.
+// Boule de neige tassée : sphère légèrement aplatie, à peine irrégulière (bruit déterministe
+// selon la graine, amplitude de ±1,5 % du rayon) pour ne pas paraître parfaitement lisse.
 function snowBall(radius, seed, material) {
   const n = noise3(seed), geometry = new THREE.SphereGeometry(radius, 48, 32), position = geometry.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i);
-    const k = 1 + .06 * (n(v.x / radius * 2.2, v.y / radius * 2.2, v.z / radius * 2.2) - .5) + .02 * (n(v.x * 30, v.y * 30, v.z * 30) - .5);
+    const k = 1 + .03 * (n(v.x / radius * 2.2, v.y / radius * 2.2, v.z / radius * 2.2) - .5);
     v.multiplyScalar(k); v.y *= .92;
     position.setXYZ(i, v.x, v.y, v.z);
   }
@@ -91,24 +92,30 @@ function snowBall(radius, seed, material) {
   return new THREE.Mesh(geometry, material);
 }
 
-// Branche : segments coniques qui se ramifient légèrement.
-function twig(length, material, rand) {
-  const group = new THREE.Group();
-  const main = new THREE.Mesh(new THREE.CylinderGeometry(.006, .012, length, 6).translate(0, length / 2, 0), material);
-  group.add(main);
-  for (let i = 0; i < 2; i++) {
-    const l = length * (.25 + rand() * .15);
-    const side = new THREE.Mesh(new THREE.CylinderGeometry(.003, .006, l, 5).translate(0, l / 2, 0), material);
-    side.position.y = length * (.55 + i * .2);
-    side.rotation.z = (i ? -1 : 1) * (.5 + rand() * .3);
-    group.add(side);
-  }
-  return group;
+// Bras en branche : deux segments coudés et une ou deux ramilles. Les angles (`a`) sont tirés
+// une fois pour les deux bras, miroir en X, donc symétriques en hauteur.
+function bentArm(length, material, a) {
+  const arm = new THREE.Group();
+  const lower = length * .55, upper = length * .45;
+  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(.005, .011, lower, 6).translate(0, lower / 2, 0), material);
+  const joint = new THREE.Group(); joint.position.y = lower; joint.rotation.z = a.bend;
+  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(.003, .007, upper, 6).translate(0, upper / 2, 0), material);
+  joint.add(seg2);
+  a.twigs.forEach(([at, len, tilt], i) => {
+    const parent = at < .5 ? arm : joint, along = at < .5 ? lower * (at * 2) : upper * ((at - .5) * 2);
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(.002, .004, len, 5).translate(0, len / 2, 0), material);
+    twig.position.y = along; twig.rotation.z = (i ? -1 : 1) * tilt;
+    parent.add(twig);
+  });
+  arm.add(seg1, joint);
+  return arm;
 }
 
 propBuilders.snowman = (spec, { textures }) => {
   const p = spec.params, rand = random(p.seed), group = new THREE.Group();
+  // Neige mate et légèrement bleutée (rugosité ≥ 0,9) pour les trois boules.
   const snow = snowMaterial(textures, 1.5);
+  snow.color.copy(srgb('#eef3f8')); snow.roughness = .92;
   const coal = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: .7 });
   const carrot = new THREE.MeshStandardMaterial({ color: srgb('#e0701e'), roughness: .65 });
   const wood = new THREE.MeshStandardMaterial({ color: srgb('#4a3626'), roughness: .95 });
@@ -151,27 +158,36 @@ propBuilders.snowman = (spec, { textures }) => {
   const tail = new THREE.Mesh(new THREE.BoxGeometry(.07, .2, .025), wool);
   tail.position.set(.07, scarf.position.y - .1, headR * .82); tail.rotation.z = .12;
   group.add(scarf, tail);
-  if (p.arms) for (const side of [-1, 1]) {
-    const arm = twig(.32, wood, rand);
-    arm.position.set(side * radii[1] * .85, centers[1] + .03, 0);
-    arm.rotation.z = -side * (1.05 + rand() * .25);
-    arm.rotation.y = (rand() - .5) * .4;
-    group.add(arm);
+  if (p.arms) {
+    // Angles tirés une fois pour les deux bras, qui sont des miroirs exacts (symétrie en hauteur).
+    const a = {
+      lean: 1.05 + rand() * .25, bend: (rand() - .5) * .5,
+      twigs: Array.from({ length: 1 + Math.round(rand()) }, () => [.3 + rand() * .6, .08 + rand() * .05, .5 + rand() * .3])
+    };
+    for (const side of [-1, 1]) {
+      const arm = bentArm(.32, wood, a);
+      arm.scale.x = side;  // miroir géométrique, puis inclinaison vers l'extérieur
+      arm.position.set(side * radii[1] * .85, centers[1] + .03, 0);
+      arm.rotation.z = -side * a.lean;
+      group.add(arm);
+    }
   }
-  let top = head + headR * .8;
+  // Hauteur du corps (trois boules) : seule base de l'échelle, le chapeau ne la modifie pas.
+  const bodyTop = head + headR * .92, bodyBottom = centers[0] - radii[0] * .92;
   if (p.hat) {
+    // Le chapeau repose à plat sur le sommet de la tête (base à bodyTop), centré, presque droit.
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .012, 32), felt);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(.085, .09, .14, 32), felt);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(.091, .091, .025, 32), wool);
-    brim.position.y = top; crown.position.y = top + .075; band.position.y = top + .02;
-    const hat = new THREE.Group(); hat.add(brim, crown, band); hat.rotation.z = (rand() - .5) * .2;
-    hat.position.x = (rand() - .5) * .02;
+    brim.position.y = .006; crown.position.y = .075; band.position.y = .02;
+    const hat = new THREE.Group(); hat.add(brim, crown, band);
+    hat.position.set(0, bodyTop, 0);
+    hat.rotation.z = (rand() - .5) * .06;  // au plus ±0,03 rad
     group.add(hat);
-    top += .15;
   }
   shadowed(group);
   const root = new THREE.Group(); root.add(group);
-  group.scale.setScalar(p.height / top);
+  group.scale.setScalar(p.height / (bodyTop - bodyBottom));
   const t = tracker();
   return { object: root, dispose: () => t.dispose(root) };
 };

@@ -1,7 +1,7 @@
 // Panneaux de l'éditeur : bibliothèque, hiérarchie et inspecteur.
 import { ELEMENT_TYPES, baseObjectLabel, describeBaseObject, isBaseId, isEffectObject } from '../scene-data.js';
 import { nameCounts } from '../scene-overlay.js';
-import { PARAM_LABELS, VALUE_LABELS, el, field, vectorField } from './fields.js';
+import { PARAM_LABELS, VALUE_LABELS, el, field, signedStep, vectorField } from './fields.js';
 
 const TYPE_ICONS = { tree: '🌲', gift: '🎁', candle: '🕯', light: '💡', primitive: '◼', model: '⬡',
   tracks: '👣', snowdrift: '❄', snowman: '☃', lantern: '🏮', logpile: '🪵', sled: '🛷' };
@@ -233,10 +233,36 @@ function section(title, ...children) {
 }
 
 function transformFields(ed, value, commit) {
+  const commitScale = v => commit('scale', v.map(n => n === 0 ? .001 : n));
+  const scale = vectorField('Échelle', value.scale, {
+    key: 'scale', step: .05, onCommit: commitScale,
+    nudges: [0.9, 1.1], nudgeMode: 'multiply',
+    nudgeLabel: (factor) => `${factor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - factor) * 100)} %`,
+    nudgeTitle: (factor, axis) => factor < 1
+      ? `Réduire de ${Math.round((1 - factor) * 100)} % sur ${axis.toUpperCase()}`
+      : `Agrandir de ${Math.round((factor - 1) * 100)} % sur ${axis.toUpperCase()}`
+  });
+  // Échelle uniforme : multiplie les trois axes d'un coup, sous le champ.
+  const uniform = (factor, text, title) => el('button', {
+    type: 'button', className: 'ed-nudge', textContent: text, title,
+    onclick: () => {
+      const next = [...scale.querySelectorAll('input[data-axis]')].map(input => Math.max(.01, Number(input.value) * factor));
+      scale.update(next.map(n => +n.toFixed(3)));
+      commitScale(next);
+    }
+  });
+  scale.append(el('div', { className: 'ed-nudges ed-uniform' },
+    el('span', { className: 'ed-nudge-caption', textContent: 'Échelle uniforme' }),
+    uniform(0.9, '−10 %', 'Réduire l’échelle de 10 % sur les trois axes'),
+    uniform(1.1, '+10 %', 'Agrandir l’échelle de 10 % sur les trois axes')));
   const fields = [
     vectorField('Position', value.position, { key: 'position', step: .01, onCommit: v => commit('position', v) }),
-    vectorField('Rotation (°)', value.rotation, { key: 'rotation', step: 5, onCommit: v => commit('rotation', v) }),
-    vectorField('Échelle', value.scale, { key: 'scale', step: .05, onCommit: v => commit('scale', v.map(n => n === 0 ? .001 : n)) })
+    vectorField('Rotation (°)', value.rotation, {
+      key: 'rotation', step: 5, onCommit: v => commit('rotation', v),
+      nudges: [-15, -1, 1, 15], nudgeMode: 'add',
+      nudgeTitle: (amount, axis) => `Tourner de ${signedStep(amount)}° autour de ${axis.toUpperCase()}`
+    }),
+    scale
   ];
   ed.transformInputs = fields;
   return fields;

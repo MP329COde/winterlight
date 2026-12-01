@@ -304,6 +304,8 @@ function roomShading(material, uniforms, { plaster = false, planks = false } = {
           // Lumière du feu renvoyée par la pièce : décroît avec la distance au foyer.
           vec3 d = vRoomPos - roomFirePos;
           float fall = 1.0 / (1.0 + dot(d, d) * .45);
+          // Seule la pièce devant l'ouverture reçoit ce rebond : derrière les jambages, rien.
+          fall *= smoothstep(-.15, .7, d.z);
           reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, .5, .2) * roomFire * fall;
         }`);
   };
@@ -475,7 +477,13 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   };
   const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });
   const slate = new THREE.MeshStandardMaterial({ ...slateSet, roughness: .55, metalness: .05 });
-  sootWall('firebox-back', 2.1, 2.7, .1, 0, 1.35, -3.55, [28, 36, 1]);
+  // Fond du foyer jusqu'à 2,15 m, puis l'avaloir : une ouverture noire sur toute la largeur utile
+  // où la fumée s'engouffre dans le conduit (sans elle, flammes et fumée semblaient s'évaporer
+  // contre un plafond plein). Deux retours de briques l'encadrent.
+  sootWall('firebox-back', 2.1, 2.15, .1, 0, 1.075, -3.55, [28, 29, 1]);
+  for (const side of [-1, 1]) sootWall(`firebox-throat-cheek-${side < 0 ? 'left' : 'right'}`, .3, .55, .1, side * .9, 2.425, -3.55, [4, 8, 1]);
+  const throat = addMesh(hearth, new THREE.BoxGeometry(1.5, .55, .16), new THREE.MeshBasicMaterial({ color: 0x030202 }), 0, 2.425, -3.62);
+  throat.name = 'firebox-throat'; throat.castShadow = throat.receiveShadow = false; throat.userData.noAO = true;
   sootWall('firebox-side-left', .08, 2.7, 1, -1.02, 1.35, -3.1, [1, 36, 14]);
   sootWall('firebox-side-right', .08, 2.7, 1, 1.02, 1.35, -3.1, [1, 36, 14]);
   addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55).name = 'hearth-slab';
@@ -588,10 +596,13 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   fireLight.name = 'fire-light';
   // Au milieu des flammes, à l'aplomb de l'ouverture et assez haut : trop près des bûches,
   // l'atténuation en 1/d² surexposait l'écorce (gris clair) et le fond de suie.
-  fireLight.position.set(0, 1.45, -2.42);
+  // Un peu en retrait dans le foyer : les jambages de la cheminée font écran et les murs situés
+  // derrière eux restent dans l'ombre (la lumière ne « traverse » plus le muret).
+  fireLight.position.set(0, 1.45, -2.56);
   fireLight.castShadow = true;
-  fireLight.shadow.mapSize.set(512, 512);
-  fireLight.shadow.bias = -.002; fireLight.shadow.radius = 6;
+  fireLight.shadow.mapSize.set(1024, 1024);
+  // Biais normal plutôt que biais de profondeur seul : pas d'« acné » ni de marches sur l'enduit.
+  fireLight.shadow.bias = -.0006; fireLight.shadow.normalBias = .03; fireLight.shadow.radius = 3;
   fireLight.shadow.camera.near = .2;
   hearth.add(fireLight);
   // Lueur portée : le moteur fixe l'intensité à chaque image ; juste avant le rendu (et avant la
@@ -604,10 +615,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     if (!hearth.parent) return;
     lifeTime.value = fireMaterial.uniforms.time.value;
     reflections.update(args[0]);
-    const f = fireFlicker(fireMaterial.uniforms.time.value);
+    const f = fireFlicker(fireMaterial.uniforms.time.value, fireMaterial.uniforms.loopPeriod.value);
     if (fireLight.intensity !== flickerState.written) flickerState.base = fireLight.intensity;
     flickerState.written = fireLight.intensity = flickerState.base * (1 + .16 * f);
-    fireLight.position.set(fireLightHome.x + .05 * f, fireLightHome.y + .04 * f, fireLightHome.z);
+    // Déplacement infime : au-delà, les bords d'ombre « grouillent » d'une image à l'autre sur les murs.
+    fireLight.position.set(fireLightHome.x + .008 * f, fireLightHome.y + .006 * f, fireLightHome.z);
   };
   if (room) refineRoom(root, room, roomSpec, fireLight, hearth);
   // Applique murale allumée sur le mur de gauche : un peu de lumière chaude dans la pénombre,
@@ -719,7 +731,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       flame.add(glow);
       holder.add(flame); candle.add(holder); candleFlames.push(flame);
       candle.position.set(x, 3.7, -2.5); candles.add(candle);
-      const light = new THREE.PointLight(0xffa24a, .55, 3, 2);
+      // Une bougie éclaire peu : quelques dizaines de centimètres autour d'elle (la hotte juste
+      // derrière était surexposée avec .55 sur 3 m).
+      const light = new THREE.PointLight(0xffa24a, .18, 1.8, 2);
       light.name = `candle-light-${index + 1}`;
       // Juste au-dessus de la flamme, dans l'axe : la cire proche n'est éclairée qu'en lumière rasante
       // (elle garde sa matière) ; la pièce reçoit la même lumière.

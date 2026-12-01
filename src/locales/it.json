@@ -623,5 +623,19 @@
  "Heure et date, déplacées régulièrement pour ménager l’écran.": "Ora e data, spostate regolarmente per proteggere lo schermo.",
  "Présentation": "Presentazione",
  "Mode présentation : plein écran avec travelling lent, pour une télévision": "Modalità presentazione: schermo intero con carrellata lenta, per una TV.",
- "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "Impossibile leggere questa immagine. Prova un’altra foto (JPEG, PNG o WebP)."
+ "Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).": "Impossibile leggere questa immagine. Prova un’altra foto (JPEG, PNG o WebP).",
+ "Chocolat chaud": "Cioccolata calda",
+ "Fume puis refroidit": "Fuma, poi si raffredda",
+ "Toujours fumant": "Sempre fumante",
+ "Sans vapeur": "Senza vapore",
+ "Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.": "Realistico: una tazza fresca ogni 45 minuti, che smette di fumare mentre si raffredda.",
+ "Assistance et journal technique": "Assistenza e registro tecnico",
+ "Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.": "Un problema? Segnalatelo: il registro (al massimo 100 eventi tecnici, senza nomi di file né contenuto delle impostazioni) viene salvato sul computer, da allegare alla segnalazione. Non viene inviato nulla automaticamente.",
+ "Signaler un problème": "Segnala un problema",
+ "Problème : ": "Problema: ",
+ "Ce que j’ai fait :": "Cosa ho fatto:",
+ "Ce que j’ai vu :": "Cosa ho visto:",
+ "Ce que j’attendais :": "Cosa mi aspettavo:",
+ "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Registro: allegate il file winterlight-journal.json appena salvato.",
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Registro salvato. Allegatelo alla segnalazione che si apre."
 }
