@@ -53,3 +53,11 @@ export function createTreeRelief(model, quality) {
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// Sapins des créations installées depuis la bibliothèque : ajoutés aux modèles personnalisés.
+export function addLibraryTrees(definitions) {
+  const entries = definitions.filter(def => def && typeof def.id === 'string').map(def => [def.id, def]);
+  if (!entries.length) return TREE_MODELS;
+  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, [...customFiles, ...entries], { onError }));
+  return TREE_MODELS;
+}

@@ -16,8 +16,11 @@ const OVERLAY = 'scene-overlay';
 // tout juste importé est servi directement depuis le dossier du projet.
 const shippedModels = import.meta.env
   ? import.meta.glob('/content/models/*.{glb,gltf}', { eager: true, query: '?url&no-inline', import: 'default' }) : {};
+// Modèles des créations installées depuis la bibliothèque : chemin content/models/… → URL.
+const libraryModels = new Map();
+export function registerLibraryModel(path, url) { libraryModels.set(path, url); }
 export function modelUrl(path) {
-  return shippedModels[`/${path}`] ?? (import.meta.env?.DEV ? `/${path}` : null);
+  return shippedModels[`/${path}`] ?? libraryModels.get(path) ?? (import.meta.env?.DEV ? `/${path}` : null);
 }
 
 const tmpColor = new THREE.Color();

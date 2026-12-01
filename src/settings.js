@@ -63,6 +63,8 @@ const schema = {
   automatic: bool, wallpaperPaused: bool,
   // Recherche quotidienne des mises à jour (application de bureau).
   autoUpdate: bool,
+  // Rotation automatique des fonds parmi les favoris (src/rotation.js).
+  rotation: choice('off', 'hourly', 'daily'),
   theme: choice('midnight', 'snowlight', 'system'),
   language: choice('auto', ...LANGUAGES),
   onboarded: bool,
@@ -112,7 +114,7 @@ export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, autoUpdate: true, theme: 'midnight', language: 'auto', onboarded: false,
+  automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,

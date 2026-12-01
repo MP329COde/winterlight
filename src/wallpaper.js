@@ -1,4 +1,5 @@
 import { Engine } from './engine.js';
+import { SCENES } from './scene-registry.js';
 import { loadSettings, validateSettings } from './settings.js';
 import { pauseReasons, wallpaperSettings, nextMemoryStep } from './host-rules.js';
 import { invoke } from '@tauri-apps/api/core';
@@ -117,6 +118,11 @@ if (native) {
     if (nextGeneration < generation || (nextGeneration === generation && nextRevision <= revision)) return;
     try {
       const next = JSON.parse(payload);
+      // Scène installée depuis la bibliothèque après le démarrage de cette fenêtre : on recharge
+      // une fois pour l'enregistrer (src/main.js › loadInstalledLibrary).
+      if (typeof next.scene === 'string' && !SCENES.includes(next.scene) && !sessionStorage.getItem(`reload:${next.scene}`)) {
+        sessionStorage.setItem(`reload:${next.scene}`, '1'); location.reload(); return;
+      }
       generation = nextGeneration; revision = nextRevision;
       applySettings(next);
     } catch (error) {

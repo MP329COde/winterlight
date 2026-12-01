@@ -5441,12 +5441,17 @@ dependencies = [
 name = "winterlight"
 version = "0.2.0"
 dependencies = [
+ "flate2",
  "gtk",
  "gtk-layer-shell",
  "objc2",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sysinfo",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",

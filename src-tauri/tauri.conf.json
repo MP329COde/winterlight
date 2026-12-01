@@ -29,7 +29,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$RESOURCE/baked/**"
+          "$RESOURCE/baked/**",
+          "$APPDATA/library/**"
         ]
       }
     }

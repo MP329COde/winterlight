@@ -79,15 +79,26 @@ export async function probeVideo(url, expectedBytes) {
 // Boucle à diffuser pour ces réglages : exacte si livrée, sinon la plus proche de la même scène.
 // Une boucle défectueuse est écartée au profit de la suivante ; sans boucle valide, null : la scène
 // reste rendue en temps réel.
+// Boucles des créations installées depuis la bibliothèque (src/library-runtime.js) : même forme
+// que les entrées de l'index, avec base, l'URL de leur dossier baked/.
+const libraryLoops = [];
+export function registerLibraryLoop(entry) {
+  if (!validEntry(entry) || typeof entry.base !== 'string') return;
+  const index = libraryLoops.findIndex(item => item.dir === entry.dir);
+  if (index >= 0) libraryLoops.splice(index, 1);
+  libraryLoops.push(entry);
+}
+const urlFor = (entry, path) => entry.base ? Promise.resolve(`${entry.base}${path}`) : bakedUrl(path);
+
 export async function findShipped(settings) {
-  const entries = await shippedEntries();
+  const entries = [...await shippedEntries(), ...libraryLoops];
   for (let attempt = 0; attempt < 4; attempt++) {
     const choice = pickVariant(entries.filter(entry => !broken.has(entry.dir)), settings);
     if (!choice) return null;
     const { entry } = choice, dir = entry.dir;
-    const manifest = await bakedUrl(`${dir}/manifest.json`).then(url => fetch(url, { cache: 'no-cache' }))
+    const manifest = await urlFor(entry, `${dir}/manifest.json`).then(url => fetch(url, { cache: 'no-cache' }))
       .then(r => r.ok ? r.json() : null).catch(() => null);
-    const video = manifestMatches(manifest, entry) ? await bakedUrl(`${dir}/${manifest.video}`) : null;
+    const video = manifestMatches(manifest, entry) ? await urlFor(entry, `${dir}/${manifest.video}`) : null;
     if (!video || !(await probeVideo(video, manifest.bytes))) {
       broken.add(dir);
       console.warn(`Boucle précalculée « ${entry.id ?? dir} » invalide : ${video ? 'vidéo absente ou tronquée' : 'manifeste incohérent'} ; repli.`);
@@ -95,7 +106,7 @@ export async function findShipped(settings) {
     }
     return {
       manifest, source: 'ci', exact: choice.exact, variant: entry.id, dir,
-      video, poster: manifest.poster ? await bakedUrl(`${dir}/${manifest.poster}`) : null
+      video, poster: manifest.poster ? await urlFor(entry, `${dir}/${manifest.poster}`) : null
     };
   }
   return null;

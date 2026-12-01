@@ -2,6 +2,7 @@
 
 mod desktop;
 mod host;
+mod library;
 mod screensaver;
 mod still;
 #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
@@ -292,6 +293,7 @@ fn main() {
             host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
             still::set_still_wallpaper, still::restore_still_wallpaper,
+            library::library_list, library::library_install, library::library_installed, library::library_remove,
             smoke::smoke_result, smoke::smoke_render, smoke::smoke_sync, smoke::smoke_synced,
             smoke::smoke_pause_begin, smoke::smoke_paused, smoke::smoke_finish, smoke::smoke_tray
         ])
@@ -326,7 +328,11 @@ fn main() {
         screensaver::stop_screensaver,
         screensaver::install_system_screensaver,
         still::set_still_wallpaper,
-        still::restore_still_wallpaper
+        still::restore_still_wallpaper,
+        library::library_list,
+        library::library_install,
+        library::library_installed,
+        library::library_remove
     ]);
 
     builder

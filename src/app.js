@@ -5,6 +5,8 @@ import { Engine } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
 import { pauseReasons } from './host-rules.js';
+import { nextRotation, rotationPick } from './rotation.js';
+import { mountLibraryPanel } from './library-panel.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
@@ -68,6 +70,7 @@ app.innerHTML = `
     <nav aria-label="Navigation principale">
       <a href="#accueil" aria-label="Vue d’ensemble">${icon('home')}<span>Vue d’ensemble</span></a>
       <a href="#scenes" aria-label="Scènes">${icon('scenes')}<span>Scènes</span></a>
+      <a href="#bibliotheque" aria-label="Bibliothèque">${icon('library')}<span>Bibliothèque</span></a>
       <a href="#bureau" aria-label="Bureau et écrans">${icon('display')}<span>Bureau et écrans</span></a>
       <a href="#personnalisation" aria-label="Personnalisation">${icon('decor')}<span>Personnalisation</span></a>
       <a href="#rendu" aria-label="Rendu photoréaliste">${icon('effects')}<span>Rendu photoréaliste</span></a>
@@ -104,9 +107,11 @@ app.innerHTML = `
         <div class="summary"><div><span>SCÈNE</span><strong id="summary-scene"></strong></div><div><span>PROFIL GRAPHIQUE</span><strong id="summary-profile"></strong></div><div><span>RENDU</span><strong id="summary-render"></strong></div><div><span>FOND D’ÉCRAN</span><strong id="wallpaper-status" data-state="unavailable">Non disponible</strong></div></div>
       </section>
       <section id="scenes" class="panel scenes-panel">
-        <p class="eyebrow">BIBLIOTHÈQUE</p><h2>Choisir une scène</h2>
+        <p class="eyebrow">COLLECTION</p><h2>Choisir une scène</h2>
         <p class="intro">Cinq ambiances et seize décors reconstruits en 3D, animés et personnalisables.</p>
-        <button id="filter-favorites" type="button" class="button secondary" aria-pressed="false">Afficher les favoris</button>
+        <div class="scene-tools"><button id="filter-favorites" type="button" class="button secondary" aria-pressed="false">Afficher les favoris</button>
+        <label class="field inline-field">Rotation des favoris<select id="rotation"><option value="off">Désactivée</option><option value="hourly">Un fond par heure</option><option value="daily">Un fond par jour</option></select></label></div>
+        <p id="rotation-hint" class="hint" hidden>Ajoutez au moins deux favoris pour la rotation.</p>
         <p id="favorites-empty" class="hint" hidden>Aucune scène favorite. Désactivez le filtre pour en ajouter.</p>
         <div class="scene-choices">
           <div class="scene-card" data-scene-card="fireplace"><button type="button" class="scene-choice" data-scene="fireplace" aria-pressed="false"><strong>Cheminée d’hiver</strong><small>Feu, bougies et sapin</small></button><button type="button" class="favorite" data-favorite="fireplace" aria-pressed="false">Ajouter aux favoris</button></div>
@@ -118,6 +123,14 @@ app.innerHTML = `
         </div>
         <label class="field" data-photo-only hidden>Décor 3D<select id="photoIndex">${referenceScenes.map((recipe, i) => `<option value="${i}">${recipe.name}</option>`).join('')}</select><span class="hint">Reconstruction des références : éléments en volume, éclairage physique et effets réglables. Ce ne sont pas des copies exactes des photographies.</span></label>
         <button id="previous-scene" type="button" class="button secondary" disabled>Revenir à la scène précédente</button>
+      </section>
+      <section id="bibliotheque" class="panel library-panel">
+        <p class="eyebrow">CRÉATIONS PARTAGÉES</p>
+        <h2>Bibliothèque</h2>
+        <p class="lede">Fonds créés avec l’éditeur et partagés par d’autres personnes, examinés avant publication. Installez-les en un clic : ils rejoignent vos scènes.</p>
+        <div class="hero-actions"><button id="library-refresh" type="button" class="button secondary">Actualiser</button></div>
+        <p id="library-status" class="hint" role="status"></p>
+        <ul id="library-list" class="library-list" aria-label="Créations"></ul>
       </section>
       <section id="bureau" class="panel desktop-panel">
         <p class="eyebrow">INTÉGRATION AU SYSTÈME</p><h2>Bureau et écrans</h2>
@@ -436,6 +449,8 @@ function update(save = true) {
   $('filter-favorites').setAttribute('aria-pressed', String(favoritesOnly));
   $('filter-favorites').textContent = t(favoritesOnly ? 'Afficher toutes les scènes' : 'Afficher les favoris');
   $('favorites-empty').hidden = !favoritesOnly || settings.favorites.length > 0;
+  $('rotation').value = settings.rotation;
+  $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
   const sceneHasHearth = recipe?.hearth !== false;
   document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = !sceneHasHearth || (activeScene !== 'fireplace' && activeScene !== 'cabin'); });
   document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = activeScene !== 'forest' && activeScene !== 'night'; });
@@ -529,7 +544,7 @@ function updateLanguage() {
   } }).catch(() => {});
 }
 // Navigation : le lien actif et le fil d'Ariane suivent la section visible.
-const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
+const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bibliotheque: 'BIBLIOTHÈQUE', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
 let currentSection = 'accueil';
 function updateSection() {
   $('topbar-section').textContent = t(sectionNames[currentSection] || sectionNames.accueil);
@@ -614,6 +629,37 @@ document.querySelectorAll('[data-favorite]').forEach(button => button.addEventLi
   if (favoritesOnly && !favorites.includes(scene)) $('filter-favorites').focus();
 }));
 $('filter-favorites').addEventListener('click', () => { favoritesOnly = !favoritesOnly; update(false); });
+// Rotation : au changement de chaque période (heure ou jour local), le fond du moment est choisi
+// parmi les favoris ; un choix manuel reste affiché jusqu'à la période suivante.
+let rotationTimer = 0, rotationPeriodKey = null;
+function applyRotation(force = false) {
+  clearTimeout(rotationTimer);
+  const pick = rotationPick(settings.favorites, settings.rotation);
+  if (!pick) return;
+  // Clé de la période : son instant de fin (arrondi à la minute).
+  const key = `${settings.rotation}:${Math.round((Date.now() + nextRotation(settings.rotation)) / 60e3)}`;
+  if (force || key !== rotationPeriodKey) {
+    rotationPeriodKey = key;
+    if (pick.scene === 'photo' && Number.isInteger(pick.photoIndex) && pick.photoIndex !== settings.photoIndex) {
+      settings = { ...settings, photoIndex: pick.photoIndex, skyMood: referenceScenes[pick.photoIndex].mood };
+      if (settings.scene === 'photo') update();
+    }
+    if (pick.scene !== settings.scene) selectScene(pick.scene);
+  }
+  rotationTimer = setTimeout(() => applyRotation(), Math.min(nextRotation(settings.rotation) + 1000, 3600e3));
+}
+$('rotation').addEventListener('change', event => {
+  settings = { ...settings, rotation: event.target.value }; update();
+  rotationPeriodKey = null; applyRotation(true);
+});
+applyRotation(true);
+// Bibliothèque partagée : après une installation, la scène installée est choisie et la page est
+// rechargée (les créations sont enregistrées au démarrage, src/main.js).
+mountLibraryPanel({ $, native, escapeHtml, onInstalled: id => {
+  if (id) settings = { ...settings, scene: id };
+  update();
+  setTimeout(() => location.reload(), 600);
+} });
 $('previous-scene').addEventListener('click', () => { if (previousScene) selectScene(previousScene); });
 for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input', event => {
   settings = { ...settings, profile: 'custom', [key]: Number(event.target.value) }; update();
