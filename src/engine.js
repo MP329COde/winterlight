@@ -656,7 +656,7 @@ export class Engine {
     this.fireMaterial.uniforms.time.value = this.time;
     this.fireMaterial.uniforms.strength.value = this.settings.fireStrength * this.combustion;
     if (this.fireSimulation) {
-      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind);
+      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind, !this.baking);
       this.fireMaterial.uniforms.fluid.value = this.fireSimulation.texture;
     }
     this.embers?.update(dt, this.settings.fireStrength * this.combustion, this.settings.wind);

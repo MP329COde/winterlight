@@ -103,15 +103,24 @@ export class FireSimulation {
     } finally { this.renderer.setRenderTarget(previousTarget); }
   }
 
-  step(dt, time, strength, wind = 0) {
+  // Pas fixe de 1/60 s quelle que soit la fréquence d'affichage (30, 60, 144 Hz…) : l'advection
+  // semi-lagrangienne diffuse un peu à chaque pas, un pas par image rendrait le feu plus flou
+  // et deux fois plus coûteux à 144 i/s. Au plus 4 pas par image après un ralentissement.
+  // Le précalcul (fixed = false) garde son propre pas, déjà fin et régulier.
+  step(dt, time, strength, wind = 0, fixed = true) {
+    const STEP = fixed ? 1 / 60 : Math.min(Math.max(dt, 1e-4), .1);
+    this.pending = fixed ? Math.min((this.pending ?? STEP) + Math.max(0, dt), STEP * 4) : STEP;
     const uniforms = this.material.uniforms;
-    uniforms.previous.value = this.texture;
-    uniforms.dt.value = Math.min(dt, .1);
-    uniforms.time.value = time;
     uniforms.strength.value = strength;
     uniforms.wind.value = wind;
-    this.index = 1 - this.index;
-    this.draw(this.targets[this.index]);
+    uniforms.dt.value = STEP;
+    while (this.pending >= STEP - 1e-6) {
+      this.pending -= STEP;
+      uniforms.previous.value = this.texture;
+      uniforms.time.value = time - this.pending;
+      this.index = 1 - this.index;
+      this.draw(this.targets[this.index]);
+    }
   }
 
   get texture() { return this.targets[this.index].texture; }
