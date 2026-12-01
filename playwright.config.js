@@ -19,6 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort`,
+    env: { WINTERLIGHT_E2E: '1' },
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false
   }

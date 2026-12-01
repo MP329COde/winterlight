@@ -47,5 +47,8 @@ export default defineConfig({
     name: 'winterlight-baked',
     configureServer(server) { server.middlewares.use(bakedMiddleware); },
     configurePreviewServer(server) { server.middlewares.use(bakedMiddleware); }
-  }]
+  }],
+  // Tests de bout en bout : ni rechargement à chaud ni surveillance des fichiers, pour qu'une
+  // modification pendant la suite ne recharge pas les pages en cours de test.
+  ...(process.env.WINTERLIGHT_E2E ? { server: { hmr: false, watch: null } } : {})
 });
