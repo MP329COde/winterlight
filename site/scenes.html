@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scènes — Winterlight</title>
+  <meta name="description" content="Les 21 scènes animées de Winterlight : cheminée, forêt sous l’aurore, sapin, chalets, terrasses et villages enneigés.">
+  <meta property="og:image" content="media/scenes/forest.webp">
+  <meta name="theme-color" content="#071713">
+  <link rel="icon" href="media/mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--#header scenes-->
+<main id="contenu">
+  <section class="page-hero">
+    <div class="bg" aria-hidden="true"><img src="media/scenes/photo-15.webp" alt=""></div>
+    <div class="wrap">
+      <p class="eyebrow reveal">Galerie</p>
+      <h1 class="reveal" style="--d:.1s">Vingt et une scènes, toutes en mouvement.</h1>
+      <p class="lede reveal" style="--d:.2s">Survolez une scène pour la voir vivre, ou ouvrez-la en grand. Chaque extrait est tiré de la boucle livrée avec l’application, rendue en 2560 × 1440 par son moteur.</p>
+    </div>
+  </section>
+
+  <section class="section tight" style="padding-top:0">
+    <div class="wrap">
+      <div class="filters" data-target="#gallery" role="group" aria-label="Filtrer les scènes">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">Toutes</button>
+        <button class="chip" type="button" data-filter="interieur" aria-pressed="false">Intérieur</button>
+        <button class="chip" type="button" data-filter="exterieur" aria-pressed="false">Extérieur</button>
+        <button class="chip" type="button" data-filter="feu" aria-pressed="false">Au coin du feu</button>
+        <button class="chip" type="button" data-filter="terrasse" aria-pressed="false">Terrasses et balcons</button>
+        <button class="chip" type="button" data-filter="aurore" aria-pressed="false">Aurore boréale</button>
+      </div>
+      <div class="gallery" id="gallery">
+{{gallery}}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Deux façons de rendre</p>
+        <h2 class="reveal">Photographique, ou en temps réel.</h2>
+        <p class="lede reveal">Par défaut, Winterlight diffuse ces boucles précalculées : la meilleure image, décodée par le matériel, presque sans calcul. Dès que vous personnalisez une scène, le moteur temps réel prend le relais et applique vos réglages à l’instant.</p>
+        <div class="actions reveal"><a class="button ghost" href="personnaliser.html">Voir ce que l’on peut régler</a></div>
+      </div>
+      <div class="app-window reveal-scale">
+        <div class="chrome"><i></i><i></i><i></i><span>Winterlight — Scènes</span></div>
+        <div class="screen"><img class="on" src="media/app/scenes.webp" alt="Section Scènes de l’application, avec la rotation des favoris" loading="lazy" width="2200" height="1375"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Scène en mouvement">
+    <button class="icon-btn close" type="button" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+    <button class="icon-btn nav prev" type="button" aria-label="Scène précédente"><svg><use href="#i-left"/></svg></button>
+    <button class="icon-btn nav next" type="button" aria-label="Scène suivante"><svg><use href="#i-right"/></svg></button>
+    <figure><video muted loop playsinline controls></video><figcaption><strong></strong><span></span></figcaption></figure>
+  </div>
+</main>
+<!--#footer-->
+</body>
+</html>

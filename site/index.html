@@ -4,145 +4,186 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Winterlight — l’hiver en fond d’écran animé</title>
-  <meta name="description" content="Winterlight : fonds d’écran animés photoréalistes d’hiver et de Noël pour macOS, Windows et Linux. Cheminée, forêt enneigée, sapin, chalet. Gratuit.">
+  <meta name="description" content="Winterlight : fonds d’écran animés photoréalistes d’hiver et de Noël pour macOS, Windows et Linux. 21 scènes, personnalisation complète, éditeur intégré. Gratuit.">
   <meta property="og:title" content="Winterlight — l’hiver en fond d’écran animé">
   <meta property="og:description" content="Fonds d’écran animés photoréalistes d’hiver et de Noël, gratuits, pour macOS, Windows et Linux.">
-  <meta property="og:image" content="images/fireplace.jpg">
-  <link rel="icon" href="images/icon.png">
+  <meta property="og:image" content="media/hero.webp">
+  <meta name="theme-color" content="#071713">
+  <link rel="icon" href="media/mark.svg">
+  <link rel="preload" href="fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="#"><img src="images/icon.png" alt="" width="28" height="28"> Winterlight</a>
-    <nav aria-label="Sections">
-      <a href="#fonctions">Fonctions</a>
-      <a href="#galerie">Galerie</a>
-      <a href="#installer">Installer</a>
-      <a href="#bibliotheque">Bibliothèque</a>
-      <a href="#faq">Questions</a>
-    </nav>
-    <a class="button small" href="#telecharger">Télécharger</a>
-  </header>
+<!--#header accueil-->
+<main id="contenu">
+  <section class="hero">
+    <div class="hero-media" aria-hidden="true">
+      <video src="media/hero.mp4" poster="media/hero.webp" autoplay muted loop playsinline></video>
+    </div>
+    <div class="hero-text">
+      <p class="eyebrow reveal">Fond d’écran animé · gratuit</p>
+      <h1 class="reveal" style="--d:.1s">L’hiver, au coin du feu, <em class="display">sur votre bureau.</em></h1>
+      <p class="lede reveal" style="--d:.2s">Des scènes d’hiver photoréalistes et vivantes : le feu crépite, la neige tombe, le sapin scintille. Derrière vos icônes, en économiseur d’écran ou sur la télévision du salon.</p>
+      <div class="actions reveal" style="--d:.3s">
+        <a class="button primary large" href="installer.html" data-download><svg><use href="#i-download"/></svg><span>Télécharger Winterlight</span></a>
+        <a class="button ghost large" href="demo/"><svg><use href="#i-play"/></svg>Essayer dans le navigateur</a>
+      </div>
+      <p class="hint reveal" style="--d:.4s" data-download-hint>macOS, Windows et Linux · gratuit, sans compte ni publicité</p>
+    </div>
+    <span class="scroll-cue" aria-hidden="true"></span>
+  </section>
 
-  <main>
-    <section class="hero">
-      <video class="hero-video" src="images/hero.mp4" poster="images/fireplace.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
-      <div class="hero-shade"></div>
-      <div class="hero-text">
-        <p class="eyebrow">FOND D’ÉCRAN ANIMÉ · GRATUIT</p>
-        <h1>L’hiver, au coin du feu,<br>sur votre bureau.</h1>
-        <p class="lede">Des scènes d’hiver photoréalistes et vivantes — feu qui crépite, neige qui tombe, sapin illuminé — derrière vos icônes, en économiseur d’écran ou sur une télévision.</p>
-        <div class="actions" id="telecharger">
-          <a class="button primary" id="download-main" href="https://github.com/MP329COde/winterlight-releases/releases/latest">Télécharger Winterlight</a>
-          <a class="button ghost" href="#installer">Comment installer</a>
+  <section class="section tight">
+    <div class="wrap">
+      <div class="stats reveal">
+        <div><strong data-count="21">21</strong><span>scènes animées, intérieures et extérieures</span></div>
+        <div><strong data-count="32">32</strong><span>modèles de sapins, à dessiner soi-même</span></div>
+        <div><strong>2560<small style="font-size:.5em">×</small>1440</strong><span>boucles photographiques précalculées</span></div>
+        <div><strong data-count="0">0</strong><span>donnée envoyée : tout reste sur votre ordinateur</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="application">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">L’application, telle qu’elle est</p>
+        <h2 class="reveal">Une ambiance à composer, pas une simple image.</h2>
+        <p class="lede reveal">Chaque capture ci-dessous vient de l’application réelle, sans retouche. Choisissez une section pour la voir.</p>
+      </div>
+      <div class="tour reveal-scale" data-ms="6500">
+        <div class="tour-tabs" role="tablist" aria-label="Sections de l’application">
+          <button role="tab" data-shot="accueil" data-title="Winterlight — Vue d’ensemble"><strong>Vue d’ensemble</strong><span>L’aperçu en direct de votre scène, la présentation plein écran et les réglages essentiels.</span></button>
+          <button role="tab" data-shot="scenes" data-title="Winterlight — Scènes"><strong>Scènes</strong><span>Cinq ambiances et seize décors, des favoris et leur rotation chaque heure ou chaque jour.</span></button>
+          <button role="tab" data-shot="personnalisation" data-title="Winterlight — Personnalisation"><strong>Personnalisation</strong><span>Prénom sur le cadeau, photo au mur, sapin, feu, neige, guirlandes : tout se règle.</span></button>
+          <button role="tab" data-shot="rendu" data-title="Winterlight — Rendu photoréaliste"><strong>Rendu photoréaliste</strong><span>Étalonnage, exposition, profondeur de champ, grain : des réglages de caméra.</span></button>
+          <button role="tab" data-shot="performances" data-title="Winterlight — Performances"><strong>Performances</strong><span>Images par seconde, résolution, pause sur batterie, en plein écran ou quand la machine chauffe.</span></button>
+          <button role="tab" data-shot="editor-scene" data-title="Winterlight — Éditeur de scènes"><strong>Éditeur de scènes</strong><span>Placez sapins, cadeaux, bougies et lumières dans la vue 3D, puis partagez votre création.</span></button>
         </div>
-        <p class="hint" id="download-hint">macOS, Windows et Linux · version la plus récente</p>
+        <div class="app-window">
+          <div class="chrome"><i></i><i></i><i></i><span>Winterlight</span></div>
+          <div class="screen">
+            <img data-shot="accueil" class="on" src="media/app/accueil.webp" alt="Vue d’ensemble de Winterlight : aperçu en direct de la cheminée d’hiver" width="2200" height="1375">
+            <img data-shot="scenes" src="media/app/scenes.webp" alt="Section Scènes : cartes des ambiances et rotation des favoris" loading="lazy" width="2200" height="1375">
+            <img data-shot="personnalisation" src="media/app/personnalisation.webp" alt="Section Personnalisation : prénom du cadeau, photo du cadre, modèles du décor" loading="lazy" width="2200" height="1375">
+            <img data-shot="rendu" src="media/app/rendu.webp" alt="Section Rendu photoréaliste et ambiance sonore" loading="lazy" width="2200" height="1375">
+            <img data-shot="performances" src="media/app/performances.webp" alt="Section Performances : profil graphique, images par seconde, résolution" loading="lazy" width="2200" height="1375">
+            <img data-shot="editor-scene" src="media/app/editor-scene.webp" alt="Éditeur de scènes : bibliothèque d’éléments, vue 3D et inspecteur" loading="lazy" width="2200" height="1320">
+          </div>
+        </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="fonctions" class="section">
-      <p class="eyebrow">FONCTIONS</p>
-      <h2>Une ambiance, pas une simple image.</h2>
-      <div class="cards">
-        <article><h3>Photoréaliste</h3><p>Lumière physique, matériaux réalistes, reflets dans les vitres, feu simulé, neige qui se dépose. Des boucles précalculées offrent la meilleure qualité sans charger votre machine.</p></article>
-        <article><h3>Sous vos icônes</h3><p>Le fond animé se place derrière les icônes, sur chaque écran. Il se met en pause en plein écran, sur batterie ou quand la machine chauffe.</p></article>
-        <article><h3>Rotation des favoris</h3><p>Un fond différent chaque heure ou chaque jour, parmi vos scènes préférées.</p></article>
-        <article><h3>Personnalisation</h3><p>Votre prénom sur l’étiquette d’un cadeau, votre photo dans le cadre au mur. Couleur des guirlandes, sapin, neige, feu, cadrage : tout se règle.</p></article>
-        <article><h3>Économiseur et présentation</h3><p>Travelling lent et horloge discrète en économiseur d’écran ; mode présentation plein écran pour une télévision.</p></article>
-        <article><h3>Créations partagées</h3><p>L’éditeur intégré permet de composer ses propres scènes et de les proposer à la bibliothèque, examinée avant publication.</p></article>
+  <section class="section" id="fonctions">
+    <div class="glow-bg"></div>
+    <div class="wrap">
+      <div class="head center">
+        <p class="eyebrow">Fonctions</p>
+        <h2 class="reveal">Pensé pour rester allumé tout l’hiver.</h2>
       </div>
-    </section>
+      <div class="features" data-stagger>
+        <article class="feature"><div class="ico"><svg><use href="#i-fire"/></svg></div><h3>Photoréaliste</h3><p>Lumière physique, matériaux réalistes, feu simulé, neige qui se dépose. Les boucles précalculées offrent la meilleure image sans charger votre machine.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-monitor"/></svg></div><h3>Sous vos icônes</h3><p>Le fond se place derrière les icônes, sur chaque écran, avec une image fixe sur l’écran verrouillé.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-battery"/></svg></div><h3>Sobre</h3><p>Pause automatique en plein écran, sur batterie, en cas de chaleur ou de charge élevée. Vidéo décodée par le matériel.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-palette"/></svg></div><h3>À votre image</h3><p>Votre prénom sur l’étiquette d’un cadeau, votre photo au mur, la couleur des guirlandes, le ciel, le feu, le cadrage.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-clock"/></svg></div><h3>Économiseur et présentation</h3><p>Travelling lent et horloge discrète qui se déplace pour ne pas marquer l’écran. Mode présentation pour la télévision.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Créations partagées</h3><p>Composez une scène dans l’éditeur et proposez-la à la bibliothèque. Les créations acceptées s’installent en un clic.</p></article>
+      </div>
+    </div>
+  </section>
 
-    <section id="galerie" class="section">
-      <p class="eyebrow">GALERIE</p>
-      <h2>Cinq ambiances et seize décors.</h2>
-      <div class="gallery">
-        <figure><img src="images/fireplace.jpg" alt="Cheminée d’hiver avec bougies et sapin" loading="lazy"><figcaption>Cheminée d’hiver</figcaption></figure>
-        <figure><img src="images/forest.jpg" alt="Forêt enneigée sous une aurore boréale" loading="lazy"><figcaption>Forêt enchantée</figcaption></figure>
-        <figure><img src="images/tree.jpg" alt="Sapin de Noël décoré et cadeaux" loading="lazy"><figcaption>Sapin de Noël</figcaption></figure>
-        <figure><img src="images/night.jpg" alt="Nuit d’hiver en montagne" loading="lazy"><figcaption>Nuit d’hiver</figcaption></figure>
-        <figure><img src="images/cabin.jpg" alt="Intérieur de chalet avec cheminée et baies vitrées" loading="lazy"><figcaption>Chalet d’hiver</figcaption></figure>
-        <figure><img src="images/photo-02.jpg" alt="Jardin d’hiver vitré" loading="lazy"><figcaption>Jardin d’hiver vitré</figcaption></figure>
-        <figure><img src="images/photo-00.jpg" alt="Refuge dans la forêt" loading="lazy"><figcaption>Refuge dans la forêt</figcaption></figure>
-        <figure><img src="images/photo-07.jpg" alt="Salon au coin du feu" loading="lazy"><figcaption>Salon au coin du feu</figcaption></figure>
-        <figure><img src="images/photo-15.jpg" alt="Chalet illuminé sous les étoiles" loading="lazy"><figcaption>Chalet sous les étoiles</figcaption></figure>
+  <section class="section tight" aria-labelledby="titre-scenes">
+    <div class="wrap">
+      <div class="head" style="display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;max-width:none">
+        <div><p class="eyebrow">Scènes</p><h2 id="titre-scenes" class="reveal">Cinq ambiances, seize décors.</h2></div>
+        <a class="button ghost" href="scenes.html">Voir toutes les scènes en mouvement</a>
       </div>
-    </section>
+    </div>
+    <div class="marquee reveal" aria-hidden="true"><div class="marquee-track">{{marquee}}{{marquee}}</div></div>
+  </section>
 
-    <section id="installer" class="section">
-      <p class="eyebrow">INSTALLER</p>
-      <h2>Installation et premier lancement.</h2>
-      <p class="lede">Winterlight est gratuit et distribué sans certificat de signature payant (Apple, Microsoft). Le système affiche donc un avertissement au premier lancement : c’est normal, et cela ne se produit qu’une fois. Chaque mise à jour est en revanche <strong>signée et vérifiée</strong> par l’application avant installation.</p>
-      <div class="platforms">
-        <article id="macos">
-          <h3>macOS</h3>
-          <ol>
-            <li>Téléchargez le fichier <code>.dmg</code> (universel : puces Apple et Intel), ouvrez-le et glissez Winterlight dans <strong>Applications</strong>.</li>
-            <li>Au premier lancement, macOS indique que l’app « ne peut pas être vérifiée ». Ouvrez <strong>Réglages Système → Confidentialité et sécurité</strong>, puis cliquez sur <strong>Ouvrir quand même</strong> en face de Winterlight.</li>
-            <li>Variante : dans Applications, clic droit sur Winterlight → <strong>Ouvrir</strong> → <strong>Ouvrir</strong>.</li>
-          </ol>
-          <details><summary>Si macOS dit que l’app est « endommagée »</summary>
-            <p>Cela arrive avec les apps non signées téléchargées depuis un navigateur. Dans le Terminal :</p>
-            <pre><code>xattr -dr com.apple.quarantine /Applications/Winterlight.app</code></pre>
-          </details>
-        </article>
-        <article id="windows">
-          <h3>Windows</h3>
-          <ol>
-            <li>Téléchargez l’installateur <code>.exe</code> (ou <code>.msi</code>) et lancez-le.</li>
-            <li>SmartScreen affiche « Windows a protégé votre ordinateur » : cliquez sur <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</li>
-            <li>Winterlight démarre dans la zone de notification ; activez le fond depuis l’application.</li>
-          </ol>
-        </article>
-        <article id="linux">
-          <h3>Linux</h3>
-          <ol>
-            <li><strong>AppImage</strong> : rendez le fichier exécutable (<code>chmod +x Winterlight*.AppImage</code>) puis lancez-le. Il se met à jour tout seul.</li>
-            <li><strong>.deb / .rpm</strong> : installez avec votre gestionnaire de paquets ; les mises à jour se téléchargent depuis cette page.</li>
-            <li>Le fond sous les icônes fonctionne sous GNOME et KDE (X11 et Wayland avec layer-shell).</li>
-          </ol>
-        </article>
-      </div>
-      <div class="note">
-        <h3>Pourquoi ces avertissements ?</h3>
-        <p>Apple et Microsoft réservent la mention « éditeur vérifié » aux applications signées avec un certificat payant (99 $ par an chez Apple, plusieurs centaines d’euros chez Microsoft). Winterlight n’en a pas pour l’instant. Le code s’exécute uniquement sur votre machine, n’envoie aucune donnée, et les mises à jour sont signées par une clé propre au projet : une mise à jour falsifiée serait refusée.</p>
-      </div>
-    </section>
-
-    <section id="mises-a-jour" class="section split">
+  <section class="section">
+    <div class="wrap split wide-right">
       <div>
-        <p class="eyebrow">MISES À JOUR</p>
-        <h2>Toujours à jour, sans y penser.</h2>
-        <p>Winterlight vérifie au plus une fois par jour si une nouvelle version existe (désactivable dans <strong>À propos</strong>). La mise à jour est téléchargée, sa signature vérifiée, puis installée au redémarrage. Vos réglages sont conservés.</p>
+        <p class="eyebrow">Personnaliser</p>
+        <h2 class="reveal">Glissez pour allumer l’aurore boréale.</h2>
+        <p class="lede reveal">Même forêt, même nuit : un réglage suffit. Les deux images sont rendues par le moteur de l’application, à l’identique de ce que vous verrez sur votre bureau.</p>
+        <div class="actions reveal"><a class="button ghost" href="personnaliser.html">Découvrir la personnalisation pas à pas</a></div>
+      </div>
+      <div class="compare reveal-scale">
+        <img src="media/perso/forest-night.webp" alt="Forêt enneigée de nuit, sans aurore" loading="lazy">
+        <img class="after" src="media/perso/forest-aurora.webp" alt="La même forêt avec une aurore boréale" loading="lazy">
+        <span class="tag l">Nuit étoilée</span><span class="tag r">Aurore boréale</span>
+        <input type="range" min="0" max="100" value="50" aria-label="Comparer sans et avec aurore boréale">
+        <span class="handle" aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap split">
+      <div class="code reveal-scale">
+        <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>content/scenes/mon-salon.json<button class="copy" type="button">Copier</button></div>
+<pre data-lang="json">{
+  "format": 1,
+  "id": "mon-salon",
+  "base": "tree",
+  "label": { "fr": "Mon salon de Noël" },
+  "elements": [
+    {
+      "id": "grand-sapin", "type": "tree",
+      "position": [0, 0, -1.2],
+      "params": { "height": 2.6, "palette": "royal",
+                  "lightColor": "multicolor" }
+    },
+    {
+      "id": "bougie-rouge", "type": "candle",
+      "position": [-1.4, 0.9, -2],
+      "params": { "wax": "#b8352e", "flame": 1.2 }
+    }
+  ]
+}</pre>
       </div>
       <div>
-        <p class="eyebrow">CONFIDENTIALITÉ</p>
-        <h2>Rien ne quitte votre ordinateur.</h2>
-        <p>Pas de compte, pas de publicité, pas de mesure d’audience. Le journal d’assistance reste sur l’appareil et ne s’exporte que si vous le décidez. Seules la recherche de mise à jour et la bibliothèque contactent GitHub.</p>
+        <p class="eyebrow">Développeurs</p>
+        <h2 class="reveal">Testez, utilisez, construisez dessus.</h2>
+        <p class="lede reveal">Une scène Winterlight est un simple fichier JSON, validé et documenté : sapins, cadeaux, bougies, lumières, traces dans la neige, modèles glTF. L’éditeur visuel l’écrit pour vous ; la bibliothèque la partage.</p>
+        <div class="actions reveal">
+          <a class="button primary" href="developpeurs.html"><svg><use href="#i-code"/></svg>Espace développeurs</a>
+          <a class="button ghost" href="demo/">Ouvrir la démo</a>
+        </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="bibliotheque" class="section">
-      <p class="eyebrow">BIBLIOTHÈQUE</p>
-      <h2>Partager une création.</h2>
-      <p class="lede">Composez une scène dans l’éditeur, puis proposez-la : elle est contrôlée automatiquement, examinée, et publiée seulement si elle respecte les règles. Les créations acceptées s’installent en un clic depuis la section <strong>Bibliothèque</strong> de l’application.</p>
-      <a class="button ghost" href="regles.html">Lire les règles de la bibliothèque</a>
-    </section>
+  <section class="section tight">
+    <div class="wrap">
+      <div class="head center"><p class="eyebrow">En quatre gestes</p><h2 class="reveal">De l’installation au premier feu.</h2></div>
+      <div class="timeline" data-stagger>
+        <div><b>1</b><h3>Télécharger</h3><p>Le fichier qui convient à votre système est proposé d’office.</p></div>
+        <div><b>2</b><h3>Ouvrir</h3><p>Une seule confirmation au premier lancement, expliquée pas à pas.</p></div>
+        <div><b>3</b><h3>Choisir</h3><p>Langue, thème, ambiance et qualité, en quatre écrans.</p></div>
+        <div><b>4</b><h3>Profiter</h3><p>Le fond s’installe derrière vos icônes. Les mises à jour suivent seules.</p></div>
+      </div>
+    </div>
+  </section>
 
-    <section id="faq" class="section">
-      <p class="eyebrow">QUESTIONS</p>
-      <h2>Questions fréquentes.</h2>
-      <details><summary>Est-ce que ça ralentit mon ordinateur ?</summary><p>Par défaut, Winterlight diffuse des boucles vidéo précalculées, décodées par le matériel : très peu de calcul. Le rendu en temps réel est réglable (images par seconde, résolution, effets) et se met en pause en plein écran, sur batterie ou en cas de chaleur.</p></details>
-      <details><summary>Quelle configuration faut-il ?</summary><p>macOS 11 ou plus récent, Windows 10 ou 11, ou une distribution Linux récente. Une carte graphique intégrée suffit pour les boucles précalculées ; le rendu temps réel en qualité élevée préfère un GPU dédié.</p></details>
-      <details><summary>Le fond apparaît-il sur l’écran verrouillé ?</summary><p>Oui : l’option « Image fixe sur l’écran verrouillé » pose une image de la scène comme fond du système. Votre fond d’origine revient quand vous la désactivez.</p></details>
-      <details><summary>Comment désinstaller ?</summary><p>macOS : mettez Winterlight à la corbeille. Windows : Paramètres → Applications. Linux : supprimez l’AppImage ou le paquet. Désactivez d’abord l’image fixe si vous l’aviez activée, pour retrouver votre fond d’origine.</p></details>
-      <details><summary>Signaler un problème</summary><p>Ouvrez un ticket sur <a href="https://github.com/MP329COde/winterlight-releases/issues">GitHub</a>. Joindre le journal exporté depuis <strong>Assistance</strong> aide beaucoup.</p></details>
-    </section>
-  </main>
-
-  <footer>
-    <p>Winterlight · fonds d’écran animés d’hiver · <a href="https://github.com/MP329COde/winterlight-releases/releases">Toutes les versions</a> · <a href="regles.html">Règles de la bibliothèque</a></p>
-  </footer>
-  <script src="site.js" defer></script>
+  <section class="section">
+    <div class="wrap">
+      <div class="cta reveal-scale">
+        <video src="media/scenes/forest.mp4" poster="media/scenes/forest.webp" autoplay muted loop playsinline aria-hidden="true"></video>
+        <p class="eyebrow">Winterlight {{version}}</p>
+        <h2>Faites entrer l’hiver ce soir.</h2>
+        <p class="lede">Gratuit, sans compte, sans publicité. Pour macOS, Windows et Linux.</p>
+        <div class="actions">
+          <a class="button primary large" href="installer.html" data-download><svg><use href="#i-download"/></svg><span>Télécharger Winterlight</span></a>
+          <a class="button ghost large" href="installer.html">Guide d’installation</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<!--#footer-->
 </body>
 </html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personnaliser — Winterlight</title>
+  <meta name="description" content="Personnaliser Winterlight pas à pas : ambiance d’image, guirlandes et décorations du sapin, ciel et aurore, prénom sur le cadeau, photo au mur, rotation des favoris, éditeur de scènes.">
+  <meta property="og:image" content="media/perso/tree-multi.webp">
+  <meta name="theme-color" content="#071713">
+  <link rel="icon" href="media/mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--#header personnaliser-->
+<main id="contenu">
+  <section class="page-hero">
+    <div class="bg" aria-hidden="true"><img src="media/perso/tree-warm.webp" alt=""></div>
+    <div class="wrap">
+      <p class="eyebrow reveal">Personnaliser, pas à pas</p>
+      <h1 class="reveal" style="--d:.1s">Votre hiver, réglé au détail près.</h1>
+      <p class="lede reveal" style="--d:.2s">Sept étapes, de la plus simple à la plus poussée. Toutes les images de cette page sont rendues par le moteur de Winterlight avec les réglages indiqués : cliquez sur les options pour les comparer.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:20px">
+    <div class="wrap steps">
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">1</span>
+          <h2 class="reveal">Choisir l’ambiance d’image.</h2>
+          <p class="lede reveal">Comme un réglage d’appareil photo : la même pièce, une autre lumière. Cinq étalonnages sont prêts, le sixième est le vôtre.</p>
+          <ul class="reveal"><li>Naturelle, Cinéma, Chaleureuse, Givrée, Pellicule ancienne ou Personnalisée.</li><li>Exposition, température de couleur, contraste, saturation, vignettage, grain.</li><li>Profondeur de champ et intensité des reflets.</li></ul>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Vue d’ensemble › Ambiance d’image, et Rendu photoréaliste</p>
+        </div>
+        <div class="configurator reveal-scale" data-config>
+          <div class="stage">
+            <img data-key="natural" class="on" src="media/perso/fire-natural.webp" alt="Cheminée, étalonnage naturel" loading="lazy">
+            <img data-key="cinematic" src="media/perso/fire-cinematic.webp" alt="Cheminée, étalonnage cinéma" loading="lazy">
+            <img data-key="frost" src="media/perso/fire-frost.webp" alt="Cheminée, étalonnage givre" loading="lazy">
+            <span class="badge">Naturelle</span>
+          </div>
+          <div class="options" role="group" aria-label="Ambiance d’image">
+            <span class="label">Ambiance</span>
+            <button class="swatch" type="button" data-show="natural" aria-pressed="true"><i style="background:#d9a865"></i>Naturelle</button>
+            <button class="swatch" type="button" data-show="cinematic" aria-pressed="false"><i style="background:#3d6d74"></i>Cinéma</button>
+            <button class="swatch" type="button" data-show="frost" aria-pressed="false"><i style="background:#b5d7de"></i>Givrée</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">2</span>
+          <h2 class="reveal">Décorer le sapin.</h2>
+          <p class="lede reveal">Couleur des guirlandes, jeu de boules, animation des lumières : le sapin change de caractère en un clic.</p>
+          <ul class="reveal"><li>Guirlandes blanc chaud, dorées, blanc froid ou multicolores ; fixes, scintillantes, en respiration ou en vague.</li><li>Décorations classiques rouge et or, nordiques blanc et argent, bleu royal, émeraude et cuivre, rose poudré.</li><li>32 modèles de sapins : Nordmann, épicéa bleu, pin candélabre…</li></ul>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Personnalisation › Couleur et animation des guirlandes, Palette des décorations</p>
+        </div>
+        <div class="configurator reveal-scale" data-config>
+          <div class="stage">
+            <img data-key="warm" class="on" src="media/perso/tree-warm.webp" alt="Sapin aux guirlandes chaudes et décorations classiques" loading="lazy">
+            <img data-key="multi" src="media/perso/tree-multi.webp" alt="Sapin aux guirlandes multicolores et décorations royales" loading="lazy">
+            <img data-key="nordic" src="media/perso/tree-nordic.webp" alt="Sapin aux guirlandes froides et décorations nordiques" loading="lazy">
+            <span class="badge">Blanc chaud · rouge et or</span>
+          </div>
+          <div class="options" role="group" aria-label="Guirlandes et décorations">
+            <span class="label">Style</span>
+            <button class="swatch" type="button" data-show="warm" data-badge="Blanc chaud · rouge et or" aria-pressed="true"><i style="background:linear-gradient(135deg,#f3c49c,#a84b50)"></i>Classique</button>
+            <button class="swatch" type="button" data-show="multi" data-badge="Multicolore · bleu royal" aria-pressed="false"><i style="background:conic-gradient(#e88b4d,#75c69a,#8dbcc5,#e8959a,#e88b4d)"></i>Multicolore</button>
+            <button class="swatch" type="button" data-show="nordic" data-badge="Blanc froid · blanc et argent" aria-pressed="false"><i style="background:linear-gradient(135deg,#eef6f8,#8dbcc5)"></i>Nordique</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">3</span>
+          <h2 class="reveal">Changer le ciel.</h2>
+          <p class="lede reveal">Nuit profonde, heure bleue ou crépuscule, avec ou sans aurore boréale. La neige, le vent, la brume et la lune se règlent aussi.</p>
+          <ul class="reveal"><li>Vitesse et taille des flocons, force du vent.</li><li>Nuages, étoiles, brume et sa densité.</li><li>Lueur de la lune et des fenêtres du chalet.</li></ul>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Personnalisation › Heure du ciel, Aurore, Neige, Vent</p>
+        </div>
+        <div class="configurator reveal-scale" data-config>
+          <div class="stage">
+            <img data-key="night" class="on" src="media/perso/forest-night.webp" alt="Forêt de nuit" loading="lazy">
+            <img data-key="aurora" src="media/perso/forest-aurora.webp" alt="Forêt sous une aurore boréale" loading="lazy">
+            <img data-key="blue" src="media/perso/forest-blue.webp" alt="Forêt à l’heure bleue" loading="lazy">
+            <span class="badge">Nuit profonde</span>
+          </div>
+          <div class="options" role="group" aria-label="Ciel">
+            <span class="label">Ciel</span>
+            <button class="swatch" type="button" data-show="night" aria-pressed="true"><i style="background:#112c32"></i>Nuit profonde</button>
+            <button class="swatch" type="button" data-show="aurora" aria-pressed="false"><i style="background:linear-gradient(135deg,#2f9a6a,#7d4f8f)"></i>Aurore boréale</button>
+            <button class="swatch" type="button" data-show="blue" aria-pressed="false"><i style="background:#6aa3af"></i>Heure bleue</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">4</span>
+          <h2 class="reveal">Signer la scène.</h2>
+          <p class="lede reveal">Un prénom écrit à la main sur l’étiquette du premier cadeau, une photo de famille dans le tableau au mur ou dans un cadre posé sur la cheminée.</p>
+          <div class="field reveal">
+            <label for="name-try">Essayez un prénom</label>
+            <input id="name-try" type="text" maxlength="24" placeholder="Par exemple : Léa" data-tag-input="#tag-out" autocomplete="off">
+          </div>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Personnalisation › Prénom sur le cadeau, Photo du cadre. La photo reste sur votre appareil.</p>
+        </div>
+        <div class="tag-demo reveal-scale">
+          <div class="paper-tag" aria-live="polite"><output id="tag-out">Léa</output></div>
+          <div class="photo"><img src="media/perso/gift-close.webp" alt="Le cadeau au pied du sapin, avec son étiquette nominative" loading="lazy"></div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">5</span>
+          <h2 class="reveal">Faire tourner ses favoris.</h2>
+          <p class="lede reveal">Marquez vos scènes préférées d’une étoile : Winterlight en change chaque heure ou chaque jour, sans jamais vous surprendre en plein travail.</p>
+          <ul class="reveal"><li>Rotation horaire ou quotidienne, parmi les favoris seulement.</li><li>Un fond par écran, ou le même partout.</li><li>Économiseur d’écran avec horloge et travelling lent.</li></ul>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Scènes › Rotation des favoris ; Bureau et écrans</p>
+        </div>
+        <div class="app-window reveal-scale">
+          <div class="chrome"><i></i><i></i><i></i><span>Winterlight — Scènes</span></div>
+          <div class="screen"><img class="on" src="media/app/scenes.webp" alt="Section Scènes avec la rotation des favoris" loading="lazy"></div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">6</span>
+          <h2 class="reveal">Ajuster le rendu et la consommation.</h2>
+          <p class="lede reveal">Un profil d’un clic (minimal à ultra), ou chaque paramètre à la main : images par seconde, résolution, flocons, ombres, qualité du feu et des sapins.</p>
+          <ul class="reveal"><li>Pause sur batterie, en plein écran, quand le processeur ou la carte graphique chauffe.</li><li>Plafond de mémoire graphique, même sur un écran 5K.</li><li>Sons d’ambiance facultatifs : feu, vent, forêt.</li></ul>
+          <p class="where reveal"><svg width="16" height="16"><use href="#i-info"/></svg>Performances ; Rendu photoréaliste ; Audio</p>
+        </div>
+        <div class="app-window reveal-scale">
+          <div class="chrome"><i></i><i></i><i></i><span>Winterlight — Performances</span></div>
+          <div class="screen"><img class="on" src="media/app/performances.webp" alt="Réglages de performances" loading="lazy"></div>
+        </div>
+      </article>
+
+      <article class="step">
+        <div class="step-text">
+          <span class="step-num reveal">7</span>
+          <h2 class="reveal">Créer sa propre scène.</h2>
+          <p class="lede reveal">L’éditeur visuel place sapins, cadeaux, bougies, lumières, traces dans la neige et modèles 3D. Son atelier dessine la silhouette d’un sapin point par point.</p>
+          <ul class="reveal"><li>Déplacer, tourner, mettre à l’échelle ; annuler et rétablir.</li><li>Ateliers Sapins et Décors, avec « Avant / après » et « Varier ».</li><li>Proposer sa création à la bibliothèque partagée.</li></ul>
+          <div class="actions reveal"><a class="button ghost" href="developpeurs.html#editeur">Découvrir l’éditeur</a></div>
+        </div>
+        <div class="app-window editor reveal-scale">
+          <div class="chrome"><i></i><i></i><i></i><span>Winterlight — Atelier des sapins</span></div>
+          <div class="screen"><img class="on" src="media/app/editor-modeles.webp" alt="Atelier des sapins : silhouette dessinée point par point et paramètres" loading="lazy"></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="cta reveal-scale">
+        <img src="media/perso/tree-multi.webp" alt="" aria-hidden="true">
+        <p class="eyebrow">À vous de jouer</p>
+        <h2>Tous ces réglages, dans votre navigateur.</h2>
+        <p class="lede">La démo fait tourner l’application elle-même, en temps réel. Rien à installer.</p>
+        <div class="actions">
+          <a class="button primary large" href="demo/"><svg><use href="#i-play"/></svg>Ouvrir la démo</a>
+          <a class="button ghost large" href="installer.html" data-download><span>Télécharger</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<!--#footer-->
+</body>
+</html>

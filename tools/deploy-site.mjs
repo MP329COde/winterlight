@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Publie site/ sur GitHub Pages, dans le dépôt public des téléchargements (le dépôt du code est
+// Construit le site (tools/build-site.mjs : pages, médias et démo de l'application) puis le publie sur GitHub Pages, dans le dépôt public des téléchargements (le dépôt du code est
 // privé) : branche gh-pages de MP329COde/winterlight-releases, remplacée à chaque publication.
 //   node tools/deploy-site.mjs [--repo propriétaire/dépôt]
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -15,7 +15,7 @@ const run = (cmd, args, cwd) => {
 };
 const work = mkdtempSync(join(tmpdir(), 'winterlight-site-'));
 try {
-  cpSync(join(root, 'site'), work, { recursive: true });
+  run('node', [join(root, 'tools', 'build-site.mjs'), work], root);
   writeFileSync(join(work, '.nojekyll'), '');
   run('git', ['init', '-q', '-b', 'gh-pages'], work);
   run('git', ['add', '-A'], work);

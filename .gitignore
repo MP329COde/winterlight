@@ -12,3 +12,4 @@ baked/*
 # Copies de travail temporaires des agents
 .claude/worktrees/
 .winterlight/
+dist-site/

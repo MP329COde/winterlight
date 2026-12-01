@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Développeurs — Winterlight</title>
+  <meta name="description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, bibliothèque partagée, ligne de commande et architecture.">
+  <meta property="og:image" content="media/app/editor-scene.webp">
+  <meta name="theme-color" content="#071713">
+  <link rel="icon" href="media/mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--#header developpeurs-->
+<main id="contenu">
+  <section class="page-hero">
+    <div class="bg" aria-hidden="true"><img src="media/app/editor-scene.webp" alt=""></div>
+    <div class="wrap">
+      <p class="eyebrow reveal">Espace développeurs</p>
+      <h1 class="reveal" style="--d:.1s">Testez‑le. Utilisez‑le. Construisez dessus.</h1>
+      <p class="lede reveal" style="--d:.2s">Winterlight est une application de bureau construite sur des technologies du web. Ses scènes sont des données ouvertes et documentées, son éditeur les écrit pour vous, et sa bibliothèque les partage.</p>
+    </div>
+  </section>
+
+  <section class="section tight" style="padding-top:10px">
+    <div class="wrap paths" data-stagger>
+      <article class="path">
+        <span class="kicker">01 · tester</span>
+        <h3>Dans le navigateur, tout de suite.</h3>
+        <p>La démo est l’application elle-même, compilée pour le web : même moteur, mêmes scènes, mêmes réglages. Seule l’intégration au bureau (fond sous les icônes, économiseur) demande la version installée.</p>
+        <a class="button primary" href="demo/"><svg><use href="#i-play"/></svg>Lancer la démo</a>
+      </article>
+      <article class="path">
+        <span class="kicker">02 · utiliser</span>
+        <h3>Des scènes en données.</h3>
+        <p>Une scène est un fichier JSON validé : sapins, cadeaux, bougies, lumières, formes, modèles glTF, traces dans la neige. Écrivez-le à la main ou laissez l’éditeur le produire, puis partagez-le.</p>
+        <a class="button ghost" href="#format">Lire le format</a>
+      </article>
+      <article class="path">
+        <span class="kicker">03 · développer</span>
+        <h3>Étendre le moteur.</h3>
+        <p>Modèles de sapins, décors de cheminée, feu, neige, aurore : chaque famille accepte de nouveaux modèles. Le code source est privé pour l’instant ; l’accès se demande en ouvrant un ticket.</p>
+        <a class="button ghost" href="#contribuer">Contribuer</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="architecture">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Architecture</p>
+        <h2 class="reveal">Du fichier de scène à votre bureau.</h2>
+        <p class="lede reveal">Un même moteur sert l’application, l’éditeur, le précalcul et cette démo : ce que vous composez est exactement ce qui s’affiche.</p>
+      </div>
+      <div class="arch" data-stagger>
+        <div class="node"><b>content/</b><h3>Données</h3><p>Scènes, sapins et décors en JSON ; modèles .glb validés.</p></div>
+        <div class="node"><b>three.js</b><h3>Moteur de rendu</h3><p>Matériaux physiques, feu simulé, neige, post-traitement de type caméra.</p></div>
+        <div class="node"><b>bake</b><h3>Précalcul</h3><p>Boucles 2560 × 1440 rendues hors ligne, 16 échantillons par image, vérifiées par empreinte.</p></div>
+        <div class="node"><b>Tauri · Rust</b><h3>Bureau</h3><p>Fenêtre sous les icônes, multi-écrans, économiseur, mises à jour signées.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="format">
+    <div class="wrap split wide-right" style="align-items:start">
+      <div>
+        <p class="eyebrow">Format de scène · version 1</p>
+        <h2 class="reveal">Un fichier, une scène.</h2>
+        <p class="lede reveal">Une scène part d’une base procédurale (<code>fireplace</code>, <code>forest</code>, <code>tree</code>, <code>night</code>, <code>cabin</code> ou <code>empty</code>) et y ajoute des éléments. Elle peut aussi surcharger une scène existante : objets masqués (<code>remove</code>) ou déplacés (<code>overrides</code>).</p>
+        <p class="lede reveal" style="margin-top:14px">Le validateur refuse tout champ inconnu, borne chaque valeur et explique chaque erreur en français.</p>
+      </div>
+      <div class="code reveal-scale">
+        <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>content/scenes/mon-salon.json<button class="copy" type="button">Copier</button></div>
+<pre data-lang="json">{
+  "format": 1,
+  "id": "mon-salon",
+  "base": "tree",
+  "label": { "fr": "Mon salon de Noël", "en": "My Christmas lounge" },
+  "elements": [
+    {
+      "id": "grand-sapin", "type": "tree",
+      "position": [0, 0, -1.2],
+      "params": { "model": "nordmann", "height": 2.6, "bulbs": 220,
+                  "palette": "royal", "lightColor": "multicolor" }
+    },
+    {
+      "id": "boite-ronde", "type": "gift",
+      "position": [0.6, 0, -0.6],
+      "params": { "style": "hatbox", "paper": 2 }
+    },
+    {
+      "id": "bougie-rouge", "type": "candle",
+      "position": [-1.4, 0.9, -2],
+      "params": { "wax": "#b8352e", "flame": 1.2 }
+    },
+    {
+      "id": "lueur", "type": "light",
+      "position": [-1.4, 1.2, -2],
+      "params": { "color": "#ffb46b", "intensity": 2 }
+    }
+  ]
+}</pre>
+      </div>
+    </div>
+    <div class="wrap" style="margin-top:56px">
+      <div class="reveal" style="overflow-x:auto">
+        <table class="table">
+          <thead><tr><th>Type</th><th>Élément</th><th>Paramètres</th></tr></thead>
+          <tbody>
+            <tr><td><code>tree</code></td><td>Sapin décoré</td><td class="muted">model, height, palette, lightColor, bulbs, lights, ornaments, snow</td></tr>
+            <tr><td><code>gift</code></td><td>Cadeau</td><td class="muted">style, width, height, depth, paper</td></tr>
+            <tr><td><code>candle</code></td><td>Bougie</td><td class="muted">height, radius, wax, lit, flame</td></tr>
+            <tr><td><code>light</code></td><td>Lumière</td><td class="muted">kind, color, intensity, distance, angle, penumbra, castShadow</td></tr>
+            <tr><td><code>primitive</code></td><td>Forme simple</td><td class="muted">shape, color, roughness, metalness, emissive, texture, opacity…</td></tr>
+            <tr><td><code>model</code></td><td>Modèle 3D (glTF)</td><td class="muted">overrideMaterial, color, roughness, metalness, texture, opacity…</td></tr>
+            <tr><td><code>tracks</code></td><td>Traces dans la neige</td><td class="muted">kind (bottes, chevreuil, renard, lièvre, luge, ski), length, curve, density, depth, seed</td></tr>
+            <tr><td><code>snowdrift</code> <code>snowman</code></td><td>Congère, bonhomme de neige</td><td class="muted">dimensions, écharpe, chapeau, bras, graine</td></tr>
+            <tr><td><code>lantern</code> <code>logpile</code> <code>sled</code></td><td>Lanterne, tas de bûches, luge</td><td class="muted">hauteur, métal, rangées, bois, patins, neige</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="editeur">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Éditeur visuel</p>
+        <h2 class="reveal">Composer sans écrire une ligne.</h2>
+        <p class="lede reveal">Bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. Raccourcis G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+S pour enregistrer le JSON.</p>
+      </div>
+      <div class="tour reveal-scale" data-ms="7000">
+        <div class="tour-tabs" role="tablist" aria-label="Vues de l’éditeur">
+          <button role="tab" data-shot="ed-scene" data-title="Éditeur — Scène"><strong>Scène</strong><span>Ajouter, sélectionner, déplacer ; régler l’ambiance propre à la scène ; définir la caméra du précalcul.</span></button>
+          <button role="tab" data-shot="ed-modeles" data-title="Éditeur — Modèles"><strong>Atelier des sapins</strong><span>Dessiner la silhouette point par point, choisir l’essence, le pied, les étages, la retombée.</span></button>
+        </div>
+        <div class="app-window editor">
+          <div class="chrome"><i></i><i></i><i></i><span>Éditeur</span></div>
+          <div class="screen">
+            <img data-shot="ed-scene" class="on" src="media/app/editor-scene.webp" alt="Éditeur : scène de la cheminée, bibliothèque, hiérarchie et inspecteur" loading="lazy">
+            <img data-shot="ed-modeles" src="media/app/editor-modeles.webp" alt="Atelier des sapins : liste des 32 modèles, silhouette et paramètres" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ligne-de-commande">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Ligne de commande</p>
+        <h2 class="reveal">Tout est scriptable.</h2>
+        <p class="lede reveal">Créer un fond, l’éditer, le précalculer, le publier : chaque étape a sa commande, utilisable en intégration continue. La bibliothèque passe par GitHub CLI ; aucun mot de passe n’est stocké.</p>
+        <ul class="lede reveal" style="padding-left:20px;margin-top:18px;display:grid;gap:8px">
+          <li>Intégrité : chaque fichier publié porte une empreinte sha256, vérifiée à l’installation.</li>
+          <li>Licences : CC-BY-4.0 ou CC0-1.0, au choix de l’auteur.</li>
+        </ul>
+      </div>
+      <div class="code terminal reveal-scale">
+        <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>Terminal<button class="copy" type="button">Copier</button></div>
+<pre data-lang="sh">$ npm run new-scene -- mon-salon --base tree --label "Mon salon"
+$ npm run editor                 # éditeur sur http://127.0.0.1:5174
+$ npm run bake -- --scenes mon-salon
+$ node tools/library.mjs propose mon-salon --license CC-BY-4.0 --accept-rules
+$ node tools/library.mjs list    # créations publiées
+$ npm test && npm run test:e2e   # tests unitaires et Playwright</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contribuer">
+    <div class="wrap">
+      <div class="head center">
+        <p class="eyebrow">Contribuer</p>
+        <h2 class="reveal">Trois portes d’entrée.</h2>
+      </div>
+      <div class="features" data-stagger>
+        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Proposer une création</h3><p>Une scène, un sapin, un décor : proposez-la depuis l’éditeur. Elle est contrôlée automatiquement, examinée, puis publiée si elle respecte <a href="regles.html">les règles</a>.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-flask"/></svg></div><h3>Tester et signaler</h3><p>Essayez la démo et les versions publiées sur votre matériel. Un ticket avec le journal exporté depuis « Assistance » aide beaucoup.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new">Ouvrir un ticket</a></p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-github"/></svg></div><h3>Accéder au code</h3><p>Le dépôt du code est privé pendant cette première phase. Expliquez votre projet dans un ticket : l’accès en lecture est accordé au cas par cas.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new?title=Demande%20d%E2%80%99acc%C3%A8s%20au%20code">Demander l’accès</a></p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap">
+      <div class="cta reveal-scale">
+        <video src="media/scenes/photo-06.mp4" poster="media/scenes/photo-06.webp" autoplay muted loop playsinline aria-hidden="true"></video>
+        <p class="eyebrow">Bibliothèque partagée</p>
+        <h2>Votre scène sur d’autres bureaux.</h2>
+        <p class="lede">Les créations acceptées apparaissent dans la section « Bibliothèque » de l’application et s’installent en un clic.</p>
+        <div class="actions"><a class="button primary large" href="regles.html">Lire les règles</a><a class="button ghost large" href="https://github.com/MP329COde/winterlight-library/releases">Créations publiées</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<!--#footer-->
+</body>
+</html>

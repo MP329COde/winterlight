@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installer — Winterlight</title>
+  <meta name="description" content="Télécharger et installer Winterlight sur macOS, Windows et Linux, premier lancement d’une application non signée, mises à jour, configuration requise et questions fréquentes.">
+  <meta property="og:image" content="media/scenes/cabin.webp">
+  <meta name="theme-color" content="#071713">
+  <link rel="icon" href="media/mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--#header installer-->
+<main id="contenu">
+  <section class="page-hero">
+    <div class="bg" aria-hidden="true"><img src="media/scenes/cabin.webp" alt=""></div>
+    <div class="wrap">
+      <p class="eyebrow reveal">Installer</p>
+      <h1 class="reveal" style="--d:.1s">Prêt en deux minutes.</h1>
+      <p class="lede reveal" style="--d:.2s">Votre système est reconnu et mis en avant. Winterlight est gratuit et distribué sans certificat de signature payant : au premier lancement, le système demande une confirmation. Voici comment la donner, une seule fois.</p>
+      <div class="actions reveal" style="--d:.3s">
+        <a class="button primary large" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download><svg><use href="#i-download"/></svg><span>Télécharger Winterlight</span></a>
+      </div>
+      <p class="hint reveal" data-download-hint>macOS, Windows et Linux · dernière version</p>
+    </div>
+  </section>
+
+  <section class="section tight" style="padding-top:10px">
+    <div class="wrap platforms" data-stagger>
+      <article class="platform" id="macos" data-os="macos">
+        <div class="os"><h3>macOS</h3><span class="you">Votre système</span></div>
+        <ol>
+          <li><span>Téléchargez le fichier <code>.dmg</code> (universel : puces Apple et Intel), ouvrez-le et glissez Winterlight dans <strong>Applications</strong>.</span></li>
+          <li><span>Au premier lancement, macOS indique que l’app « ne peut pas être vérifiée ». Ouvrez <strong>Réglages Système › Confidentialité et sécurité</strong>, puis <strong>Ouvrir quand même</strong>.</span></li>
+          <li><span>Variante : clic droit sur Winterlight › <strong>Ouvrir</strong> › <strong>Ouvrir</strong>.</span></li>
+        </ol>
+        <details><summary>macOS dit que l’app est « endommagée »</summary><div><p>Cela arrive avec les apps non signées téléchargées par un navigateur. Dans le Terminal :</p><div class="code" style="margin-top:12px"><div class="code-head">Terminal<button class="copy" type="button">Copier</button></div><pre data-lang="sh">xattr -dr com.apple.quarantine /Applications/Winterlight.app</pre></div></div></details>
+        <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="macos">Télécharger pour macOS <small class="muted"></small></a>
+      </article>
+      <article class="platform" id="windows" data-os="windows">
+        <div class="os"><h3>Windows</h3><span class="you">Votre système</span></div>
+        <ol>
+          <li><span>Téléchargez l’installateur <code>.exe</code> (ou <code>.msi</code>) et lancez-le.</span></li>
+          <li><span>SmartScreen affiche « Windows a protégé votre ordinateur » : cliquez sur <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</span></li>
+          <li><span>Winterlight démarre dans la zone de notification ; activez le fond depuis l’application.</span></li>
+        </ol>
+        <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="windows">Télécharger pour Windows <small class="muted"></small></a>
+      </article>
+      <article class="platform" id="linux" data-os="linux">
+        <div class="os"><h3>Linux</h3><span class="you">Votre système</span></div>
+        <ol>
+          <li><span><strong>AppImage</strong> : rendez-la exécutable (<code>chmod +x Winterlight*.AppImage</code>) puis lancez-la. Elle se met à jour seule.</span></li>
+          <li><span><strong>.deb / .rpm</strong> : installez avec votre gestionnaire de paquets ; les nouvelles versions se téléchargent ici.</span></li>
+          <li><span>Le fond sous les icônes fonctionne sous GNOME et KDE (X11, et Wayland avec layer-shell).</span></li>
+        </ol>
+        <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="linux">Télécharger pour Linux <small class="muted"></small></a>
+      </article>
+    </div>
+    <div class="wrap">
+      <div class="note reveal">
+        <svg><use href="#i-shield"/></svg>
+        <div><h3>Pourquoi ces avertissements ?</h3><p>Apple et Microsoft réservent la mention « éditeur vérifié » aux applications signées avec un certificat payant (99 $ par an chez Apple, plusieurs centaines d’euros chez Microsoft). Winterlight n’en a pas pour l’instant. L’application s’exécute uniquement sur votre machine et n’envoie aucune donnée. Ses mises à jour sont signées par une clé propre au projet : une mise à jour falsifiée serait refusée.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="head center"><p class="eyebrow">Premier lancement</p><h2 class="reveal">Quatre écrans, et c’est prêt.</h2></div>
+      <div class="timeline" data-stagger>
+        <div><b>1</b><h3>Bienvenue</h3><p>Langue et thème, Midnight Pine ou Snowlight.</p></div>
+        <div><b>2</b><h3>Ambiance</h3><p>La scène qui vous ressemble.</p></div>
+        <div><b>3</b><h3>Qualité</h3><p>Un profil adapté à votre machine.</p></div>
+        <div><b>4</b><h3>Terminé</h3><p>Le fond s’installe derrière vos icônes.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap split">
+      <div class="reveal">
+        <p class="eyebrow">Mises à jour</p>
+        <h2>Toujours à jour, sans y penser.</h2>
+        <p class="lede" style="margin-top:18px">Winterlight vérifie au plus une fois par jour si une nouvelle version existe (désactivable dans « À propos »). La mise à jour est téléchargée, sa signature vérifiée, puis installée au redémarrage. Vos réglages sont conservés.</p>
+      </div>
+      <div class="reveal" style="--d:.1s">
+        <p class="eyebrow">Confidentialité</p>
+        <h2>Rien ne quitte votre ordinateur.</h2>
+        <p class="lede" style="margin-top:18px">Pas de compte, pas de publicité, pas de mesure d’audience. Le journal d’assistance reste sur l’appareil et ne s’exporte que si vous le décidez. Seules la recherche de mise à jour et la bibliothèque contactent GitHub.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions">
+    <div class="wrap" style="max-width:860px">
+      <div class="head"><p class="eyebrow">Questions</p><h2 class="reveal">Questions fréquentes.</h2></div>
+      <div class="faq-list reveal">
+        <details class="faq"><summary>Est-ce que ça ralentit mon ordinateur ?</summary><p>Par défaut, Winterlight diffuse des boucles vidéo précalculées, décodées par le matériel : très peu de calcul. Le rendu en temps réel est réglable (images par seconde, résolution, effets) et se met en pause en plein écran, sur batterie ou en cas de chaleur.</p></details>
+        <details class="faq"><summary>Quelle configuration faut-il ?</summary><p>macOS 11 ou plus récent, Windows 10 ou 11, ou une distribution Linux récente. Une carte graphique intégrée suffit pour les boucles précalculées ; le rendu temps réel en qualité élevée préfère un GPU dédié.</p></details>
+        <details class="faq"><summary>Le fond apparaît-il sur l’écran verrouillé ?</summary><p>Oui : l’option « Image fixe sur l’écran verrouillé » pose une image de la scène comme fond du système. Votre fond d’origine revient quand vous la désactivez.</p></details>
+        <details class="faq"><summary>Puis-je l’essayer sans l’installer ?</summary><p>Oui, avec la <a href="demo/">démo en ligne</a> : c’est l’application elle-même, en temps réel dans le navigateur. Le fond sous les icônes et l’économiseur d’écran demandent la version installée.</p></details>
+        <details class="faq"><summary>Comment désinstaller ?</summary><p>macOS : mettez Winterlight à la corbeille. Windows : Paramètres › Applications. Linux : supprimez l’AppImage ou le paquet. Désactivez d’abord l’image fixe si vous l’aviez activée, pour retrouver votre fond d’origine.</p></details>
+        <details class="faq"><summary>Signaler un problème</summary><p>Ouvrez un ticket sur <a href="https://github.com/MP329COde/winterlight-releases/issues">GitHub</a>. Joindre le journal exporté depuis « Assistance » aide beaucoup.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+<!--#footer-->
+</body>
+</html>
