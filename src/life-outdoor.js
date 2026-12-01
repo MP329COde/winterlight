@@ -75,6 +75,14 @@ function textures() {
   return cabinTextures;
 }
 
+// Vitre vue de l'extérieur : aucune couleur propre, seulement la réflexion de l'environnement
+// (ciel, lune) par un vernis lisse, dont la part croît en angle rasant (Fresnel). Mélange additif :
+// la lueur de la pièce reste visible derrière. Partagée par la cabane et les chalets des décors.
+export function windowGlass() {
+  return new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: .1, metalness: 0, clearcoat: 1, clearcoatRoughness: .03,
+    specularIntensity: 1, envMapIntensity: 1.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+}
+
 function cabinMaterials() {
   const t = textures();
   const warm = (k = 1) => new THREE.Color(1, .5, .2).multiplyScalar(k);
@@ -94,6 +102,9 @@ function cabinMaterials() {
       emissive: 0x141c26 }),
     room: new THREE.MeshBasicMaterial({ map: t.room, color: warm(2.4) }),
     curtain: new THREE.MeshBasicMaterial({ map: t.curtain, color: new THREE.Color(.62, .17, .07).multiplyScalar(1.6) }),
+    // Vitre : réflexion seule (diffus noir, vernis à Fresnel physique) ajoutée par-dessus la lueur
+    // intérieure : le ciel et la lune s'y reflètent, surtout de biais.
+    glass: windowGlass(),
     pool: new THREE.MeshBasicMaterial({ map: t.pool, color: new THREE.Color(1, .55, .22), transparent: true, opacity: .55,
       depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
   };
@@ -324,6 +335,8 @@ export function createDistantCabin(time, { width = 4.2, depth = 3.6, height = 2.
       const curtain = new THREE.Mesh(new THREE.PlaneGeometry(w * .3, h * .96), m.curtain);
       curtain.position.set(side * w * .35, h * .5, inset + .01); g.add(curtain);
     }
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m.glass);
+    pane.position.set(0, h / 2, inset + .018); pane.renderOrder = 2; pane.userData.noAO = true; g.add(pane);
     const bar = .035;
     box(bar, h, .02, m.trim, 0, h / 2, inset + .025, { parent: g, cast: false });
     for (const k of win.gable ? [.5] : [.38, .7]) box(w, bar, .02, m.trim, 0, h * k, inset + .025, { parent: g, cast: false });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { windowGlass } from './life-outdoor.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
@@ -144,6 +145,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
   const windowGlow = new THREE.MeshStandardMaterial({
     color: 0x4f3420, roughness: .55, emissive: 0xffad57, emissiveIntensity: .7
   });
+  const paneReflection = windowGlass();
   const lightObjects = [], trees = [], snowObstacles = [];
   // Vie : vapeur des tasses, fumée des cheminées (horloge avancée par animate).
   const lifeTime = { value: 0 };
@@ -186,7 +188,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
   const mesh = (parent, geometry, material, x, y, z) => {
     const object = new THREE.Mesh(geometry, material);
     object.position.set(x, y, z);
-    object.castShadow = material !== glass && material !== warm;
+    object.castShadow = material !== glass && material !== warm && material !== paneReflection;
     object.receiveShadow = true;
     parent.add(object);
     return object;
@@ -303,7 +305,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     for (const sx of [-1, 1]) {
       const wx = sx * width * .29;
       box(building, .95, 1.05, .035, wx, 1.65, depth / 2 + .025, windowGlow);
-      box(building, .95, 1.05, .02, wx, 1.65, depth / 2 + .1, glass);
+      // Vitre réfléchissante par-dessus la lueur : ciel et lune en reflet (voir windowGlass).
+      box(building, .95, 1.05, .02, wx, 1.65, depth / 2 + .1, paneReflection).renderOrder = 2;
       for (const dx of [-.5, 0, .5]) box(building, .045, 1.13, .06, wx + dx, 1.65, depth / 2 + .15, wood);
       for (const wy of [1.1, 1.65, 2.2]) box(building, 1.05, .045, .06, wx, wy, depth / 2 + .15);
     }
