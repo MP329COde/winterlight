@@ -287,15 +287,19 @@ export function treeBranchMatrices(model, height, budget) {
 // qui descend souvent presque jusqu'au sol ; seuls certains sujets dégagent un bas de fût.
 export function forestCrown(model) {
   const peak = Math.max(...model.profile);
-  const radius = THREE.MathUtils.clamp(peak * .68, .16, model.species === 'pine' ? .25 : .22);
+  // Couronne ample (un sapin de peuplement fait 0,2 à 0,3 fois sa hauteur de rayon) ; la
+  // silhouette dessinée du modèle module l'enveloppe (voir at) : la modifier se voit.
+  const radius = THREE.MathUtils.clamp(peak * .9, .19, model.species === 'pine' ? .32 : .29);
   const natural = [.02, .05, .09, .14, .2][model.seed % 5] + (model.species === 'pine' ? .18 : 0);
   // Fût nu (trunkHeight) : la base de couronne naturelle est reportée au-dessus, comme le profil.
   const bare = model.trunkHeight ?? 0, base = bare > 0 ? bare + (1 - bare) * natural : natural;
   return { radius, base, at(t) {
     if (t < base) return 0;
     const s = (t - base) / (1 - base);
-    const shape = .9 + .2 * crownRadius(model, t) / peak;
-    return radius * Math.pow(1 - s, model.species === 'pine' ? .55 : .95) * shape;
+    const natural = radius * Math.pow(1 - s, model.species === 'pine' ? .55 : .95);
+    // Moitié cône naturel, moitié silhouette du modèle (ramenée à la même ampleur).
+    const drawn = radius * crownRadius(model, t) / peak;
+    return natural * .5 + Math.min(drawn, natural * 1.6 + .02) * .5;
   } };
 }
 
@@ -304,7 +308,7 @@ export function forestCrown(model) {
 // vers l'extérieur et un peu vers le haut, pour un éclairage de volume et non de carton plat.
 function crownShell(model, quality) {
   const crown = forestCrown(model);
-  const planes = { low: 2, medium: 2, high: 3 }[quality], rows = { low: 8, medium: 12, high: 16 }[quality];
+  const planes = { low: 2, medium: 2, high: 3, close: 3 }[quality], rows = { low: 8, medium: 12, high: 16, close: 20 }[quality];
   const positions = [], normals = [], uvs = [], indices = [];
   // Variations propres au modèle, identiques à tous les niveaux de détail : la même texture de
   // ramure ne doit pas se lire comme les mêmes bandes horizontales d'un arbre à l'autre.
@@ -324,7 +328,8 @@ function crownShell(model, quality) {
         // Largeur un peu supérieure à l'enveloppe : les bords déchiquetés de la texture la ramènent.
         // Silhouette irrégulière : étages plus ou moins longs, d'un côté à l'autre.
         const ragged = 1 + .1 * Math.sin(r * 1.9 + phase + p * 2.1) + .06 * Math.sin(r * 4.3 + phase * 1.7 + face);
-        const half = Math.max(crown.at(Math.max(t, crown.base)) * 1.12 * (r === rows ? 1 : ragged), .004);
+        // De près (medium, high), la coque reste sous les rameaux, qui dessinent seuls le contour.
+        const half = Math.max(crown.at(Math.max(t, crown.base)) * ({ low: 1.12, medium: 1.04, high: .98, close: .84 }[quality]) * (r === rows ? 1 : ragged), .004);
         const tv = lo + (hi - lo) * (v + wave / (waves * 6.283) * Math.sin(v * waves * 6.283 + shift));
         for (const u of [0, .5, 1]) {
           const x = (u * 2 - 1) * half;
@@ -376,12 +381,13 @@ export function createConiferGeometry(model, quality = 'medium', { crownOnly = f
 }
 function buildConiferGeometry(model, quality, { crownOnly }) {
   // La couronne opaque porte la masse : les rameaux ne dessinent plus que les pointes et le relief.
-  const budget = { low: 90, medium: 240, high: 520 }[quality];
-  const card = createCardGeometry(quality === 'high');
+  // close : gros plan (aperçu de l'atelier), jamais instancié en forêt.
+  const budget = { low: 120, medium: 330, high: 720, close: 1600 }[quality];
+  const card = createCardGeometry(quality === 'high' || quality === 'close');
   const foliage = [], deposits = [], branches = [];
   // Rameaux ouverts (sans bouchons) : invisibles à distance, ils doublaient le coût des arbres extérieurs.
-  const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' ? 5 : 3, 1, true).translate(0, .5, 0);
-  const woodStep = { low: 4, medium: 3, high: 2 }[quality];
+  const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' || quality === 'close' ? 5 : 3, 1, true).translate(0, .5, 0);
+  const woodStep = { low: 4, medium: 3, high: 2, close: 1 }[quality];
   const { cards, wood, skeleton } = treeBranchMatrices(model, 1, treeCardBudget(model, budget));
   // Les rameaux suivent l'enveloppe de forêt : resserrés horizontalement sur la couronne opaque,
   // ils n'en dépassent que par leurs pointes ; ceux sous la base de la couronne sont rabattus.

@@ -207,7 +207,7 @@ function createPreview(host, { onBuilt }) {
       tree.animate(1.3, 'steady', 1);
       current = { kind: 'decorated', object: tree.root };
     } else {
-      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, 'medium'), materialsFor(model.species, model.frosted), 1);
+      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, 'close'), materialsFor(model.species, model.frosted), 1);
       mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TREE_HEIGHT, TREE_HEIGHT, TREE_HEIGHT));
       const [r, g, b] = model.tint;
       mesh.setColorAt(0, new THREE.Color(r / g * .95, .95, b / g * .95));
