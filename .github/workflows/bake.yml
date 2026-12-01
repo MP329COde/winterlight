@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: node tools/ci-install.mjs
       - id: plan
         run: |
           plan=$(node tools/bake-release.mjs plan --shards "${{ inputs.shards }}" ${{ inputs.force && '--all' || '' }})
@@ -69,7 +69,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: node tools/ci-install.mjs
       - name: Navigateur de rendu (mis en cache)
         uses: actions/cache@v4
         with:
@@ -96,7 +96,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: node tools/ci-install.mjs
       - uses: actions/download-artifact@v4
         with:
           pattern: baked-*

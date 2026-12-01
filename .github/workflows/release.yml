@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: node tools/ci-install.mjs
       - id: version
         name: Version cohérente (package.json, tauri.conf.json, Cargo.toml, étiquette)
         run: |
@@ -99,7 +99,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell-dev patchelf
-      - run: npm ci
+      # Sans scripts d'installation : ffmpeg (précalcul) est inutile ici et son téléchargement
+      # échoue parfois sur les machines GitHub ; esbuild et la CLI Tauri passent par leurs paquets natifs.
+      - run: npm ci --ignore-scripts
       # Les boucles précalculées vont dans baked/ (ressources de l'installateur). Le build
       # (`npm run build:baked`) les retrouve à jour et ne recalcule rien.
       - uses: actions/download-artifact@v4
