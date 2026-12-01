@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "fireplace",
+  "base": "fireplace",
+  "elements": [],
+  "overrides": [
+    {
+      "target": "wicker",
+      "position": [0.072, 0.131, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    }
+  ]
+}
