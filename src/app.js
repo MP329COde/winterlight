@@ -100,6 +100,10 @@ app.innerHTML = `
           <p id="error" class="error" role="alert" hidden></p>
           <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
         </div>
+        <div id="perf-advice" class="perf-advice" role="status" hidden>
+          <p id="perf-advice-text"></p>
+          <div class="perf-advice-actions"><button id="perf-advice-apply" class="button secondary" type="button">Appliquer le conseil</button><button id="perf-advice-ignore" class="button secondary" type="button">Ignorer</button></div>
+        </div>
         <div class="quick-controls" role="group" aria-label="Réglages rapides de l’aperçu">
           <label class="field">Scène<select id="quick-scene" aria-label="Choisir une scène pour l’aperçu">
             <optgroup label="Ambiances principales">
@@ -160,7 +164,7 @@ app.innerHTML = `
             <label class="field" data-advanced>Limite du CPU<output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
             <label class="setting-row"><span><strong>Processeur très sollicité</strong><small>Pause quand d’autres applications occupent le processeur.</small></span><input id="pauseOnLoad" type="checkbox" role="switch" /></label>
             <label class="field" data-advanced>Seuil de charge du CPU<output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
-            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
+            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><div id="memory-gauge" class="budget-gauge" hidden><div class="budget-track" aria-hidden="true"><span id="memory-gauge-fill"></span></div><span id="memory-gauge-text" class="hint"></span></div><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
           </div>
           <div>
             <h3>Système</h3>
@@ -216,7 +220,8 @@ app.innerHTML = `
           <label class="field" data-falling-snow-scenes>Vitesse de la neige <output id="snowSpeed-value"></output><input id="snowSpeed" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Vent <output id="wind-value"></output><input id="wind" type="range" min="-1" max="1" step="0.1" /></label>
           <label class="field" data-fire-only>Couleur des flammes <output id="fireColor-value"></output><input id="fireColor" type="range" min="-1" max="1" step="0.1" /><span class="hint">Du rouge profond des braises au jaune vif d’un feu sec.</span></label>
-          <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option></select></label>
+          <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option><option value="candy">Sucre d’orge</option><option value="forest">Forêt dorée</option><option value="ice">Glace</option><option value="sunset">Coucher de soleil</option><option value="heritage">Rétro</option><option value="custom">Personnalisées</option></select></label>
+          <label class="field" data-light-custom>Couleurs personnalisées<input id="lightCustomColors" type="text" maxlength="120" autocomplete="off" placeholder="#ff3b30, #ffffff, #34c759" /><span class="hint">De 1 à 6 couleurs hexadécimales séparées par des virgules, réparties en cycle sur les ampoules.</span></label>
           <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
           <label class="field" data-interior-tree>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
           <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
@@ -329,6 +334,11 @@ const native = !!window.__TAURI_INTERNALS__;
 $('quick-look').innerHTML = $('look').innerHTML;
 $('quick-profile').innerHTML = $('profile').innerHTML;
 let engine;
+// État de l'avertissement de surconsommation (lu dès le premier rapport du moteur, voir updatePerfAdvice).
+let lowSince = 0;
+let perfAdviceDismissed = false;
+let perfAdvice = null;
+const qualityCost = { low: .2, medium: .5, high: 1 };
 let audio;
 let paused = false;
 let previousScene = null;
@@ -467,6 +477,7 @@ function update(save = true) {
   $('filter-favorites').textContent = t(favoritesOnly ? 'Afficher toutes les scènes' : 'Afficher les favoris');
   $('favorites-empty').hidden = !favoritesOnly || settings.favorites.length > 0;
   if (document.activeElement !== $('giftName')) $('giftName').value = settings.giftName;
+  if (document.activeElement !== $('lightCustomColors')) $('lightCustomColors').value = settings.lightCustomColors;
   $('framePhoto-remove').hidden = !settings.framePhoto;
   $('rotation').value = settings.rotation;
   $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
@@ -503,6 +514,7 @@ function update(save = true) {
   document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = false; });
   document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = (!interior && !recipe) || (activeScene === 'tree' && !hasTree); });
   document.querySelectorAll('[data-falling-snow-scenes]').forEach(element => { element.hidden = activeScene === 'tree'; });
+  $('lightCustomColors').closest('label').hidden = settings.lightColor !== 'custom' || $('lightColor').closest('label').hidden;
   $('previous-scene').disabled = previousScene === null;
   $('summary-render').textContent = `${fpsLabel(settings.fps)} max · ${percent(settings.scale)}`;
   updateTheme();
@@ -610,6 +622,7 @@ try {
   engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
     const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
     $('stats').textContent = `${cadence} · ${t('résolution effective')}${colon()}${percent(stats.scale)} · ${t('flocons')}${colon()}${stats.particles}.`;
+    updatePerfAdvice(stats);
     $('preview-fps').hidden = stats.fps === null;
     if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
     const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('Kio')}`;
@@ -638,6 +651,7 @@ $('quick-profile').addEventListener('change', selectProfile);
 function selectScene(scene) {
   if (scene === settings.scene) return;
   previousScene = settings.scene;
+  perfAdviceDismissed = false; lowSince = 0;
   settings = { ...settings, scene, ...(scene === 'photo' ? { skyMood: referenceScenes[settings.photoIndex].mood } : {}) };
   diagnostics.record('scene-changed');
   update();
@@ -704,6 +718,7 @@ posterUrls().then(posters => {
 }).catch(() => {});
 // Personnalisation : prénom (appliqué à la saisie) et photo réduite, conservée sur l'appareil.
 $('giftName').addEventListener('input', event => { settings = { ...settings, giftName: event.target.value }; update(); });
+$('lightCustomColors').addEventListener('input', event => { settings = { ...settings, lightCustomColors: event.target.value }; update(); });
 $('framePhoto-pick').addEventListener('click', () => $('framePhoto-file').click());
 $('framePhoto-file').addEventListener('change', async event => {
   const file = event.target.files?.[0]; event.target.value = '';
@@ -892,9 +907,67 @@ const pauseLabels = {
   fullscreen: 'application en plein écran', battery: 'fonctionnement sur batterie', 'gpu-heat': 'température du GPU',
   'cpu-heat': 'température du CPU', thermal: 'surchauffe signalée par le système', 'cpu-load': 'processeur très sollicité'
 };
+// ——— Avertissement de surconsommation ———
+// Cause probable : parmi les réglages actifs, celui au coût relatif le plus élevé.
+// Poids heuristiques (0 à 1) : résolution = (échelle / 1,5)², qualité = élevée 1, moyenne 0,5, économie 0,2,
+// flocons = nombre / 400. Aucune mesure par réglage n'existe : c'est une estimation pour orienter le conseil.
+const stepDown = { high: 'medium', medium: 'low' };
+function probableCause() {
+  const tree = sceneKind(settings) === 'tree' || settings.landscapeTrees;
+  const candidates = [
+    { key: 'scale', cost: (settings.scale / 1.5) ** 2, patch: { scale: Math.max(.25, Math.round((settings.scale - .1) * 100) / 100) }, label: 'la résolution × échelle', advice: 'Réduire l’échelle de résolution' },
+    { key: 'shadows', cost: settings.shadows ? (qualityCost[settings.shadowQuality] ?? .5) : 0,
+      patch: settings.shadowQuality === 'low' ? { shadows: false } : { shadowQuality: stepDown[settings.shadowQuality] ?? 'low' },
+      label: 'les ombres haute qualité', advice: settings.shadowQuality === 'low' ? 'Désactiver les ombres' : 'Réduire la finesse des ombres' },
+    { key: 'fire', cost: settings.fire ? (qualityCost[settings.fireQuality] ?? .5) : 0, patch: { fireQuality: stepDown[settings.fireQuality] ?? 'low' },
+      label: 'la qualité du feu', advice: 'Réduire la qualité du feu' },
+    { key: 'particles', cost: settings.snow && sceneKind(settings) !== 'tree' ? settings.particles / 400 : 0, patch: { particles: Math.max(0, settings.particles - 100) },
+      label: 'le nombre de flocons', advice: 'Réduire le nombre de flocons' },
+    { key: 'treeQuality', cost: tree ? (qualityCost[settings.treeQuality] ?? .5) : 0, patch: { treeQuality: stepDown[settings.treeQuality] ?? 'low' },
+      label: 'les sapins haute qualité', advice: 'Réduire le détail des sapins' }
+  ].filter(candidate => candidate.cost > 0 && Object.entries(candidate.patch).some(([k, v]) => settings[k] !== v));
+  candidates.sort((a, b) => b.cost - a.cost);
+  return candidates[0] ?? null;
+}
+function updatePerfAdvice(stats) {
+  const banner = $('perf-advice');
+  // Cadence : sous 60 % de la cible pendant plus de 8 s (les mesures arrivent toutes les 5 s).
+  const slow = stats.fps !== null && stats.fps < settings.fps * .6;
+  if (!slow) lowSince = 0;
+  else lowSince ||= performance.now();
+  const slowLongEnough = lowSince && performance.now() - lowSince > 8000;
+  // Mémoire : seule la mesure du bureau (Tauri) existe ; sans elle, ce critère est ignoré.
+  const memoryOver = hostState?.memoryMb != null && hostState.memoryMb > settings.memoryLimit;
+  if (perfAdviceDismissed || !(slowLongEnough || memoryOver)) { banner.hidden = true; perfAdvice = null; return; }
+  const cause = probableCause();
+  const lines = [];
+  if (memoryOver) lines.push(t('La mémoire utilisée atteint {used} {unit}, au-delà de la limite de {limit} {unit}.', { used: hostState.memoryMb, limit: settings.memoryLimit, unit: unit('Mio') }));
+  if (slowLongEnough) lines.push(t('Le rendu tient {fps} i/s pour {target} visés.', { fps: Math.round(stats.fps), target: settings.fps }));
+  if (cause) lines.push(t('Cause probable : {cause}.', { cause: t(cause.label) }), t('Conseil : {advice}.', { advice: t(cause.advice) }));
+  perfAdvice = cause ? { patch: { ...cause.patch, profile: 'custom' } } : null;
+  $('perf-advice-text').textContent = lines.join(' ');
+  $('perf-advice-apply').hidden = !perfAdvice;
+  banner.hidden = false;
+}
+$('perf-advice-apply').addEventListener('click', () => {
+  if (!perfAdvice) return;
+  settings = { ...settings, ...perfAdvice.patch }; lowSince = 0; perfAdvice = null;
+  update();
+});
+$('perf-advice-ignore').addEventListener('click', () => { perfAdviceDismissed = true; perfAdvice = null; $('perf-advice').hidden = true; });
+function updateMemoryGauge() {
+  const gauge = $('memory-gauge');
+  if (hostState?.memoryMb == null) { gauge.hidden = true; return; }
+  const ratio = Math.min(1, hostState.memoryMb / settings.memoryLimit);
+  $('memory-gauge-fill').style.width = `${Math.round(ratio * 100)}%`;
+  $('memory-gauge-fill').className = hostState.memoryMb > settings.memoryLimit ? 'over' : '';
+  $('memory-gauge-text').textContent = t('Mémoire utilisée : {used} {unit} sur {limit} {unit}', { used: hostState.memoryMb, limit: settings.memoryLimit, unit: unit('Mio') });
+  gauge.hidden = false;
+}
 let pauseView = { reasons: [], since: 0 };
 function updateHostView() {
   if (!native || !hostState) return;
+  updateMemoryGauge();
   const unknown = t('non mesurée');
   const temp = value => value == null ? unknown : `${Math.round(value)} °C`;
   const load = value => value == null ? unknown : `${Math.round(value)} %`;

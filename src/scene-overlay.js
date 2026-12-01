@@ -343,6 +343,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     const holder = new THREE.Group();
     holder.name = `element:${spec.id}`;
     holder.userData.elementId = spec.id;
+    holder.userData.elementType = spec.type;
     holder.add(built.object);
     applyTransform(holder, spec);
     if (editor && spec.type === 'light') {

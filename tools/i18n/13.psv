@@ -1,0 +1,18 @@
+Le rendu tient {fps} i/s pour {target} visés.|The rendering holds {fps} fps for {target} targeted.|El renderizado mantiene {fps} i/s de los {target} previstos.|Das Rendering hält {fps} Bilder/s bei {target} angestrebten.|Il rendering tiene {fps} fps su {target} previsti.|A renderização mantém {fps} i/s para {target} visados.|渲染维持 {fps} 帧/秒，目标为 {target} 帧/秒。|描画は目標 {target} に対して {fps} i/s を維持しています。
+La mémoire utilisée atteint {used} {unit}, au-delà de la limite de {limit} {unit}.|Memory in use reaches {used} {unit}, above the {limit} {unit} limit.|La memoria usada alcanza {used} {unit}, por encima del límite de {limit} {unit}.|Der Speicherbedarf erreicht {used} {unit} und überschreitet das Limit von {limit} {unit}.|La memoria utilizzata raggiunge {used} {unit}, oltre il limite di {limit} {unit}.|A memória utilizada atinge {used} {unit}, acima do limite de {limit} {unit}.|内存占用达到 {used} {unit}，超过 {limit} {unit} 的上限。|使用メモリが {used} {unit} に達し、上限の {limit} {unit} を超えています。
+Cause probable : {cause}.|Probable cause: {cause}.|Causa probable: {cause}.|Wahrscheinliche Ursache: {cause}.|Causa probabile: {cause}.|Causa provável: {cause}.|可能的原因：{cause}。|考えられる原因：{cause}。
+Conseil : {advice}.|Tip: {advice}.|Consejo: {advice}.|Tipp: {advice}.|Suggerimento: {advice}.|Conselho: {advice}.|建议：{advice}。|ヒント：{advice}。
+la résolution × échelle|resolution × scale|la resolución × escala|Auflösung × Skalierung|risoluzione × scala|resolução × escala|分辨率 × 缩放|解像度 × スケール
+les ombres haute qualité|high-quality shadows|las sombras de alta calidad|hochwertige Schatten|ombre di alta qualità|sombras de alta qualidade|高质量阴影|高品質の影
+la qualité du feu|fire quality|la calidad del fuego|Feuerqualität|qualità del fuoco|qualidade do fogo|火焰质量|炎の品質
+le nombre de flocons|the number of snowflakes|el número de copos|die Anzahl der Schneeflocken|il numero di fiocchi di neve|o número de flocos|雪花数量|雪の粒の数
+les sapins haute qualité|high-quality trees|los abetos de alta calidad|hochwertige Tannen|abeti di alta qualità|pinheiros de alta qualidade|高质量云杉|高品質のモミの木
+Réduire l’échelle de résolution|Lower the resolution scale|Reducir la escala de resolución|Auflösungsskalierung verringern|Ridurre la scala di risoluzione|Reduzir a escala de resolução|降低分辨率缩放|解像度スケールを下げる
+Réduire la finesse des ombres|Lower shadow detail|Reducir el detalle de las sombras|Schattendetail verringern|Ridurre il dettaglio delle ombre|Reduzir o detalhe das sombras|降低阴影精细度|影の精細度を下げる
+Désactiver les ombres|Turn off shadows|Desactivar las sombras|Schatten deaktivieren|Disattivare le ombre|Desativar as sombras|关闭阴影|影をオフにする
+Réduire la qualité du feu|Lower the fire quality|Reducir la calidad del fuego|Feuerqualität verringern|Ridurre la qualità del fuoco|Reduzir a qualidade do fogo|降低火焰质量|炎の品質を下げる
+Réduire le nombre de flocons|Reduce the number of snowflakes|Reducir el número de copos|Anzahl der Schneeflocken verringern|Ridurre il numero di fiocchi di neve|Reduzir o número de flocos|减少雪花数量|雪の粒の数を減らす
+Réduire le détail des sapins|Lower the tree detail|Reducir el detalle de los abetos|Tannendetail verringern|Ridurre il dettaglio degli abeti|Reduzir o detalhe dos pinheiros|降低云杉细节|モミの木の詳細を下げる
+Appliquer le conseil|Apply the tip|Aplicar el consejo|Hinweis anwenden|Applica il suggerimento|Aplicar o conselho|应用建议|ヒントを適用
+Ignorer|Dismiss|Ignorar|Ignorieren|Ignora|Ignorar|忽略|無視
+Mémoire utilisée : {used} {unit} sur {limit} {unit}|Memory in use: {used} {unit} of {limit} {unit}|Memoria usada: {used} {unit} de {limit} {unit}|Speicher belegt: {used} {unit} von {limit} {unit}|Memoria usata: {used} {unit} su {limit} {unit}|Memória utilizada: {used} {unit} de {limit} {unit}|内存占用：{used} {unit}，共 {limit} {unit}|使用メモリ：{limit} {unit} 中 {used} {unit}

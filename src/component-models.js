@@ -200,10 +200,12 @@ const FAMILY_INFO = {
   giftModel: {
     description: 'Cadeaux au pied du sapin et près de la cheminée.',
     params: {
-      count: count('Nombre', 'Nombre de cadeaux', 24),
+      count: count('Nombre', 'Nombre de cadeaux', 40),
       scale: factor('Taille', 'Taille moyenne des paquets', .5, 1.8),
+      paperStyle: pick('Motif du papier', 'Motif imprimé sur l’emballage', { dots: 'Pois', stripes: 'Rayures', stars: 'Étoiles dorées', flakes: 'Flocons dorés' }),
       paperTint: tint('Teinte du papier', 'Couleur multipliée sur l’emballage'),
       ribbonTint: tint('Teinte du ruban', 'Couleur multipliée sur les rubans'),
+      bows: flag('Nœuds bouffants', 'Nœuds à boucles plus nombreuses et plus gonflées.'),
       snowDusted: flag('Saupoudrés de neige', 'Pose une fine couche de neige sur les paquets.')
     }
   },
@@ -256,7 +258,7 @@ const FAMILY_INFO = {
 };
 
 // Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
-export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperTint', 'ribbonTint', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss'], wallModel: ['tint', 'scale', 'gloss'] };
+export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss'], wallModel: ['tint', 'scale', 'gloss'] };
 
 // Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
 export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {

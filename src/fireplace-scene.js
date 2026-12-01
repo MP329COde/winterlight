@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createFireMaterial, fireFlicker } from './fire-shader.js';
 import { applyEmberGlow } from './ember-glow.js';
 import { createBurningLogs } from './burning-logs.js';
-import { createDecoratedTree, lightPalettes, treeDetail } from './christmas-tree.js';
+import { createDecoratedTree, lightPalettes, resolveLightPalette, treeDetail } from './christmas-tree.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
@@ -1108,7 +1108,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     animateDecorations(time, mode, strength) {
       tree.animate(time, mode, strength);
       if (!hearth.visible || !garland.visible) return;
-      const colors = lightPalettes[settings.lightColor] || lightPalettes.warm;
+      const colors = resolveLightPalette(settings.lightColor, settings.lightCustomColors);
       for (let i = 0; i < garlandBulbs.count; i++) {
         const level = lightLevel(time, mode, i);
         garlandColor.setHex(colors[i % colors.length]).multiply(bulbTint).multiplyScalar(2.5 * level * strength);

@@ -37,7 +37,7 @@ export const SCENE_SETTINGS = {
   fog: { type: 'bool', label: 'Brume' },
   fogDensity: { type: 'number', min: 0, max: .08, step: .001, label: 'Densité de la brume' },
   lights: { type: 'bool', label: 'Guirlandes' },
-  lightColor: { type: 'enum', values: ['warm', 'gold', 'cold', 'multicolor'], label: 'Couleur des guirlandes' },
+  lightColor: { type: 'enum', values: ['warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage'], label: 'Couleur des guirlandes' },
   lightAnimation: { type: 'enum', values: ['steady', 'twinkle', 'breathe', 'chase'], label: 'Animation des guirlandes' },
   ornamentPalette: { type: 'enum', values: ['classic', 'nordic', 'royal', 'emerald', 'rose'], label: 'Décorations du sapin' },
   fireStrength: { type: 'number', min: 0, max: 2, step: .01, label: 'Intensité du feu' },

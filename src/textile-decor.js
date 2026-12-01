@@ -392,12 +392,19 @@ const RIBBONS = {
 
 export function createGifts(textures, layout) {
   const gifts = new THREE.Group();
-  const papers = PAPERS.map(({ ribbon, ...options }) => {
+  const makePaper = options => {
     // Un paquet mesure moins d'un mètre : 512 px donnent déjà un texel par millimètre.
     const set = textures.pbr('paper', { ...options, size: Math.min(512, textures.size || 512) });
     return new THREE.MeshPhysicalMaterial({ ...set, metalnessMap: set.roughnessMap, roughness: 1, metalness: 1,
       clearcoat: .18, clearcoatRoughness: .45 });
-  });
+  };
+  const papers = PAPERS.map(({ ribbon, ...options }) => makePaper(options));
+  // Jeux de papiers par motif (giftModel.paperStyle), créés à la demande ; 'auto' = motifs d'origine.
+  const paperSets = new Map([['auto', papers]]);
+  const paperSetFor = style => {
+    if (!paperSets.has(style)) paperSets.set(style, PAPERS.map(({ ribbon, ...options }) => makePaper({ ...options, pattern: style })));
+    return paperSets.get(style);
+  };
   const ribbons = Object.fromEntries(Object.entries(RIBBONS).map(([id, r]) => [id, new THREE.MeshPhysicalMaterial({
     color: r.color, metalness: r.metalness, roughness: r.roughness, sheen: .7, sheenColor: r.sheenColor, sheenRoughness: .35,
     anisotropy: .6, side: THREE.DoubleSide
@@ -413,7 +420,7 @@ export function createGifts(textures, layout) {
   const sleeve = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true);
   const tieRing = new THREE.TorusGeometry(1, .06, 8, 48);
   const boxes = [];
-  const addBox = ([x, z, w, h, d, rotation, paper], i) => {
+  const addBox = ([x, z, w, h, d, rotation, paper, host = -1], i) => {
     const style = PAPERS[paper % PAPERS.length], ribbon = ribbons[style.ribbon];
     const paperMaterial = papers[paper % papers.length];
     const box = new THREE.Group(); box.name = `gift-${i + 1}`;
@@ -429,7 +436,9 @@ export function createGifts(textures, layout) {
     };
     band(rw, d + thick * 2); band(w + thick * 2, rw);
     const bowSize = Math.min(w, d) * .36;
-    const bow = new THREE.Mesh(mergeParts(bowGeometry(bowSize, rw, { seed: i })), ribbon);
+    // Nœud principal : version simple (4 boucles) et version bouffante (6 boucles) ; setModel choisit.
+    const bowGeo = { plain: mergeParts(bowGeometry(bowSize, rw, { seed: i })), puffy: mergeParts(bowGeometry(bowSize * 1.12, rw, { seed: i, loops: 6 })) };
+    const bow = new THREE.Mesh(bowGeo.plain, ribbon);
     bow.position.y = h + thick; bow.rotation.y = .4 + i * .9;
     parcel.add(bow);
     // Boîte à chapeau : corps, couvercle débordant d'un autre papier, ruban et nœud.
@@ -440,8 +449,12 @@ export function createGifts(textures, layout) {
     lid.scale.set(w * .52, h * .16, d * .52); lid.position.y = h * .9; hatbox.add(lid);
     const lidBand = new THREE.Mesh(sleeve, ribbon);
     lidBand.scale.set(w * .523, h * .1, d * .523); lidBand.position.y = h * .9; hatbox.add(lidBand);
-    const hatBow = new THREE.Mesh(bow.geometry, ribbon);
+    const hatBow = new THREE.Mesh(bowGeo.plain, ribbon);
     hatBow.position.y = h * .98 + thick; hatBow.rotation.y = 1.1 + i; hatBow.scale.setScalar(.8); hatbox.add(hatBow);
+    box.userData.paperMeshes = { body, lid, cylinder, index: paper };
+    box.userData.bowMeshes = [bow, hatBow];
+    box.userData.bowGeo = bowGeo;
+    box.userData.host = host;
     // Sachet de feutre froncé, fermé par une cordelette nouée.
     const bag = new THREE.Group(); bag.name = 'pouch';
     const sack = new THREE.Mesh(pouch, felt); sack.scale.set(w * .46, h * 1.5, d * .46); bag.add(sack);
@@ -465,15 +478,51 @@ export function createGifts(textures, layout) {
 
   // Paquets supplémentaires (giftModel.count au-delà de la disposition) : posés en éventail
   // vers l'extérieur de la pile, un peu plus petits ; construits à la demande.
+  // Placement déterministe (générateur à graine fixe, même disposition à chaque affichage) : couronne
+  // autour de la disposition d'origine, tailles et rotations variées, et parfois un petit paquet posé
+  // sur un grand paquet au sol. Test de distance entre centres en XZ pour éviter les interpénétrations.
   const centroid = layout.reduce(([cx, cz], [x, z]) => [cx + x / layout.length, cz + z / layout.length], [0, 0]);
+  let seedState = 0x9e3779b9;
+  const rand = () => {
+    seedState = (seedState + 0x6d2b79f5) | 0;
+    let t = Math.imul(seedState ^ (seedState >>> 15), 1 | seedState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Emprise de chaque paquet (indice = indice dans boxes) ; host = indice du paquet porteur, -1 au sol.
+  const placed = layout.map(([x, z, w, h, d]) => ({ x, z, w, d, r: Math.hypot(w, d) / 2, top: h, host: -1 }));
+  const baseReach = Math.max(0, ...placed.map(p => Math.hypot(p.x - centroid[0], p.z - centroid[1]) + p.r));
+  const extras = [];
+  const placeExtra = () => {
+    const n = extras.length, k = .6 + rand() * .3;
+    const [, , bw, bh, bd] = layout[Math.floor(rand() * layout.length)];
+    const w = bw * k, d = bd * k * (.85 + .3 * rand()), h = bh * (k + .08), r = Math.hypot(w, d) / 2;
+    const rotation = rand() * Math.PI * 2, paper = Math.floor(rand() * PAPERS.length);
+    // Empilement : un petit paquet sur un grand paquet au sol, un seul par porteur, tout entier dans son emprise.
+    if (rand() < .3) {
+      const hosts = placed.map((p, i) => i).filter(i => placed[i].host < 0 && !placed[i].carrying && placed[i].w > w * 1.4 && placed[i].d > d * 1.4);
+      if (hosts.length) {
+        const hi = hosts[Math.floor(rand() * hosts.length)], host = placed[hi];
+        const x = host.x + (rand() - .5) * (host.w - w) * .6, z = host.z + (rand() - .5) * (host.d - d) * .6;
+        host.carrying = true;
+        placed.push({ x, z, w, d, r, top: h, host: hi });
+        return [x, z, w, h, d, rotation, paper, hi];
+      }
+    }
+    // Couronne : rayon croissant par anneau de huit paquets, angle tiré au sort, rejet si trop proche.
+    const ring = Math.floor(n / 8);
+    let x = 0, z = 0;
+    for (let t = 0; t < 16; t++) {
+      const angle = rand() * Math.PI * 2, R = baseReach + .12 + ring * .3 + rand() * .25 + t * .04;
+      x = centroid[0] + Math.cos(angle) * R; z = centroid[1] + Math.sin(angle) * R;
+      if (placed.every(p => p.host >= 0 || Math.hypot(p.x - x, p.z - z) >= (p.r + r) * .95)) break;
+    }
+    placed.push({ x, z, w, d, r, top: h, host: -1 });
+    return [x, z, w, h, d, rotation, paper, -1];
+  };
   const extraEntry = j => {
-    const [x, z, w, h, d, rotation, paper] = layout[j % layout.length], ring = Math.floor(j / layout.length);
-    let dx = x - centroid[0], dz = z - centroid[1];
-    const r = Math.hypot(dx, dz) || 1;
-    const turn = (j % 2 ? .55 : -.55) * (1 + ring * .3), c = Math.cos(turn), s = Math.sin(turn);
-    [dx, dz] = [(dx * c - dz * s) / r, (dx * s + dz * c) / r];
-    const k = .72 - .08 * (j % 3), reach = .5 + .4 * ring + Math.max(w, d) * .5;
-    return [x + dx * reach, z + dz * reach, w * k, h * (k + .08), d * k, rotation + 1.3 + j, paper + j + 1];
+    while (extras.length <= j) extras.push(placeExtra());
+    return extras[j];
   };
   // Neige poudrée (giftModel.snowDusted) : fine couche posée sur le dessus de chaque variante.
   const snowMaterial = new THREE.MeshStandardMaterial({ color: 0xf2f6fb, roughness: .92 });
@@ -498,19 +547,27 @@ export function createGifts(textures, layout) {
   // (decorParams ; neutres : compte 0 = disposition d'origine, taille 1, teintes blanches, sans neige).
   gifts.setModel = (id, params = decorParams({ giftModel: id }, 'giftModel')) => {
     const base = decorBase('giftModel', id);
-    const { count = 0, scale = 1, paperTint = '#ffffff', ribbonTint = '#ffffff', snowDusted = false } = params ?? {};
+    const { count = 0, scale = 1, paperStyle = 'auto', paperTint = '#ffffff', ribbonTint = '#ffffff', bows = false, snowDusted = false } = params ?? {};
     const total = count > 0 ? count : layout.length;
-    const key = `${base}|${total}|${scale}|${paperTint}|${ribbonTint}|${snowDusted}`;
+    const key = `${base}|${total}|${scale}|${paperStyle}|${paperTint}|${ribbonTint}|${bows}|${snowDusted}`;
     if (key === applied) return;
     applied = key;
     while (boxes.length < total) addBox(extraEntry(boxes.length - layout.length), boxes.length);
     if (snowDusted) boxes.slice(0, total).forEach(addSnow);
-    for (const m of [...papers, felt]) tintMaterial(m, paperTint);
+    const set = paperSetFor(paperStyle);
+    for (const m of [...set, felt]) tintMaterial(m, paperTint);
     for (const m of [...Object.values(ribbons), cord]) tintMaterial(m, ribbonTint);
     boxes.forEach((box, i) => {
       selectVariant(box, base);
       box.visible = i < total;
       box.scale.setScalar(scale);
+      // Paquet posé sur un porteur : sa base est au sommet du porteur (même échelle).
+      const host = box.userData.host;
+      box.position.y = host >= 0 && boxes[host] ? boxes[host].userData.size[1] * scale : 0;
+      const { paperMeshes, bowMeshes, bowGeo } = box.userData;
+      paperMeshes.body.material = paperMeshes.lid.material = set[paperMeshes.index % set.length];
+      paperMeshes.cylinder.material = set[(paperMeshes.index + 1) % set.length];
+      for (const bowMesh of bowMeshes) bowMesh.geometry = bows ? bowGeo.puffy : bowGeo.plain;
       for (const capMesh of box.userData.snow ?? []) capMesh.visible = snowDusted;
     });
   };

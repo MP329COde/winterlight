@@ -18,10 +18,39 @@ export const ornamentPalettes = {
   rose: [0xd99aa5, 0xc98b74, 0xeed9c4, 0x9e4058]
 };
 
+// Une palette est un motif : chaque ampoule prend la couleur (i % longueur), donc les motifs alternent ampoule par ampoule.
 export const lightPalettes = {
   warm: [0xffc27b], gold: [0xffc04a], cold: [0xc8dcff],
-  multicolor: [0xff2a20, 0x20ff4a, 0x2a5cff, 0xffa31a, 0xff3ad0]
+  multicolor: [0xff2a20, 0x20ff4a, 0x2a5cff, 0xffa31a, 0xff3ad0],
+  candy: [0xff3b30, 0xffffff],
+  forest: [0x2fbf5a, 0xffc04a, 0xfff4e0],
+  ice: [0xf4fbff, 0x7fc4ff],
+  sunset: [0xffb000, 0xff6f91, 0x9b5de5],
+  heritage: [0xff2a20, 0x20c060, 0xffc04a],
+  custom: [0xffc27b]
 };
+
+// « #ff0000, #fff, 00ff00 » -> [0xff0000, 0xffffff, 0x00ff00] ; entrées invalides ignorées, 6 couleurs au plus.
+export function parseLightColors(text) {
+  const colors = [];
+  for (const part of String(text ?? '').split(',')) {
+    const match = part.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!match) continue;
+    const hex = match[1].length === 3 ? [...match[1]].map(c => c + c).join('') : match[1];
+    colors.push(parseInt(hex, 16));
+    if (colors.length === 6) break;
+  }
+  return colors;
+}
+
+// Palette des ampoules pour un réglage lightColor ; « custom » utilise lightCustomColors, avec repli sur warm.
+export function resolveLightPalette(name, customText) {
+  if (name === 'custom') {
+    const colors = parseLightColors(customText);
+    return colors.length ? colors : lightPalettes.warm;
+  }
+  return Object.hasOwn(lightPalettes, name) ? lightPalettes[name] : lightPalettes.warm;
+}
 
 function starGeometry() {
   const positions = [], uvs = [];
@@ -247,7 +276,7 @@ function haloMaterial(size, lift) {
   });
 }
 
-export function createDecoratedTree({ textures, quality = 'medium', modelName = 'nordmann', height = 3.6, palette = 'classic', lightColor = 'warm', bulbs: bulbCount = 160 }) {
+export function createDecoratedTree({ textures, quality = 'medium', modelName = 'nordmann', height = 3.6, palette = 'classic', lightColor = 'warm', lightCustomColors = '', bulbs: bulbCount = 160 }) {
   if (!Number.isFinite(height) || !(height > 0) || !Number.isInteger(bulbCount) || bulbCount < 2) throw new RangeError('Dimensions ou nombre de lumières du sapin invalides.');
   const root = new THREE.Group(); root.name = 'decorated-tree';
   const materials = createConiferMaterials(textures, 'fir', true);
@@ -507,8 +536,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     starMaterial.color.copy(decor.metal.color);
   }
   let bulbColors = lightPalettes.warm;
-  function setLightColor(name) {
-    bulbColors = lightPalettes[name] || lightPalettes.warm;
+  function setLightColor(name, customText) {
+    bulbColors = resolveLightPalette(name, customText);
     const mean = new THREE.Color(0, 0, 0);
     bulbColors.forEach(hex => mean.add(new THREE.Color(hex))); mean.multiplyScalar(1 / bulbColors.length);
     glowLights.forEach(light => light.color.copy(mean));
@@ -523,13 +552,13 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     bulbs.instanceColor.needsUpdate = true; halos.instanceColor.needsUpdate = true;
     glowLights.forEach(light => { light.intensity = 2.4 * sum / bulbCount * strength; });
   }
-  setAppearance(quality, modelName); setPalette(palette); setLightColor(lightColor); animate(0);
+  setAppearance(quality, modelName); setPalette(palette); setLightColor(lightColor, lightCustomColors); animate(0);
   return {
     root, lights, ornaments, snowBranches, star,
     apply(settings) {
       setAppearance(treeDetail(settings), settings.treeModel);
       if (!root.visible) return;
-      setPalette(settings.ornamentPalette); setLightColor(settings.lightColor);
+      setPalette(settings.ornamentPalette); setLightColor(settings.lightColor, settings.lightCustomColors);
       lights.visible = settings.lights; ornaments.visible = settings.treeOrnaments; snowBranches.visible = settings.treeSnow;
     },
     animate(time, mode, strength) { if (root.visible && lights.visible) animate(time, mode, strength); },

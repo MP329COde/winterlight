@@ -102,7 +102,7 @@ const schema = {
   saturation: range(0, 2), contrast: range(.5, 1.5), colorTemperature: range(-1, 1),
   vignette: range(0, 1), grain: range(0, 1), chromaticAberration: range(0, 1),
   // Ambiance des scènes
-  lightColor: choice('warm', 'gold', 'cold', 'multicolor'),
+  lightColor: choice('warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage', 'custom'),
   lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase'),
   ornamentPalette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
   skyMood: choice('night', 'blueHour', 'dusk'),
@@ -127,7 +127,7 @@ export const defaults = {
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
-  lightColor: 'warm', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, uiMode: 'simple',
+  lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, uiMode: 'simple',
   moonLight: 1, snowSize: 1, fireColor: 0
 };
 
@@ -149,6 +149,8 @@ export function validateSettings(value) {
   }
   // Personnalisation (src/personal.js) : prénom du cadeau et identifiant de la photo du cadre.
   result.giftName = typeof input.giftName === 'string' ? input.giftName.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) : '';
+  // Couleurs « Personnalisées » : chaîne hex séparée par des virgules (le tri des entrées valides est fait par parseLightColors).
+  result.lightCustomColors = typeof input.lightCustomColors === 'string' ? input.lightCustomColors.replace(/[^0-9a-fA-F#, ]/g, '').slice(0, 120) : defaults.lightCustomColors;
   result.framePhoto = typeof input.framePhoto === 'string' && /^[a-z0-9]{1,24}$/.test(input.framePhoto) ? input.framePhoto : '';
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
   result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)

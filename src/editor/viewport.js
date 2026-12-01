@@ -9,6 +9,7 @@ import { baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeig
 
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
 const shared = { data: null, freeCamera: false };
+const SNOW_TYPES = new Set(['snowdrift', 'tracks']);
 class EditorEngine extends Engine {
   get editing() { return true; }
   get sceneDataOverride() { return shared.data; }
@@ -256,16 +257,34 @@ export class Viewport {
     });
   }
 
+  // Neige (congères, traces) : fine et au ras du sol, elle se manque au rayon. Emprise de
+  // l'élément (+15 cm) traversée par le rayon : distance d'entrée, ou null.
+  snowCandidate(ray) {
+    let best = null;
+    const box = new THREE.Box3(), point = new THREE.Vector3();
+    for (const holder of this.overlay?.root?.children ?? []) {
+      if (!SNOW_TYPES.has(holder.userData.elementType) || !holder.visible) continue;
+      box.setFromObject(holder).expandByScalar(.15);
+      if (!ray.ray.intersectBox(box, point)) continue;
+      const distance = point.distanceTo(ray.ray.origin);
+      if (!best || distance < best.distance) best = { id: holder.userData.elementId, distance };
+    }
+    return best;
+  }
+
   // precise : l'objet exact sous le curseur (Alt+clic) plutôt que son unité.
   pick(ray, { precise = false } = {}) {
     const visible = object => { for (let o = object; o; o = o.parent) if (!o.visible) return false; return true; };
     const hits = ray.intersectObjects(this.engine.scene.children, true)
       .filter(hit => !hit.object.isPoints && !hit.object.isSprite && !hit.object.isLine && visible(hit.object) && hit.object.material?.visible !== false);
     const effect = object => { for (let o = object; o; o = o.parent) if (isEffectObject(o.name)) return true; return false; };
+    const snow = precise ? null : this.snowCandidate(ray);
     for (const hit of hits) {
       for (let object = hit.object; object; object = object.parent) {
         if (object.userData.elementId) return { kind: 'element', id: object.userData.elementId };
       }
+      // Une congère traversée avant le sol ou un objet de base est prise.
+      if (snow && snow.distance <= hit.distance) return { kind: 'element', id: snow.id };
       // Brumes, ombres de contact, reflets : traversés par le clic (Alt+clic pour les atteindre).
       if (!precise && effect(hit.object)) continue;
       // Objet de base : unité compacte autour du maillage touché, adressée par sa cible.
@@ -273,7 +292,7 @@ export class Viewport {
       const target = this.targetOf(unit);
       if (target) return { kind: 'base', name: target };
     }
-    return null;
+    return snow ? { kind: 'element', id: snow.id } : null;
   }
 
   dispose() {

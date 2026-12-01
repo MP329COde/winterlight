@@ -3,7 +3,7 @@ import { windowGlass } from './life-outdoor.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
+import { createDecoratedTree, lightPalettes, resolveLightPalette } from './christmas-tree.js';
 import { forestGroundHeight } from './forest-scene.js';
 import { lightLevel } from './lighting.js';
 import { TREE_MODELS } from './tree-models.js';
@@ -598,7 +598,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
         tree.root.rotation.z = .006 * wind * Math.sin(time * .7 + i * 1.9);
         tree.root.rotation.x = .004 * wind * Math.sin(time * .9 + i);
       });
-      const colors = lightPalettes[settings.lightColor] || lightPalettes.warm;
+      const colors = resolveLightPalette(settings.lightColor, settings.lightCustomColors);
       bulbs.forEach((material, i) => {
         material.color.setHex(colors[i % colors.length]).multiplyScalar(2.5 * lightLevel(time, settings.lightAnimation, i));
       });

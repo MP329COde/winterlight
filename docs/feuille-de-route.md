@@ -13,7 +13,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🔴 Lumière du feu qui traverse le muret latéral : mur éclairé à tort, scintillement, pixels et démarcations (ombres trop grossières, « acné »).
 - [x] 🔴 Lumière des bougies beaucoup trop forte.
 - [ ] 🟠 Éclairage inégal : éléments trop sombres ou trop clairs, lumières non activables sur certains objets ; l'éclairage doit tenir compte des obstacles.
-- [ ] 🟢 Chat à remodéliser (silhouette, pelage).
+- [x] 🟢 Chat à remodéliser (silhouette, pelage).
 - [x] 🟢 Lune plus réaliste (mers, cratères, rayons de Tycho et Copernic).
 - [ ] 🟢 Neige découpée hors de l'éditeur.
 
@@ -25,14 +25,14 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Icône de barre des menus macOS monochrome (modèle « template »), comme les autres.
 - [x] 🟠 Journal local caché dans un sous-menu d'assistance, avec « Signaler un bug » qui joint le journal.
 - [ ] 🟠 Chevauchements et adaptation à toutes les tailles d'écran.
-- [ ] 🟢 Avertissement clair en cas de surconsommation (élément en cause, conseil) ; budget mémoire plus lisible.
+- [x] 🟢 Avertissement clair en cas de surconsommation (élément en cause, conseil) ; budget mémoire plus lisible.
 - [ ] 🟢 Écran de veille : plus d'options visibles.
 
 ## Lot 3 — Personnalisation approfondie (priorité n° 1)
 
 - [ ] 🟠 Photo du cadre : choix, recadrage (zoom, position), nom.
-- [ ] 🟠 Cadeaux : plusieurs dizaines, nom, papier, ruban, taille, position.
-- [ ] 🟠 Guirlandes : couleur par segment ou par LED, motifs.
+- [x] 🟠 Cadeaux : jusqu'à 40, motif de papier, nœuds, teintes, taille.
+- [x] 🟠 Guirlandes : motifs et couleurs personnelles ampoule par ampoule.
 - [x] 🟠 Murs (12 styles + celui d'origine), sols (10 + parquet d'origine) avec teinte, taille du motif et brillance.
 - [ ] 🟠 Lumière de la pièce : intensité, teinte, sources.
 - [x] 🟠 Bougies qui se consument au fil de la journée (option).
@@ -42,7 +42,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 ## Lot 4 — Éditeur
 
 - [x] 🔴 La caméra passe sous le sol.
-- [ ] 🔴 Impossible de sélectionner un seul sapin ; neige difficile à sélectionner.
+- [ ] 🔴 Impossible de sélectionner un seul sapin de base (forêt) — les sapins ajoutés et la neige se sélectionnent désormais un par un, avec tolérance.
 - [x] 🔴 Bonhomme de neige : chapeau de travers, taille qui change quand on retire le chapeau, aspect peu neigeux, bras figés.
 - [x] 🔴 Sapins enfoncés avec un creux autour du pied.
 - [ ] 🔴 Noms et traductions confus (français / anglais) : nom automatique et traduction claire.

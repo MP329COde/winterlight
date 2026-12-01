@@ -52,7 +52,7 @@ function syncRunning() {
 // Image fixe de la scène posée comme fond du système : c'est elle que montrent l'écran
 // verrouillé, le démarrage et la veille, où la fenêtre animée n'existe pas. Reprise quand
 // l'ambiance change (clé des réglages visibles), une fois la scène chargée et stabilisée.
-const STILL_KEYS = ['scene', 'look', 'snow', 'snowAmount', 'lights', 'lightColor', 'treeModel', 'fog', 'aurora', 'stars', 'clouds', 'timeOfDay', 'mood', 'photographic'];
+const STILL_KEYS = ['scene', 'look', 'snow', 'snowAmount', 'lights', 'lightColor', 'lightCustomColors', 'treeModel', 'fog', 'aurora', 'stars', 'clouds', 'timeOfDay', 'mood', 'photographic'];
 let stillKey = null, stillTimer = 0;
 function scheduleStill() {
   if (!native || screensaver || !engine || !settings.stillWallpaper) return;

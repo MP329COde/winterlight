@@ -71,7 +71,7 @@ export const ELEMENT_TYPES = {
     description: 'Sapin de Noël complet (feuillage, guirlande, boules, pied) généré à partir d’un modèle de conifère. Sert de pièce maîtresse d’une scène intérieure ou à disperser en petit bosquet.',
     params: {
       model: { type: 'treeModel' }, height: num(.4, 8, .05), palette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
-      lightColor: choice('warm', 'gold', 'cold', 'multicolor'), bulbs: int(20, 400),
+      lightColor: choice('warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage'), bulbs: int(20, 400),
       lights: bool, ornaments: bool, snow: bool
     },
     defaults: { model: 'nordmann', height: 2.4, palette: 'classic', lightColor: 'warm', bulbs: 140, lights: true, ornaments: true, snow: false },

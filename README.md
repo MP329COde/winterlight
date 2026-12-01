@@ -81,6 +81,9 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Sol et murs** : 11 sols (parquet à lames ou à chevrons, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 13 revêtements muraux (badigeon, rayures, toile de Jouy, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
 - **Bougies qui se consument** au fil de la journée (option `candleBurn`) : pleines à 6 h, au quart de leur hauteur à minuit.
 - **Mode Simple / Avancé** (`uiMode`) : le mode Simple masque l’étalonnage, les performances et les limites du bureau.
+- **Guirlandes** : 10 palettes (dont sucre d’orge, glace, rétro) ou jusqu’à six couleurs personnelles réparties ampoule par ampoule (`lightColor: 'custom'`, `lightCustomColors`).
+- **Cadeaux** : jusqu’à 40 paquets (`giftModel.count`), motif de papier (`paperStyle`) et nœuds bouffants (`bows`).
+- **Avertissement de surconsommation** : si la cadence reste sous 60 % de la cible plus de 8 s, ou si la mémoire mesurée dépasse la limite, une bannière nomme le réglage le plus coûteux et propose de le baisser d’un cran.
 - **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.

@@ -164,3 +164,16 @@ html, body { overscroll-behavior: none; }
 .appearance-fields { flex: 1 1 520px; display: grid; gap: 18px; }
 .theme-field .theme-cards { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
 @media (max-width: 720px) { .theme-field .theme-cards { grid-template-columns: 1fr; } }
+
+/* Avertissement de surconsommation (aperçu) et jauge du budget mémoire */
+.perf-advice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 12px 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--accent-primary); font-size: 13px; line-height: 1.5; }
+.perf-advice[hidden] { display: none; }
+.perf-advice p { margin: 0; flex: 1 1 260px; }
+.perf-advice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.perf-advice-actions .button { padding: 6px 12px; font-size: 12px; }
+.budget-gauge { margin: 6px 0 10px; }
+.budget-gauge[hidden] { display: none; }
+.budget-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
+.budget-track span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent-primary); transition: width .3s ease; }
+.budget-track span.over { background: #c2410c; }
+@media (max-width: 600px) { .perf-advice { padding: 10px 12px; } }
