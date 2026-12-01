@@ -439,9 +439,13 @@ export class PostPipeline {
   setSize(width, height, pixelRatio) {
     this.width = width; this.height = height; this.pixelRatio = pixelRatio;
     if (!this.composer) return;
-    this.composer.setPixelRatio(pixelRatio);
-    this.composer.setSize(width, height);
-    this.grading.uniforms.resolution.value.set(width * pixelRatio, height * pixelRatio);
+    // Tailles entières, identiques au tampon du canevas (WebGL arrondit à l'entier inférieur) : des
+    // cibles fractionnaires (1833,1 × 1145,6) laissaient sous WebKit/Metal des bandes jamais écrites,
+    // lues ensuite comme de la mémoire non initialisée (blocs colorés en bas de l'image).
+    const w = Math.max(1, Math.floor(width * pixelRatio)), h = Math.max(1, Math.floor(height * pixelRatio));
+    this.composer.setPixelRatio(1);
+    this.composer.setSize(w, h);
+    this.grading.uniforms.resolution.value.set(w, h);
   }
 
   render(time) {

@@ -810,22 +810,36 @@ export class Engine {
     Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, error: null, exact: true, variant: null });
     if (wasReady) this.schedule();
   }
-  // Image fixe en pleine définition (fond d'écran du système, écran verrouillé) : rendue à la
-  // taille demandée sans toucher à l'affichage, encodée en JPEG dans la même tâche (le tampon
-  // WebGL n'est lisible qu'avant d'être présenté).
-  async captureStill(width, height, quality = .92) {
+  // Image fixe (fond d'écran du système, écran verrouillé) : rendue à la taille actuelle du canevas,
+  // sans redimensionner le rendu, puis lue aussitôt dans le tampon (readPixels, comme le précalcul :
+  // toDataURL renvoie du noir dans WKWebView sans preserveDrawingBuffer). Une image presque noire
+  // (scène pas encore prête) est refusée : null.
+  async captureStill(quality = .92) {
     if (this.disposed || this.baking) return null;
     await this.textures?.ready?.();
-    if (this.disposed || this.baking) return null;
-    const id = this.beginBake(width, height);
-    try {
-      if (this.photo.state === 'ready') this.photo.player.render(this.renderer, width, height);
-      else { this.renderFrame(); this.renderFrame(); }
-      return this.canvas.toDataURL('image/jpeg', quality);
-    } finally {
-      this.endBake(id);
-      if (!this.running) this.renderStill();
-    }
+    if (this.disposed || this.baking || this.warming) return null;
+    const renderer = this.renderer, gl = renderer.getContext();
+    const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+    if (this.photo.state === 'ready') this.photo.player.render(renderer, width, height);
+    else this.renderFrame();
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    let sum = 0, count = 0;
+    for (let i = 0; i < pixels.length; i += 4 * 211) { sum += pixels[i] + pixels[i + 1] + pixels[i + 2]; count += 3; }
+    if (sum / count < 4) return null;
+    // Lignes retournées (WebGL part du bas), opacité forcée.
+    const image = new ImageData(width, height), row = width * 4;
+    for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+    for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d').putImageData(image, 0, 0);
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    if (!this.running) this.renderStill();
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
   }
   // Le précalcul rend à sa propre définition, sans toucher à la taille affichée du canevas.
   beginBake(width, height) {

@@ -59,10 +59,9 @@ function scheduleStill() {
   clearTimeout(stillTimer);
   stillTimer = setTimeout(async () => {
     try {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.min(3840, Math.round(screen.width * ratio)), height = Math.min(2160, Math.round(screen.height * ratio));
-      const image = await engine?.captureStill(width, height);
-      if (!image) return;
+      const image = await engine?.captureStill();
+      // Scène pas encore prête (image noire refusée) : nouvel essai un peu plus tard.
+      if (!image) { stillKey = null; setTimeout(scheduleStill, 15000); return; }
       await invoke('set_still_wallpaper', { image });
       stillKey = key;
     } catch (error) { console.warn('Image fixe du bureau indisponible', error); }
@@ -156,3 +155,4 @@ if (screensaver) {
 }
 
 window.addEventListener('pagehide', event => { if (!event.persisted) engine?.dispose(); });
+
