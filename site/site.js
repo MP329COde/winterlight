@@ -202,7 +202,9 @@ $$('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
   if (os) $$(`.platform[data-os=${os}]`).forEach(p => p.classList.add('detected'));
   const hints = $$('[data-download-hint]');
   try {
-    const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    // Dépôt de distribution d'abord, puis dépôt du code (la publication s'y replie si besoin).
+    let response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (response.status === 404) response = await fetch('https://api.github.com/repos/MP329COde/winterlight/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
     if (!response.ok) { if (response.status === 404) hints.forEach(h => { h.textContent = 'Première version en préparation : revenez très bientôt.'; }); return; }
     const release = await response.json(), assets = release.assets ?? [], version = release.tag_name.replace(/^v/, '');
     const pick = {

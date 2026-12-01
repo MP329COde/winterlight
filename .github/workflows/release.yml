@@ -115,9 +115,21 @@ jobs:
         shell: bash
         env:
           HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           TARGET: ${{ vars.RELEASES_REPO || format('{0}/winterlight-releases', github.repository_owner) }}
         run: |
-          if [ "$HAS_TOKEN" = "true" ]; then target="$TARGET"; else target="$GITHUB_REPOSITORY"; fi
+          # Le jeton doit pouvoir écrire dans le dépôt de distribution (« Contents : Read and write ») ;
+          # sinon la publication se fait dans ce dépôt-ci (public), avec le jeton intégré d'Actions :
+          # l'application y cherche aussi ses mises à jour.
+          target="$GITHUB_REPOSITORY"; use_releases_token=false
+          if [ "$HAS_TOKEN" = "true" ]; then
+            if curl -fsS -H "Authorization: Bearer $RELEASES_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$TARGET" | grep -Eq '"push": *true'; then
+              target="$TARGET"; use_releases_token=true
+            else
+              echo "::warning::RELEASES_TOKEN ne peut pas écrire dans $TARGET (permission « Contents : Read and write » manquante ?) : publication dans $GITHUB_REPOSITORY."
+            fi
+          fi
+          echo "USE_RELEASES_TOKEN=$use_releases_token" >> "$GITHUB_ENV"
           echo "RELEASE_OWNER=${target%%/*}" >> "$GITHUB_ENV"
           echo "RELEASE_REPO=${target#*/}" >> "$GITHUB_ENV"
           echo "Publication dans $target"
@@ -125,7 +137,7 @@ jobs:
         env:
           # Les boucles sont déjà là (job « baked ») : le build ne précalcule rien.
           WINTERLIGHT_SKIP_BAKE: '1'
-          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ env.USE_RELEASES_TOKEN == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
