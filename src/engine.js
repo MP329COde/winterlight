@@ -112,6 +112,8 @@ export class Engine {
     this.textures = new TextureLibrary(settings.textureQuality, {
       onLoad: () => {
         this.renderer.shadowMap.needsUpdate = true;
+        // En pause, l'image fixe est redessinée quand les textures arrivent (regroupées).
+        if (!this.running) { clearTimeout(this.stillTimer); this.stillTimer = setTimeout(() => this.renderStill(), 200); }
       },
       onError: this.onError
     });
@@ -674,20 +676,11 @@ export class Engine {
     }
   }
   // Image fixe (pause, économie, mouvement réduit) : dessinée même si la fenêtre se croit masquée
-  // (fond d'écran sous les icônes, écran verrouillé), puis redessinée quelques fois pendant que
-  // les textures générées en tâche de fond et les modèles finissent d'arriver.
+  // (fond d'écran sous les icônes, écran verrouillé) ; redessinée à l'arrivée des textures (onLoad),
+  // des modèles et à la fin du préchauffage des shaders.
   renderStill() {
-    if (this.disposed || this.running) return;
-    clearTimeout(this.stillTimer);
-    let step = 0;
-    const delays = [0, 250, 900, 2500, 6000, 12000];
-    const draw = () => {
-      this.stillTimer = 0;
-      if (this.disposed || this.running || this.baking) return;
-      try { this.render(); } catch (error) { console.error(error); return; }
-      if (++step < delays.length) this.stillTimer = setTimeout(draw, delays[step] - delays[step - 1]);
-    };
-    draw();
+    if (this.disposed || this.running || this.baking) return;
+    try { this.render(); } catch (error) { console.error(error); }
   }
   setRunning(value) {
     const wasRunning = this.running;
