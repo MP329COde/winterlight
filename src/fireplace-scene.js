@@ -721,7 +721,10 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const candleBodies = [];
   const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
   const amber = new THREE.MeshPhysicalMaterial({ color: 0xda9a59, transparent: true, opacity: .48, roughness: .13, side: THREE.DoubleSide, depthWrite: false });
-  const footGeo = new THREE.CylinderGeometry(.052,.09,.08,24), cupGeo = new THREE.CylinderGeometry(.11,.085,.19,32,1,true);
+  const footGeo = new THREE.CylinderGeometry(.052,.09,.08,24);
+  // Chandelier tourné en laiton (≈ 22 cm) : pied en doucine, fût à balustre, bobèche sous la chandelle.
+  const stickGeo = new THREE.LatheGeometry([[0,0],[.085,0],[.088,.008],[.07,.02],[.04,.032],[.024,.05],[.02,.08],[.032,.1],[.022,.12],
+    [.016,.15],[.018,.18],[.03,.19],[.046,.198],[.044,.208],[.026,.212],[.024,.22],[0,.22]].map(([x, y]) => new THREE.Vector2(x, y)), 32), cupGeo = new THREE.CylinderGeometry(.11,.085,.19,32,1,true);
   const waxBase = wax.color.clone();
   // Intensité des flammes (candleModel.flameIntensity) : le moteur réécrit l'échelle de la flamme
   // et l'intensité de sa lumière à chaque image ; la taille passe donc par un support, la lumière
@@ -778,7 +781,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       candleLights.push(light); candles.add(light);
       const foot = addMesh(candle, footGeo, brass, 0,.04,0);
       const cup = addMesh(candle, cupGeo, amber, 0,.095,0);
-      candleBodies.push({ candle, body, thread, flame: holder, foot, cup, light, height });
+      const stick = addMesh(candle, stickGeo, brass, 0,0,0);
+      stick.castShadow = true;
+      candleBodies.push({ candle, body, thread, flame: holder, foot, cup, stick, light, height });
     });
   }
   // Hauteur de chaque bougie : pleine, ou consumée par la base (candleBurn ∈ [.25, 1]). La mèche, la
@@ -1108,12 +1113,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       cat.scale.set(1.15 / hp.width, 1.15 / hp.height, 1.15 / hp.depth); cocoa.scale.set(...inverse);
       // Pierre du foyer : 0,14 m sous le repère de la cheminée, quelle que soit sa hauteur.
       cat.position.y = cocoa.position.y = .14;
-      const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
-      const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
-      candleStyle = { sy, radius, lift: taper ? .06 : 0, hpHeight: hp.height };
-      for (const { candle, foot, cup, flame } of candleBodies) {
+      const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives', sticks = s.candleModel === 'candlesticks';
+      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : 1, radius = taper || sticks ? .5 : 1;
+      candleStyle = { sy, radius, lift: taper ? .06 : sticks ? .215 : 0, hpHeight: hp.height };
+      for (const { candle, foot, cup, stick, flame } of candleBodies) {
         candle.scale.set(...inverse);
-        foot.visible = taper; cup.visible = votive;
+        foot.visible = taper; cup.visible = votive; stick.visible = sticks;
         flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
       }
       placeCandles();

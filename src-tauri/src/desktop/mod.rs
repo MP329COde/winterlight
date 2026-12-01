@@ -274,6 +274,16 @@ pub fn reconcile(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
     Ok(monitors)
 }
 
+/// Encodage pour un paramètre d'URL (identifiant d'écran : nom libre, peut contenir « # » ou des accents).
+fn percent_encode(text: &str) -> String {
+    text.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (byte as char).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
 fn create(app: &AppHandle, info: &MonitorInfo, raw: &Monitor) -> Result<String, String> {
     let label = {
         let desktop = app.state::<Desktop>();
@@ -282,8 +292,9 @@ fn create(app: &AppHandle, info: &MonitorInfo, raw: &Monitor) -> Result<String, 
         format!("{WALLPAPER_PREFIX}{}", state.next_label)
     };
     let url = format!(
-        "index.html?wallpaper=1&monitor={}",
-        info.index
+        "index.html?wallpaper=1&monitor={}&screen={}",
+        info.index,
+        percent_encode(&info.id)
     );
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title("Winterlight — fond d’écran")

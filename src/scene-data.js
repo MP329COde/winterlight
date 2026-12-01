@@ -188,12 +188,30 @@ Object.assign(ELEMENT_TYPES, {
   snowman: {
     label: 'Bonhomme de neige', category: 'outdoor',
     description: 'Bonhomme de neige à trois boules tassées, yeux et boutons de charbon, nez en carotte, bras en branches, écharpe et chapeau.',
-    params: { height: num(.4, 2.5, .05), scarf: color, hat: bool, arms: bool, seed: int(0, 999) },
-    defaults: { height: 1.5, scarf: '#a8242c', hat: true, arms: true, seed: 1 },
-    labels: { scarf: 'Écharpe', hat: 'Chapeau', arms: 'Bras en branches', seed: 'Variante' },
+    params: {
+      height: num(.4, 2.5, .05), scarf: choice('red', 'green', 'blue', 'plaid', 'none'), headwear: choice('tophat', 'beanie', 'bucket', 'none'),
+      hat: bool, balls: int(2, 3), nose: choice('carrot', 'pinecone', 'pebble'), buttons: int(0, 5), lean: num(-15, 15, 1),
+      arms: bool, seed: int(0, 999)
+    },
+    defaults: { height: 1.5, scarf: 'red', headwear: 'tophat', hat: true, balls: 3, nose: 'carrot', buttons: 3, lean: 0, arms: true, seed: 1 },
+    labels: {
+      scarf: 'Écharpe', headwear: 'Coiffe', hat: 'Chapeau (ancien réglage)', balls: 'Boules', nose: 'Nez', buttons: 'Boutons',
+      lean: 'Inclinaison (°)', arms: 'Bras en branches', seed: 'Variante'
+    },
+    valueLabels: {
+      red: 'Rouge', green: 'Vert', blue: 'Bleu', plaid: 'Tartan', none: 'Aucun', tophat: 'Haut-de-forme', beanie: 'Bonnet',
+      bucket: 'Seau renversé', carrot: 'Carotte', pinecone: 'Pomme de pin', pebble: 'Galet'
+    },
     help: {
-      height: 'Hauteur du corps (les trois boules), en mètres ; le chapeau se pose par-dessus sans changer la taille.', scarf: 'Couleur de l’écharpe en laine.',
-      hat: 'Coiffe le bonhomme d’un chapeau haut-de-forme.', arms: 'Ajoute deux branches en guise de bras.',
+      height: 'Hauteur du corps (les boules), en mètres ; la coiffe se pose par-dessus sans changer la taille.',
+      scarf: 'Couleur de l’écharpe en laine, ou aucune écharpe.',
+      headwear: 'Coiffe : haut-de-forme, bonnet en laine à pompon, seau renversé galvanisé, ou aucune.',
+      hat: 'Ancien réglage conservé pour les scènes existantes : faux équivaut à « Aucun » pour la coiffe.',
+      balls: 'Nombre de boules : 3 (corps, tronc, tête) ou 2 (tronc et tête).',
+      nose: 'Nez en carotte, pomme de pin ou galet.',
+      buttons: 'Nombre de boutons de charbon sur le tronc, de 0 à 5.',
+      lean: 'Inclinaison du bonhomme vers l’avant ou l’arrière, de −15° à 15°, comme s’il fondait ; reste posé au sol.',
+      arms: 'Ajoute deux branches en guise de bras.',
       seed: 'Change les irrégularités des boules et la pose des bras.'
     }
   },

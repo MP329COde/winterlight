@@ -108,6 +108,7 @@ const schema = {
   skyMood: choice('night', 'blueHour', 'dusk'),
   cocoaSteam: choice('realistic', 'always', 'off'),
   candleBurn: bool,
+  framePhotoZoom: range(1, 4), framePhotoX: range(-1, 1), framePhotoY: range(-1, 1),
   roomLight: range(0, 2), roomLightTint: range(-1, 1),
   updateFrequency: choice('launch', 'daily', 'twice', 'hourly', 'never'), updateAutoInstall: bool, updateChannel: choice('stable', 'beta'),
   screensaverClock: bool, screensaverScene: choice('current', 'favorites', 'random'), screensaverDrift: bool,
@@ -123,14 +124,14 @@ export const defaults = {
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
   automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
-  wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
+  wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
-  lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
+  lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
   moonLight: 1, snowSize: 1, fireColor: 0
 };
 
@@ -158,6 +159,14 @@ export function validateSettings(value) {
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
   result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)
     ? [...new Set(input.wallpaperMonitors.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128))].slice(0, 16) : [];
+  // Scène choisie par écran (identifiant d'écran → identifiant de scène) ; absente = scène de l'aperçu.
+  result.wallpaperScenes = {};
+  if (input.wallpaperScenes && typeof input.wallpaperScenes === 'object' && !Array.isArray(input.wallpaperScenes)) {
+    for (const [screen, scene] of Object.entries(input.wallpaperScenes)) {
+      if (Object.keys(result.wallpaperScenes).length >= 16) break;
+      if (screen.length > 0 && screen.length <= 64 && SCENES.includes(scene)) result.wallpaperScenes[screen] = scene;
+    }
+  }
   return result;
 }
 

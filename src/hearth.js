@@ -61,6 +61,37 @@ export function createHearthFacing(parent, textures) {
   for (let i=0; i<archUv.count; i++) archUv.setXY(i, (pos.getX(i)+1.05)/2.1, Math.abs(archNormal.getZ(i)) < .5 ? pos.getZ(i)/1.2 : pos.getY(i)/1.2);
   archGeometry.userData.planar = true;
   const arch = part(archGeometry, 0, 2.2, -3.675, lintel);
+  // Suie sous l'arc : l'intrados regarde le feu ; nu, il prenait toute la lueur et la teinte claire
+  // du linteau (une « languette » pâle en haut à gauche de l'ouverture). Noir de fumée opaque au fond,
+  // qui s'éclaircit vers le bord avant où la pierre reparaît.
+  {
+    const steps = 24, rows = 4, depth = 1.15, position = [], normal = [], color = [], index = [];
+    for (let j = 0; j <= rows; j++) {
+      const z = depth * j / rows - .002, front = j / rows;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, dx = 2.1, dy = 1.6 * (1 - 2 * t), n = Math.hypot(dx, dy);
+        position.push(-1.05 + 2.1 * t + dy / n * .004, 1.6 * t * (1 - t) - dx / n * .004, z);
+        normal.push(dy / n, -dx / n, 0);
+        color.push(.05, .045, .04, Math.min(1, 1.2 - .32 * front * front));
+      }
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < steps; i++) {
+      const a = j * (steps + 1) + i, b = a + steps + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
+    geometry.setIndex(index);
+    const soot = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      vertexColors: true, transparent: true, roughness: 1, side: THREE.DoubleSide, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    }));
+    soot.name = 'hearth-arch-soot';
+    soot.receiveShadow = true; soot.castShadow = false;
+    arch.add(soot);
+  }
   box(4.4, .3, .68, 0, 3.55, -2.52, shelf);
   const trim = [];
   for (const x of [-1.515, 1.515]) {

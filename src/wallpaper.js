@@ -11,6 +11,8 @@ import { invoke } from '@tauri-apps/api/core';
 // veille (plein écran, fermé par toute saisie).
 const params = new URLSearchParams(location.search);
 const screensaver = params.has('screensaver');
+// Écran de cette fenêtre (identifiant donné par la fenêtre native) : peut avoir sa propre scène.
+const screen = params.get('screen');
 const native = !!window.__TAURI_INTERNALS__;
 
 document.documentElement.style.cssText = 'height:100%;margin:0;background:#07090c';
@@ -51,8 +53,15 @@ function screensaverSettings(next) {
     ...(photo ? { photoIndex: saverPick.photoIndex, skyMood: referenceScenes[saverPick.photoIndex].mood } : {}) };
 }
 
+// Fond par écran : la scène choisie pour cet écran remplace celle de l'aperçu (sinon, scène commune).
+function screenSettings(next) {
+  const scene = !screensaver && screen ? next.wallpaperScenes?.[screen] : undefined;
+  if (!scene) return next;
+  return { ...next, scene, ...(scene === 'photo' ? { skyMood: referenceScenes[next.photoIndex]?.mood ?? next.skyMood } : {}) };
+}
+
 function effective() {
-  return wallpaperSettings(screensaverSettings(settings), host, memoryStep);
+  return wallpaperSettings(screenSettings(screensaverSettings(settings)), host, memoryStep);
 }
 
 function syncRunning() {
@@ -73,7 +82,7 @@ const STILL_KEYS = ['scene', 'look', 'snow', 'snowAmount', 'lights', 'lightColor
 let stillKey = null, stillTimer = 0;
 function scheduleStill() {
   if (!native || screensaver || !engine || !settings.stillWallpaper) return;
-  const key = JSON.stringify(STILL_KEYS.map(name => settings[name]));
+  const key = JSON.stringify([...STILL_KEYS.map(name => settings[name]), screenSettings(settings).scene]);
   if (key === stillKey) return;
   clearTimeout(stillTimer);
   stillTimer = setTimeout(async () => {

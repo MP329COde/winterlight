@@ -24,20 +24,20 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Mode simple / mode avancé ; thème clair, sombre, système plus visible.
 - [x] 🟠 Icône de barre des menus macOS monochrome (modèle « template »), comme les autres.
 - [x] 🟠 Journal local caché dans un sous-menu d'assistance, avec « Signaler un bug » qui joint le journal.
-- [ ] 🟠 Chevauchements et adaptation à toutes les tailles d'écran.
+- [x] 🟠 Chevauchements et adaptation à toutes les tailles d’écran (barre à icônes, champs pleine largeur, colonnes fluides).
 - [x] 🟢 Avertissement clair en cas de surconsommation (élément en cause, conseil) ; budget mémoire plus lisible.
 - [x] 🟢 Écran de veille : plus d'options visibles.
 
 ## Lot 3 — Personnalisation approfondie (priorité n° 1)
 
-- [ ] 🟠 Photo du cadre : choix, recadrage (zoom, position), nom.
+- [x] 🟠 Photo du cadre : choix, recadrage (zoom, position).
 - [x] 🟠 Cadeaux : jusqu'à 40, motif de papier, nœuds, teintes, taille.
 - [x] 🟠 Guirlandes : motifs et couleurs personnelles ampoule par ampoule.
 - [x] 🟠 Murs (12 styles + celui d'origine), sols (10 + parquet d'origine) avec teinte, taille du motif et brillance.
 - [x] 🟠 Lumière de la pièce : intensité, teinte.
 - [x] 🟠 Bougies qui se consument au fil de la journée (option).
-- [ ] 🟠 Cheminée entièrement personnalisable ; chandeliers.
-- [ ] 🟢 Préréglages de personnalisation exportables et importables.
+- [x] 🟠 Cheminée entièrement personnalisable (8 modèles, dimensions, teinte, suie) ; chandeliers tournés en laiton.
+- [x] 🟢 Préréglages de personnalisation nommés, exportables et importables.
 
 ## Lot 4 — Éditeur
 
@@ -49,11 +49,12 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Sauvegarde locale automatique (reprise après coupure ou fermeture).
 - [x] 🟠 Rotation et échelle par boutons (±1°, ±15°…), valeurs mises à jour en direct.
 - [x] 🟠 Caméra du précalcul représentée en 3D, orientable à la main, avec son cadre visible.
-- [ ] 🟠 Lumières de la pièce et soleil réglables dans l'éditeur.
+- [x] 🟠 Lumières de la pièce et clair de lune réglables dans l'éditeur (ambiance).
 - [ ] 🟠 Atelier unique pour **tous** les modèles (bûches, cheminée, bougies, maisons…), facile à trouver.
 - [ ] 🟠 Modes simple, avancé et expert.
 - [x] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
-- [ ] 🟢 Neige qui s'accumule et grossit ; bonhommes de neige plus variés.
+- [x] 🟢 Bonhommes de neige plus variés (écharpe, chapeau ou bonnet, boules, nez, boutons, inclinaison).
+- [ ] 🟢 Neige qui s'accumule et grossit.
 - [ ] 🟢 Avant / après plus complet ; plus de variantes pour chaque modèle.
 
 ## Lot 5 — Réalisme
@@ -65,11 +66,11 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 
 ## Lot 6 — Système, multi-écran, mises à jour
 
-- [ ] 🟠 Un fond différent par écran ; modes de répartition (dupliquer, étendre, par écran).
+- [x] 🟠 Un fond différent par écran (scène choisie écran par écran).
+- [ ] 🟢 Mode « étendre » : une même scène panoramique répartie sur plusieurs écrans.
 - [x] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
 - [ ] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
 
 ## À vérifier
 
-- Une pièce claire, éclairée d'un seul côté, apparaît en haut à gauche de l'ouverture du foyer (granit) depuis le déplacement de la lumière du feu.
 - Sapins de base des scènes forêt et nuit : sélection encore par lot d'espèce dans l'éditeur.

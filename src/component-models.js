@@ -40,7 +40,7 @@ export const BUILTIN_DECOR_MODELS = {
     curtains: 'Rideaux verts', arc: 'Arc diffus', ribbons: 'Rubans pourpres'
   } },
   candleModel: { label: 'Bougies', scenes: hearths, choices: {
-    pillars: 'Piliers de cire', tapers: 'Chandelles en laiton', votives: 'Photophores ambrés'
+    pillars: 'Piliers de cire', tapers: 'Chandelles en laiton', candlesticks: 'Chandeliers tournés', votives: 'Photophores ambrés'
   } },
   garlandModel: { label: 'Guirlande du manteau', scenes: hearths, choices: {
     fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'

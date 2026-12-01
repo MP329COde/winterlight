@@ -77,7 +77,8 @@ function withHelp(node, text) {
 
 // Réglages d'ambiance proposés au niveau de la scène (surcharges de settings).
 export const SCENE_SETTINGS = {
-  skyMood: { type: 'enum', values: ['night', 'blueHour', 'dusk'], label: 'Ciel' },
+  skyMood: { type: 'enum', values: ['night', 'blueHour', 'dusk'], label: 'Ciel',
+    help: 'Nuit profonde, heure bleue ou crépuscule : le ciel, la lune et les étoiles suivent ce moment (pas de soleil dans les scènes).' },
   look: { type: 'enum', values: ['natural', 'cinematic', 'cozy', 'frost', 'vintage'], label: 'Étalonnage' },
   exposure: { type: 'number', min: .3, max: 2.5, step: .01, label: 'Exposition' },
   snow: { type: 'bool', label: 'Chute de neige' },
@@ -92,7 +93,12 @@ export const SCENE_SETTINGS = {
   ornamentPalette: { type: 'enum', values: ['classic', 'nordic', 'royal', 'emerald', 'rose'], label: 'Décorations du sapin' },
   fireStrength: { type: 'number', min: 0, max: 2, step: .01, label: 'Intensité du feu' },
   fireColor: { type: 'number', min: -1, max: 1, step: .01, label: 'Température du feu' },
-  moonLight: { type: 'number', min: 0, max: 2, step: .01, label: 'Clair de lune' }
+  roomLight: { type: 'number', min: 0, max: 2, step: .01, label: 'Lumière de la pièce',
+    help: 'Intensité des lampes d’ambiance de la pièce (1 : normale, 0 : éteintes).' },
+  roomLightTint: { type: 'number', min: -1, max: 1, step: .01, label: 'Teinte de la lumière',
+    help: 'De la lumière froide (-1) à la lumière chaude (+1).' },
+  moonLight: { type: 'number', min: 0, max: 2, step: .01, label: 'Lumière de la lune',
+    help: 'Intensité du clair de lune et de la lune dans le ciel (1 : normale, 0 : aucune).' }
 };
 
 function addGrid(ed, keep) {
@@ -347,7 +353,8 @@ export function renderInspector(ed, root) {
         type.description ? el('p', { className: 'ed-hint ed-type-description', textContent: type.description }) : null,
         el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: 'Nom' }), name),
         el('p', { className: 'ed-hint', textContent: element.id, style: 'font-family:var(--font-mono);margin-top:0' }),
-        element.model ? el('p', { className: 'ed-hint', textContent: element.model }) : null),
+        element.model ? el('p', { className: 'ed-hint', textContent: element.model }) : null,
+        element.type === 'light' ? el('p', { className: 'ed-hint', textContent: 'Chaque lumière ajoutée se règle une par une : intensité, couleur et portée.' }) : null),
       section('Transformation', ...transformFields(ed, element, (key, value) => ed.updateElement(element.id, item => { item[key] = value; }, 'transform'))),
       section('Paramètres', ...params),
       actions);
@@ -439,11 +446,11 @@ function renderSceneProperties(ed, root) {
       camera ? button('Caméra par défaut', () => ed.mutate(d => { d.camera = null; }, 'camera'), 'secondary') : null));
   const settings = Object.entries(SCENE_SETTINGS).map(([key, rule]) => {
     const overridden = key in doc.settings;
-    const node = localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
+    const node = withHelp(localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
       label: rule.label,
       onInput: value => ed.previewSetting(key, value),
       onCommit: value => ed.mutate(d => { d.settings[key] = value; }, 'settings')
-    }), key);
+    }), key), rule.help);
     node.classList.toggle('overridden', overridden);
     if (overridden) {
       const reset = el('button', { type: 'button', className: 'ed-reset', textContent: '↺', title: 'Revenir à la valeur par défaut' });

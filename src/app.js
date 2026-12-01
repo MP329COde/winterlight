@@ -3,6 +3,7 @@ import './theme.css';
 import { icon } from './icons.js';
 import { Engine } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
+import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
 import { pauseReasons } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
@@ -21,7 +22,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
-import { customScenes, sceneLabel } from './scene-registry.js';
+import { SCENES, customScenes, sceneLabel } from './scene-registry.js';
 
 const app = document.querySelector('#app');
 // Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
@@ -31,6 +32,8 @@ try { storage = window.localStorage; } catch { storage = null; }
 const diagnostics = new Diagnostics(storage);
 diagnostics.record('startup');
 let settings = loadSettings(storage);
+// Mes préréglages : liste enregistrée dans le stockage local (voir src/presets.js).
+let presets = loadPresets(storage);
 await ensureLanguage(resolveLanguage(settings.language));
 setLanguage(resolveLanguage(settings.language));
 // Fonds créés avec l'éditeur (content/scenes) : ajoutés à la galerie et au sélecteur rapide.
@@ -190,6 +193,7 @@ app.innerHTML = `
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
             <label class="setting-row"><span><strong>Les bougies se consument au fil de la journée</strong><small>Pleines le matin, à un quart de leur hauteur la nuit.</small></span><input id="candleBurn" type="checkbox" role="switch" /></label>
             <div class="field">Photo du cadre<div class="photo-row"><button id="framePhoto-pick" type="button" class="button secondary">Choisir une photo…</button><button id="framePhoto-remove" type="button" class="button secondary" hidden>Retirer</button><input id="framePhoto-file" type="file" accept="image/jpeg,image/png,image/webp" hidden /></div><span id="framePhoto-status" class="hint">Dans le tableau au mur, ou dans un cadre posé sur la cheminée. Elle reste sur cet appareil.</span></div>
+            <div class="photo-crop" id="framePhoto-crop" hidden><label class="field">Zoom de la photo <output id="framePhotoZoom-value"></output><input id="framePhotoZoom" type="range" min="1" max="4" step="0.1" /></label><label class="field">Cadrage horizontal <output id="framePhotoX-value"></output><input id="framePhotoX" type="range" min="-1" max="1" step="0.05" /></label><label class="field">Cadrage vertical <output id="framePhotoY-value"></output><input id="framePhotoY" type="range" min="-1" max="1" step="0.05" /></label></div>
           </div>
           <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
             <details class="tree-gallery" data-fire-only><summary>Comparer les huit cheminées</summary>
@@ -310,6 +314,14 @@ app.innerHTML = `
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
         <div class="hero-actions"><button id="export-settings" type="button" class="button secondary">Exporter les réglages</button><button id="import-settings-button" type="button" class="button secondary">Restaurer et remplacer les réglages</button></div><input id="import-settings" type="file" accept=".json,application/json" hidden />
         <p id="backup-status" class="hint" role="status"></p>
+        <div class="preset-block">
+          <h3>Mes préréglages</h3>
+          <p class="hint">Enregistrez la configuration visuelle actuelle sous un nom. La scène, les écrans et la langue ne sont pas touchés.</p>
+          <div class="hero-actions"><input id="preset-name" type="text" maxlength="40" placeholder="Nom du préréglage" aria-label="Nom du préréglage" /><button id="preset-save" type="button" class="button secondary">Enregistrer le préréglage</button><button id="preset-import-button" type="button" class="button secondary">Importer un préréglage</button></div>
+          <input id="preset-import" type="file" accept=".json,application/json" hidden />
+          <ul id="preset-list" class="preset-list"></ul>
+          <p id="preset-status" class="hint" role="status"></p>
+        </div>
       </section>
       <section id="apropos" class="panel backup-panel about-panel">
         <p class="eyebrow">WINTERLIGHT</p><h2>À propos</h2>
@@ -365,7 +377,7 @@ const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'texture
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
-const newRanges = ['fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
+const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'cocoaSteam', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
@@ -387,6 +399,7 @@ const desktopFormats = {
   maxPixels: v => `${number(v, { maximumFractionDigits: 1 })} Mpx`
 };
 const formats = {
+  framePhotoZoom: v => `× ${v.toFixed(1)}`, framePhotoX: v => signed(v, 'droite', 'gauche'), framePhotoY: v => signed(v, 'haut', 'bas'),
   fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
@@ -490,6 +503,7 @@ function update(save = true) {
   if (document.activeElement !== $('giftName')) $('giftName').value = settings.giftName;
   if (document.activeElement !== $('lightCustomColors')) $('lightCustomColors').value = settings.lightCustomColors;
   $('framePhoto-remove').hidden = !settings.framePhoto;
+  $('framePhoto-crop').hidden = !settings.framePhoto;
   $('rotation').value = settings.rotation;
   $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
   const sceneHasHearth = recipe?.hearth !== false;
@@ -567,6 +581,7 @@ function updateLanguage() {
   if (next === renderedLanguage) return;
   renderedLanguage = next;
   translateTree(document.body);
+  renderPresets();
   // translateTree ne traduit pas l'attribut label des groupes d'options.
   document.querySelectorAll('optgroup[label]').forEach(group => {
     group.dataset.i18nLabel ??= group.label;
@@ -834,6 +849,83 @@ $('import-settings').addEventListener('change', async event => {
       : `${t(error.message)} ${t('Les réglages actuels sont inchangés.')}`;
   } finally { input.value = ''; input.disabled = $('import-settings-button').disabled = false; }
 });
+// Mes préréglages. Les noms passent par textContent : ce sont des données, jamais du HTML.
+const presetStatus = text => { $('preset-status').textContent = text; };
+function savePresetList() {
+  if (!savePresets(presets, storage)) presetStatus(t('Préréglages non enregistrés : le stockage local est indisponible.'));
+}
+function renderPresets() {
+  const list = document.getElementById('preset-list');
+  if (!list) return;
+  list.replaceChildren(...presets.map((preset, index) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'preset-name';
+    name.textContent = preset.name;
+    item.append(name);
+    for (const [action, label] of [['apply', 'Appliquer'], ['export', 'Exporter'], ['delete', 'Supprimer']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button secondary';
+      button.dataset.presetAction = action;
+      button.dataset.presetIndex = String(index);
+      button.textContent = t(label);
+      item.append(button);
+    }
+    return item;
+  }));
+}
+$('preset-save').addEventListener('click', () => {
+  if (presets.length >= PRESET_LIMIT) { presetStatus(t('Limite de {count} préréglages atteinte : supprimez-en un pour en enregistrer un autre.', { count: PRESET_LIMIT })); return; }
+  const preset = capturePreset($('preset-name').value, settings);
+  presets = [...presets, preset];
+  $('preset-name').value = '';
+  savePresetList();
+  renderPresets();
+  presetStatus(t('Préréglage « {name} » enregistré.', { name: preset.name }));
+});
+$('preset-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-preset-action]');
+  if (!button) return;
+  const preset = presets[Number(button.dataset.presetIndex)];
+  if (!preset) return;
+  if (button.dataset.presetAction === 'apply') {
+    settings = applyPreset(settings, preset);
+    update();
+    presetStatus(t('Préréglage « {name} » appliqué.', { name: preset.name }));
+  } else if (button.dataset.presetAction === 'export') {
+    const slug = preset.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'preset';
+    downloadJson(exportPreset(preset), `winterlight-prereglage-${slug}.json`);
+    presetStatus(t('Préréglage « {name} » exporté.', { name: preset.name }));
+  } else {
+    presets = presets.filter((_, index) => index !== Number(button.dataset.presetIndex));
+    savePresetList();
+    renderPresets();
+    presetStatus(t('Préréglage « {name} » supprimé.', { name: preset.name }));
+  }
+});
+$('preset-import-button').addEventListener('click', () => $('preset-import').click());
+$('preset-import').addEventListener('change', async event => {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  input.disabled = $('preset-import-button').disabled = true;
+  try {
+    if (file.size > 65536) throw new Error('Le fichier dépasse la limite de 64 Ko.');
+    const imported = importPreset(await file.text());
+    if (presets.length >= PRESET_LIMIT) throw new Error('Limite de {count} préréglages atteinte : supprimez-en un pour en enregistrer un autre.');
+    presets = [...presets, imported];
+    savePresetList();
+    renderPresets();
+    presetStatus(t('Préréglage « {name} » importé.', { name: imported.name }));
+  } catch (error) {
+    diagnostics.record('preset-invalid');
+    presetStatus(error instanceof SyntaxError
+      ? t('Fichier JSON invalide. Les réglages actuels sont inchangés.')
+      : `${t(error.message, { count: PRESET_LIMIT })} ${t('Les réglages actuels sont inchangés.')}`);
+  } finally { input.value = ''; input.disabled = $('preset-import-button').disabled = false; }
+});
+renderPresets();
 $('fireQuality').addEventListener('change', event => { settings = { ...settings, fireQuality: event.target.value, profile: 'custom' }; update(); });
 $('treeQuality').addEventListener('change', event => { settings = { ...settings, treeQuality: event.target.value, profile: 'custom' }; update(); });
 $('photoIndex').addEventListener('change', event => {
@@ -1013,20 +1105,36 @@ function renderMonitors() {
   $('all-monitors').checked = all;
   list.hidden = all || monitors.length < 2;
   list.replaceChildren(...monitors.map(monitor => {
+    const row = document.createElement('div');
+    row.className = 'monitor-row';
     const label = document.createElement('label');
     label.className = 'monitor';
     const input = document.createElement('input');
     input.type = 'checkbox'; input.value = monitor.id;
     input.checked = settings.wallpaperMonitors.includes(monitor.id);
-    input.addEventListener('change', () => chooseMonitors());
+    input.addEventListener('change', () => { chooseMonitors(); scene.disabled = !input.checked; });
+    // Scène propre à cet écran : vide = scène de l’aperçu.
+    const scene = document.createElement('select');
+    scene.className = 'monitor-scene';
+    scene.setAttribute('aria-label', t('Scène de l’écran {screen}', { screen: monitor.name }));
+    scene.append(new Option(t('Comme l’aperçu'), ''), ...SCENES.map(id => new Option(t(scenes[id]?.name ?? id), id)));
+    scene.value = settings.wallpaperScenes[monitor.id] ?? '';
+    scene.disabled = !input.checked;
+    scene.addEventListener('change', () => chooseScreenScene(monitor.id, scene.value));
     const text = document.createElement('span');
     const name = document.createElement('strong'); name.textContent = monitor.name;
     const detail = document.createElement('small');
     detail.textContent = `${monitor.width} × ${monitor.height}${monitor.primary ? ` · ${t('principal')}` : ''}${monitor.active ? ` · ${t('actif')}` : ''}`;
     text.append(name, detail);
     label.append(input, text);
-    return label;
+    row.append(label, scene);
+    return row;
   }));
+}
+function chooseScreenScene(screen, scene) {
+  const wallpaperScenes = { ...settings.wallpaperScenes };
+  if (scene) wallpaperScenes[screen] = scene; else delete wallpaperScenes[screen];
+  settings = { ...settings, wallpaperScenes }; update();
 }
 async function applyWallpaper(enabled, monitors = settings.wallpaperMonitors) {
   const result = await invoke('set_wallpaper', { enabled, monitors });

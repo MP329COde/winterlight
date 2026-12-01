@@ -71,12 +71,13 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 
 ### Pour tout le monde
 
-- **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard.
+- **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard, avec une scène différente par écran si on le souhaite (`wallpaperScenes`).
 - **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
 - **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
 - **Image fixe sur l’écran verrouillé** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
-- **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l’appareil.
+- **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
+- **Préréglages** : une ambiance enregistrée sous un nom, réappliquée d’un clic, exportée ou importée en fichier JSON (`src/presets.js`). Ni la scène, ni les écrans, ni le prénom ou la photo ne voyagent avec elle.
 - **Chocolat chaud** : la tasse fume puis refroidit comme une vraie (une tasse fraîche toutes les 45 minutes), reste toujours fumante, ou n’a pas de vapeur.
 - **Sol et murs** : 11 sols (parquet à lames ou à chevrons, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 13 revêtements muraux (badigeon, rayures, toile de Jouy, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
 - **Bougies qui se consument** au fil de la journée (option `candleBurn`) : pleines à 6 h, au quart de leur hauteur à minuit.

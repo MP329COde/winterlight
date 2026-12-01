@@ -111,6 +111,9 @@ function bentArm(length, material, a) {
   return arm;
 }
 
+// Couleurs de laine des écharpes (le tartan reprend le rouge, rayé de vert).
+const SCARF_COLORS = { red: '#a8242c', green: '#2e6b3a', blue: '#2b4f8c', plaid: '#8c2f2f' };
+
 propBuilders.snowman = (spec, { textures }) => {
   const p = spec.params, rand = random(p.seed), group = new THREE.Group();
   // Neige mate et légèrement bleutée (rugosité ≥ 0,9) pour les trois boules.
@@ -119,10 +122,12 @@ propBuilders.snowman = (spec, { textures }) => {
   const coal = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: .7 });
   const carrot = new THREE.MeshStandardMaterial({ color: srgb('#e0701e'), roughness: .65 });
   const wood = new THREE.MeshStandardMaterial({ color: srgb('#4a3626'), roughness: .95 });
-  const wool = new THREE.MeshStandardMaterial({ ...(textures?.pbr ? textures.pbr('wool', {}, [3, 1]) : {}), color: srgb(p.scarf), roughness: 1 });
+  const wool = new THREE.MeshStandardMaterial({ ...(textures?.pbr ? textures.pbr('wool', {}, [3, 1]) : {}), color: srgb(SCARF_COLORS[p.scarf] ?? SCARF_COLORS.red), roughness: 1 });
   const felt = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: .85 });
-  // Proportions pour une hauteur de 1 (chapeau compris), mises à l'échelle à la fin.
-  const radii = [.24, .18, .13];
+  const galvanized = new THREE.MeshStandardMaterial({ color: srgb('#b4bec6'), roughness: .4, metalness: .8 });
+  const pebble = new THREE.MeshStandardMaterial({ color: srgb('#7d7f80'), roughness: .9 });
+  // Proportions pour une hauteur de 1 (coiffe comprise), mises à l'échelle à la fin.
+  const radii = [.24, .18, .13].slice(0, p.balls ?? 3), top = radii.length - 1, torso = top - 1;
   let y = 0;
   const centers = radii.map((r, i) => {
     const center = y + r * .92 - (i ? r * .18 : r * .12);
@@ -132,32 +137,48 @@ propBuilders.snowman = (spec, { textures }) => {
     y = center + r * .85;
     return center;
   });
-  const head = centers[2], headR = radii[2];
+  const head = centers[top], headR = radii[top];
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 8), coal);
     eye.position.set(side * .045, head + .035, headR * .9);
     group.add(eye);
   }
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(.018, .11, 14).rotateX(Math.PI / 2).translate(0, 0, .055), carrot);
-  nose.position.set(0, head, headR * .93); nose.rotation.x = -.08;
+  // Nez : carotte (défaut), pomme de pin en bois foncé, ou galet gris.
+  const nose = p.nose === 'pinecone'
+    ? new THREE.Mesh(new THREE.SphereGeometry(.022, 12, 8).scale(.85, 1.25, .85), wood)
+    : p.nose === 'pebble'
+      ? new THREE.Mesh(new THREE.SphereGeometry(.02, 12, 8).scale(1.1, .8, .9), pebble)
+      : new THREE.Mesh(new THREE.ConeGeometry(.018, .11, 14).rotateX(Math.PI / 2).translate(0, 0, .055), carrot);
+  nose.position.set(0, head, headR * .93); nose.rotation.x = p.nose === 'carrot' ? -.08 : 0;
   group.add(nose);
   for (let i = 0; i < 5; i++) {
     const a = -.55 + i * .275, mouth = new THREE.Mesh(new THREE.SphereGeometry(.009, 10, 6), coal);
     mouth.position.set(Math.sin(a) * .06, head - .045 - Math.cos(a) * .012, headR * .93);
     group.add(mouth);
   }
-  for (let i = 0; i < 3; i++) {
+  // Boutons de charbon répartis en arc sur le tronc (0 à 5).
+  for (let i = 0; i < p.buttons; i++) {
     const button = new THREE.Mesh(new THREE.SphereGeometry(.016, 12, 8), coal);
-    const angle = .35 - i * .32;
-    button.position.set(0, centers[1] + Math.sin(angle) * radii[1], Math.cos(angle) * radii[1] * .95);
+    const angle = .35 - i * (p.buttons > 1 ? .7 / (p.buttons - 1) : 0);
+    button.position.set(0, centers[torso] + Math.sin(angle) * radii[torso], Math.cos(angle) * radii[torso] * .95);
     group.add(button);
   }
-  // Écharpe : anneau de laine au cou et un pan qui pend.
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(headR * .88, .03, 12, 32).rotateX(Math.PI / 2), wool);
-  scarf.position.y = centers[1] + radii[1] * .78;
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(.07, .2, .025), wool);
-  tail.position.set(.07, scarf.position.y - .1, headR * .82); tail.rotation.z = .12;
-  group.add(scarf, tail);
+  // Écharpe : anneau de laine au cou et un pan qui pend ; « plaid » ajoute des rayures vertes.
+  if (p.scarf !== 'none') {
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(headR * .88, .03, 12, 32).rotateX(Math.PI / 2), wool);
+    scarf.position.y = centers[torso] + radii[torso] * .78;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(.07, .2, .025), wool);
+    tail.position.set(.07, scarf.position.y - .1, headR * .82); tail.rotation.z = .12;
+    group.add(scarf, tail);
+    if (p.scarf === 'plaid') {
+      const stripe = new THREE.MeshStandardMaterial({ color: srgb('#2e6b3a'), roughness: 1 });
+      for (const dy of [-.012, .012]) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(headR * .885, .012, 8, 32).rotateX(Math.PI / 2), stripe);
+        band.position.y = scarf.position.y + dy;
+        group.add(band);
+      }
+    }
+  }
   if (p.arms) {
     // Angles tirés une fois pour les deux bras, qui sont des miroirs exacts (symétrie en hauteur).
     const a = {
@@ -167,14 +188,16 @@ propBuilders.snowman = (spec, { textures }) => {
     for (const side of [-1, 1]) {
       const arm = bentArm(.32, wood, a);
       arm.scale.x = side;  // miroir géométrique, puis inclinaison vers l'extérieur
-      arm.position.set(side * radii[1] * .85, centers[1] + .03, 0);
+      arm.position.set(side * radii[torso] * .85, centers[torso] + .03, 0);
       arm.rotation.z = -side * a.lean;
       group.add(arm);
     }
   }
   // Hauteur du corps (trois boules) : seule base de l'échelle, le chapeau ne la modifie pas.
   const bodyTop = head + headR * .92, bodyBottom = centers[0] - radii[0] * .92;
-  if (p.hat) {
+  // Coiffe : l'ancien réglage « hat: false » équivaut à « none ».
+  const headwear = p.hat === false ? 'none' : p.headwear;
+  if (headwear === 'tophat') {
     // Le chapeau repose à plat sur le sommet de la tête (base à bodyTop), centré, presque droit.
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .012, 32), felt);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(.085, .09, .14, 32), felt);
@@ -184,10 +207,29 @@ propBuilders.snowman = (spec, { textures }) => {
     hat.position.set(0, bodyTop, 0);
     hat.rotation.z = (rand() - .5) * .06;  // au plus ±0,03 rad
     group.add(hat);
+  } else if (headwear === 'beanie') {
+    // Bonnet : demi-sphère de laine sur la tête, revers torique à la base, pompon au sommet.
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(headR * 1.04, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), wool);
+    dome.position.y = head + headR * .02;
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(headR * 1.0, headR * .12, 12, 32).rotateX(Math.PI / 2), wool);
+    cuff.position.y = head + headR * .42;
+    const pompom = new THREE.Mesh(new THREE.SphereGeometry(headR * .26, 16, 12), wool);
+    pompom.position.y = head + headR * 1.08;
+    group.add(dome, cuff, pompom);
+  } else if (headwear === 'bucket') {
+    // Seau renversé en métal galvanisé : cylindre tronqué ouvert, bord large posé sur la tête.
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .13, 32, 1, true), galvanized);
+    bucket.position.set(0, head + headR * .92 + .065, 0);
+    bucket.rotation.z = (rand() - .5) * .04;
+    group.add(bucket);
   }
   shadowed(group);
   const root = new THREE.Group(); root.add(group);
+  // Inclinaison (fonte) autour de la base, puis remontée pour que le point le plus bas touche le sol.
+  group.rotation.z = THREE.MathUtils.degToRad(p.lean);
   group.scale.setScalar(p.height / (bodyTop - bodyBottom));
+  root.updateMatrixWorld(true);
+  group.position.y = -new THREE.Box3().setFromObject(group).min.y;
   const t = tracker();
   return { object: root, dispose: () => t.dispose(root) };
 };

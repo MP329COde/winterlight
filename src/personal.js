@@ -108,12 +108,21 @@ function createStandingFrame() {
 }
 
 // Recadrage « cover » : la photo remplit la surface sans être déformée.
+// Recadrage « cover » de la photo dans un cadre de rapport `aspect`, puis zoom (1 = cadre plein)
+// et position (-1 … 1 : bord gauche/bas … bord droit/haut de la marge disponible).
+export function coverCrop(ratio, aspect, { zoom = 1, x = 0, y = 0 } = {}) {
+  let rx = 1, ry = 1;
+  if (ratio > aspect) rx = aspect / ratio; else ry = ratio / aspect;
+  const z = Math.max(1, zoom || 1);
+  rx /= z; ry /= z;
+  const clamp = v => Math.max(-1, Math.min(1, v || 0));
+  return { repeat: [rx, ry], offset: [(1 - rx) / 2 * (1 + clamp(x)), (1 - ry) / 2 * (1 + clamp(y))] };
+}
+let crop = { zoom: 1, x: 0, y: 0 };
 function cover(texture, aspect) {
   const image = texture.image;
-  const ratio = image.width / image.height;
-  texture.repeat.set(1, 1); texture.offset.set(0, 0);
-  if (ratio > aspect) { texture.repeat.x = aspect / ratio; texture.offset.x = (1 - texture.repeat.x) / 2; }
-  else { texture.repeat.y = ratio / aspect; texture.offset.y = (1 - texture.repeat.y) / 2; }
+  const { repeat, offset } = coverCrop(image.width / image.height, aspect, crop);
+  texture.repeat.set(...repeat); texture.offset.set(...offset);
   texture.needsUpdate = true;
 }
 
@@ -149,6 +158,7 @@ export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
 
       // Photo : toile du tableau, sinon cadre posé sur le manteau.
       const id = typeof settings.framePhoto === 'string' ? settings.framePhoto : '';
+      crop = { zoom: settings.framePhotoZoom ?? 1, x: settings.framePhotoX ?? 0, y: settings.framePhotoY ?? 0 };
       const canvas = scene.getObjectByName('painting-canvas');
       const hearth = scene.getObjectByName('hearth');
       const ready = texture => { cover(texture, canvas ? canvas.geometry.parameters.width / canvas.geometry.parameters.height : 1.4); onChange(); };

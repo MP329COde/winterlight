@@ -177,3 +177,48 @@ html, body { overscroll-behavior: none; }
 .budget-track span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent-primary); transition: width .3s ease; }
 .budget-track span.over { background: #c2410c; }
 @media (max-width: 600px) { .perf-advice { padding: 10px 12px; } }
+
+/* Champs : le champ prend toute la largeur, l'aide passe dessous (et non à côté). */
+.field > input:not([type=checkbox]):not([type=range]):not([type=file]), .field > select, .field > textarea { display: block; width: 100%; min-width: 0; margin-top: 8px; }
+.field > .hint { display: block; margin-top: 6px; font-weight: 400; }
+.personal-fields { display: grid; gap: 0; min-width: 0; }
+.personal-fields > .setting-row { min-width: 0; }
+.personal-fields .setting-row > span { min-width: 0; overflow-wrap: anywhere; }
+.columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.panel, .panel * { min-width: 0; }
+.panel h2, .heading h2, .hero-bottom h2 { overflow-wrap: anywhere; }
+.hero-actions .button, .preset-block .button { max-width: 100%; }
+
+/* Préréglages : une ligne par préréglage, le nom prend la place, les boutons à droite. */
+.preset-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.preset-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--surface-2); min-width: 0; }
+.preset-list .preset-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.preset-list .button { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .preset-list li { display: grid; grid-template-columns: 1fr 1fr; }
+  .preset-list .preset-name { grid-column: 1 / -1; }
+  .preset-list .button { width: 100%; }
+}
+
+/* Sélecteurs de scène : colonnes adaptées à la largeur disponible. */
+.scene-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.scene-choice { overflow-wrap: anywhere; }
+.quick-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.quick-controls .field:first-child { grid-column: 1 / -1; }
+@media (max-width: 560px) { .scene-choices { grid-template-columns: 1fr; } }
+
+/* Champs texte (prénom, nom du préréglage) : même habillage que les listes déroulantes. */
+input[type=text], input[type=search], input:not([type]) { min-height: var(--target-min, 40px); padding: 9px 12px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border-control); border-radius: 8px; font: inherit; }
+input[type=text]::placeholder { color: var(--text-muted); }
+input[type=text]:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.preset-block { margin-top: 22px; }
+.preset-block .hero-actions { flex-wrap: wrap; align-items: center; }
+.preset-block #preset-name { flex: 1 1 200px; max-width: 320px; }
+
+/* Barre réduite à icônes (≤ 850 px) : Simple / Avancé en deux pastilles empilées « S » et « A », sans texte d'aide. */
+@media (max-width: 850px) {
+  .ui-mode-hint { display: none; }
+  .ui-mode { grid-template-columns: 1fr; margin: 0 0 8px; padding: 3px; }
+  .ui-mode button { padding: 6px 0; font-size: 0; }
+  .ui-mode button::first-letter { font-size: 13px; }
+}
