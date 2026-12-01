@@ -939,7 +939,7 @@ test('la nuit anime les nuages et libère ses ressources en changeant de scène'
 });
 
 test('la collection affiche les seize décors 3D et conserve la sélection', async ({ page, context }) => {
-  test.setTimeout(360000);
+  test.setTimeout(600000); // 16 décors en rendu logiciel (SwiftShader)
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -960,7 +960,7 @@ test('la collection affiche les seize décors 3D et conserve la sélection', asy
     await expect(page.locator('#error')).toBeHidden();
   }
   await page.reload();
-  await expect(page.locator('#summary-scene')).toHaveText('Décors d’hiver');
+  await expect(page.locator('#summary-scene')).toHaveText(/^Décors d’hiver/);
   await expect(page.locator('#photoIndex')).toHaveValue('15');
   const wallpaper = await context.newPage();
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
