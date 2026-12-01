@@ -5,7 +5,8 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bakeHash, checkAuth, createLibraryMiddleware, install, list, packItem, parseReleaseMeta, publish, resolveRepo } from '../tools/library.mjs';
+import { acceptProposal, bakeHash, checkAuth, createLibraryMiddleware, install, list, packItem, parseProposal, parseReleaseMeta, proposals, propose, publish, rejectProposal, resolveRepo } from '../tools/library.mjs';
+import { RULES_VERSION, checkProposal, gltfProblems, textProblems } from '../tools/library-rules.mjs';
 
 // Faux `gh` : enregistre ses appels et simule les releases dans un dossier d'état.
 const FAKE_GH = String.raw`
@@ -17,6 +18,11 @@ const config = JSON.parse(readFileSync(join(state, 'config.json'), 'utf8'));
 const opt = name => args[args.indexOf(name) + 1];
 const releases = join(state, 'releases');
 mkdirSync(releases, { recursive: true });
+// Publications rangées par dépôt : <propriétaire>~<dépôt>~<étiquette>.
+const key = tag => (opt('--repo') || '').replace('/', '~') + '~' + tag;
+const issuesFile = join(state, 'issues.json');
+const issues = existsSync(issuesFile) ? JSON.parse(readFileSync(issuesFile, 'utf8')) : [];
+const saveIssues = () => writeFileSync(issuesFile, JSON.stringify(issues));
 const [a, b] = args;
 if (a === 'auth' && b === 'status') {
   if (!config.user) { console.error('You are not logged into any GitHub hosts. To log in, run: gh auth login'); process.exit(1); }
@@ -25,27 +31,36 @@ if (a === 'auth' && b === 'status') {
 if (a === 'api' && b === 'user') { if (!config.user) process.exit(1); console.log(config.user); process.exit(0); }
 if (a === 'repo' && b === 'view') { if (!config.repos.includes(args[2])) { console.error('GraphQL: Could not resolve to a Repository'); process.exit(1); } console.log('{"name":"x"}'); process.exit(0); }
 if (a === 'release' && b === 'create') {
-  const tag = args[2], file = args[3], dir = join(releases, tag);
+  const tag = args[2], file = args[3], dir = join(releases, key(tag));
   if (existsSync(dir)) { console.error('tag already exists'); process.exit(1); }
   mkdirSync(dir); copyFileSync(file, join(dir, basename(file)));
   writeFileSync(join(dir, 'release.json'), JSON.stringify({ tagName: tag, name: opt('--title'), body: opt('--notes'), repo: opt('--repo') }));
   console.log('https://github.com/' + opt('--repo') + '/releases/tag/' + tag); process.exit(0);
 }
 if (a === 'release' && b === 'list') {
-  console.log(JSON.stringify(readdirSync(releases).map(tag => ({ tagName: tag, name: tag, publishedAt: '2026-11-30T10:00:00Z', isDraft: false })))); process.exit(0);
+  const prefix = key('');
+  console.log(JSON.stringify(readdirSync(releases).filter(name => name.startsWith(prefix)).map(name => name.slice(prefix.length))
+    .map(tag => ({ tagName: tag, name: tag, publishedAt: '2026-11-30T10:00:00Z', isDraft: false })))); process.exit(0);
 }
 if (a === 'release' && b === 'view') {
-  const dir = join(releases, args[2]);
+  const dir = join(releases, key(args[2]));
   const meta = JSON.parse(readFileSync(join(dir, 'release.json'), 'utf8'));
   const assets = readdirSync(dir).filter(name => name !== 'release.json').map(name => ({ name, size: statSync(join(dir, name)).size }));
   console.log(JSON.stringify({ ...meta, url: 'https://example.test/' + args[2], author: { login: config.user }, publishedAt: '2026-11-30T10:00:00Z', assets })); process.exit(0);
 }
 if (a === 'release' && b === 'download') {
-  const dir = join(releases, args[2]);
+  const dir = join(releases, key(args[2]));
   if (!existsSync(dir)) { console.error('release not found'); process.exit(1); }
   for (const name of readdirSync(dir).filter(name => name.endsWith('.tar.gz'))) copyFileSync(join(dir, name), join(opt('--dir'), name));
   process.exit(0);
 }
+if (a === 'issue' && b === 'create') {
+  issues.push({ number: issues.length + 1, repo: opt('--repo'), title: opt('--title'), body: opt('--body'), state: 'OPEN', author: { login: config.user }, url: 'https://example.test/issues/' + (issues.length + 1), createdAt: '2026-12-01T10:00:00Z' });
+  saveIssues(); console.log('https://example.test/issues/' + issues.length); process.exit(0);
+}
+if (a === 'issue' && b === 'list') { console.log(JSON.stringify(issues.filter(issue => issue.repo === opt('--repo') && issue.state === 'OPEN'))); process.exit(0); }
+if (a === 'issue' && b === 'view') { const issue = issues.find(item => item.number === Number(args[2]) && item.repo === opt('--repo')); if (!issue) process.exit(1); console.log(JSON.stringify(issue)); process.exit(0); }
+if (a === 'issue' && b === 'close') { const issue = issues.find(item => item.number === Number(args[2])); issue.state = 'CLOSED'; issue.comment = opt('--comment'); saveIssues(); process.exit(0); }
 console.error('commande inattendue : ' + args.join(' ')); process.exit(2);
 `;
 
@@ -201,7 +216,7 @@ test('install refuse une archive dont une empreinte sha256 ne correspond pas', a
     const { execFileSync } = await import('node:child_process');
     execFileSync('tar', ['-xzf', item.archive, '-C', tampered]);
     await writeFile(join(tampered, 'baked', 'veillee', 'loop.mp4'), 'autre');
-    const releaseDir = join(env.state, 'releases', published.tag);
+    const releaseDir = join(env.state, 'releases', `${published.repo.replace('/', '~')}~${published.tag}`);
     const [archiveName] = (await readdir(releaseDir)).filter(name => name.endsWith('.tar.gz'));
     execFileSync('tar', ['-czf', join(releaseDir, archiveName), '-C', tampered, 'winterlight-item.json', 'content', 'baked'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
     const target = await env.site('lecteur');
@@ -309,5 +324,55 @@ test('packItem compare aussi l’empreinte de contenu de la variante', async () 
     const item = await packItem(dirs.root, { ...dirs, scene: 'veillee', currentHash: async () => ({ codeHash: HASH, contentHash: null }) });
     assert.equal(item.meta.contentHash, null);
     await rm(join(item.archive, '..'), { recursive: true, force: true });
+  } finally { await env.cleanup(); }
+});
+
+test('règles : textes, fichiers, glTF et déclarations', () => {
+  assert.deepEqual(textProblems('Nom', 'Veillée au chalet', 80), []);
+  assert.ok(textProblems('Nom', 'Visitez www.exemple.com', 80).some(p => p.includes('lien')));
+  assert.ok(textProblems('Notes', 'écrivez-moi : alice@example.org', 2000).some(p => p.includes('e-mail')));
+  assert.ok(textProblems('Notes', 'appelez le 06 12 34 56 78', 2000).some(p => p.includes('téléphone')));
+  assert.ok(textProblems('Nom', 'Noël Star Wars', 80).some(p => p.includes('marque')));
+  assert.deepEqual(gltfProblems('a.gltf', { buffers: [{ uri: 'a.bin' }], images: [{ uri: 'data:image/png;base64,AA' }] }), []);
+  assert.equal(gltfProblems('a.gltf', { images: [{ uri: 'https://x.test/a.png' }] }).length, 1);
+  assert.equal(gltfProblems('a.gltf', { buffers: [{ uri: '../secret.bin' }] }).length, 1);
+  assert.equal(gltfProblems('a.gltf', { extensionsUsed: ['EXT_inconnue'] }).length, 1);
+  const meta = { name: 'Veillée', author: 'Alice', notes: '', license: 'CC-BY-4.0', rulesVersion: RULES_VERSION };
+  assert.equal(checkProposal(meta, [{ path: 'content/scenes/v.json', bytes: 10 }]).ok, true);
+  assert.equal(checkProposal({ ...meta, license: 'MIT' }, []).ok, false);
+  assert.equal(checkProposal({ ...meta, rulesVersion: 'ancienne' }, []).ok, false);
+  assert.equal(checkProposal(meta, [{ path: 'content/models/x.exe', bytes: 10 }]).ok, false);
+  assert.equal(checkProposal(meta, [{ path: 'content/models/x.glb', bytes: 500 * 1048576 }]).ok, false);
+});
+
+test('proposition : règles exigées, ticket dans le dépôt partagé, acceptation vérifiée puis refus', async () => {
+  const env = await setup({ user: 'alice', repos: ['alice/winterlight-library', 'owner/winterlight-library'] });
+  try {
+    const source = await env.site('auteur');
+    await author(source);
+    const base = { ...source, gh: env.gh, scene: 'veillee', currentHash, shared: 'owner/winterlight-library' };
+    await assert.rejects(propose({ ...base, license: 'CC-BY-4.0' }), error => error.code === 'RULES');
+    await assert.rejects(propose({ ...base, accept: RULES_VERSION, license: 'MIT' }), error => error.code === 'LICENSE');
+    await assert.rejects(propose({ ...base, accept: RULES_VERSION, license: 'CC0-1.0', notes: 'contact : alice@example.org' }), error => error.code === 'RULES_FAILED');
+    const proposed = await propose({ ...base, accept: RULES_VERSION, license: 'CC-BY-4.0', notes: 'Une veillée douce.' });
+    assert.equal(proposed.shared, 'owner/winterlight-library');
+    assert.equal(proposed.release.repo, 'alice/winterlight-library');
+    const pending = await proposals({ shared: 'owner/winterlight-library', gh: env.gh });
+    assert.equal(pending.items.length, 1);
+    assert.equal(pending.items[0].proposal.license, 'CC-BY-4.0');
+    assert.ok(parseProposal(`x <!-- winterlight-proposal\n${JSON.stringify(pending.items[0].proposal)}\n-->`));
+    // Rien n'est publié dans le dépôt partagé avant l'acceptation.
+    assert.equal((await list({ repo: 'owner/winterlight-library', gh: env.gh, root: source.root })).items.length, 0);
+    const accepted = await acceptProposal({ number: pending.items[0].number, shared: 'owner/winterlight-library', gh: env.gh });
+    assert.equal(accepted.meta.license, 'CC-BY-4.0');
+    const shared = await list({ repo: 'owner/winterlight-library', gh: env.gh, root: source.root });
+    assert.equal(shared.items.length, 1);
+    assert.equal((await proposals({ shared: 'owner/winterlight-library', gh: env.gh })).items.length, 0);
+    // Seconde proposition refusée : ticket fermé, rien de publié en plus.
+    await propose({ ...base, accept: RULES_VERSION, license: 'CC0-1.0', date: new Date('2026-12-02T08:00:00Z') }).catch(() => null);
+    const again = await proposals({ shared: 'owner/winterlight-library', gh: env.gh });
+    if (again.items.length) await rejectProposal({ number: again.items[0].number, reason: 'doublon', shared: 'owner/winterlight-library', gh: env.gh });
+    assert.equal((await proposals({ shared: 'owner/winterlight-library', gh: env.gh })).items.length, 0);
+    assert.equal((await list({ repo: 'owner/winterlight-library', gh: env.gh, root: source.root })).items.length, 1);
   } finally { await env.cleanup(); }
 });

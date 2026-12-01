@@ -7,6 +7,9 @@
 //   node tools/library.mjs list                      créations publiées
 //   node tools/library.mjs publish <scène> [--notes "…"] [--author nom]
 //   node tools/library.mjs install <tag> [--overwrite]
+//   node tools/library.mjs propose <scène> --license CC-BY-4.0 --accept-rules [--notes "…"]
+//       propose la création à la bibliothèque partagée (examinée avant publication, voir
+//       docs/regles-bibliotheque.md) ; gestion : proposals | accept <n> | reject <n> | remove <tag>
 //   (option --repo propriétaire/dépôt partout ; sinon WINTERLIGHT_LIBRARY_REPO ou .winterlight/library.json)
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -19,6 +22,7 @@ import { parseArgs } from 'node:util';
 import { isBaseId, upsertVariant, validateCatalog, validateSceneData, validModelPath } from '../src/scene-data.js';
 import { bakeFresh, validManifest } from '../src/photo-bake.js';
 import { checkId, contentDir as defaultContentDir, readCatalog, saveScene } from './scene-files.mjs';
+import { LICENSES, RULES, RULES_VERSION, checkProposal } from './library-rules.mjs';
 
 export const ITEM_FORMAT = 1;
 export const ITEM_FILE = 'winterlight-item.json';
@@ -118,7 +122,7 @@ async function gltfSiblings(path) {
   } catch { return []; }
 }
 
-export async function packItem(root = projectRoot, { scene, author, name, contentDir, bakedDir, outDir, currentHash, date = new Date() } = {}) {
+export async function packItem(root = projectRoot, { scene, author, name, contentDir, bakedDir, outDir, currentHash, date = new Date(), extra = {} } = {}) {
   const dirs = paths(root, { contentDir, bakedDir });
   const id = checkId(scene);
   const scenePath = join(dirs.content, 'scenes', `${id}.json`);
@@ -185,6 +189,7 @@ export async function packItem(root = projectRoot, { scene, author, name, conten
     format: ITEM_FORMAT, id, name: name || sceneData.label?.fr || id, author: author || null, date: date.toISOString(),
     codeHash: manifest.codeHash, contentHash: manifest.contentHash ?? null, visualKey: manifest.key, preset: manifest.preset, width: manifest.width, height: manifest.height,
     variant: { id: variant.id, scene: variant.scene, label: variant.label ?? sceneData.label?.fr, settings: variant.settings ?? {} },
+    ...extra,
     files: list
   };
   await writeFile(join(staging, ITEM_FILE), `${JSON.stringify(meta, null, 2)}\n`);
@@ -326,6 +331,131 @@ async function extract(archive, into) {
   await tar(['-xzf', archive, '-C', into], dirname(archive));
 }
 
+// Télécharge l'archive d'une publication, l'extrait prudemment et vérifie chaque fichier (sha256).
+async function fetchVerified({ gh, repo, tag, work, archiveSha256 = null }) {
+  const download = join(work, 'download');
+  const unpacked = join(work, 'item');
+  await mkdir(download, { recursive: true }); await mkdir(unpacked, { recursive: true });
+  await runGh(gh, ['release', 'download', tag, '--repo', repo, '--pattern', `*${ARCHIVE_SUFFIX}`, '--dir', download]);
+  const archives = (await readdir(download)).filter(name => name.endsWith(ARCHIVE_SUFFIX));
+  if (archives.length !== 1) throw fail(`La publication « ${tag} » ne contient pas d'archive Winterlight.`, 404);
+  const archive = join(download, archives[0]);
+  if (archiveSha256 && await sha256(archive) !== archiveSha256) throw fail('L’archive a changé depuis la proposition : empreinte différente.', 400, { code: 'BAD_SHA256' });
+  await extract(archive, unpacked);
+  const meta = validateMeta(JSON.parse(await readFile(join(unpacked, ITEM_FILE), 'utf8')));
+  // Intégrité : chaque fichier est un fichier ordinaire dont l'empreinte correspond à l'inventaire.
+  for (const file of meta.files) {
+    const path = join(unpacked, file.path);
+    const info = await lstat(path).catch(() => null);
+    if (!info?.isFile()) throw fail(`Fichier manquant dans l'archive : ${file.path}`, 400);
+    if (await sha256(path) !== file.sha256) throw fail(`Empreinte sha256 incorrecte : ${file.path}`, 400, { code: 'BAD_SHA256' });
+  }
+  return { meta, unpacked, archive, bytes: (await stat(archive)).size };
+}
+
+// Fichiers d'une création pour les règles (glTF lus pour repérer les ressources externes).
+async function ruleFiles(meta, base) {
+  return Promise.all(meta.files.map(async file => {
+    const entry = { path: file.path, bytes: file.bytes ?? (await stat(join(base(file.path)))).size };
+    if (file.path.endsWith('.gltf')) { try { entry.gltf = JSON.parse(await readFile(base(file.path), 'utf8')); } catch { entry.gltf = { extensionsUsed: ['illisible'] }; } }
+    return entry;
+  }));
+}
+
+// --- Bibliothèque partagée : propositions examinées avant publication -------------------
+// Une personne propose : sa création est publiée dans SA bibliothèque, puis un ticket est ouvert
+// dans le dépôt partagé avec l'empreinte de l'archive. La personne qui gère le dépôt partagé
+// examine, accepte (copie vérifiée dans le dépôt partagé) ou refuse. Rien n'est publié sans elle.
+export const DEFAULT_SHARED_REPO = 'MP329COde/winterlight-library';
+const PROPOSAL = /<!--\s*winterlight-proposal\s*([\s\S]*?)-->/;
+
+export async function resolveShared({ shared, root = projectRoot } = {}) {
+  let value = shared || process.env.WINTERLIGHT_SHARED_LIBRARY;
+  if (!value) { try { value = JSON.parse(await readFile(join(root, '.winterlight', 'library.json'), 'utf8')).shared; } catch { /* absent */ } }
+  value ||= DEFAULT_SHARED_REPO;
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(value)) throw fail(`Dépôt partagé invalide : « ${value} ».`, 400);
+  return value;
+}
+
+export function parseProposal(body) {
+  const match = PROPOSAL.exec(body || '');
+  if (!match) return null;
+  try {
+    const data = JSON.parse(match[1]);
+    if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(data?.repo) || !/^[A-Za-z0-9._-]{1,120}$/.test(data?.tag) || !/^[0-9a-f]{64}$/.test(data?.sha256)) return null;
+    return data;
+  } catch { return null; }
+}
+
+export async function propose({ scene, notes = '', license, accept, author, repo, shared, gh, root = projectRoot, contentDir, bakedDir, currentHash } = {}) {
+  if (accept !== RULES_VERSION) throw fail('Acceptez d’abord les règles de la bibliothèque.', 400, { code: 'RULES', rules: RULES, rulesVersion: RULES_VERSION });
+  if (!LICENSES[license]) throw fail(`Licence à choisir : ${Object.keys(LICENSES).join(' ou ')}.`, 400, { code: 'LICENSE' });
+  const target = await resolveShared({ shared, root });
+  const proposer = await ghUser(gh);
+  const item = await packItem(root, { scene, author: author || proposer, contentDir, bakedDir, currentHash,
+    extra: { license, rulesVersion: RULES_VERSION, notes: String(notes).slice(0, 4000), proposer } });
+  try {
+    const dirs = paths(root, { contentDir, bakedDir });
+    const local = path => path.startsWith('baked/') ? join(dirs.baked, path.slice(6)) : join(dirs.content, path.slice(8));
+    const verdict = checkProposal(item.meta, await ruleFiles(item.meta, local), item.bytes);
+    if (!verdict.ok) throw fail(`Proposition refusée par les règles :\n- ${verdict.errors.join('\n- ')}`, 422, { code: 'RULES_FAILED', errors: verdict.errors });
+    await runGh(gh, ['repo', 'view', target, '--json', 'name']).catch(() => { throw fail(`Bibliothèque partagée « ${target} » inaccessible.`, 404, { code: 'SHARED_MISSING' }); });
+    const own = await publish({ repo, item, notes, gh, root });
+    const data = { repo: own.repo, tag: own.tag, sha256: item.sha256, id: item.meta.id, name: item.meta.name, author: item.meta.author,
+      license, rulesVersion: RULES_VERSION, proposer };
+    const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+    const body = [`Proposition de « ${item.meta.name} » (${item.meta.id}) par ${item.meta.author ?? proposer}.`, '',
+      `Licence : ${license} — ${LICENSES[license]}`, `Règles acceptées : version ${RULES_VERSION}`, `Archive : ${own.url ?? `${own.repo}@${own.tag}`}`, '',
+      notes ? `> ${String(notes).slice(0, 2000).replace(/\n/g, '\n> ')}` : '', '', '**À vérifier avant d’accepter :**', ...verdict.review.map(line => `- [ ] ${line}`), '',
+      `<!-- winterlight-proposal\n${json}\n-->`].join('\n');
+    const issue = await runGh(gh, ['issue', 'create', '--repo', target, '--title', `Proposition : ${item.meta.name} (${item.meta.id})`, '--body', body]);
+    return { shared: target, issue: issue.stdout.trim().split('\n').pop() || null, release: own, review: verdict.review };
+  } finally { await rm(dirname(item.archive), { recursive: true, force: true }); }
+}
+
+export async function proposals({ shared, gh, root = projectRoot } = {}) {
+  const target = await resolveShared({ shared, root });
+  const issues = JSON.parse((await runGh(gh, ['issue', 'list', '--repo', target, '--state', 'open', '--limit', '100',
+    '--json', 'number,title,body,author,createdAt,url'])).stdout || '[]');
+  return { shared: target, items: issues.map(issue => ({ number: issue.number, title: issue.title, url: issue.url, createdAt: issue.createdAt,
+    from: issue.author?.login ?? null, proposal: parseProposal(issue.body) })).filter(item => item.proposal) };
+}
+
+// Acceptation : l'archive proposée est re-téléchargée, comparée à l'empreinte du ticket, vérifiée
+// fichier par fichier, soumise de nouveau aux règles, puis publiée telle quelle dans le dépôt partagé.
+export async function acceptProposal({ number, shared, gh, root = projectRoot } = {}) {
+  const target = await resolveShared({ shared, root });
+  const issue = JSON.parse((await runGh(gh, ['issue', 'view', String(number), '--repo', target, '--json', 'number,body,state,author'])).stdout);
+  if (issue.state !== 'OPEN') throw fail(`Le ticket ${number} n'est plus ouvert.`, 409);
+  const proposal = parseProposal(issue.body);
+  if (!proposal) throw fail(`Le ticket ${number} n'est pas une proposition Winterlight.`, 400);
+  const work = await mkdtemp(join(tmpdir(), 'winterlight-review-'));
+  try {
+    const { meta, unpacked, archive, bytes } = await fetchVerified({ gh, repo: proposal.repo, tag: proposal.tag, work, archiveSha256: proposal.sha256 });
+    const verdict = checkProposal(meta, await ruleFiles(meta, path => join(unpacked, path)), bytes);
+    if (!verdict.ok) throw fail(`La proposition ne respecte pas les règles :\n- ${verdict.errors.join('\n- ')}`, 422, { code: 'RULES_FAILED', errors: verdict.errors });
+    const result = await runGh(gh, ['release', 'create', releaseTag(meta), archive, '--repo', target, '--title', `${meta.name} (${meta.id})`,
+      '--notes', notesWithMeta(`Licence ${meta.license}. Proposée par ${meta.proposer ?? issue.author?.login ?? 'inconnu'} (ticket #${number}).`, meta)]);
+    await runGh(gh, ['issue', 'close', String(number), '--repo', target, '--comment', `Acceptée et publiée : ${result.stdout.trim().split('\n').pop()}`]);
+    return { shared: target, tag: releaseTag(meta), url: result.stdout.trim().split('\n').pop() || null, meta };
+  } finally { await rm(work, { recursive: true, force: true }); }
+}
+
+export async function rejectProposal({ number, reason = '', shared, gh, root = projectRoot } = {}) {
+  const target = await resolveShared({ shared, root });
+  await runGh(gh, ['issue', 'close', String(number), '--repo', target, '--reason', 'not planned',
+    '--comment', `Proposition refusée${reason ? ` : ${String(reason).slice(0, 1000)}` : '.'} Merci pour votre création.`]);
+  return { shared: target, number };
+}
+
+// Retrait d'une création publiée (réclamation, erreur) : la publication et son archive sont supprimées.
+export async function removeShared({ tag, shared, gh, root = projectRoot } = {}) {
+  if (typeof tag !== 'string' || !/^[A-Za-z0-9._-]{1,120}$/.test(tag)) throw fail(`Étiquette invalide : « ${tag} ».`, 400);
+  const target = await resolveShared({ shared, root });
+  await runGh(gh, ['release', 'delete', tag, '--repo', target, '--yes', '--cleanup-tag']);
+  return { shared: target, tag };
+}
+
 export async function install({ repo, tag, overwrite = false, gh, root = projectRoot, contentDir, bakedDir, reindex } = {}) {
   if (typeof tag !== 'string' || !/^[A-Za-z0-9._-]{1,120}$/.test(tag)) throw fail(`Étiquette invalide : « ${tag} ».`, 400);
   const dirs = paths(root, { contentDir, bakedDir });
@@ -333,22 +463,7 @@ export async function install({ repo, tag, overwrite = false, gh, root = project
   await ensureRepo(gh, target);
   const work = await mkdtemp(join(tmpdir(), 'winterlight-install-'));
   try {
-    const download = join(work, 'download');
-    const unpacked = join(work, 'item');
-    await mkdir(download); await mkdir(unpacked);
-    await runGh(gh, ['release', 'download', tag, '--repo', target, '--pattern', `*${ARCHIVE_SUFFIX}`, '--dir', download]);
-    const archives = (await readdir(download)).filter(name => name.endsWith(ARCHIVE_SUFFIX));
-    if (archives.length !== 1) throw fail(`La publication « ${tag} » ne contient pas d'archive Winterlight.`, 404);
-    await extract(join(download, archives[0]), unpacked);
-    const meta = validateMeta(JSON.parse(await readFile(join(unpacked, ITEM_FILE), 'utf8')));
-
-    // Intégrité : chaque fichier est un fichier ordinaire dont l'empreinte correspond à l'inventaire.
-    for (const file of meta.files) {
-      const path = join(unpacked, file.path);
-      const info = await lstat(path).catch(() => null);
-      if (!info?.isFile()) throw fail(`Fichier manquant dans l'archive : ${file.path}`, 400);
-      if (await sha256(path) !== file.sha256) throw fail(`Empreinte sha256 incorrecte : ${file.path}`, 400, { code: 'BAD_SHA256' });
-    }
+    const { meta, unpacked } = await fetchVerified({ gh, repo: target, tag, work });
     const sceneData = validateSceneData(JSON.parse(await readFile(join(unpacked, 'content/scenes', `${meta.id}.json`), 'utf8')), { expectedId: meta.id });
     const manifest = JSON.parse(await readFile(join(unpacked, 'baked', meta.variant.id, 'manifest.json'), 'utf8'));
     if (!validManifest(manifest)) throw fail('Manifeste de boucle invalide.', 400);
@@ -446,6 +561,17 @@ export function createLibraryMiddleware(options = {}) {
       const [action, arg] = url.pathname.slice('/__editor/library'.length).split('/').filter(Boolean).map(decodeURIComponent);
       if (!action && req.method === 'GET') { send(res, 200, await list({ ...base, repo: url.searchParams.get('repo') || base.repo })); return; }
       if (action === 'auth' && req.method === 'GET') { send(res, 200, await checkAuth(base)); return; }
+      if (action === 'rules' && req.method === 'GET') { send(res, 200, { version: RULES_VERSION, rules: RULES, licenses: LICENSES, shared: await resolveShared(base) }); return; }
+      if (action === 'propose' && arg && req.method === 'POST') {
+        if (busy) { send(res, 409, { error: 'Une opération de bibliothèque est déjà en cours.' }); return; }
+        busy = true;
+        try {
+          const body = await readJson(req);
+          send(res, 201, await propose({ ...base, scene: arg, notes: typeof body.notes === 'string' ? body.notes.slice(0, 4000) : '',
+            license: body.license, accept: body.accept, author: typeof body.author === 'string' ? body.author.trim().slice(0, 80) : undefined }));
+        } finally { busy = false; }
+        return;
+      }
       if ((action === 'publish' || action === 'install') && arg && req.method === 'POST') {
         if (busy) { send(res, 409, { error: 'Une opération de bibliothèque est déjà en cours.' }); return; }
         busy = true;
@@ -476,7 +602,8 @@ export function createLibraryMiddleware(options = {}) {
 async function main(argv) {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
     repo: { type: 'string' }, notes: { type: 'string', default: '' }, author: { type: 'string' },
-    overwrite: { type: 'boolean', default: false }
+    overwrite: { type: 'boolean', default: false }, shared: { type: 'string' }, license: { type: 'string' },
+    'accept-rules': { type: 'boolean', default: false }, reason: { type: 'string', default: '' }
   } });
   const [command, target] = positionals;
   if (command === 'auth') {
@@ -505,7 +632,45 @@ async function main(argv) {
     console.log(`Installé : « ${result.name} » (${result.id}), ${result.files} fichier(s)${result.replaced.length ? `, remplacés : ${result.replaced.join(', ')}` : ''}.`);
     return 0;
   }
-  console.error('Usage : node tools/library.mjs auth | list | publish <scène> [--notes …] | install <tag> [--overwrite]  [--repo propriétaire/dépôt]');
+  if (command === 'rules') {
+    console.log(`Règles de la bibliothèque partagée (version ${RULES_VERSION}) :`);
+    RULES.forEach((rule, i) => console.log(`  ${i + 1}. ${rule}`));
+    console.log(`Licences : ${Object.entries(LICENSES).map(([id, text]) => `${id} (${text})`).join(' ; ')}`);
+    return 0;
+  }
+  if (command === 'propose' && target) {
+    const result = await propose({ scene: target, notes: values.notes, license: values.license, author: values.author, repo: values.repo,
+      shared: values.shared, accept: values['accept-rules'] ? RULES_VERSION : null });
+    console.log(`Proposée à ${result.shared} : ${result.issue ?? 'ticket créé'}\nElle sera publiée après examen.`);
+    return 0;
+  }
+  if (command === 'proposals') {
+    const { shared, items } = await proposals({ shared: values.shared });
+    console.log(`${items.length} proposition(s) en attente dans ${shared}`);
+    for (const item of items) console.log(`  #${item.number}  ${item.proposal.name} (${item.proposal.id}) — ${item.proposal.author ?? item.from}, ${item.proposal.license}  ${item.url}`);
+    return 0;
+  }
+  if (command === 'accept' && target) {
+    const result = await acceptProposal({ number: Number(target), shared: values.shared });
+    console.log(`Publiée dans ${result.shared} : ${result.tag}${result.url ? `\n${result.url}` : ''}`);
+    return 0;
+  }
+  if (command === 'reject' && target) {
+    await rejectProposal({ number: Number(target), reason: values.reason, shared: values.shared });
+    console.log(`Proposition #${target} refusée.`);
+    return 0;
+  }
+  if (command === 'remove' && target) {
+    const result = await removeShared({ tag: target, shared: values.shared });
+    console.log(`Retirée de ${result.shared} : ${result.tag}`);
+    return 0;
+  }
+  console.error(['Usage : node tools/library.mjs <commande>',
+    '  auth | list | publish <scène> [--notes …] | install <tag> [--overwrite]  [--repo propriétaire/dépôt]',
+    '  rules                                         règles de la bibliothèque partagée',
+    '  propose <scène> --license CC-BY-4.0|CC0-1.0 --accept-rules [--notes …]',
+    '  proposals | accept <n° de ticket> | reject <n°> [--reason …] | remove <tag>   (gestion du dépôt partagé)',
+    '  [--shared propriétaire/dépôt]  (sinon WINTERLIGHT_SHARED_LIBRARY, .winterlight/library.json › shared, ou ' + DEFAULT_SHARED_REPO + ')'].join('\n'));
   return 2;
 }
 

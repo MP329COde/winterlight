@@ -314,3 +314,13 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .eh-skip { padding: 4px 0; border: 0; background: transparent; color: var(--text-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .eh-skip:hover { color: var(--text-primary); }
 @media (prefers-reduced-motion: reduce) { .eh-spot { transition: none; } }
+
+/* Partage vers la bibliothèque */
+.ed-share-form { max-width: 640px; }
+.ed-share-rules { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 10px 14px; margin: 12px 0; display: grid; gap: 8px; }
+.ed-share-rules legend { padding: 0 6px; font-size: 12px; color: var(--text-muted); }
+.ed-share-rule { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.ed-share-rule input { margin-top: 3px; }
+.ed-share textarea { width: 100%; resize: vertical; font: inherit; }
+.ed-error { color: #f0a59c; }
+.ed-success { color: #9bd3c0; }

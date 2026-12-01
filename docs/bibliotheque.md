@@ -84,6 +84,12 @@ différent) n’est **jamais écrasée** sans `--overwrite` :
 node tools/library.mjs install <étiquette> --overwrite
 ```
 
+## 5. Proposer à la bibliothèque partagée
+
+Pour que tout le monde voie une création, proposez-la à la bibliothèque partagée : elle y est
+publiée seulement après contrôle et examen. Règles, licences et commandes :
+[regles-bibliotheque.md](regles-bibliotheque.md).
+
 ## Depuis l’éditeur
 
 Avec `npm run editor`, les mêmes opérations sont disponibles :
@@ -94,6 +100,8 @@ Avec `npm run editor`, les mêmes opérations sont disponibles :
 | `GET /__editor/library/auth` | état de la connexion GitHub |
 | `POST /__editor/library/publish/<scène>` | publie (corps JSON facultatif : `notes`, `author`, `repo`) |
 | `POST /__editor/library/install/<étiquette>` | installe (corps JSON facultatif : `overwrite`, `repo`) |
+| `GET /__editor/library/rules` | règles, licences et dépôt partagé |
+| `POST /__editor/library/propose/<scène>` | propose à la bibliothèque partagée (`accept`, `license`, `notes`) |
 
 Les requêtes POST exigent l’en-tête `X-Winterlight-Editor: 1` et une origine locale, comme le
 reste de l’API de l’éditeur.

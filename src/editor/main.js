@@ -17,6 +17,7 @@ import { setCustomComponents } from '../decor-models.js';
 import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
+import { openShareDialog } from './share-dialog.js';
 
 const ui = buildShell(document.querySelector('#editor'));
 let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
@@ -386,6 +387,10 @@ const ed = {
     await this.loadScene('fireplace');
   },
 
+  async share() {
+    if (!this.doc) return;
+    await openShareDialog(ui, { api, getScene: () => this.doc, beforeShare: async () => !this.dirty || this.save() });
+  },
   async bake() {
     bakePanel ??= mountBakePanel(ui.root, { api, getSceneId: () => this.doc?.id, beforeBake: async () => !this.dirty || this.save() });
     bakePanel.toggle('scene');

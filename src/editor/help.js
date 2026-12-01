@@ -94,6 +94,7 @@ npm run bake:pull                   # boucles publiées par la CI (gh connecté)
 node tools/library.mjs publish &lt;scène&gt; --notes "…"
 node tools/library.mjs list
 node tools/library.mjs install &lt;étiquette&gt; [--overwrite]</pre>
+<p><b>Bibliothèque partagée</b> : fond personnalisé ouvert, Échap, section <b>Partager</b> → <b>Proposer à la bibliothèque…</b>. Règles à accepter, licence CC-BY ou CC0, contrôles automatiques, puis examen avant publication (<code>docs/regles-bibliotheque.md</code>).</p>
 <p>La boucle doit être précalculée et à jour sur votre ordinateur avant la publication. Guide complet : <code>docs/bibliotheque.md</code>.</p>`],
   ['publish', 'Publication', `
 <p>Les fichiers de <code>content/</code> (scènes, sapins, décors, modèles) sont versionnés : commitez-les pour les livrer. Le build local précalcule les variantes manquantes du catalogue <code>content/bake-catalog.json</code> ; le build de la CI ne précalcule jamais et échoue si une boucle manque ou est périmée.</p>

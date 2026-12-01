@@ -382,6 +382,8 @@ function renderSceneProperties(ed, root) {
     custom ? section('Identité', label('fr'), label('en')) : null,
     cameraSection,
     section('Ambiance', el('p', { className: 'ed-hint', textContent: 'Les valeurs marquées ↺ sont propres à cette scène.' }), ...settings),
+    custom ? section('Partager', el('p', { className: 'ed-hint', textContent: 'Proposez ce fond à la bibliothèque partagée : il est examiné avant publication, selon des règles à accepter.' }),
+      el('div', { className: 'ed-actions' }, button('Proposer à la bibliothèque…', () => ed.share(), 'secondary'))) : null,
     custom ? el('div', { className: 'ed-actions' }, button('Supprimer ce fond…', () => ed.confirmDeleteScene(), 'danger')) : null);
 }
 
