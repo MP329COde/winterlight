@@ -123,7 +123,13 @@ jobs:
           # l'application y cherche aussi ses mises à jour.
           target="$GITHUB_REPOSITORY"; use_releases_token=false
           if [ "$HAS_TOKEN" = "true" ]; then
-            if curl -fsS -H "Authorization: Bearer $RELEASES_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$TARGET" | grep -Eq '"push": *true'; then
+            # Essai réel : un brouillon de Release créé puis supprimé (les « permissions » renvoyées par
+            # l'API décrivent le compte, pas le jeton, et ne suffisent pas à le vérifier).
+            api="https://api.github.com/repos/$TARGET/releases"
+            probe=$(curl -sS -X POST -H "Authorization: Bearer $RELEASES_TOKEN" -H "Accept: application/vnd.github+json" "$api" \
+              -d '{"tag_name":"winterlight-token-probe","name":"vérification du jeton","draft":true}' | sed -n 's/^  "id": \([0-9]*\),$/\1/p' | head -1)
+            if [ -n "$probe" ]; then
+              curl -sS -X DELETE -H "Authorization: Bearer $RELEASES_TOKEN" "$api/$probe" > /dev/null
               target="$TARGET"; use_releases_token=true
             else
               echo "::warning::RELEASES_TOKEN ne peut pas écrire dans $TARGET (permission « Contents : Read and write » manquante ?) : publication dans $GITHUB_REPOSITORY."
