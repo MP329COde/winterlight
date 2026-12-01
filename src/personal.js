@@ -22,7 +22,9 @@ export function storedPhoto(storage = globalThis.localStorage) {
 export async function importPhoto(file, storage = globalThis.localStorage) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Choisissez une image (JPEG, PNG ou WebP).');
   if (file.size > 40 * 1048576) throw new Error('Image trop lourde (40 Mo au plus).');
-  const bitmap = await createImageBitmap(file);
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error('Cette image ne peut pas être lue. Essayez une autre photo (JPEG, PNG ou WebP).'); }
   const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);

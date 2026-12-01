@@ -639,6 +639,8 @@ document.querySelectorAll('[data-favorite]').forEach(button => button.addEventLi
     ? settings.favorites.filter(value => value !== scene) : [...settings.favorites, scene];
   settings = { ...settings, favorites }; update();
   if (favoritesOnly && !favorites.includes(scene)) $('filter-favorites').focus();
+  // La rotation tient compte tout de suite des favoris ajoutés ou retirés.
+  if (settings.rotation !== 'off') { rotationPeriodKey = null; applyRotation(true); }
 }));
 $('filter-favorites').addEventListener('click', () => { favoritesOnly = !favoritesOnly; update(false); });
 // Rotation : au changement de chaque période (heure ou jour local), le fond du moment est choisi

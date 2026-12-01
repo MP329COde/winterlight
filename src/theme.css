@@ -173,7 +173,8 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 
 /* Outils de la bibliothèque de scènes : filtre des favoris et rotation */
 .scene-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-bottom: 12px; }
-.inline-field { display: inline-grid; gap: 6px; min-width: 220px; margin: 0; }
+.inline-field { display: inline-grid; gap: 6px; min-width: min(220px, 100%); max-width: 100%; margin: 0; }
+.inline-field select { max-width: 100%; }
 
 /* Bibliothèque partagée */
 .library-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -187,7 +188,7 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 @media (max-width: 720px) { .library-item { flex-direction: column; align-items: stretch; } .library-actions { justify-content: flex-end; } }
 
 /* Personnalisation : prénom et photo */
-.personal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; margin: 8px 0 16px; }
+.personal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 20px; margin: 8px 0 16px; }
 .photo-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
 
 /* Mode présentation : seule la scène reste, curseur masqué à l'arrêt */
