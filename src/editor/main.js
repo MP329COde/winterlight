@@ -14,7 +14,7 @@ import { createComponentEditor } from './component-editor.js';
 import { interiorModels } from '../settings.js';
 import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
 import { setCustomComponents } from '../decor-models.js';
-import { renderHierarchy, renderInspector, renderLibrary } from './panels.js';
+import { renderHierarchy, renderInspector, renderLibrary, nextElementName, isAutoName } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
 import { openShareDialog } from './share-dialog.js';
@@ -110,6 +110,7 @@ const ed = {
         onSelect: (selection, { additive } = {}) => additive ? this.toggleSelect(selection) : this.select(selection),
         onTransformStart: () => this.history.begin(json(this.doc)),
         onTransform: (selection, group) => this.syncTransform(selection, group),
+        onCameraChange: camera => this.mutate(d => { d.camera = camera; }, 'camera'),
         onTransformEnd: group => {
           this.history.end(json(this.doc));
           this.scheduleRecovery();
@@ -200,7 +201,10 @@ const ed = {
       valueLabels: VALUE_LABELS,
       onApply: elements => {
         if (!elements?.length) return;
-        this.mutate(doc => { doc.elements.push(...structuredClone(elements)); }, 'element');
+        // Les éléments dispersés reçoivent des noms libres à la suite de ceux de la scène.
+        const pool = [...this.doc.elements], fresh = structuredClone(elements);
+        for (const element of fresh) { element.name ||= nextElementName(element.type, pool); pool.push(element); }
+        this.mutate(doc => { doc.elements.push(...fresh); }, 'element');
         for (const element of this.doc.elements.slice(-elements.length)) this.viewport.overlay.setElement(element);
         this.viewport.overlay.apply(this.viewport.engine.settings);
         this.select({ kind: 'element', id: elements.at(-1).id });
@@ -212,10 +216,10 @@ const ed = {
   addElement(type, extra = {}) {
     const spec = ELEMENT_TYPES[type];
     const id = uniqueId(extra.name || spec.label, this.doc.elements.map(item => item.id));
-    const element = { id, type, position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults } };
+    // Nom lisible (« Sapin 3 ») si l'élément n'en a pas encore : l'identifiant technique reste inchangé.
+    const element = { id, type, name: extra.name || nextElementName(type, this.doc.elements), position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults } };
     if (type === 'light') element.position[1] += 1.6;
     if (extra.model) element.model = extra.model;
-    if (extra.name) element.name = extra.name;
     this.mutate(doc => { doc.elements.push(element); }, 'element');
     this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
@@ -293,9 +297,11 @@ const ed = {
       if (this.selection) setStatus(ui, 'Les objets de la scène ne peuvent pas être dupliqués : ajoutez un élément depuis la bibliothèque.', 'error');
       return;
     }
-    const taken = this.doc.elements.map(item => item.id), copies = sources.map(source => {
+    const taken = this.doc.elements.map(item => item.id), named = [...this.doc.elements], copies = sources.map(source => {
       const copy = clone(source);
       copy.id = uniqueId(source.id, taken); taken.push(copy.id);
+      if (isAutoName(source)) copy.name = nextElementName(source.type, named);
+      named.push(copy);
       copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
       return copy;
     });
@@ -433,7 +439,8 @@ const ed = {
     await openShareDialog(ui, { api, getScene: () => this.doc, beforeShare: async () => !this.dirty || this.save() });
   },
   async bake() {
-    bakePanel ??= mountBakePanel(ui.root, { api, getSceneId: () => this.doc?.id, beforeBake: async () => !this.dirty || this.save() });
+    bakePanel ??= mountBakePanel(ui.root, { api, getSceneId: () => this.doc?.id, beforeBake: async () => !this.dirty || this.save(),
+      onCameraView: on => (on ? this.viewport.viewFromSceneCamera() : this.viewport.restoreView()) });
     bakePanel.toggle('scene');
   },
 

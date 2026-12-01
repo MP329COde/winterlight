@@ -1,0 +1,12 @@
+Fréquence|Frequency|Frecuencia|Häufigkeit|Frequenza|Frequência|频率|頻度
+Au démarrage seulement|At launch only|Solo al iniciar|Nur beim Start|Solo all’avvio|Apenas ao iniciar|仅启动时|起動時のみ
+Une fois par jour|Once a day|Una vez al día|Einmal täglich|Una volta al giorno|Uma vez por dia|每天一次|1日1回
+Deux fois par jour|Twice a day|Dos veces al día|Zweimal täglich|Due volte al giorno|Duas vezes por dia|每天两次|1日2回
+Toutes les heures|Every hour|Cada hora|Stündlich|Ogni ora|A cada hora|每小时|1時間ごと
+Fréquence des vérifications automatiques.|How often automatic checks run.|Frecuencia de las comprobaciones automáticas.|Häufigkeit der automatischen Prüfungen.|Frequenza dei controlli automatici.|Frequência das verificações automáticas.|自动检查的频率。|自動確認の頻度です。
+Installer automatiquement les mises à jour vérifiées|Install verified updates automatically|Instalar automáticamente las actualizaciones verificadas|Geprüfte Updates automatisch installieren|Installa automaticamente gli aggiornamenti verificati|Instalar automaticamente as atualizações verificadas|自动安装已验证的更新|検証済みのアップデートを自動的にインストール
+La mise à jour est téléchargée et sa signature vérifiée, puis Winterlight redémarre pour l’installer.|The update is downloaded and its signature checked, then Winterlight restarts to install it.|La actualización se descarga, se verifica su firma y después Winterlight se reinicia para instalarla.|Das Update wird heruntergeladen, seine Signatur geprüft, danach startet Winterlight neu, um es zu installieren.|L’aggiornamento viene scaricato e la sua firma verificata, poi Winterlight si riavvia per installarlo.|A atualização é descarregada e a sua assinatura verificada; depois o Winterlight reinicia para a instalar.|更新将被下载并验证签名，然后 Winterlight 重新启动以完成安装。|アップデートをダウンロードして署名を確認し、その後 Winterlight を再起動してインストールします。
+Canal|Channel|Canal|Kanal|Canale|Canal|通道|チャンネル
+Stable|Stable|Estable|Stabil|Stabile|Estável|稳定版|安定版
+Bêta|Beta|Beta|Beta|Beta|Beta|测试版|ベータ
+Les versions bêta arrivent plus tôt et peuvent contenir des défauts.|Beta versions arrive earlier and may contain bugs.|Las versiones beta llegan antes y pueden contener defectos.|Beta-Versionen erscheinen früher und können Fehler enthalten.|Le versioni beta arrivano prima e possono contenere difetti.|As versões beta chegam mais cedo e podem conter defeitos.|测试版更早推送，可能包含缺陷。|ベータ版は早く届きますが、不具合を含むことがあります。

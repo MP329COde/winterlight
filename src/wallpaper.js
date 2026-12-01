@@ -3,6 +3,8 @@ import { SCENES } from './scene-registry.js';
 import { createAmbientView } from './ambient-view.js';
 import { loadSettings, validateSettings } from './settings.js';
 import { pauseReasons, wallpaperSettings, nextMemoryStep } from './host-rules.js';
+import { rotationPool } from './rotation.js';
+import { referenceScenes } from './reference-scenes.js';
 import { invoke } from '@tauri-apps/api/core';
 
 // Fenêtre de rendu sans interface : fond animé (sous les icônes) ou écran de
@@ -34,8 +36,23 @@ function fail(message, error) {
   console.error(message, error ?? '');
 }
 
+// Économiseur : la scène est tirée une fois par déclenchement (chaque veille ouvre une fenêtre neuve),
+// puis reste fixe jusqu'à la fin de la veille.
+let saverPick;
+function screensaverSettings(next) {
+  if (!screensaver || next.screensaverScene === 'current') return next;
+  if (saverPick === undefined) {
+    const pool = rotationPool(next.screensaverScene === 'favorites' ? next.favorites : SCENES);
+    saverPick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+  if (!saverPick) return next;
+  const photo = saverPick.scene === 'photo' && Number.isInteger(saverPick.photoIndex);
+  return { ...next, scene: saverPick.scene,
+    ...(photo ? { photoIndex: saverPick.photoIndex, skyMood: referenceScenes[saverPick.photoIndex].mood } : {}) };
+}
+
 function effective() {
-  return wallpaperSettings(settings, host, memoryStep);
+  return wallpaperSettings(screensaverSettings(settings), host, memoryStep);
 }
 
 function syncRunning() {
@@ -75,7 +92,7 @@ function applySettings(next) {
   try {
     const before = settings.stillWallpaper;
     settings = validateSettings(next);
-    ambient?.set({ drift: settings.ambientDrift, clock: settings.ambientClock });
+    ambient?.set({ drift: settings.screensaverDrift, clock: settings.screensaverClock });
     engine.apply(effective());
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
@@ -88,7 +105,7 @@ function applySettings(next) {
 }
 
 // Économiseur d'écran : léger travelling et horloge discrète (réglables dans l'application).
-const ambient = screensaver ? createAmbientView(document.body, canvas, { drift: settings.ambientDrift, clock: settings.ambientClock,
+const ambient = screensaver ? createAmbientView(document.body, canvas, { drift: settings.screensaverDrift, clock: settings.screensaverClock,
   locale: settings.language === 'auto' ? undefined : settings.language }) : null;
 try {
   engine = new Engine(canvas, effective(), message => fail(message), stats => {

@@ -157,6 +157,30 @@ jobs:
             Téléchargez l'installateur de votre système ci-dessous (macOS : .dmg ; Windows : -setup.exe ; Linux : .AppImage, .deb ou .rpm).
             Les installations existantes se mettent à jour d'elles-mêmes.
           releaseDraft: ${{ github.ref_type != 'tag' }}
-          prerelease: false
+          # Une étiquette vX.Y.Z-beta.N publie une préversion : seul le canal bêta la propose.
+          prerelease: ${{ contains(github.ref_name, '-beta') }}
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+
+  # Flux du canal bêta : la Release « beta » du dépôt du code porte le latest.json de la dernière
+  # version publiée, préversion ou non (les testeurs bêta reçoivent aussi les versions stables).
+  beta-feed:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Copier latest.json vers la Release beta
+        run: |
+          set -e
+          mkdir feed && cd feed
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json \
+            || gh release download "$TAG" -R MP329COde/winterlight-releases -p latest.json
+          gh release view beta -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create beta -R "$GITHUB_REPOSITORY" --prerelease --title "Canal bêta" \
+                 --notes "Flux de mise à jour du canal bêta (latest.json). Les installateurs sont dans les Releases versionnées."
+          gh release upload beta latest.json -R "$GITHUB_REPOSITORY" --clobber

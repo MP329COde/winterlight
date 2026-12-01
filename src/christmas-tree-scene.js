@@ -349,6 +349,17 @@ function createFloorLamp() {
   return lamp;
 }
 
+// Réglage « Lumière de la pièce » (roomLight, roomLightTint) : voir fireplace-scene.js.
+const ROOM_WARM = new THREE.Color(0xffb36b), ROOM_COOL = new THREE.Color(0xbcd4ff);
+function applyRoomLight(lamps, s) {
+  const level = s.roomLight ?? 1, tint = s.roomLightTint ?? 0;
+  const goal = tint >= 0 ? ROOM_WARM : ROOM_COOL, mix = Math.abs(tint) * .6;
+  for (const lamp of lamps) {
+    lamp.color.copy(lamp.base).lerp(goal, mix);
+    if (lamp.light) lamp.light.intensity = lamp.intensity * level; else lamp.color.multiplyScalar(level);
+  }
+}
+
 // Tableau : paysage d'hiver peint (ciel crépusculaire, montagnes, sapins), cadre doré.
 function paintingTexture() {
   const canvas = document.createElement('canvas');
@@ -447,6 +458,10 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
   lamp.name = 'floor-lamp-light';
   lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
+  // Lampes d'ambiance de la pièce (pas la lueur des guirlandes) : intensité et couleur d'origine.
+  const roomLamps = [hemisphere, keyLight, moon, lamp].map(light => ({ light, intensity: light.intensity, color: light.color, base: light.color.clone() }));
+  const lampShade = floorLamp.getObjectByName('floor-lamp-shade').material;
+  roomLamps.push({ light: null, color: lampShade.emissive, base: lampShade.emissive.clone() });
 
   // Vie : horloge (temps du moteur quand il anime le sapin, sinon temps réel) et reflets de la
   // pièce dans la vitre (carte cubique capturée de loin en loin, voir life-glass.js).
@@ -495,6 +510,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   return {
     keyLight, gifts, decorated, view: room.view,
     applyDecor(s) {
+      applyRoomLight(roomLamps, s);
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       selectVariant(rug, decorBase('rugModel', s.rugModel));
       rug.setParams(decorParams(s, 'rugModel'));

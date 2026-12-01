@@ -10,6 +10,56 @@ const TYPE_ICONS = { tree: '🌲', gift: '🎁', candle: '🕯', light: '💡', 
 for (const spec of Object.values(ELEMENT_TYPES)) for (const [value, text] of Object.entries(spec.valueLabels ?? {})) VALUE_LABELS[value] ??= text;
 const paramLabel = (type, key) => ELEMENT_TYPES[type]?.labels?.[key] ?? PARAM_LABELS[key] ?? key;
 
+// Libellés français des valeurs d'enum, par réglage (valeur technique inchangée).
+// Repris des menus de src/app.js quand ils existent, pour rester cohérent avec l'application.
+export const ENUM_LABELS = {
+  palette: { classic: 'Classique rouge et or', nordic: 'Nordique blanc et argent', royal: 'Bleu royal', emerald: 'Émeraude et cuivre', rose: 'Rose poudré' },
+  ornamentPalette: { classic: 'Classique rouge et or', nordic: 'Nordique blanc et argent', royal: 'Bleu royal', emerald: 'Émeraude et cuivre', rose: 'Rose poudré' },
+  lightColor: { warm: 'Blanc chaud', gold: 'Doré', cold: 'Blanc froid', multicolor: 'Multicolore', candy: 'Sucre d’orge', forest: 'Forêt dorée',
+    ice: 'Glace', sunset: 'Coucher de soleil', heritage: 'Rétro', custom: 'Personnalisées' },
+  lightAnimation: { steady: 'Fixe', twinkle: 'Scintillement', breathe: 'Respiration', chase: 'Vague' },
+  skyMood: { night: 'Nuit profonde', blueHour: 'Heure bleue', dusk: 'Crépuscule' },
+  look: { natural: 'Naturelle', cinematic: 'Cinéma', cozy: 'Chaleureuse', frost: 'Givrée', vintage: 'Pellicule ancienne' },
+  texture: { none: 'Aucune', planks: 'Parquet', stone: 'Pierre', plaster: 'Enduit', bark: 'Écorce', snow: 'Neige', fabric: 'Tissu',
+    wool: 'Laine', paper: 'Papier', wicker: 'Osier' },
+  shape: { box: 'Cube', sphere: 'Sphère', cylinder: 'Cylindre', cone: 'Cône', plane: 'Panneau', torus: 'Anneau' },
+  style: { parcel: 'Paquet', hatbox: 'Boîte ronde', pouch: 'Sac en feutre' },
+  // « kind » est partagé par la lumière (ponctuelle, projecteur) et les traces (pas, chevreuil…).
+  kind: { point: 'Ponctuelle', spot: 'Projecteur', boots: 'Pas de randonneur', deer: 'Chevreuil', fox: 'Renard', hare: 'Lièvre', sled: 'Luge', ski: 'Ski de fond' },
+  runners: { wood: 'Bois cintré', metal: 'Acier' }
+};
+// Valeurs sans contexte (repli de VALUE_LABELS, qui ne garde qu'une étiquette par valeur).
+for (const table of Object.values(ENUM_LABELS)) for (const [value, text] of Object.entries(table)) VALUE_LABELS[value] ??= text;
+
+// Affiche les options d'un <select> d'enum avec le libellé propre à son réglage.
+export function localizeOptions(node, key) {
+  const table = ENUM_LABELS[key];
+  if (table) for (const option of node.querySelectorAll('option')) if (table[option.value]) option.textContent = table[option.value];
+  return node;
+}
+
+// Nom lisible d'un élément ajouté : « Sapin 3 », « Congère 2 »… (préfixe français par type).
+export const NAME_PREFIX = { tree: 'Sapin', gift: 'Cadeau', candle: 'Bougie', light: 'Lumière', primitive: 'Forme', model: 'Modèle',
+  tracks: 'Traces', snowdrift: 'Congère', snowman: 'Bonhomme', lantern: 'Lanterne', logpile: 'Bûches', sled: 'Luge' };
+const prefixOf = type => NAME_PREFIX[type] ?? ELEMENT_TYPES[type]?.label ?? type;
+
+// Plus petit numéro libre pour ce type parmi les noms déjà donnés (« Sapin 1 », « Sapin 2 »…).
+export function nextElementName(type, elements) {
+  const taken = new Set(elements.filter(item => item.type === type && item.name).map(item => item.name));
+  const prefix = prefixOf(type);
+  for (let n = 1; ; n++) if (!taken.has(`${prefix} ${n}`)) return `${prefix} ${n}`;
+}
+
+// Nom attribué automatiquement (« Sapin 3 ») plutôt que choisi par l'utilisateur.
+export const isAutoName = element => !!element.name && new RegExp(`^${prefixOf(element.type).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\d+$`).test(element.name);
+
+// Nom affiché : le nom donné, sinon un nom calculé (anciennes scènes sans nom), sans l'enregistrer.
+export function displayName(element, elements) {
+  if (element.name) return element.name;
+  const same = elements.filter(item => item.type === element.type);
+  return `${prefixOf(element.type)} ${same.indexOf(element) + 1 || same.length + 1}`;
+}
+
 // Aide d'un champ : petit texte sous le champ, relié au contrôle (aria-describedby)
 // et repris en info-bulle sur le libellé.
 let helpCount = 0;
@@ -129,8 +179,8 @@ export function renderHierarchy(ed, root) {
     const item = { kind: 'element', id: element.id };
     const eye = el('button', { type: 'button', className: 'ed-eye', textContent: element.hidden ? '◌' : '●', title: element.hidden ? 'Afficher (H)' : 'Masquer (H)' });
     eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleElementHidden(element.id); });
-    const row = el('li', { className: `ed-row${ed.isSelected(item) ? ' selected' : ''}${element.hidden ? ' hidden-object' : ''}`, title: `${TYPE_ICONS[element.type] ?? ''} ${ELEMENT_TYPES[element.type].description}` },
-      eye, el('span', { className: 'ed-row-name', textContent: element.name || element.id }),
+    const row = el('li', { className: `ed-row${ed.isSelected(item) ? ' selected' : ''}${element.hidden ? ' hidden-object' : ''}`, title: `${TYPE_ICONS[element.type] ?? ''} ${ELEMENT_TYPES[element.type].description} (${element.id})` },
+      eye, el('span', { className: 'ed-row-name', textContent: displayName(element, doc.elements) }),
       el('small', { textContent: ELEMENT_TYPES[element.type].label }));
     row.dataset.element = element.id;
     row.addEventListener('click', event => choose(event, item));
@@ -276,17 +326,17 @@ export function renderInspector(ed, root) {
     const element = doc.elements.find(item => item.id === selection.id);
     if (!element) { ed.select(null); return; }
     const type = ELEMENT_TYPES[element.type];
-    const name = el('input', { type: 'text', value: element.name ?? '', placeholder: element.id });
+    const name = el('input', { type: 'text', value: element.name ?? '', placeholder: displayName(element, doc.elements), maxLength: 80, title: `Identifiant technique : ${element.id}` });
     name.addEventListener('change', () => ed.updateElement(element.id, item => { item.name = name.value.trim() || undefined; }, 'list'));
     const params = Object.entries(type.params).filter(([key]) => {
       if (element.type === 'light' && ['angle', 'penumbra'].includes(key)) return element.params.kind === 'spot';
       if (element.type === 'model' && key in type.params && !['overrideMaterial', 'castShadow'].includes(key)) return element.params.overrideMaterial;
       return true;
-    }).map(([key, rule]) => withHelp(field(key, rule, element.params[key], {
+    }).map(([key, rule]) => localizeOptions(withHelp(field(key, rule, element.params[key], {
       label: paramLabel(element.type, key),
       onInput: value => ed.previewParam(element.id, key, value),
       onCommit: value => ed.updateElement(element.id, item => { item.params[key] = value; }, 'element')
-    }), type.help?.[key]));
+    }), type.help?.[key]), key));
     const actions = el('div', { className: 'ed-actions' },
       button('Dupliquer', () => ed.duplicate(), 'secondary', 'Ctrl+D'),
       button(element.hidden ? 'Afficher' : 'Masquer', () => ed.toggleHidden(), 'secondary', 'H'),
@@ -296,6 +346,7 @@ export function renderInspector(ed, root) {
       el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: type.label.toUpperCase() }),
         type.description ? el('p', { className: 'ed-hint ed-type-description', textContent: type.description }) : null,
         el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: 'Nom' }), name),
+        el('p', { className: 'ed-hint', textContent: element.id, style: 'font-family:var(--font-mono);margin-top:0' }),
         element.model ? el('p', { className: 'ed-hint', textContent: element.model }) : null),
       section('Transformation', ...transformFields(ed, element, (key, value) => ed.updateElement(element.id, item => { item[key] = value; }, 'transform'))),
       section('Paramètres', ...params),
@@ -342,7 +393,7 @@ export function renderInspector(ed, root) {
 function renderMultiInspector(ed, root) {
   const items = ed.selectedItems;
   const label = item => {
-    if (item.kind === 'element') { const element = ed.doc.elements.find(e => e.id === item.id); return element ? `${TYPE_ICONS[element.type] ?? ''} ${element.name || element.id}` : item.id; }
+    if (item.kind === 'element') { const element = ed.doc.elements.find(e => e.id === item.id); return element ? `${TYPE_ICONS[element.type] ?? ''} ${displayName(element, ed.doc.elements)}` : item.id; }
     const object = ed.viewport.baseObject(item.name);
     return object ? objectLabel(object) : item.name;
   };
@@ -388,11 +439,11 @@ function renderSceneProperties(ed, root) {
       camera ? button('Caméra par défaut', () => ed.mutate(d => { d.camera = null; }, 'camera'), 'secondary') : null));
   const settings = Object.entries(SCENE_SETTINGS).map(([key, rule]) => {
     const overridden = key in doc.settings;
-    const node = field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
+    const node = localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
       label: rule.label,
       onInput: value => ed.previewSetting(key, value),
       onCommit: value => ed.mutate(d => { d.settings[key] = value; }, 'settings')
-    });
+    }), key);
     node.classList.toggle('overridden', overridden);
     if (overridden) {
       const reset = el('button', { type: 'button', className: 'ed-reset', textContent: '↺', title: 'Revenir à la valeur par défaut' });

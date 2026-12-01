@@ -84,6 +84,10 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Guirlandes** : 10 palettes (dont sucre d’orge, glace, rétro) ou jusqu’à six couleurs personnelles réparties ampoule par ampoule (`lightColor: 'custom'`, `lightCustomColors`).
 - **Cadeaux** : jusqu’à 40 paquets (`giftModel.count`), motif de papier (`paperStyle`) et nœuds bouffants (`bows`).
 - **Avertissement de surconsommation** : si la cadence reste sous 60 % de la cible plus de 8 s, ou si la mémoire mesurée dépasse la limite, une bannière nomme le réglage le plus coûteux et propose de le baisser d’un cran.
+- **Lumière de la pièce** : intensité (`roomLight`) et teinte froide à chaude (`roomLightTint`), sans toucher au feu, aux bougies ni aux guirlandes.
+- **Économiseur d’écran** : horloge (`screensaverClock`), mouvement lent (`screensaverDrift`, partagé avec le mode Présentation), scène actuelle, favorite ou au hasard (`screensaverScene`).
+- **Mises à jour** : fréquence (`updateFrequency` : démarrage, quotidienne, deux fois par jour, horaire, jamais), installation automatique (`updateAutoInstall`) et canal bêta (`updateChannel`). Une étiquette `vX.Y.Z-beta.N` publie une préversion ; le job `beta-feed` recopie chaque `latest.json` dans la Release `beta` du dépôt du code.
+- **Éditeur** : noms automatiques en français (« Sapin 3 »), libellés traduits pour chaque valeur, caméra du précalcul en 3D (cadre 16:9) déplaçable à la main.
 - **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.

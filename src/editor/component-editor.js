@@ -12,6 +12,7 @@ import {
   COMPONENT_FAMILIES, READ_BY_BUILDERS, COMPONENT_ID_MAX, builtinBases, defaultParams, validateComponentModel
 } from '../component-models.js';
 import { el, field, arrowIcon } from './fields.js';
+import { localizeOptions } from './panels.js';
 import './tree-editor.css';
 import './component-editor.css';
 
@@ -505,7 +506,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (rule.type === 'number') control = field(key, rule, value, { ...options, onInput: v => setParam(key, rule.integer ? Math.round(v) : round(v, 3)) });
     else if (rule.type === 'color') control = field(key, { type: 'color' }, value, { ...options, onInput: hex => setParam(key, hex.toLowerCase()) });
     else if (rule.type === 'bool') control = field(key, { type: 'bool' }, value, { ...options, onInput: v => setParam(key, v) });
-    else control = field(key, { type: 'enum', values: rule.values }, value, { ...options, onInput: v => setParam(key, v) });
+    else control = localizeOptions(field(key, { type: 'enum', values: rule.values }, value, { ...options, onInput: v => setParam(key, v) }), key);
     control.title = `Valeur neutre : ${neutral}`;
     const node = wrapField(key, control, { help: rule.help, pending: isPending(state.family, key) });
     node.classList.toggle('changed', value !== rule.default);

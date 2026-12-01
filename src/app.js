@@ -170,11 +170,14 @@ app.innerHTML = `
             <h3>Système</h3>
             <dl id="host-stats" class="host-stats"></dl>
             <p id="pause-reason" class="hint" role="status"></p>
-            <h3>Écran de veille</h3>
-            <label class="field">Démarrer après une inactivité de<select id="screensaverMinutes"><option value="0">Jamais</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option></select></label>
-            <label class="setting-row"><span><strong>Travelling lent</strong><small>La vue glisse très lentement pendant l’économiseur d’écran et le mode présentation.</small></span><input id="ambientDrift" type="checkbox" role="switch" /></label>
-            <label class="setting-row"><span><strong>Horloge discrète</strong><small>Heure et date, déplacées régulièrement pour ménager l’écran.</small></span><input id="ambientClock" type="checkbox" role="switch" /></label>
-            <div class="hero-actions"><button id="preview-screensaver" class="button secondary" type="button">Aperçu</button><button id="system-screensaver" class="button secondary" type="button" hidden>Définir comme écran de veille Windows</button></div>
+            <div class="screensaver-block">
+              <h3>Économiseur d’écran</h3>
+              <label class="field">Démarrer après une inactivité de<select id="screensaverMinutes"><option value="0">Jamais</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option></select></label>
+              <label class="field">Scène<select id="screensaverScene"><option value="current">Scène actuelle</option><option value="favorites">Une favorite au hasard</option><option value="random">Au hasard</option></select></label>
+              <label class="setting-row"><span><strong>Afficher l’horloge</strong><small>Heure et date, déplacées régulièrement pour ménager l’écran.</small></span><input id="screensaverClock" type="checkbox" role="switch" /></label>
+              <label class="setting-row"><span><strong>Mouvement lent de la caméra</strong><small>La vue glisse très lentement pendant l’économiseur d’écran et le mode Présentation.</small></span><input id="screensaverDrift" type="checkbox" role="switch" /></label>
+              <div class="hero-actions"><button id="preview-screensaver" class="button secondary" type="button">Aperçu</button><button id="system-screensaver" class="button secondary" type="button" hidden>Définir comme écran de veille Windows</button></div>
+            </div>
             <p id="screensaver-status" class="hint" role="status">Toute saisie ferme l’écran de veille. Il ne démarre pas pendant une vidéo ou un jeu en plein écran.</p>
           </div>
         </div>
@@ -217,6 +220,8 @@ app.innerHTML = `
           <label class="field" data-forest-only hidden>Densité du brouillard <output id="fogDensity-value"></output><input id="fogDensity" type="range" min="0" max="0.08" step="0.005" /></label>
           <label class="field" data-fire-only>Intensité du feu <output id="fireStrength-value"></output><input id="fireStrength" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-cabin-only hidden>Éclairage du chalet <output id="cabinLight-value"></output><input id="cabinLight" type="range" min="0" max="2" step="0.1" /></label>
+          <label class="field" data-room-light hidden>Lumière de la pièce <output id="roomLight-value"></output><input id="roomLight" type="range" min="0" max="2" step="0.1" /></label>
+          <label class="field" data-room-light hidden>Teinte de la lumière <output id="roomLightTint-value"></output><input id="roomLightTint" type="range" min="-1" max="1" step="0.1" /><span class="hint">De la lumière froide à la lumière chaude.</span></label>
           <label class="field" data-falling-snow-scenes>Vitesse de la neige <output id="snowSpeed-value"></output><input id="snowSpeed" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Vent <output id="wind-value"></output><input id="wind" type="range" min="-1" max="1" step="0.1" /></label>
           <label class="field" data-fire-only>Couleur des flammes <output id="fireColor-value"></output><input id="fireColor" type="range" min="-1" max="1" step="0.1" /><span class="hint">Du rouge profond des braises au jaune vif d’un feu sec.</span></label>
@@ -313,6 +318,9 @@ app.innerHTML = `
         <div data-native hidden>
           <h3>Mises à jour</h3>
           <label class="setting-row" id="autoUpdate-row"><span><strong>Vérifier automatiquement</strong><small>Une fois par jour au plus, en arrière-plan. Chaque mise à jour est signée et vérifiée avant installation.</small></span><input id="autoUpdate" type="checkbox" role="switch" /></label>
+          <label class="setting-row" id="updateFrequency-row"><span><strong>Fréquence</strong><small>Fréquence des vérifications automatiques.</small></span><select id="updateFrequency"><option value="launch">Au démarrage seulement</option><option value="daily">Une fois par jour</option><option value="twice">Deux fois par jour</option><option value="hourly">Toutes les heures</option><option value="never">Jamais</option></select></label>
+          <label class="setting-row" id="updateAutoInstall-row"><span><strong>Installer automatiquement les mises à jour vérifiées</strong><small>La mise à jour est téléchargée et sa signature vérifiée, puis Winterlight redémarre pour l’installer.</small></span><input id="updateAutoInstall" type="checkbox" role="switch" /></label>
+          <label class="setting-row" id="updateChannel-row"><span><strong>Canal</strong><small>Les versions bêta arrivent plus tôt et peuvent contenir des défauts.</small></span><select id="updateChannel"><option value="stable">Stable</option><option value="beta">Bêta</option></select></label>
           <p id="update-status" class="hint" role="status" aria-live="polite"></p>
           <div id="update-notes" class="update-notes" hidden><strong id="update-notes-title" data-i18n-skip></strong><p id="update-notes-text" data-i18n-skip></p></div>
           <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button><button id="download-page" class="button secondary" type="button" hidden>Ouvrir la page de téléchargement</button></div>
@@ -355,9 +363,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
-const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
-const desktopChecks = ['ambientDrift', 'ambientClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
-const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
+const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene'];
+const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
+const newRanges = ['fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'cocoaSteam', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
@@ -379,7 +387,7 @@ const desktopFormats = {
   maxPixels: v => `${number(v, { maximumFractionDigits: 1 })} Mpx`
 };
 const formats = {
-  fireColor: v => signed(v, 'vif', 'profond'), moonLight: percent, snowSize: percent,
+  fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
   vignette: percent, grain: percent, chromaticAberration: percent
@@ -439,6 +447,9 @@ function update(save = true) {
   for (const key of desktopRanges) $(`${key}-value`).textContent = desktopFormats[key](settings[key]);
   for (const key of desktopChecks) $(key).checked = settings[key];
   $('autoUpdate').checked = settings.autoUpdate;
+  $('updateFrequency').value = settings.updateFrequency;
+  $('updateAutoInstall').checked = settings.updateAutoInstall;
+  $('updateChannel').value = settings.updateChannel;
   $('gpuTempLimit').disabled = $('cpuTempLimit').disabled = !settings.pauseOnHeat;
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
@@ -510,6 +521,7 @@ function update(save = true) {
   $('ornamentPalette').disabled = !settings.treeOrnaments;
   document.querySelectorAll('[data-sky-scenes]').forEach(element => { element.hidden = !['forest', 'night', 'cabin'].includes(activeScene); });
   document.querySelectorAll('[data-cabin-only]').forEach(element => { element.hidden = activeScene !== 'cabin'; });
+  document.querySelectorAll('[data-room-light]').forEach(element => { element.hidden = activeScene !== 'fireplace' && activeScene !== 'tree'; });
   document.querySelectorAll('[data-photo-only]').forEach(element => { element.hidden = settings.scene !== 'photo'; });
   document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = false; });
   document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = (!interior && !recipe) || (activeScene === 'tree' && !hasTree); });
@@ -855,7 +867,7 @@ const presentationButton = $('presentation');
 presentationButton.hidden = fullscreenButton.hidden;
 presentationButton.addEventListener('click', async () => {
   try {
-    presentation = createAmbientView(preview, $('scene'), { drift: settings.ambientDrift, clock: settings.ambientClock,
+    presentation = createAmbientView(preview, $('scene'), { drift: settings.screensaverDrift, clock: settings.screensaverClock,
       locale: settings.language === 'auto' ? undefined : settings.language });
     preview.classList.add('presenting');
     await preview.requestFullscreen();
@@ -1052,11 +1064,17 @@ function wireDesktopControls() {
     settings = { ...settings, screensaverMinutes: Number(event.target.value) }; update();
     if (native) invoke('configure_screensaver', { idleMinutes: settings.screensaverMinutes }).catch(() => {});
   });
+  $('screensaverScene').addEventListener('change', event => {
+    settings = { ...settings, screensaverScene: event.target.value }; update();
+  });
   $('restart-onboarding').addEventListener('click', () => openOnboarding());
   $('autoUpdate').addEventListener('change', event => {
     settings = { ...settings, autoUpdate: event.target.checked }; update();
     if (settings.autoUpdate) maybeCheckUpdate();
   });
+  $('updateFrequency').addEventListener('change', event => { settings = { ...settings, updateFrequency: event.target.value }; update(); });
+  $('updateAutoInstall').addEventListener('change', event => { settings = { ...settings, updateAutoInstall: event.target.checked }; update(); });
+  $('updateChannel').addEventListener('change', event => { settings = { ...settings, updateChannel: event.target.value }; update(); });
 }
 wireDesktopControls();
 
@@ -1150,7 +1168,7 @@ function showPackageUpdateHelp() {
   $('update-status').textContent = t('Installé avec un paquet .deb ou .rpm : mettez à jour avec le gestionnaire de paquets, ou téléchargez la dernière version.');
   $('download-page').hidden = false;
   $('check-update').hidden = true;
-  $('autoUpdate-row').hidden = true;
+  $('autoUpdate-row').hidden = $('updateFrequency-row').hidden = $('updateAutoInstall-row').hidden = $('updateChannel-row').hidden = true;
 }
 function showUpdateNotes(update) {
   const notes = update?.notes?.trim();
@@ -1165,8 +1183,9 @@ async function checkUpdate(silent = false) {
   const status = $('update-status');
   $('check-update').disabled = true;
   if (!silent) status.textContent = t('Recherche d’une mise à jour…');
+  let installAfter = false;
   try {
-    const update = await invoke('check_update');
+    const update = await invoke('check_update', { channel: settings.updateChannel });
     try { storage?.setItem(UPDATE_CHECK_KEY, String(Date.now())); } catch { /* stockage indisponible */ }
     if (update) {
       status.textContent = t('Version {version} disponible (actuelle : {current}).', { version: update.version, current: update.currentVersion });
@@ -1174,6 +1193,8 @@ async function checkUpdate(silent = false) {
       $('install-update').hidden = false;
       $('install-update').disabled = false;
       if (silent) showNotice(t('Winterlight {version} est disponible.', { version: update.version }));
+      // Installation après la fin de la vérification (elle reprend updateBusy pour son propre compte).
+      installAfter = silent && settings.updateAutoInstall;
     } else {
       showUpdateNotes(null);
       $('install-update').hidden = true;
@@ -1189,13 +1210,43 @@ async function checkUpdate(silent = false) {
       if (!silent) status.textContent = t(updateErrors[code] ?? 'Impossible de vérifier les mises à jour. Réessayez plus tard.', { version: installedVersion() });
     }
   } finally { $('check-update').disabled = false; updateBusy = false; }
+  if (installAfter) void installUpdate();
 }
-/** Vérification automatique : au plus une par jour, réessayée à l'heure suivante après un échec. */
+/** Installe la mise à jour en attente (bouton « Installer et redémarrer » ou installation automatique). */
+async function installUpdate() {
+  $('install-update').disabled = $('check-update').disabled = true;
+  updateBusy = true;
+  $('update-status').textContent = t('Téléchargement de la mise à jour…');
+  try { await invoke('install_update', { channel: settings.updateChannel }); }
+  catch (error) {
+    const code = String(error);
+    diagnostics.record('update-failed');
+    // Le processus natif a consommé la mise à jour en attente : une nouvelle recherche est nécessaire.
+    $('update-status').textContent = t(code === 'offline' ? 'Téléchargement interrompu. Vérifiez la connexion puis réessayez.'
+      : updateErrors[code] ?? 'La mise à jour a échoué. Vos réglages sont intacts.', { version: installedVersion() });
+    $('install-update').hidden = true;
+    $('update-progress').hidden = true;
+    $('check-update').disabled = false;
+    updateBusy = false;
+  }
+}
+/** Intervalles des vérifications automatiques ; « launch » = une fois par lancement, « never » = jamais. */
+const UPDATE_INTERVALS = { daily: 86400000, twice: 43200000, hourly: 3600000 };
+let launchUpdateChecked = false;
+/** Vérification automatique selon updateFrequency. Appelée au démarrage puis toutes les 10 minutes. */
 function maybeCheckUpdate() {
   if (!desktopState?.updater || !settings.autoUpdate || updateBusy || !$('install-update').hidden) return;
-  let last = 0;
-  try { last = Number(storage?.getItem(UPDATE_CHECK_KEY) || 0); } catch { /* stockage indisponible */ }
-  if (Date.now() - last > 86400000) void checkUpdate(true);
+  const frequency = settings.updateFrequency;
+  if (frequency === 'never') return;
+  if (frequency === 'launch') {
+    if (launchUpdateChecked) return;
+  } else {
+    let last = 0;
+    try { last = Number(storage?.getItem(UPDATE_CHECK_KEY) || 0); } catch { /* stockage indisponible */ }
+    if (Date.now() - last < (UPDATE_INTERVALS[frequency] ?? UPDATE_INTERVALS.daily)) return;
+  }
+  launchUpdateChecked = true;
+  void checkUpdate(true);
 }
 function showNotice(message) {
   const notice = $('error');
@@ -1290,23 +1341,7 @@ async function initializeDesktop() {
   $('check-update').addEventListener('click', () => checkUpdate());
   $('download-page').addEventListener('click', () => invoke('open_download_page')
     .catch(() => showError('Impossible d’ouvrir la page de téléchargement.')));
-  $('install-update').addEventListener('click', async () => {
-    $('install-update').disabled = $('check-update').disabled = true;
-    updateBusy = true;
-    $('update-status').textContent = t('Téléchargement de la mise à jour…');
-    try { await invoke('install_update'); }
-    catch (error) {
-      const code = String(error);
-      diagnostics.record('update-failed');
-      // Le processus natif a consommé la mise à jour en attente : une nouvelle recherche est nécessaire.
-      $('update-status').textContent = t(code === 'offline' ? 'Téléchargement interrompu. Vérifiez la connexion puis réessayez.'
-        : updateErrors[code] ?? 'La mise à jour a échoué. Vos réglages sont intacts.', { version: installedVersion() });
-      $('install-update').hidden = true;
-      $('update-progress').hidden = true;
-      $('check-update').disabled = false;
-      updateBusy = false;
-    }
-  });
+  $('install-update').addEventListener('click', () => installUpdate());
 
   if (!desktopState.wallpaperSupported) {
     $('wallpaper-status').textContent = `${t('Non disponible')} · ${desktopState.backend}`;
@@ -1367,10 +1402,10 @@ async function initializeDesktop() {
   }
   updateHostView();
   translateTree(document.body);
-  // Vérification discrète des mises à jour : peu après le démarrage, puis toutes les heures
-  // (Winterlight reste ouvert des jours dans la zone de notification), au plus une fois par jour.
+  // Vérification discrète des mises à jour : peu après le démarrage, puis toutes les 10 minutes ;
+  // la fréquence choisie (updateFrequency) décide de l'appel réel (Winterlight reste ouvert des jours).
   setTimeout(maybeCheckUpdate, 8000);
-  setInterval(maybeCheckUpdate, 3600000);
+  setInterval(maybeCheckUpdate, 600000);
 }
 
 function openOnboarding() {

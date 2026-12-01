@@ -19,7 +19,9 @@ const STATUS_LABELS = { queued: 'En attente', running: 'En cours', done: 'Termin
 const STATE_LABELS = { fresh: 'À jour', stale: 'Périmée', absent: 'Absente' };
 const BLOCKED_LABELS = { window: 'hors de la plage horaire', battery: 'sur batterie', active: 'machine utilisée' };
 
-export function mountBakePanel(container, { api, getSceneId = () => null, beforeBake = null } = {}) {
+// onCameraView (facultatif) : onCameraView(true) place la vue de l'éditeur sur la caméra de rendu,
+// onCameraView(false) rend la vue précédente.
+export function mountBakePanel(container, { api, getSceneId = () => null, beforeBake = null, onCameraView = null } = {}) {
   let tab = 'scene', job = null, unsubscribe = null, queueState = null, catalog = null, statusLoading = null;
 
   // --- Squelette ----------------------------------------------------------------------------
@@ -41,6 +43,8 @@ export function mountBakePanel(container, { api, getSceneId = () => null, before
     start: el('button', { type: 'button', className: 'ed-button primary', textContent: 'Précalculer maintenant' }),
     enqueue: el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Mettre en file', title: 'Précalculer plus tard, dans la plage horaire de la file' }),
     cancel: el('button', { type: 'button', className: 'ed-button danger', textContent: 'Annuler', hidden: true }),
+    viewCamera: el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Voir par la caméra du précalcul',
+      title: 'Place la vue de l’éditeur sur la caméra de rendu (cadre 16:9)' }),
     stage: el('p', { className: 'bp-stage', textContent: 'Aucun précalcul en cours.' }),
     bar: el('span'),
     numbers: el('p', { className: 'bp-numbers' }),
@@ -49,7 +53,14 @@ export function mountBakePanel(container, { api, getSceneId = () => null, before
     logBox: null
   };
   ui.logBox = el('details', { className: 'bp-details' }, el('summary', { textContent: 'Journal' }), ui.log);
-  sections.scene.append(ui.scene, el('div', { className: 'bp-actions' }, ui.start, ui.enqueue, ui.cancel), ui.stage,
+  let viewingCamera = false;
+  ui.viewCamera.addEventListener('click', () => {
+    viewingCamera = !viewingCamera;
+    onCameraView?.(viewingCamera);
+    ui.viewCamera.textContent = viewingCamera ? 'Revenir à la vue précédente' : 'Voir par la caméra du précalcul';
+    ui.viewCamera.setAttribute('aria-pressed', String(viewingCamera));
+  });
+  sections.scene.append(ui.scene, el('div', { className: 'bp-actions' }, ui.start, ui.enqueue, ui.cancel), el('div', { className: 'bp-actions' }, ui.viewCamera), ui.stage,
     el('div', { className: 'bp-track', role: 'progressbar', ariaValueMin: 0, ariaValueMax: 100 }, ui.bar), ui.numbers, ui.result, ui.logBox);
 
   function showResult(text, kind) {

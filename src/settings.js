@@ -108,6 +108,9 @@ const schema = {
   skyMood: choice('night', 'blueHour', 'dusk'),
   cocoaSteam: choice('realistic', 'always', 'off'),
   candleBurn: bool,
+  roomLight: range(0, 2), roomLightTint: range(-1, 1),
+  updateFrequency: choice('launch', 'daily', 'twice', 'hourly', 'never'), updateAutoInstall: bool, updateChannel: choice('stable', 'beta'),
+  screensaverClock: bool, screensaverScene: choice('current', 'favorites', 'random'), screensaverDrift: bool,
   uiMode: choice('simple', 'advanced'),
   moonLight: range(0, 2),
   snowSize: range(.5, 2),
@@ -127,7 +130,7 @@ export const defaults = {
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
   dof: false, dofAperture: .35, envIntensity: 1,
-  lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, uiMode: 'simple',
+  lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
   moonLight: 1, snowSize: 1, fireColor: 0
 };
 

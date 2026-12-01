@@ -374,6 +374,19 @@ function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight,
   }
 }
 
+// Réglage « Lumière de la pièce » : roomLight multiplie l'intensité des lampes d'ambiance,
+// roomLightTint teinte leur couleur (-1 froid, +1 chaud, mélange jusqu'à 60 %). Une émission sans
+// lampe (abat-jour d'applique) suit le facteur sur sa couleur.
+const ROOM_WARM = new THREE.Color(0xffb36b), ROOM_COOL = new THREE.Color(0xbcd4ff);
+function applyRoomLight(lamps, s) {
+  const level = s.roomLight ?? 1, tint = s.roomLightTint ?? 0;
+  const goal = tint >= 0 ? ROOM_WARM : ROOM_COOL, mix = Math.abs(tint) * .6;
+  for (const lamp of lamps) {
+    lamp.color.copy(lamp.base).lerp(goal, mix);
+    if (lamp.light) lamp.light.intensity = lamp.intensity * level; else lamp.color.multiplyScalar(level);
+  }
+}
+
 // Applique : platine de laiton, bras court, abat-jour de lin éclairé de l'intérieur (émission),
 // et flaque de lumière douce sur le mur (dégradé additif, sans lumière dynamique de plus).
 function createSconce(wallX, y, z) {
@@ -384,7 +397,7 @@ function createSconce(wallX, y, z) {
   addMesh(group, new THREE.CylinderGeometry(.012, .012, .2, 8).rotateZ(Math.PI / 2), brass, .1, -.1, 0);
   const shade = addMesh(group, new THREE.CylinderGeometry(.09, .14, .2, 32, 1, true), new THREE.MeshStandardMaterial({
     color: 0xeadcc2, emissive: 0xffa85a, emissiveIntensity: 2.2, roughness: .95, side: THREE.DoubleSide }), .2, 0, 0, { cast: false });
-  shade.userData.noAO = true;
+  shade.userData.noAO = true; shade.name = 'sconce-shade';
   const size = 64, data = new Uint8Array(size * size * 4);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const u = (i + .5) / size * 2 - 1, v = (j + .5) / size * 2 - 1;
@@ -397,7 +410,7 @@ function createSconce(wallX, y, z) {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), new THREE.MeshBasicMaterial({
     color: new THREE.Color(1, .62, .32).multiplyScalar(.22), alphaMap: glowMap, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending }));
-  glow.rotation.y = Math.PI / 2; glow.position.set(.006, 0, 0); glow.userData.noAO = true;
+  glow.rotation.y = Math.PI / 2; glow.position.set(.006, 0, 0); glow.userData.noAO = true; glow.name = 'sconce-glow';
   group.add(glow);
   return group;
 }
@@ -635,7 +648,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   if (room) refineRoom(root, room, roomSpec, fireLight, hearth);
   // Applique murale allumée sur le mur de gauche : un peu de lumière chaude dans la pénombre,
   // et c'est elle que la vitre voisine renvoie (reflet, voir life-glass.js).
-  if (room) root.add(createSconce(-roomSpec.width / 2, 3.15, 1.5));
+  const sconce = room ? createSconce(-roomSpec.width / 2, 3.15, 1.5) : null;
+  if (sconce) root.add(sconce);
+  // Lampes d'ambiance de la pièce (pas le feu, les bougies ni les guirlandes) : intensité et couleur
+  // d'origine, relues par applyRoomLight à chaque changement de réglage.
+  const roomLamps = [hemisphere, moon].map(light => ({ light, intensity: light.intensity, color: light.color, base: light.color.clone() }));
+  if (sconce) for (const [name, color] of [['sconce-glow', 'color'], ['sconce-shade', 'emissive']]) {
+    const material = sconce.getObjectByName(name).material;
+    roomLamps.push({ light: null, color: material[color], base: material[color].clone() });
+  }
 
   // Panier de bûches à côté de l'âtre.
   const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [7,2]), roughness: .88 });
@@ -1024,6 +1045,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         candleBurn = next; placeCandles();
       } },
     applyDecor(s) {
+      // Le chalet a son propre éclairage (cabin-scene.js) : le réglage de pièce ne s'y applique pas.
+      if (!cabin) applyRoomLight(roomLamps, s); // Chalet : son éclairage reste celui de cabin-scene.js et des scènes de référence.
       const hp = params(s, 'hearthModel'), cp = params(s, 'candleModel'), gp = params(s, 'garlandModel');
       const bp = params(s, 'basketModel'), lp = params(s, 'logModel');
       hearth.visible = s.hearthModel !== 'none';

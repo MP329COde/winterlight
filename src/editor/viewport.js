@@ -6,6 +6,7 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { Engine } from '../engine.js';
 import { isEffectObject } from '../scene-data.js';
 import { baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
+import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } from './camera-gizmo.js';
 
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
 const shared = { data: null, freeCamera: false };
@@ -18,9 +19,10 @@ class EditorEngine extends Engine {
 }
 
 export class Viewport {
-  constructor(canvas, { settings, data, onSelect, onTransformStart, onTransform, onTransformEnd, onError }) {
+  constructor(canvas, { settings, data, onSelect, onTransformStart, onTransform, onTransformEnd, onCameraChange, onError }) {
     this.canvas = canvas;
-    this.callbacks = { onSelect, onTransformStart, onTransform, onTransformEnd };
+    this.callbacks = { onSelect, onTransformStart, onTransform, onTransformEnd, onCameraChange };
+    this.cameraView = null;
     shared.data = data;
     this.engine = new EditorEngine(canvas, settings, onError);
     this.camera = this.engine.camera;
@@ -55,8 +57,15 @@ export class Viewport {
     // Pivot de la multi-sélection : la poignée le déplace, les objets suivent.
     this.pivot = new THREE.Object3D();
     this.helpers.add(this.pivot);
+    // Caméra du précalcul : représentée dans les aides, déplacée comme un élément, écrite à la fin.
+    this.cameraGizmo = createCameraGizmo(data?.camera ?? DEFAULT_CAMERA);
+    this.helpers.add(this.cameraGizmo);
     this.gizmo.addEventListener('dragging-changed', event => {
-      this.orbit.enabled = !event.value;
+      this.orbit.enabled = !event.value && !this.cameraView;
+      if (this.selection?.kind === 'camera') {
+        if (!event.value) this.callbacks.onCameraChange?.(readCameraGizmo(this.cameraGizmo));
+        return;
+      }
       if (event.value) {
         // État d'origine des objets de base conservé (annuler, rétablir la position d'origine).
         for (const item of this.group) if (item.kind === 'base' && item.object) this.overlay?.captureBase(item.object);
@@ -67,6 +76,7 @@ export class Viewport {
     });
     const delta = new THREE.Matrix4(), world = new THREE.Matrix4(), parentInverse = new THREE.Matrix4();
     this.gizmo.addEventListener('objectChange', () => {
+      if (this.selection?.kind === 'camera') return;
       if (this.gizmo.object === this.pivot && this.dragStart) {
         this.pivot.updateMatrixWorld(true);
         delta.copy(this.pivot.matrixWorld).multiply(new THREE.Matrix4().copy(this.dragStart.pivot).invert());
@@ -111,7 +121,44 @@ export class Viewport {
     if (rebuild) this.engine.builtKey = null;
     else this.engine.createOverlay(this.engine.settings ?? settings, data);
     this.engine.apply(settings);
-    if (previous) this.reselect(previous, extras);
+    setCameraGizmo(this.cameraGizmo, data?.camera ?? DEFAULT_CAMERA);
+    if (previous?.kind === 'camera') this.selectCamera();
+    else if (previous) this.reselect(previous, extras);
+  }
+
+  // Sélection de la caméra du précalcul : le gizmo de transformation s'y attache (G/R/S comme un élément).
+  selectCamera() {
+    this.select(null);
+    this.selection = { kind: 'camera' };
+    this.gizmo.attach(this.cameraGizmo);
+  }
+
+  // Vue par la caméra du précalcul (position et orientation de rendu, rotation cameraAngle comprise) ;
+  // restoreView() rend la vue libre précédente.
+  viewFromSceneCamera() {
+    if (this.cameraView) return;
+    const camera = this.overlay?.data?.camera ?? DEFAULT_CAMERA;
+    const angle = THREE.MathUtils.degToRad(this.engine.requested?.cameraAngle ?? 0);
+    const [x, y, z] = camera.position, [tx, ty, tz] = camera.target;
+    const dx = x - tx, dz = z - tz;
+    const position = new THREE.Vector3(tx + dx * Math.cos(angle) + dz * Math.sin(angle), y, tz + dz * Math.cos(angle) - dx * Math.sin(angle));
+    this.cameraView = { position: this.camera.position.clone(), target: this.orbit.target.clone(), fov: this.camera.fov };
+    this.gizmo.detach();
+    this.orbit.enabled = false;
+    this.camera.fov = camera.fov; this.camera.updateProjectionMatrix();
+    this.camera.position.copy(position);
+    this.orbit.target.set(tx, ty, tz);
+    this.camera.lookAt(this.orbit.target);
+    this.orbit.update();
+  }
+  restoreView() {
+    if (!this.cameraView) return;
+    const view = this.cameraView;
+    this.cameraView = null;
+    this.camera.position.copy(view.position); this.orbit.target.copy(view.target);
+    this.camera.fov = view.fov; this.camera.updateProjectionMatrix();
+    this.orbit.enabled = true; this.orbit.update();
+    if (this.selection?.kind === 'camera') this.gizmo.attach(this.cameraGizmo);
   }
 
   setFreeCamera(free) {
@@ -253,6 +300,8 @@ export class Viewport {
       const rect = this.canvas.getBoundingClientRect();
       pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
       ray.setFromCamera(pointer, this.camera);
+      ray.params.Line.threshold = .04;
+      if (ray.intersectObject(this.cameraGizmo, true).length) { this.selectCamera(); return; }
       this.callbacks.onSelect?.(this.pick(ray, { precise: event.altKey }), { additive: event.shiftKey || event.ctrlKey || event.metaKey });
     });
   }

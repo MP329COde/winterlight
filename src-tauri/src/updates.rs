@@ -8,11 +8,22 @@
 use serde::Serialize;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime, Url};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 /// Page publique des installateurs (paquets Linux non mis à jour automatiquement).
 pub const DOWNLOAD_PAGE: &str = "https://github.com/MP329COde/winterlight-releases/releases/latest";
+
+/// Manifeste du canal bêta, publié dans la Release « beta » du dépôt du code.
+pub const BETA_ENDPOINT: &str = "https://github.com/MP329COde/winterlight/releases/download/beta/latest.json";
+
+/// Point de terminaison à utiliser pour un canal : `None` garde celui de la configuration (canal stable).
+pub fn endpoint_for(channel: Option<&str>) -> Option<&'static str> {
+    match channel {
+        Some("beta") => Some(BETA_ENDPOINT),
+        _ => None,
+    }
+}
 
 #[derive(Default)]
 pub struct Pending(Mutex<Option<Update>>);
@@ -55,13 +66,16 @@ fn fail(stage: &str, error: Error) -> String {
 }
 
 #[tauri::command]
-pub async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+pub async fn check_update(app: AppHandle, channel: Option<String>) -> Result<Option<UpdateInfo>, String> {
     if !available() {
         return Err("unsupported-package".into());
     }
-    let update = app
-        .updater_builder()
-        .timeout(Duration::from_secs(20))
+    let mut builder = app.updater_builder().timeout(Duration::from_secs(20));
+    if let Some(endpoint) = endpoint_for(channel.as_deref()) {
+        let url = Url::parse(endpoint).map_err(|_| "configuration".to_string())?;
+        builder = builder.endpoints(vec![url]).map_err(|e| fail("configuration", e))?;
+    }
+    let update = builder
         .build()
         .map_err(|e| fail("configuration", e))?
         .check()
@@ -78,7 +92,9 @@ pub async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> 
 }
 
 #[tauri::command]
-pub async fn install_update(app: AppHandle) -> Result<(), String> {
+pub async fn install_update(app: AppHandle, channel: Option<String>) -> Result<(), String> {
+    // Le canal a déjà été appliqué à la vérification : la mise à jour en attente porte son point de terminaison.
+    let _ = channel;
     let update = app
         .state::<Pending>()
         .0
@@ -159,8 +175,17 @@ fn percent_encode(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{code, percent_encode, DOWNLOAD_PAGE};
+    use super::{code, endpoint_for, percent_encode, BETA_ENDPOINT, DOWNLOAD_PAGE};
     use tauri_plugin_updater::Error;
+
+    #[test]
+    fn channel_selects_update_endpoint() {
+        assert_eq!(endpoint_for(Some("beta")), Some(BETA_ENDPOINT));
+        assert!(BETA_ENDPOINT.starts_with("https://"));
+        assert_eq!(endpoint_for(Some("stable")), None);
+        assert_eq!(endpoint_for(Some("inconnu")), None);
+        assert_eq!(endpoint_for(None), None);
+    }
 
     #[test]
     fn update_errors_map_to_stable_codes() {
