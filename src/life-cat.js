@@ -87,19 +87,27 @@ function earGeometry(side) {
 export function createSleepingCat(time, { scale = 1 } = {}) {
   const group = new THREE.Group();
   group.name = 'sleeping-cat';
+  // Fourrure : la peau (couche 0) puis FUR_SHELLS coques gonflées le long de la normale, dont les
+  // poils sont découpés par un motif de mèches (discard) : volume et bord duveteux à la lumière du feu.
+  const FUR_SHELLS = 9, FUR_LENGTH = .011;
+  const makeMaterial = shell => {
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xa8683a, roughness: .9, sheen: .6, sheenRoughness: .6, sheenColor: 0x7a5a40
   });
   material.onBeforeCompile = shader => {
     shader.uniforms.catTime = time;
+    shader.uniforms.catShell = { value: shell };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float catTime;
+        uniform float catTime, catShell;
         attribute float catPart, catSpine;
         varying float vCatPart, vCatSpine;
         varying vec3 vCatLocal;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCatPart = catPart; vCatSpine = catSpine; vCatLocal = position;
+        // Poils plus longs sur le dos, ras sur le museau et les oreilles, couchés vers l'arrière.
+        float furLength = ${FUR_LENGTH} * (catPart > 1.5 && catPart < 2.5 ? .25 : catPart > .5 && catPart < 1.5 ? .55 : 1.) * catShell;
+        transformed += normal * furLength + vec3(.25, -.35, 0.) * furLength * catShell;
         {
           // Respiration : inspiration un peu plus courte que l'expiration, pause en fin de souffle.
           float ph = fract(catTime / 2.8);
@@ -123,6 +131,7 @@ export function createSleepingCat(time, { scale = 1 } = {}) {
         }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
+        uniform float catShell;
         varying float vCatPart, vCatSpine;
         varying vec3 vCatLocal;
         float catHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -140,14 +149,31 @@ export function createSleepingCat(time, { scale = 1 } = {}) {
           float belly = (1. - top) * (vCatPart < .5 ? 1. : 0.) + (vCatPart > .5 && vCatPart < 1.5 ? smoothstep(-.02, -.06, vCatLocal.x) * smoothstep(.0, -.03, vCatLocal.y) : 0.);
           fur = mix(fur, vec3(.78, .66, .52), belly * .6);
           
+          // Mèches : chaque cellule fine porte un poil plus ou moins long ; les coques hautes ne gardent
+          // que les plus longs (pointes claires, base plus sombre : occlusion dans l'épaisseur).
+          if (catShell > 0.) {
+            vec2 cell = vCatLocal.xz * 620. + vCatLocal.y * 310.;
+            float strand = catHash(floor(cell)) * .75 + catNoise(vCatLocal.xz * 70.) * .25;
+            if (strand < catShell * .95) discard;
+          }
+          fur *= .62 + .38 * catShell + .1 * smoothstep(.7, 1., catShell);
           diffuseColor.rgb = fur;
         }`);
   };
   material.customProgramCacheKey = () => 'wl-sleeping-cat';
+  return material;
+  };
+  const material = makeMaterial(0);
+  const shells = Array.from({ length: FUR_SHELLS }, (_, i) => makeMaterial((i + 1) / FUR_SHELLS));
+  const furred = (geometry, parent) => {
+    const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
+    // Coques : sans ombre portée (la peau la porte), dessinées après la peau.
+    shells.forEach((shellMaterial, i) => { const layer = new THREE.Mesh(geometry, shellMaterial); layer.receiveShadow = true; layer.renderOrder = i + 1; mesh.add(layer); });
+    return mesh;
+  };
   const add = (geometry, x = 0, y = 0, z = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh); return mesh;
+    const mesh = furred(geometry, group);
+    mesh.position.set(x, y, z); return mesh;
   };
   add(bodyGeometry());
   add(tailGeometry());
@@ -155,9 +181,7 @@ export function createSleepingCat(time, { scale = 1 } = {}) {
   const head = new THREE.Group();
   head.position.set(-.2, .085, .08); head.rotation.set(.1, -.6, -.08);
   group.add(head);
-  for (const geometry of [headGeometry(), earGeometry(1), earGeometry(-1)]) {
-    const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; head.add(mesh);
-  }
+  for (const geometry of [headGeometry(), earGeometry(1), earGeometry(-1)]) furred(geometry, head);
   // Pattes avant repliées sous le menton.
   const paw = withAttributes(new THREE.SphereGeometry(.028, 12, 8).scale(1.6, .7, 1), PART.head);
   for (const dz of [.035, .085]) add(paw, -.2, .016, dz);

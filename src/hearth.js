@@ -23,7 +23,9 @@ const finishes = [
 
 export function createHearthFacing(parent, textures) {
   const finish = new THREE.MeshStandardMaterial();
-  const hoodMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('plaster'), roughness: 1 });
+  // Enduit à la chaux répété à l'échelle réelle (environ 0,8 m par motif), suie au-dessus du foyer (couleurs de sommets).
+  const hoodMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('plaster', {}, [5, 4]), roughness: 1, vertexColors: true });
+  hoodMaterial.normalScale?.set(2.4, 2.4); // traces de taloche lisibles à la lumière rasante des bougies
   const pieces = [];
   function part(geometry, x, y, z, region) {
     const mesh = new THREE.Mesh(geometry, finish);
@@ -65,8 +67,22 @@ export function createHearthFacing(parent, textures) {
     trim.push(box(1.02, .12, 1.22, x, 2.33, -3.1, shelf));
   }
   const cornice = box(4.16,.09,.78,0,3.37,-2.61,shelf);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 2.06, 3.7, 4), hoodMaterial);
-  hood.geometry.rotateY(Math.PI / 4);
+  const hoodGeometry = new THREE.CylinderGeometry(1.48, 2.06, 3.7, 4, 12);
+  hoodGeometry.rotateY(Math.PI / 4);
+  {
+    // Suie : plus dense au bas de la hotte et au milieu de la face avant, qui reçoit la fumée ;
+    // léger voile irrégulier plus haut.
+    const p = hoodGeometry.attributes.position, colors = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i) / 3.7 + .5, z = p.getZ(i);
+      const front = z > 0 ? Math.max(0, 1 - Math.abs(x) / 1.6) : .3;
+      const soot = Math.min(.62, (1 - y) ** 2.2 * (.35 + .65 * front) * .9 + .04 * Math.sin(x * 5.3 + y * 9.1));
+      const k = 1 - soot;
+      colors.set([k, k * .985, k * .97], i * 3);
+    }
+    hoodGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+  const hood = new THREE.Mesh(hoodGeometry, hoodMaterial);
   hood.scale.z = .33;
   hood.position.set(0, 5.55, -3.44);
   hood.name = 'hearth-hood';
