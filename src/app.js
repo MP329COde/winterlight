@@ -8,6 +8,7 @@ import { pauseReasons } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
+import { createAmbientView } from './ambient-view.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
@@ -90,6 +91,7 @@ app.innerHTML = `
         <div class="hero" id="preview">
           <canvas id="scene" aria-label="Aperçu 3D d’une cheminée et d’un sapin"></canvas>
           <div class="hero-top"><span class="badge"><span class="dot"></span> Aperçu en direct</span><span class="badge" id="preview-fps" data-i18n-skip hidden></span></div>
+          <button id="presentation" class="preview-expand presentation-button" type="button" aria-label="Mode présentation : plein écran avec travelling lent, pour une télévision" hidden>▶ <span>Présentation</span></button>
           <button id="fullscreen-preview" class="preview-expand" type="button" aria-label="Afficher l’aperçu en plein écran" aria-controls="preview" aria-pressed="false" hidden>⛶ <span>Plein écran</span></button>
           <div class="hero-bottom"><div><p>VOTRE AMBIANCE</p><h2 id="scene-title">Au coin du feu</h2><span id="scene-description">Un intérieur chaleureux, inspiré de vos ressources.</span></div><div class="hero-actions"><button id="wallpaper" class="button light" type="button" hidden>Activer sur le bureau</button><button id="wallpaper-pause" class="button light" type="button" hidden>Mettre le bureau en pause</button><button id="pause" class="button light" type="button">Mettre l’aperçu en pause</button></div></div>
           <p id="error" class="error" role="alert" hidden></p>
@@ -163,6 +165,8 @@ app.innerHTML = `
             <p id="pause-reason" class="hint" role="status"></p>
             <h3>Écran de veille</h3>
             <label class="field">Démarrer après une inactivité de<select id="screensaverMinutes"><option value="0">Jamais</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 heure</option></select></label>
+            <label class="setting-row"><span><strong>Travelling lent</strong><small>La vue glisse très lentement pendant l’économiseur d’écran et le mode présentation.</small></span><input id="ambientDrift" type="checkbox" role="switch" /></label>
+            <label class="setting-row"><span><strong>Horloge discrète</strong><small>Heure et date, déplacées régulièrement pour ménager l’écran.</small></span><input id="ambientClock" type="checkbox" role="switch" /></label>
             <div class="hero-actions"><button id="preview-screensaver" class="button secondary" type="button">Aperçu</button><button id="system-screensaver" class="button secondary" type="button" hidden>Définir comme écran de veille Windows</button></div>
             <p id="screensaver-status" class="hint" role="status">Toute saisie ferme l’écran de veille. Il ne démarre pas pendant une vidéo ou un jeu en plein écran.</p>
           </div>
@@ -337,7 +341,7 @@ const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes'];
-const desktopChecks = ['stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
+const desktopChecks = ['ambientDrift', 'ambientClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['fireColor', 'moonLight', 'snowSize', 'exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
 function photoStatus(photo) {
@@ -778,6 +782,28 @@ async function toggleFullscreen(exitOnly = false) {
   }
 }
 fullscreenButton.addEventListener('click', () => toggleFullscreen());
+// Mode présentation (télévision, écran secondaire) : plein écran, interface masquée, travelling
+// lent et horloge facultative ; le curseur disparaît à l'arrêt. Échap pour quitter.
+let presentation = null, cursorTimer = 0;
+const presentationButton = $('presentation');
+presentationButton.hidden = fullscreenButton.hidden;
+presentationButton.addEventListener('click', async () => {
+  try {
+    presentation = createAmbientView(preview, $('scene'), { drift: settings.ambientDrift, clock: settings.ambientClock,
+      locale: settings.language === 'auto' ? undefined : settings.language });
+    preview.classList.add('presenting');
+    await preview.requestFullscreen();
+  } catch {
+    presentation?.dispose(); presentation = null; preview.classList.remove('presenting');
+    $('fullscreen-status').textContent = t('Le plein écran est indisponible. Vous pouvez continuer dans l’aperçu.');
+  }
+});
+const hideCursor = () => { clearTimeout(cursorTimer); preview.classList.remove('idle'); cursorTimer = setTimeout(() => preview.classList.add('idle'), 2500); };
+preview.addEventListener('pointermove', () => { if (presentation) hideCursor(); });
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement === preview && presentation) { hideCursor(); return; }
+  if (presentation) { presentation.dispose(); presentation = null; preview.classList.remove('presenting', 'idle'); clearTimeout(cursorTimer); }
+});
 let previewWasFullscreen = false;
 document.addEventListener('fullscreenchange', () => {
   const active = document.fullscreenElement === preview;

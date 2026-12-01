@@ -1,5 +1,6 @@
 import { Engine } from './engine.js';
 import { SCENES } from './scene-registry.js';
+import { createAmbientView } from './ambient-view.js';
 import { loadSettings, validateSettings } from './settings.js';
 import { pauseReasons, wallpaperSettings, nextMemoryStep } from './host-rules.js';
 import { invoke } from '@tauri-apps/api/core';
@@ -74,6 +75,7 @@ function applySettings(next) {
   try {
     const before = settings.stillWallpaper;
     settings = validateSettings(next);
+    ambient?.set({ drift: settings.ambientDrift, clock: settings.ambientClock });
     engine.apply(effective());
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
@@ -85,6 +87,9 @@ function applySettings(next) {
   }
 }
 
+// Économiseur d'écran : léger travelling et horloge discrète (réglables dans l'application).
+const ambient = screensaver ? createAmbientView(document.body, canvas, { drift: settings.ambientDrift, clock: settings.ambientClock,
+  locale: settings.language === 'auto' ? undefined : settings.language }) : null;
 try {
   engine = new Engine(canvas, effective(), message => fail(message), stats => {
     if (stats.fps !== null) canvas.dataset.fps = String(Math.round(stats.fps));

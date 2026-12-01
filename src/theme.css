@@ -189,3 +189,10 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 /* Personnalisation : prénom et photo */
 .personal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; margin: 8px 0 16px; }
 .photo-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+
+/* Mode présentation : seule la scène reste, curseur masqué à l'arrêt */
+.hero.presenting > :not(canvas):not(.wl-clock) { display: none !important; }
+.hero.presenting.idle { cursor: none; }
+.hero.presenting canvas { width: 100%; height: 100%; }
+.preview-expand.presentation-button { right: 150px; }
+@media (max-width: 560px) { .preview-expand.presentation-button { right: 56px; } }
