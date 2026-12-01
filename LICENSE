@@ -1,0 +1,59 @@
+Licence Winterlight — code consultable, usage personnel
+Version 1.0 — décembre 2026
+
+Copyright (c) 2026 MP329COde. Tous droits réservés, sous réserve des autorisations ci-dessous.
+
+Le « Logiciel » désigne le code source, les scènes, modèles, textures, sons, images, polices
+modifiées, la documentation et les installateurs de Winterlight publiés par MP329COde, ainsi que
+toute œuvre qui en est dérivée, en tout ou partie.
+
+1. Ce qui est autorisé
+   a. Télécharger, installer et utiliser gratuitement le Logiciel, à titre personnel ou
+      professionnel interne.
+   b. Consulter, étudier et modifier le code source pour son propre usage, sur ses propres
+      appareils, sans le communiquer à des tiers.
+   c. Créer une copie (« fork ») sur GitHub dans le seul but de proposer des modifications au
+      dépôt officiel (demande de fusion). En proposant une contribution, vous accordez à MP329COde
+      une licence perpétuelle, mondiale, gratuite et irrévocable de l'utiliser, la modifier, la
+      publier et la concéder sous toute licence, et vous garantissez en avoir le droit.
+
+2. Ce qui est interdit, sauf accord écrit préalable de MP329COde
+   a. Publier, republier, distribuer, héberger ou mettre à disposition le Logiciel ou une
+      version modifiée, en tout ou partie, sous forme de code source ou compilée, hors du dépôt
+      officiel et des copies prévues à l'article 1.c.
+   b. Vendre, louer, concéder sous licence, monnayer le Logiciel ou une version modifiée, ou
+      l'intégrer à un produit, une application, un service ou une offre payants, y compris
+      par abonnement, publicité ou dons conditionnant l'accès.
+   c. Publier sous un autre nom une application, un site ou un service qui reprend le
+      Logiciel, ses scènes, ses modèles, son interface ou son identité visuelle.
+   d. Retirer ou modifier les mentions de droits d'auteur et la présente licence.
+
+3. Éléments sous d'autres licences
+   Les bibliothèques et ressources de tiers (par exemple three.js, Tauri, les polices sous
+   licence SIL Open Font License) restent régies par leur propre licence. Les créations
+   publiées dans la bibliothèque partagée le sont sous la licence choisie par leur auteur
+   (CC-BY-4.0 ou CC0-1.0).
+
+4. Fin des droits
+   Toute violation de la présente licence met fin automatiquement aux autorisations qu'elle
+   accorde. Vous devez alors cesser d'utiliser et supprimer les copies modifiées du Logiciel.
+
+5. Absence de garantie
+   Le Logiciel est fourni « tel quel », sans garantie d'aucune sorte. MP329COde ne saurait être
+   tenu responsable d'aucun dommage lié à son utilisation.
+
+6. Droit applicable
+   La présente licence est régie par le droit français.
+
+Pour toute demande d'autorisation (redistribution, usage commercial) : ouvrez un ticket sur
+https://github.com/MP329COde/winterlight-releases/issues
+
+---------------------------------------------------------------------------------------------
+English summary (the French text above prevails)
+
+Source-available, personal-use licence. You may download and use Winterlight for free, read
+and modify its source code for your own private use, and fork it on GitHub only to propose
+changes to the official repository (contributions are licensed to MP329COde). You may NOT
+publish, redistribute, host, sell, rent, sublicense or otherwise commercialise the software or
+any modified version, in whole or in part, nor release it under another name, without prior
+written permission. Third-party components keep their own licences. No warranty.

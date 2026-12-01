@@ -1,167 +1,415 @@
-# Winterlight
+<p align="center"><img src="site/media/mark.svg" width="72" alt=""></p>
 
-Prototype 3D avec intégration de bureau macOS expérimentale. Cinq scènes procédurales sont disponibles : une cheminée avec braises, sapin, bougies et guirlandes, une forêt enneigée avec lune, étoiles et aurore, un sapin de Noël intérieur, une nuit d'hiver avec montagnes et nuages, et un chalet de bois doté de fenêtres sur une forêt enneigée. Le chalet utilise le même feu que la cheminée, une texture de bois procédurale, un éclairage intérieur et des flocons situés derrière les fenêtres ; sa forêt extérieure est statique et les flocons ne s'accumulent pas. La nuit réutilise les effets extérieurs de la forêt : neige, lune, étoiles, aurore, brouillard et arbres animés par le vent. La scène du sapin ne contient pas de neige tombante ; son niveau de détail réduit le nombre d'instances de branches et les tableaux de matrices correspondants. Leurs éléments peuvent être activés ou désactivés ; le choix de scène et les favoris sont conservés, et un bouton permet de revenir à la scène précédente pendant la session. Dans les scènes extérieures, la densité du brouillard et le mouvement des sapins sous l'effet du vent sont réglables ; les copies des matrices nécessaires au mouvement sont libérées à son arrêt. Les flocons ont des tailles et profondeurs variables et subissent le vent individuellement. Ils repartent en hauteur lorsqu'ils rencontrent le sol ou une enveloppe approximative et statique des sapins, même lorsque ceux-ci bougent ; les collisions des petites branches et l'accumulation ne sont pas simulées. Le feu combine un champ 2D de vitesse et de chaleur advecté sur GPU avec plusieurs langues de flammes procédurales parcourues par lancer de rayons ; le vent influence ce champ et déforme le volume des flammes et de la fumée. Des bûches à écorce irrégulière et fissures incandescentes réagissent à son intensité. La fumée est intégrée à ce même volume ; il ne s'agit pas d'une simulation physiquement complète de combustion.
+<h1 align="center">Winterlight</h1>
 
-Dans le chalet, l'intensité de l'éclairage intérieur est réglable indépendamment de celle du feu. La collection « Décors d'hiver » reconstruit les **16 références en compositions 3D** : refuges, balcons, jardin vitré, salons, sentier de lanternes, village, lac réfléchissant, table de fête et chambre sous les combles. Les bâtiments, toitures enneigées, fenêtres, garde-corps, mobilier, vaisselle, textiles et éclairages sont des éléments en volume ; aucun JPEG n'est utilisé comme fond ni inclus dans la compilation. Les réglages et animations s'appliquent à ces décors comme aux scènes principales. Les anciens indices de sélection et favoris restent compatibles. Ces compositions sont des interprétations procédurales, pas des copies exactes des photographies ni une reconstruction automatique de chaque détail.
+<p align="center"><strong>Fonds d’écran animés d’hiver, photoréalistes et personnalisables, pour macOS, Windows et Linux.</strong><br>
+Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en économiseur d’écran ou sur la télévision du salon.</p>
 
-## Rendu photoréaliste
+<p align="center">
+  <a href="https://mp329code.github.io/winterlight-releases/">Site</a> ·
+  <a href="https://github.com/MP329COde/winterlight-releases/releases/latest">Télécharger</a> ·
+  <a href="https://mp329code.github.io/winterlight-releases/demo/">Essayer en ligne</a> ·
+  <a href="https://mp329code.github.io/winterlight-releases/developpeurs.html">Développeurs</a> ·
+  <a href="LICENSE">Licence</a>
+</p>
 
-Toutes les scènes 3D utilisent une chaîne de rendu physique : matériaux PBR (albédo, relief normal, rugosité) générés procéduralement sur l'appareil et raccordables, éclairage par image (IBL) pré-filtré par PMREM, ombres douces PCF, et un post-traitement HDR de type caméra (`src/post-processing.js`) : occlusion ambiante GTAO, profondeur de champ, halo (bloom), mappage tonal AgX/ACES/neutre/pellicule, puis étalonnage (température de couleur, saturation, contraste, vignettage, grain, aberration chromatique) et anticrénelage FXAA, SMAA ou MSAA ×4.
+![Cheminée d’hiver, rendue par Winterlight](site/media/hero.webp)
 
-- **Sapins** : les 32 profils issus de la planche `image_composant/Gemini_Generated_Image_jrrr20jrrr20jrrr (1).jpeg` sont tous sélectionnables en intérieur, y compris les huit formes hivernales. Chaque modèle combine sa silhouette (complétée autour de la flèche) avec une architecture propre : 10 à 30 étages, branches courbes retombantes ou ascendantes, longueur et irrégularité des pousses. Quatre familles d'aiguilles (sapin, épicéa, pin, cèdre) utilisent des textures détourées avec normales et rugosité pour le paysage, et des aiguilles nervurées en géométrie pour les sapins décorés. Des cartes sombres au cœur de la ramure complètent son volume. Le même squelette 3D à 360° sert aux intérieurs et aux paysages ; les suspensions restent aux mêmes attaches entre niveaux de détail. La forêt comporte 244 arbres, le chalet 112 et les vues par les fenêtres 64. Le sapin intérieur utilise, en temps réel, 480, 960 ou 1 600 rameaux instanciés (qualité basse, moyenne, haute), avec une densité d'aiguilles croissante : environ 140 000, 470 000 et 1,3 million de triangles de feuillage pour le sapin (aiguilles à 2 triangles, rameaux secondaires et tertiaires, cartes sombres au cœur). Le niveau **ultra** (2 400 rameaux, aiguilles complètes, environ 2 millions de triangles) est réservé au mode photographique : seul le précalcul l'active (`photoDetail`), il n'est jamais proposé en temps réel. En temps réel, l'ombre portée du sapin vient d'un proxy de cartes découpées (16 triangles par rameau) plutôt que des aiguilles, car la lumière ponctuelle du feu redessine six fois chaque objet qui projette une ombre ; les arbres vus par les fenêtres ne projettent pas d'ombre dans la pièce. La transmission (réfraction) des boules en verre est elle aussi réservée au précalcul : en temps réel, elles deviennent une coque transparente vernie, ce qui évite une passe supplémentaire de toute la scène opaque à chaque image. Lors d'une reconstruction de scène (changement de profil ou de qualité), les programmes de shaders et l'éclairage d'ambiance (IBL) de la scène précédente sont réutilisés au lieu d'être recompilés.
-- **Décorations des sapins** : 60 ornements répartis entre boules laquées, boules satinées cannelées et gouttes de verre transmissif ; collerettes plissées, anneaux et fils attachés aux branches. Ruban de tissu avec plis, nœuds en volume, pommes de pin à écailles, étoile à facettes et douille de cime, petites LED avec enveloppe de verre, filament, culot et câble. Les modèles disposent d'un pied en bois, en céramique, en vannerie ou en métal. Les palettes colorent aussi rubans et métaux ; neige, décorations et lumières restent indépendamment amovibles. Les modèles hivernaux ont davantage de dépôts lorsque la neige est activée, jamais de neige peinte dans le feuillage.
-- **Avec ou sans sapin** : « Sans sapin » retire l’arbre intérieur, son pied et son éclairage du salon, de la cheminée ou du chalet. Les cadeaux et la guirlande du manteau ont leurs propres réglages. « Sapins du paysage » agit séparément sur la forêt, la nuit et les vues par les fenêtres, ainsi que sur les arbres de fête des décors reconstruits. Les arbres du paysage n'ont ni pots ni décorations ; les arbres de fête extérieurs ont leurs lumières et ornements réglables.
-- **Modèles du décor** (Personnalisation) : huit cheminées reprennent les jambages, linteaux et tablettes de la seconde planche `image_composant/Gemini_Generated_Image_jrrr20jrrr20jrrr.jpeg`. Les surfaces utilisent des matériaux PBR procéduraux, des arêtes adoucies et des joints de maçonnerie en géométrie, sans photographie plaquée sur la façade. La galerie montre les images de référence ; aucun feu, cadeau ou sapin de ces images n’est peint dans la scène. `python tools/extract_hearths.py` (Pillow) régénère les deux petites planches WebP locales.
-- Les accessoires sans référence isolée sont modélisés en 3D : bougies, guirlandes, dispositions des bûches, réserves de bois, emballages, tapis, assises et suspensions. Chaque famille offre trois variantes. « Sans cheminée » retire aussi le feu, la fumée, les étincelles, leur éclairage et les accessoires du manteau ; la réserve de bois au sol, les cadeaux et le sapin restent indépendants. Les options de la dernière cheminée sont conservées.
-- Le paysage propose trois formes de rochers et trois reliefs de montagne, ou leur absence. L’allure du feu, des flocons, des nuages et de l’aurore se choisit indépendamment de leur activation. Ces préférences sont conservées avec la scène et synchronisées avec le bureau, y compris dans les décors reconstruits lorsque ces éléments y sont présents.
-- Ciel (`src/sky.js`) : dôme HDR avec dégradé selon l'heure (nuit, heure bleue, crépuscule), champ stellaire procédural, voie lactée et lune texturée avec halo ; le brouillard prend la couleur de l'horizon.
-- Neige (`src/materials.js`) : paillettes modélisées comme des micro-facettes réfléchissant la lumière principale, et enneigement des roches et montagnes selon la pente.
-- Flocons : taille plus fine, transparence et diffusion selon la profondeur, teinte liée à la lumière extérieure et extinction par le brouillard. Les toitures des décors reconstruits interceptent les flocons ; il ne s'agit pas d'une accumulation de neige.
-- Flammes : couleur issue d'une approximation du spectre thermique de Planck, variations lumineuses continues et reproductibles, sans changements aléatoires brusques. Les guirlandes partagent des animations douces ; leur mode fixe conserve une luminosité constante et les retouches restent visibles lorsque l'aperçu est en pause.
-- Optique : le passage de profondeur conserve les découpes alpha des rameaux, y compris les matériaux multiples des arbres instanciés. Vitres, flammes et particules n'y créent pas de surfaces opaques parasites ; les états temporaires sont restaurés après le rendu. Les approximations de flou aux silhouettes propres au Bokeh de Three.js restent présentes.
-- Textiles : tissu uni et tartan disposent de leurs propres cartes PBR de fils, distinctes des motifs de tapis ; les coussins et la literie ont des surfaces légèrement bombées et plissées.
-- Cheminée en pierres maçonnées avec foyer noirci, braises incandescentes, bougies à flamme HDR, guirlande de sapin ; vraie vue extérieure 3D à travers les fenêtres ; chalet en rondins avec baies vitrées ; sapin décoré de boules métalliques, satinées et en verre selon une palette.
-- Personnalisation : ambiances d'image prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, reflets de l'environnement, halo, occlusion, profondeur de champ et ouverture, étalonnage complet, couleur et animation des guirlandes, palette des décorations, heure du ciel, clair de lune, taille des flocons, couleur des flammes, finesse des ombres et résolution des textures. Les profils de performance règlent aussi le post-traitement ; le profil Économie le désactive.
+## Sommaire
 
-Le cache de pixels PBR est limité à 32 Mio ; celui des aiguilles conserve au plus 32 canevas. Les peuplements partagent leurs matériaux par famille botanique. La planche WebP de sapins sert uniquement aux vignettes de comparaison. Les cartes d'ombre des scènes statiques sont actualisées après un changement de réglage. Le profil Équilibré active désormais les ombres et une résolution de 100 %, avec un étalonnage naturel moins granuleux et un halo moins marqué. Sous SwiftShader (CI), la compilation des shaders rend la première image de chaque scène lente (plusieurs secondes) : le délai des tests Playwright est porté à 120 s. Les arbres et paysages restent procéduraux, et ne sont pas des scans photogrammétriques. Le rendu est amélioré mais un photoréalisme de production n'est pas garanti.
+1. [En bref](#en-bref)
+2. [Aperçu](#aperçu)
+3. [Fonctionnalités](#fonctionnalités)
+4. [Scènes](#scènes)
+5. [Installer l’application](#installer-lapplication)
+6. [Démarrer en développement](#démarrer-en-développement)
+7. [Architecture](#architecture)
+8. [Rendu](#rendu)
+9. [Précalcul des boucles](#précalcul-des-boucles)
+10. [Créer des scènes](#créer-des-scènes)
+11. [Bibliothèque partagée](#bibliothèque-partagée)
+12. [Intégration au système](#intégration-au-système)
+13. [Performances et ressources](#performances-et-ressources)
+14. [Langues et accessibilité](#langues-et-accessibilité)
+15. [Tests](#tests)
+16. [Publier une version](#publier-une-version)
+17. [Site web](#site-web)
+18. [Dépannage](#dépannage)
+19. [Limites connues](#limites-connues)
+20. [Licence](#licence)
 
-## Mode photographique (caméra fixe, précalculé au build)
+## En bref
 
-Par défaut (« Rendu photoréaliste » › « Mode de rendu »), Winterlight ne calcule pas la scène à l'écran : chaque élément et chaque effet (feu, fumée, braises, bougies, guirlandes et LED, neige, vent dans les sapins, ciel, aurore, nuages) est **précalculé au build**, image par image, avec la caméra fixe de la scène. Les boucles sont encodées en vidéo et **livrées avec l'installateur** : la machine de l'utilisateur ne précalcule jamais rien. Pendant la diffusion, aucune géométrie, ombre ou simulation n'est évaluée : la vidéo est décodée par le matériel et chaque image décodée est affichée telle quelle, ce qui allège aussi le fond animé du bureau.
+| | |
+| --- | --- |
+| **Ce que c’est** | Une application de bureau qui affiche des scènes d’hiver animées en fond d’écran, en économiseur ou en plein écran. |
+| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) et 16 décors reconstruits en 3D, soit 21 boucles livrées. |
+| **Rendu** | Boucles photographiques précalculées en 2560 × 1440, ou rendu temps réel Three.js dès qu’on personnalise. |
+| **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
+| **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
+| **Confidentialité** | Ni compte, ni publicité, ni mesure d’audience. Seules la recherche de mise à jour et la bibliothèque contactent GitHub. |
+| **Licence** | Code consultable, modifiable pour un usage personnel ; republication et revente interdites ([LICENSE](LICENSE)). |
 
-- **Image photographique** ([précalcul](src/photo-bake.js), [rendu](src/photo-baker.js)) : chaque image moyenne 4, 8 ou 16 sous-images (brouillon, standard, finale) décalées d'une fraction de pixel (suite de Halton : anticrénelage sans FXAA/SMAA) et réparties sur un obturateur à 180° (flou de bougé réel des flammes, flocons et lumières). La moyenne est faite en lumière linéaire, comme sur un capteur. Le précalcul force toujours la meilleure qualité de sapins, textures, ombres et occlusion, attend le chargement des textures et laisse 2 s au feu et à la neige pour s'établir.
-- **Boucle sans saut** : la boucle (4, 6 ou 8 s) est rendue avec quelques images de plus, puis sa fin est fondue dans son début : la dernière image enchaîne sur la première sans image en double.
-- **Catalogue** ([content/bake-catalog.json](content/bake-catalog.json)) : la liste des boucles livrées, une par scène et une par composition de référence (21 variantes), avec le préréglage (`final` : 16 sous-images, 30 i/s, 8 s) et la définition de référence (2560×1440). Chaque variante porte un identifiant, un libellé et ses réglages (`settings`, validés comme les préférences).
-- **Vidéo** : les images sont produites sans perte (PNG), puis encodées par ffmpeg (`ffmpeg-static`) en H.264 High, yuv420p BT.709, CRF 10 (`--crf`), `faststart`, avec une affiche WebP pour l'affichage immédiat. Une seule image clé par boucle, quantifiée comme les images prédites : sur une scène fixe, chaque image clé supplémentaire faisait « pomper » les détails une fois par seconde. Le grain photographique n'est pas précalculé (un bruit nouveau à chaque image ne s'encode pas sans ce pompage) : le lecteur l'ajoute à l'affichage, à la définition de l'écran, avec la formule du post-traitement. Chaque variante occupe `baked/<id>/` (`loop.mp4`, `poster.webp`, `manifest.json`) ; `baked/index.json` les recense.
-- **Lecture fluide** ([lecteur](src/photo-player.js)) : décodage matériel, texture vidéo dessinée en recadrage « cover » à la définition native de l'écran, sans mipmaps ni fondu artificiel entre deux images. Le rendu est cadencé par la vidéo elle-même (`requestVideoFrameCallback`), pas par une horloge indépendante, et le moteur ne fait tourner aucune boucle d'animation pendant la diffusion. Deux éléments vidéo se relaient en fin de boucle, la vidéo suivante étant déjà décodée sur sa première image. L'aperçu et le fond du bureau utilisent le même lecteur.
-- **Choix de la boucle** ([stockage](src/photo-store.js)) : une clé calculée sur les seuls réglages visuels identifie chaque boucle ; l'audio, la langue, la cadence ou la qualité temps réel n'en changent pas. Si la combinaison exacte n'est pas livrée, l'application diffuse la boucle la plus proche de la même scène (même composition pour les décors de référence) et l'indique sous le mode de rendu ; le mode « Temps réel » donne alors le rendu exact. Sans aucune boucle livrée (développement sans précalcul), la scène reste en temps réel, avec la qualité temps réel choisie.
-- **Build** : `npm run build:baked` est la commande lancée par `tauri build` ; l'installateur embarque `baked/` en ressource (lue par le protocole `asset` de Tauri, avec requêtes partielles). **En local**, elle précalcule d'abord le catalogue de façon incrémentale sur le GPU du poste : un développeur qui clone le dépôt fait son précalcul lui-même (`npm run bake`), ou récupère les boucles publiées par la CI (`npm run bake:pull`, CLI `gh` connectée), puis complète au besoin. **En CI**, le build ne précalcule jamais : il vérifie (`npm run bake:check`) que chaque boucle est présente et à jour, sinon il échoue. `WINTERLIGHT_SKIP_BAKE=1` saute précalcul et vérification (build de vérification) ; `WINTERLIGHT_BAKE_ARGS` ajoute des options. Une variante n'est recalculée que si ses réglages, le préréglage, la définition, l'**empreinte du code de rendu** (`npm run bake -- --hash`) ou le contenu dont elle dépend (scène, sapins, décors, modèles importés) ont changé. `baked/` n'est pas versionné. Sous Linux, la lecture vidéo dépend de GStreamer (`gstreamer1.0-libav`, `gstreamer1.0-plugins-good`, déclarés dans les paquets).
-- **Outil** : `npm run bake` (tout le catalogue) ; options `--variants tree,photo-03`, `--shard 2/7`, `--preset draft|standard|final`, `--size 1920x1080`, `--seconds` (raccourcit la boucle), `--settings fichier.json`, `--crf`, `--gpu`, `--force`, `--out`, `--list`, `--reindex`, `--hash`, `--stale` (liste ce qui est à recalculer), `--check` (échoue si une boucle manque) ; `--scenes tree,forest` reste accepté. [`tools/bake-release.mjs`](tools/bake-release.mjs) : `npm run bake:status`, `bake:pull`, `bake:push`.
-- **CI : précalcul manuel, avant le build** : le workflow [Précalcul](.github/workflows/bake.yml) se lance à la main (Actions → Précalcul → Run workflow). Il compare les manifestes déjà publiés au code de rendu et au contenu actuels, et ne rend que les variantes absentes ou périmées, réparties sur au plus 7 machines SwiftShader (option « Tout recalculer »). Les boucles sont conservées dans une Release GitHub permanente, `baked-loops` (pré-version, une archive `<id>.tar` par variante plus `manifests.json`), sans expiration ni cache à reconstruire. La [publication](.github/workflows/release.yml) ne précalcule pas : elle télécharge ces boucles, échoue avec un message explicite si l'une manque ou est périmée, puis construit les installateurs signés des trois systèmes. La [vérification](.github/workflows/ci.yml) lance tests, build, tests e2e, une boucle de fumée encodée puis relue par ffmpeg, et un build natif sans précalcul.
-- **Mesures et limites** : sur un Mac Apple Silicon avec GPU, le sapin demande 191 s en `final` (240 images 2560×1440, vidéo de 1,4 Mio) et 49 s en `standard` (144 images 1932×1086, 0,9 Mio) ; une relance sans changement se termine en moins d'une seconde. La similarité (SSIM) entre deux images voisines reste au-dessus de 0,9999, et vaut 0,9994 au raccord de la boucle (contre 0,987 avec une image clé par seconde). Les scènes plus chargées (forêt, chalet) demandent davantage. Le précalcul logiciel (SwiftShader, CI) est nettement plus lent qu'avec un GPU : la répartition et le cache évitent de tout recalculer à chaque version. Il s'agit du moteur temps réel suréchantillonné, pas d'un lancer de rayons : réflexions et éclairage indirect restent ceux de la chaîne PBR. Le mode « Temps réel » conserve le rendu interactif.
+## Aperçu
 
-## Suite de la refonte visuelle
+Captures de l’application réelle, sans retouche (`site/media/app/`).
 
-La première passe est limitée aux sapins et à leurs accessoires. [Les matériaux de décor](src/decor-materials.js) exposent désormais laque, satin, verre, métal et ruban, ainsi qu'une géométrie de ruban plat ; ils restent **opt-in** et ne changent pas les autres éléments. Pour la suite : appliquer ces finitions aux cadeaux et aux suspensions, puis reprendre les bougies et guirlandes du manteau, enfin les textiles et le mobilier. Chaque famille devra garder ses variantes, interrupteurs, palettes, ombres et libération des ressources, avec validation visuelle isolée avant intégration. Aucun de ces lots suivants n'est encore appliqué.
+| Vue d’ensemble | Scènes |
+| --- | --- |
+| ![Vue d’ensemble](site/media/app/accueil.webp) | ![Scènes et rotation des favoris](site/media/app/scenes.webp) |
+| **Personnalisation** | **Éditeur de scènes** |
+| ![Personnalisation](site/media/app/personnalisation.webp) | ![Éditeur](site/media/app/editor-scene.webp) |
 
-Vérification ciblée des sapins : `node --test test/christmas-tree.test.js`, puis `npx playwright test e2e/trees.spec.js --workers=1`. Le test navigateur rend les 32 modèles à deux niveaux de détail, produit une planche de comparaison et des gros plans, vérifie la galerie et la mémoire géométrique. Les captures sont jointes aux résultats Playwright ; elles servent à l'inspection visuelle et ne constituent pas une mesure automatique du photoréalisme.
+Variantes rendues par le moteur avec des réglages différents (`site/media/perso/`) :
 
-## Démarrage
+| Guirlandes et décorations | Ciel | Étalonnage |
+| --- | --- | --- |
+| ![Sapin classique](site/media/perso/tree-warm.webp) | ![Forêt de nuit](site/media/perso/forest-night.webp) | ![Cheminée naturelle](site/media/perso/fire-natural.webp) |
+| ![Sapin multicolore](site/media/perso/tree-multi.webp) | ![Forêt sous l’aurore](site/media/perso/forest-aurora.webp) | ![Cheminée givrée](site/media/perso/fire-frost.webp) |
 
-Les commandes proches de l'aperçu permettent de choisir directement une ambiance ou l'un des seize décors, de changer l'étalonnage et de régler la qualité. Elles restent synchronisées avec les réglages détaillés. Les paramètres techniques de l'image sont regroupés dans un panneau repliable ; l'aperçu plein écran, lorsque le navigateur le permet, se quitte avec Échap. Les commandes propres à la cheminée sont masquées dans la chambre sous les combles, qui n'en contient pas.
+## Fonctionnalités
 
-Node.js 20.19+ ou 22.12+ est nécessaire. Exécuter `npm ci`, puis `npm run dev`, et ouvrir l'adresse indiquée. `npm test` lance les tests unitaires ; `npm run build` produit le site dans `dist/` et `npm run preview` permet de le prévisualiser. Pour les tests navigateur, installer Chromium avec `npx playwright install chromium` puis exécuter `npm run test:e2e`. Le workflow fourni dans `.github/workflows/ci.yml` suppose que ce dossier constitue la racine du dépôt GitHub.
+### Pour tout le monde
 
-Une enveloppe desktop Tauri est également fournie : avec Rust et les prérequis Tauri de la plateforme installés, `npm run desktop` démarre l'application et `npm run desktop:build` compile l'exécutable natif. Sur macOS, `npm run desktop:build -- --bundles app` produit une application `.app` avec son icône pour le Dock. Les installateurs sont produits pour chaque système (voir « Installateurs et mises à jour »).
+- **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard.
+- **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
+- **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
+- **Image fixe sur l’écran verrouillé** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation.
+- **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
+- **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l’appareil.
+- **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
+- **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
+- **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.
+- **Ambiance sonore** facultative : feu, vent, forêt (sons synthétiques, jamais lancés sans action de votre part).
+- **Bibliothèque partagée** : installer en un clic les créations publiées par d’autres.
+- **Mises à jour signées**, vérifiées au plus une fois par jour.
 
-L'application tente de créer une icône dans la barre des menus macOS ou la zone de notification Windows/Linux, avec les commandes « Afficher », « Masquer » et « Quitter ». Masquer ou fermer la fenêtre conserve l'application ouverte ; « Quitter » l'arrête. Sur Linux, la présence de l'icône dépend du bureau et de sa prise en charge des indicateurs ; la compilation nécessite notamment `libayatana-appindicator3-dev` sur Debian/Ubuntu. Si la création de l'icône échoue, l'application reste utilisable depuis sa fenêtre normale. `npm run test:native -- --tray-only` vérifie la création de l'icône et les actions masquer, afficher et quitter sur macOS ; le clic réel sur le Dock et l'intégration Windows/Linux restent à vérifier.
+### Pour les créateurs et développeurs
 
-Sur macOS, « Activer sur le bureau » ouvre une fenêtre sans interaction sur l'écran principal, placée sous les icônes ; elle ne remplace pas le fond d'écran système et disparaît à la fermeture de Winterlight. Les réglages sont transmis par le processus natif avec un numéro de session et de révision, et la fenêtre de bureau récupère le dernier état à son démarrage ; dans le navigateur, la synchronisation utilise le stockage local. L'aperçu est alors automatiquement mis en pause pour éviter deux rendus simultanés, mais peut être repris explicitement. Le fond de bureau possède aussi une commande de pause indépendante, conservée entre les sessions ; lorsqu'il est en pause, l'aperçu automatiquement suspendu reprend. Le mouvement réduit demandé par le système maintient le bureau en pause et désactive sa commande de reprise. L'intégration est expérimentale : les changements d'écran, les bureaux virtuels et l'interaction avec Finder doivent encore être vérifiés ; le fond animé Windows/Linux est décrit plus bas.
+- **Scènes en données** : un fichier JSON validé décrit une scène (sapins, cadeaux, bougies, lumières, formes, modèles glTF, traces dans la neige…).
+- **Éditeur visuel** sur le moteur de l’application, avec ateliers de sapins et de décors.
+- **Précalcul** reproductible des boucles vidéo, incrémental, en local ou en CI.
+- **Outils en ligne de commande** pour créer, précalculer, publier et installer des créations.
 
-La plateforme et l'état de la fenêtre de bureau sont déterminés par le processus natif, sans dépendre de l'identification du navigateur. Sous Linux, X11 et Wayland sont distingués par leurs variables d'affichage ; sur un compositeur Wayland sans `wlr-layer-shell` (GNOME), l'interface explique pourquoi le fond animé est indisponible. La compilation native, l'activation, le niveau de fenêtre, l'absence de capture du pointeur, la création du canvas, le changement de scène entre fenêtres, la pause et la désactivation ont été vérifiés sur la machine macOS de développement par `npm run test:native`. Ce test ouvre brièvement une fenêtre sur le bureau ; lorsque le système impose le mouvement réduit, la reprise est volontairement ignorée. La visibilité réelle sous les icônes et les autres systèmes n'ont pas encore été validés de bout en bout. Les interactions, le changement de scène et la synchronisation entre fenêtres ont aussi été testés dans Chromium. La CI définit une compilation native sur macOS, Windows et Linux, mais ces nouveaux jobs n'ont pas encore été exécutés.
+## Scènes
 
-Les profils règlent le plafond d'images, l'échelle de résolution, les flocons, les ombres, la résolution du champ de feu et le nombre d'échantillons du feu volumétrique. Les tampons des flocons sont redimensionnés et libérés lorsque leur nombre diminue ou que la neige est désactivée. Les contrôles personnalisés modifient ces paramètres immédiatement ; l'intensité du feu, la vitesse de neige, le vent et l'angle de caméra sont également réglables. L'adaptation automatique facultative observe la cadence par périodes de cinq secondes : après deux périodes sous 75 % de l'objectif, elle réduit la résolution puis les flocons ; après six périodes à au moins 95 %, elle remonte progressivement les flocons puis la résolution, sans dépasser les préférences enregistrées. La cadence ne mesure pas directement la marge disponible du CPU ou du GPU : des oscillations restent possibles et une fréquence d'écran limitée peut déclencher une réduction. Une résolution ou un nombre de particules inférieur réduit les ressources nécessaires, sans garantie chiffrée de consommation mémoire ou d'énergie. Les réglages sont conservés dans le stockage local ; le rendu est suspendu lorsque la page est masquée. Si le système demande une réduction des animations, le rendu démarre en pause.
+| Ambiances | Décors d’hiver (compositions 3D) |
+| --- | --- |
+| Cheminée d’hiver · Forêt enchantée · Au pied du sapin · Nuit d’hiver · Chalet | Refuge dans la forêt · Balcon au crépuscule · Jardin d’hiver vitré · Grand salon alpin · Chalet illuminé · Sentier des lanternes · Village de Noël · Salon au coin du feu · Terrasse panoramique · Refuge au bord du lac · Table de fête · Chambre sous les combles · Salon face aux sapins · Balcon des sommets · Porche des guirlandes · Chalet sous les étoiles |
 
-Les diagnostics affichent la taille des tableaux CPU de neige et des matrices des branches du sapin, ainsi que le budget théorique des pixels RGBA8 du champ de feu. Ces chiffres ne comprennent ni les autres ressources ni la surcharge du pilote : ils ne représentent pas la RAM totale ou la mémoire GPU réellement allouée.
+Les seize décors sont des **interprétations procédurales en 3D** de seize images de référence (`fond_image/`) : bâtiments, toitures enneigées, fenêtres, garde-corps, mobilier, vaisselle, textiles et éclairages sont modélisés en volume. Aucune image n’est plaquée en fond, et aucune n’est incluse dans l’application.
 
-La section « Sauvegarde des réglages » exporte un JSON versionné et permet de remplacer les préférences à partir d'une sauvegarde compatible, limitée à 64 Ko. Les fichiers mal formés ou de version inconnue sont refusés ; les valeurs sont validées et bornées. L'export et l'import ont été vérifiés dans Chromium, pas encore dans la fenêtre native macOS. Ils ne concernent que les préférences, pas les scènes ou ressources externes.
+## Installer l’application
 
-Un journal local conserve au maximum 100 événements techniques horodatés, avec des codes prédéfinis et sans contenu des réglages, nom de fichier ou message d'erreur brut. Il peut être exporté ou effacé depuis l'interface et n'est pas envoyé automatiquement. Il ne couvre pas encore tous les événements du processus natif et de la fenêtre de bureau ; son export a été vérifié dans Chromium uniquement.
+Les installateurs sont publiés dans [winterlight-releases](https://github.com/MP329COde/winterlight-releases/releases/latest) : `.dmg` (macOS universel), `-setup.exe` ou `.msi` (Windows), `.AppImage`, `.deb` ou `.rpm` (Linux).
 
-L'audio propose trois ambiances synthétiques distinctes, feu, vent et forêt, avec volumes indépendants et général. Ce ne sont pas des enregistrements naturels ; chaque ambiance utilise une boucle de six secondes. Elles ne démarrent qu'après activation explicite et ne se relancent pas au redémarrage ; elles sont suspendues lorsque la fenêtre est masquée. L'application n'a pas d'API de détection du mode silencieux système.
+Winterlight n’a pas de certificat de signature payant (Apple, Microsoft). Le système demande donc une confirmation au premier lancement :
 
-## Éditeur visuel des scènes
+| Système | Premier lancement |
+| --- | --- |
+| macOS | Réglages Système › Confidentialité et sécurité › **Ouvrir quand même** (ou clic droit sur l’app › Ouvrir). Si l’app est dite « endommagée » : `xattr -dr com.apple.quarantine /Applications/Winterlight.app` |
+| Windows | SmartScreen › **Informations complémentaires** › **Exécuter quand même** |
+| Linux | `chmod +x Winterlight*.AppImage` puis lancer ; ou installer le `.deb` / `.rpm` |
 
-`npm run editor` ouvre un éditeur 3D (développement uniquement, jamais inclus dans l'application) qui utilise le moteur de l'application. On y modifie les scènes existantes et leurs éléments sans toucher au code : sapins (silhouette, hauteur, décorations, guirlande, neige), cadeaux, bougies, lumières, formes simples et modèles glTF/GLB importés par glisser-déposer. Le gizmo déplace, tourne et met à l'échelle les éléments, avec aimantation facultative ; annuler, rétablir et enregistrer passent par Ctrl+Z, Ctrl+Maj+Z et Ctrl+S. L'éditeur règle aussi l'ambiance et la caméra fixe du précalcul, crée de nouveaux fonds à partir d'un intérieur, d'une forêt, d'un chalet ou d'un studio vide, et lance le précalcul d'une scène.
+Les **mises à jour**, elles, sont signées par la clé du projet et vérifiées avant installation. Le guide illustré est sur la [page Installer](https://mp329code.github.io/winterlight-releases/installer.html).
 
-Les scènes sont des fichiers JSON validés dans `content/scenes/`, et les modèles sont stockés dans `content/models/`. Un nouveau fond rejoint la galerie de l'application et le catalogue de précalcul `content/bake-catalog.json`. En ligne de commande, `npm run new-scene -- <id> --base fireplace --label "Mon fond"` crée un fond. Le guide complet est dans [docs/editeur.md](docs/editeur.md).
+## Démarrer en développement
 
-## Audit initial
+### Prérequis
 
-- Le dossier contenait un design system (tokens, polices, logo et composants React 18), un prototype HTML/PDF et ses captures, ainsi que 16 images de fond et deux images de composants. Aucun code applicatif, manifeste de dépendances, moteur graphique ou test n'était présent.
-- Le prototype HTML est une maquette, pas une intégration système. Les images JPEG sont des références 2D et ne sont pas des modèles 3D ; elles ne permettent pas de construire une scène physiquement réaliste. Le logo, les tokens et les polices existants guident cette première interface.
-- Aucun fichier journal n'a été trouvé dans le projet ou les fichiers transmis. Les deux textes transmis sont des copies identiques du cahier des charges.
-- Les fichiers de polices intégrés au prototype HTML comportent une notice SIL OFL ; l'origine et les droits des images générées, du logo et du reste du kit ne sont pas établis dans le dépôt. Vérifier les droits et inclure les licences applicables avant toute distribution. Les JPEG de fond restent des références dans le dépôt, sans être intégrés à la compilation.
+- **Node.js** 20.19+ ou 22.12+.
+- Pour l’application de bureau : **Rust** stable et les [prérequis Tauri](https://tauri.app/start/prerequisites/) de votre système. Sous Debian/Ubuntu : `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell-dev libxdo-dev libssl-dev patchelf`.
+- Pour les tests navigateur : `npx playwright install chromium`.
 
-## Architecture et limites
+### Premiers pas
 
-`src/settings.js` valide et persiste les réglages ; `src/engine.js` gère les scènes Three.js/WebGL, la boucle limitée, la visibilité et la libération des ressources lors du changement de scène ; `src/forest-scene.js` construit la forêt, `src/winter-night-scene.js` le paysage nocturne, `src/christmas-tree-scene.js` le sapin intérieur, `src/cabin-scene.js` le décor du chalet, `src/burning-logs.js` génère les bûches et `src/diagnostics.js` tient le journal borné, tandis que `src/app.js` relie l'interface au moteur et `src/wallpaper.js` gère la seconde fenêtre. Three.js fournit ici une base WebGL multiplateforme et légère à expérimenter ; WebGPU et un moteur natif n'ont pas été comparés expérimentalement. Le moteur s'arrête hors visibilité, mais la mémoire totale du processus et du GPU n'est pas mesurée.
+```sh
+git clone https://github.com/MP329COde/winterlight.git
+cd winterlight
+npm install
+npm run dev            # application web sur http://127.0.0.1:5173
+npm run bake:pull      # facultatif : récupère les boucles publiées par la CI (gh connecté)
+npm run desktop        # application de bureau (Tauri)
+```
 
-Il reste notamment à réaliser et valider : simulation physiquement complète du feu et de la fumée, accumulation et collisions fines de neige, matériaux et scènes de qualité production, amélioration du chalet et de son paysage, import et gestion des ressources, audio enregistré, configuration complète, tests de performance et de mémoire, intégration système complète et distribution. Le multi-écran, le démarrage automatique et le fond animé Windows, X11 et Wayland sont décrits dans « Intégration système, multi-écran et mises à jour » ; Windows et Linux doivent encore être validés sur des machines réelles. Aucune cible mémoire ni compatibilité multiplateforme n'a été vérifiée.
+Sans boucles précalculées, l’application reste en rendu temps réel : tout fonctionne, seule l’image photographique manque.
 
-## Intégration système, multi-écran et mises à jour (0.2)
+### Commandes
 
-### Fond animé par système
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` / `build` / `preview` | Application web : serveur de développement, build dans `dist/`, prévisualisation |
+| `npm run desktop` / `desktop:build` | Application de bureau : lancement, installateurs (`-- --bundles app` pour un simple `.app`) |
+| `npm run editor` | Éditeur visuel des scènes sur http://127.0.0.1:5174/editor.html |
+| `npm run new-scene -- <id> --base <base> --label "Nom"` | Crée un nouveau fond (`fireplace`, `forest`, `tree`, `night`, `cabin`, `empty`) |
+| `npm run bake` / `bake:check` | Précalcule les boucles / vérifie qu’elles sont à jour |
+| `npm run bake:pull` / `bake:push` / `bake:status` | Récupère, publie ou compare les boucles de la Release `baked-loops` |
+| `npm test` | Tests unitaires (`node --test`) |
+| `npm run test:e2e` | Tests Playwright dans Chromium |
+| `npm run test:native` | Test de fumée de l’application native (macOS) |
+| `npm run release -- 0.4.0` | Publie une version (voir [Publier une version](#publier-une-version)) |
+| `node tools/library.mjs …` | Bibliothèque partagée : `auth`, `list`, `publish`, `install`, `propose` |
+| `node tools/build-site.mjs` / `deploy-site.mjs` | Construit / publie le site web |
+
+## Architecture
+
+Un même moteur sert l’application, l’éditeur, le précalcul, la démo en ligne et les tests : ce que l’on compose est exactement ce qui s’affiche.
+
+```mermaid
+flowchart LR
+  C["content/<br>scènes, sapins, décors (JSON)<br>modèles glTF"] --> E["src/engine.js<br>moteur three.js"]
+  E --> RT["Rendu temps réel<br>(aperçu, fond animé)"]
+  E --> B["tools/bake.mjs<br>précalcul hors ligne"]
+  B --> L["baked/<br>boucles 2560×1440 + manifestes"]
+  L --> P["src/photo-player.js<br>lecture vidéo"]
+  RT --> T["src-tauri/<br>fenêtres de bureau, écrans,<br>veille, mises à jour"]
+  P --> T
+```
+
+### Arborescence
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/` | Interface (`app.js`), moteur (`engine.js`), scènes (`fireplace-scene.js`, `forest-scene.js`, `christmas-tree-scene.js`, `winter-night-scene.js`, `cabin-scene.js`, `reference-scenes.js`), feu (`fire-simulation.js`, `fire-shader.js`), neige, ciel, matériaux, post-traitement, réglages (`settings.js`), personnalisation, rotation, lecture des boucles |
+| `src/editor/` | Éditeur visuel (vue 3D, inspecteur, ateliers de sapins et de décors, précalcul, partage) |
+| `src/locales/` | Dictionnaires des langues, générés depuis `tools/i18n/*.psv` |
+| `src-tauri/src/` | Application native : `desktop/` (fond animé par système), `host.rs` (mesures système), `sync.rs` (diffusion des réglages), `screensaver.rs`, `still.rs` (fond fixe), `tray.rs`, `updates.rs`, `library.rs` |
+| `content/` | Scènes (`scenes/`), sapins (`trees/`), décors (`components/`), modèles (`models/`), catalogue de précalcul (`bake-catalog.json`) |
+| `tools/` | Précalcul, éditeur, bibliothèque, publication, site, traductions, visuels des installateurs |
+| `test/`, `e2e/` | Tests unitaires et Playwright |
+| `site/` | Site web (pages, styles, médias) |
+| `docs/` | Guides : [éditeur](docs/editeur.md), [bibliothèque](docs/bibliotheque.md), [règles](docs/regles-bibliotheque.md), [distribution](docs/distribution.md) |
+| `Winterlight_design-systeme/` | Design system : tokens, polices, logo, composants de référence |
+
+### Dépôts
+
+| Dépôt | Rôle |
+| --- | --- |
+| [`MP329COde/winterlight`](https://github.com/MP329COde/winterlight) | Code, CI, Release `baked-loops` (boucles précalculées) |
+| [`MP329COde/winterlight-releases`](https://github.com/MP329COde/winterlight-releases) | Installateurs, `latest.json` des mises à jour, site (branche `gh-pages`) |
+| [`MP329COde/winterlight-library`](https://github.com/MP329COde/winterlight-library) | Créations partagées de la bibliothèque |
+
+## Rendu
+
+### Chaîne physique
+
+Toutes les scènes utilisent une chaîne de rendu physique : matériaux PBR (albédo, relief, rugosité) générés sur l’appareil, éclairage par image (IBL) pré-filtré, ombres douces, puis un post-traitement HDR de type caméra (`src/post-processing.js`) : occlusion ambiante GTAO, profondeur de champ, halo, mappage tonal AgX, ACES, neutre ou pellicule, étalonnage, et anticrénelage FXAA, SMAA ou MSAA ×4.
+
+- **Feu** : champ 2D de vitesse et de chaleur advecté sur le GPU, langues de flammes procédurales parcourues par lancer de rayons, couleur tirée du spectre thermique de Planck ; le vent déforme flammes et fumée. Les bûches ont une écorce irrégulière et des fissures incandescentes.
+- **Sapins** : 32 profils, chacun avec son architecture (10 à 30 étages, branches retombantes ou ascendantes) et une famille d’aiguilles (sapin, épicéa, pin, cèdre). Le sapin intérieur compte 480, 960 ou 1 600 rameaux en temps réel (environ 140 000 à 1,3 million de triangles de feuillage) ; le niveau ultra (2 400 rameaux, environ 2 millions de triangles) est réservé au précalcul.
+- **Décorations** : 60 ornements (boules laquées, satinées, gouttes de verre), rubans en tissu, pommes de pin, étoile à facettes, LED avec filament et culot ; pieds en bois, céramique, vannerie ou métal.
+- **Ciel** (`src/sky.js`) : dôme HDR selon l’heure, champ stellaire, voie lactée, lune texturée, aurore ; le brouillard prend la couleur de l’horizon.
+- **Neige** : paillettes en micro-facettes, enneigement selon la pente, flocons de tailles et profondeurs variables poussés individuellement par le vent, interceptés par le sol, les sapins et les toitures.
+- **Cheminées et décors** : huit cheminées maçonnées en géométrie (sans photo plaquée), bougies, guirlandes, réserves de bois, tapis, assises, suspensions, chacun en trois variantes.
+
+### Temps réel et photographique
+
+| | Photographique (par défaut) | Temps réel |
+| --- | --- | --- |
+| Source | Boucle vidéo précalculée, livrée avec l’installateur | Moteur three.js à chaque image |
+| Qualité | 16 sous-images par image, obturateur à 180°, sapins ultra | Selon le profil (minimal à ultra) |
+| Coût | Décodage vidéo matériel, aucune géométrie évaluée | GPU sollicité selon les réglages |
+| Réglages | Ceux du catalogue ; sinon la boucle la plus proche de la même scène | Tous, appliqués immédiatement |
+
+Le lecteur (`src/photo-player.js`) dessine la vidéo à la définition native de l’écran, cadencé par la vidéo elle-même (`requestVideoFrameCallback`). Deux éléments vidéo se relaient pour une boucle sans saut, et le grain photographique est ajouté à l’affichage. Une clé calculée sur les seuls réglages visuels (`src/photo-store.js`) choisit la boucle.
+
+## Précalcul des boucles
+
+Chaque variante du [catalogue](content/bake-catalog.json) (21 au total) est rendue image par image avec la caméra fixe de la scène, puis encodée en vidéo. La machine de l’utilisateur ne précalcule jamais rien.
+
+- **Image** ([`src/photo-bake.js`](src/photo-bake.js), [`src/photo-baker.js`](src/photo-baker.js)) : 4, 8 ou 16 sous-images (brouillon, standard, finale), décalées d’une fraction de pixel (suite de Halton) et réparties sur l’obturateur, moyennées en lumière linéaire.
+- **Boucle sans saut** : quelques images de plus, puis la fin est fondue dans le début.
+- **Vidéo** : PNG sans perte, puis H.264 High (ffmpeg), yuv420p BT.709, CRF 10, `faststart`, une seule image clé par boucle (sinon les détails « pompent » une fois par seconde), et une affiche WebP.
+- **Incrémental** : une variante n’est recalculée que si ses réglages, le préréglage, la définition, l’empreinte du code de rendu (`npm run bake -- --hash`) ou le contenu dont elle dépend (scène, sapins, décors, modèles) ont changé.
+- **Mesures** : sur un Mac Apple Silicon, une boucle `final` (240 images 2560 × 1440) demande environ 3 minutes ; une relance sans changement prend moins d’une seconde.
+
+```sh
+npm run bake                              # tout le catalogue, sur le GPU local
+npm run bake -- --variants tree,photo-03  # quelques variantes
+npm run bake -- --stale                   # ce qui est à recalculer
+npm run bake:check                        # échoue si une boucle manque ou est périmée
+npm run bake:push                         # publie dans la Release baked-loops
+```
+
+Options : `--preset draft|standard|final`, `--size 1920x1080`, `--seconds`, `--settings fichier.json`, `--crf`, `--gpu`, `--force`, `--shard 2/7`, `--out`, `--list`, `--reindex`, `--hash`.
+
+**Build** : `npm run build:baked`, lancé par `tauri build`, embarque `baked/` dans l’installateur. En CI, le build ne précalcule jamais : il vérifie les boucles et échoue si l’une manque. `WINTERLIGHT_SKIP_BAKE=1` saute précalcul et vérification. `baked/` n’est pas versionné.
+
+## Créer des scènes
+
+### Format
+
+Une scène est un fichier `content/scenes/<id>.json` validé par [`src/scene-data.js`](src/scene-data.js), module pur utilisable par l’application, l’éditeur, les outils et les tests. Elle peut :
+
+- **surcharger une scène existante** quand son `id` est celui d’une scène (`fireplace`, `tree`, `photo-3`…) : éléments ajoutés, objets d’origine masqués (`remove`) ou déplacés (`overrides`) ;
+- **créer un nouveau fond** construit sur une base (`fireplace`, `forest`, `tree`, `night`, `cabin` ou `empty`).
+
+```json
+{
+  "format": 1,
+  "id": "mon-salon",
+  "base": "tree",
+  "label": { "fr": "Mon salon de Noël", "en": "My Christmas lounge" },
+  "elements": [
+    {
+      "id": "grand-sapin", "type": "tree",
+      "position": [0, 0, -1.2],
+      "params": { "model": "nordmann", "height": 2.6, "palette": "royal", "lightColor": "multicolor" }
+    },
+    {
+      "id": "bougie-rouge", "type": "candle",
+      "position": [-1.4, 0.9, -2],
+      "params": { "wax": "#b8352e", "flame": 1.2 }
+    }
+  ]
+}
+```
+
+| Type | Élément | Paramètres |
+| --- | --- | --- |
+| `tree` | Sapin décoré | `model`, `height`, `palette`, `lightColor`, `bulbs`, `lights`, `ornaments`, `snow` |
+| `gift` | Cadeau | `style`, `width`, `height`, `depth`, `paper` |
+| `candle` | Bougie | `height`, `radius`, `wax`, `lit`, `flame` |
+| `light` | Lumière | `kind`, `color`, `intensity`, `distance`, `angle`, `penumbra`, `castShadow` |
+| `primitive` | Forme simple | `shape`, `color`, `roughness`, `metalness`, `emissive`, `texture`, `opacity`… |
+| `model` | Modèle glTF/GLB | `overrideMaterial`, `color`, `roughness`, `metalness`, `texture`, `opacity`… |
+| `tracks` | Traces dans la neige | `kind` (bottes, chevreuil, renard, lièvre, luge, ski), `length`, `curve`, `density`, `depth`, `seed` |
+| `snowdrift`, `snowman` | Congère, bonhomme de neige | dimensions, écharpe, chapeau, bras, graine |
+| `lantern`, `logpile`, `sled` | Lanterne, tas de bûches, luge | hauteur, métal, rangées, bois, patins, neige |
+
+Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque erreur en français. Les modèles de sapins (`content/trees/`) et de décors (`content/components/<famille>/`) suivent le même principe.
+
+### Éditeur visuel
+
+`npm run editor` ouvre l’éditeur (développement uniquement, jamais inclus dans l’application) : bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+Z, Ctrl+Maj+Z, Ctrl+S ; « Disperser… » pour placer de nombreux éléments. L’onglet **Modèles** contient l’atelier des sapins (silhouette dessinée point par point) et celui des décors. Guide complet : [docs/editeur.md](docs/editeur.md).
+
+## Bibliothèque partagée
+
+Une création est une Release GitHub du dépôt [`winterlight-library`](https://github.com/MP329COde/winterlight-library) : une archive `<id>.winterlight.tar.gz` qui contient la scène, ses modèles, ses sapins et décors personnalisés, sa boucle précalculée et un inventaire `winterlight-item.json` (empreintes sha256 vérifiées à l’installation).
+
+```sh
+gh auth login                                  # une fois : GitHub CLI, aucun mot de passe stocké
+node tools/library.mjs propose mon-salon --license CC-BY-4.0 --accept-rules
+node tools/library.mjs list
+node tools/library.mjs install <tag>
+```
+
+Les propositions sont contrôlées automatiquement (types et tailles de fichiers, modèles sans ressource externe, textes sans lien ni donnée personnelle), puis examinées avant publication. Dans l’application, la section **Bibliothèque** parcourt et installe les créations sans ligne de commande. Voir [docs/bibliotheque.md](docs/bibliotheque.md) et [les règles](docs/regles-bibliotheque.md).
+
+## Intégration au système
+
+### Fond animé
 
 | Système | Mécanisme | Remarques |
 | --- | --- | --- |
-| macOS 11+ | Fenêtre AppKit au niveau juste sous les icônes du Finder, sur tous les Spaces, ignorée par Exposé et Cmd-Tab | Une fenêtre par écran, coordonnées logiques (Retina et non Retina mélangés) |
-| Windows 10 / 11 | Fenêtre enfant du calque `WorkerW` d'Explorer (y compris la structure de Windows 11 24H2) | Rétablit le fond système à la désactivation ; recréée automatiquement si Explorer redémarre |
-| Linux X11 | Type `_NET_WM_WINDOW_TYPE_DESKTOP`, maintenue en arrière-plan sur tous les bureaux virtuels | GNOME, KDE, Xfce, Cinnamon, MATE |
-| Linux Wayland | `wlr-layer-shell`, calque *background* par écran | KDE Plasma, Sway, Hyprland, COSMIC. GNOME Wayland ne fournit pas ce protocole : ouvrir une session X11. Compilation sans : `cargo build --no-default-features` |
+| macOS 11+ | Fenêtre AppKit juste sous les icônes du Finder, sur tous les Spaces, ignorée par Exposé et Cmd-Tab | Une fenêtre par écran, Retina et non Retina mélangés |
+| Windows 10 / 11 | Fenêtre enfant du calque `WorkerW` d’Explorer (y compris Windows 11 24H2) | Fond système rétabli à la désactivation ; recréée si Explorer redémarre |
+| Linux X11 | `_NET_WM_WINDOW_TYPE_DESKTOP`, sur tous les bureaux virtuels | GNOME, KDE, Xfce, Cinnamon, MATE |
+| Linux Wayland | `wlr-layer-shell`, calque *background* par écran | KDE Plasma, Sway, Hyprland, COSMIC. GNOME Wayland n’a pas ce protocole : ouvrir une session X11 |
 
-Chaque écran choisi (ou tous, y compris ceux branchés plus tard) reçoit sa propre fenêtre de rendu. Les écrans sont surveillés toutes les deux secondes : branchement, débranchement, changement de résolution ou redémarrage d'Explorer entraînent une réconciliation. Chaque fenêtre consomme son propre contexte WebGL : « Images par seconde du bureau » et « Résolution du bureau » réduisent la charge avec plusieurs écrans.
+Les écrans sont surveillés toutes les deux secondes : branchement, débranchement, changement de résolution ou redémarrage d’Explorer entraînent une réconciliation. Chaque fenêtre a son propre contexte WebGL ; « Images par seconde du bureau » et « Résolution du bureau » allègent la charge avec plusieurs écrans.
 
-### Fenêtre, zone de notification et démarrage
+### Fenêtre, démarrage, veille
 
-- Fermer la fenêtre la **masque** ; seul « Quitter Winterlight » (barre latérale ou zone de notification) arrête l'application et rétablit le fond système.
-- Une seule instance : relancer Winterlight réaffiche la fenêtre existante.
-- « Lancer à l'ouverture de session » utilise l'agent de lancement macOS, la clé `Run` de Windows ou un fichier `.desktop` XDG ; l'application démarre alors sans fenêtre (`--background`) et rétablit le fond animé actif lors de la session précédente.
-- Le menu de la zone de notification permet d'activer le fond, de le mettre en pause et de gérer le lancement automatique ; ses libellés suivent la langue choisie. Sous Windows et Linux, un clic gauche affiche la fenêtre.
-- Linux : avec un pilote NVIDIA propriétaire, `WEBKIT_DISABLE_DMABUF_RENDERER=1` est appliqué automatiquement pour éviter les fenêtres vides de WebKitGTK.
+- Fermer la fenêtre la **masque** ; « Quitter Winterlight » arrête l’application et rétablit le fond système. Une seule instance à la fois.
+- **Lancement à l’ouverture de session** : agent de lancement macOS, clé `Run` de Windows ou fichier `.desktop` XDG ; démarrage sans fenêtre (`--background`).
+- **Zone de notification** : activer le fond, le mettre en pause, gérer le lancement automatique.
+- **Écran de veille** : fenêtre plein écran par moniteur après le délai choisi ; l’inactivité est lue par `CGEventSource` (macOS), `GetLastInputInfo` (Windows), Mutter, `org.freedesktop.ScreenSaver` ou `xprintidle` (Linux). Sous Windows, Winterlight peut aussi être déclaré comme économiseur système (`.scr`).
 
-### Pauses automatiques et ressources
+## Performances et ressources
 
-Le processus natif mesure toutes les 3 à 6 secondes, sans rien envoyer hors de l'appareil : alimentation (batterie ou secteur), application plein écran (Windows ; X11 via `xprop`), charge CPU, températures CPU et GPU (capteurs système, `nvidia-smi` lorsqu'il est présent), état thermique de macOS et mémoire résidente de Winterlight et de ses processus WebView (Windows et Linux ; sur macOS, les processus WebKit ne sont pas rattachés à l'application et ne sont pas comptés). Les règles réglables dans **Bureau et écrans** :
+Le processus natif mesure toutes les 3 à 6 secondes, sans rien envoyer hors de l’appareil : alimentation, application plein écran, charge et températures du CPU et du GPU, état thermique de macOS, mémoire de Winterlight. Les règles se règlent dans **Bureau et écrans** :
 
-- **Sur batterie** : passer au profil Économie, mettre en pause ou ne rien changer.
-- **Application en plein écran** : pause pendant un jeu, une vidéo ou une présentation.
-- **Température élevée** : pause au-delà de la limite GPU (85 °C par défaut) ou CPU (90 °C), ou si macOS signale un état thermique « sérieux » ; reprise 5 °C plus bas, après au moins 30 secondes.
-- **Processeur très sollicité** : pause au-delà du seuil de charge CPU choisi.
-- **Budget mémoire** (1 Gio par défaut) : au-delà, la qualité du bureau baisse par paliers (plafond de pixels, anticrénelage, textures, flocons) puis remonte sous 75 % du budget.
+| Règle | Effet |
+| --- | --- |
+| Sur batterie | Profil Économie, pause ou aucun changement |
+| Application en plein écran | Pause pendant un jeu, une vidéo ou une présentation |
+| Température élevée | Pause au-delà de la limite GPU (85 °C) ou CPU (90 °C), reprise 5 °C plus bas après 30 s |
+| Processeur très sollicité | Pause au-delà du seuil choisi |
+| Budget mémoire (1 Gio) | Baisse de qualité par paliers, puis remontée sous 75 % du budget |
 
-Les températures ne sont disponibles que si le système les expose ; sinon elles s'affichent « non mesurée » et la règle correspondante reste sans effet. Le **plafond de pixels** limite la taille des cibles de rendu HDR quel que soit l'écran (4K/5K), ce qui borne la mémoire graphique ; la consommation réelle dépend du pilote et n'a pas été mesurée sur toutes les configurations.
+Les profils vont de **Minimal** (10 i/s, 35 % de résolution, sans effets) à **Ultra** (120 i/s, 8,3 Mpx). Le **plafond de pixels** borne la mémoire graphique même sur un écran 4K ou 5K. L’adaptation automatique facultative réduit la résolution puis les flocons quand la cadence chute, et les remonte quand elle revient. Le rendu s’arrête quand la fenêtre est masquée, et démarre en pause si le système demande moins d’animations.
 
-Les profils vont de **Minimal** (10 i/s, 35 %, sans effets) à **Ultra** (120 i/s, 8,3 Mpx). La cadence est réglable de 5 à 144 i/s ; au-delà de 60 i/s, un écran à fréquence élevée est nécessaire. Le choix du GPU (intégré ou dédié) est transmis au navigateur intégré, qui reste libre de l'appliquer.
+## Langues et accessibilité
 
-### Écran de veille
+- Interface en **français, anglais, espagnol, allemand, italien, portugais, chinois simplifié et japonais**, choisie selon le système. Les dictionnaires (`src/locales/`) sont générés depuis `tools/i18n/*.psv` par `node tools/build_locales.mjs`.
+- **Premier lancement** : un assistant en quatre écrans règle la langue, le thème (Midnight Pine ou Snowlight), la scène, la qualité recommandée selon le matériel et, sur le bureau, le fond animé, le lancement automatique et les pauses. Il peut être relancé depuis **Apparence**.
+- Navigation complète au clavier, focus visible, libellés accessibles, contrastes vérifiés (design system), respect de la réduction des animations.
 
-- **Toutes plateformes** : « Démarrer après une inactivité de » ouvre une fenêtre plein écran par moniteur après le délai choisi ; toute saisie la ferme, et elle ne démarre pas pendant une application plein écran. L'inactivité est lue par `CGEventSource` (macOS), `GetLastInputInfo` (Windows) ou, sous Linux, Mutter, `org.freedesktop.ScreenSaver` puis `xprintidle`.
-- **Windows** : « Définir comme écran de veille Windows » copie l'exécutable en `%LOCALAPPDATA%\Winterlight\Winterlight.scr` et le déclare pour la session ; Windows le lance alors avec `/s` selon son propre délai. L'aperçu miniature (`/p`) n'est pas pris en charge.
-- **macOS et Linux** : les économiseurs système (`.saver`, xscreensaver) ne peuvent pas héberger cette application ; utilisez l'écran de veille intégré et désactivez celui du système pour éviter qu'il le recouvre.
+## Tests
 
-### Économiseur d'écran, présentation et fond fixe
+```sh
+npm test                                   # tests unitaires : réglages, scènes, précalcul, bibliothèque, éditeur…
+npx playwright install chromium && npm run test:e2e
+npm run test:native                        # application native macOS (ouvre brièvement une fenêtre de bureau)
+```
 
-- **Travelling lent et horloge** (`src/ambient-view.js`) : pendant l'écran de veille et le mode présentation, la vue glisse très lentement (panoramique-zoom composité par le GPU, valable pour le temps réel comme pour les boucles) et une horloge discrète se déplace chaque minute pour ménager les écrans. Les deux se règlent dans **Bureau et écrans**.
-- **Mode présentation** : bouton « Présentation » de l'aperçu ; plein écran sans interface, curseur masqué à l'arrêt, Échap pour quitter. Pratique sur une télévision ou un écran secondaire.
-- **Image fixe sur l'écran verrouillé** : une image de la scène devient le fond du système (macOS, Windows, Linux) ; le fond d'origine est rétabli quand l'option est désactivée.
+La CI ([Vérification](.github/workflows/ci.yml)) lance les tests unitaires, le build, les tests Playwright (SwiftShader), une boucle de fumée encodée puis relue par ffmpeg, et un build natif sans précalcul sur les trois systèmes. En CI, les dépendances s’installent par [`tools/ci-install.mjs`](tools/ci-install.mjs) : `npm ci` sans scripts, puis le binaire ffmpeg, avec plusieurs tentatives.
 
-### Rotation, personnalisation et bibliothèque
+## Publier une version
 
-- **Rotation des favoris** (`src/rotation.js`) : un fond différent par heure ou par jour parmi les favoris ; les « Décors d'hiver » favoris comptent pour leurs 16 compositions. Le choix est déterministe (même heure, même fond).
-- **Personnalisation** (`src/personal.js`) : un prénom écrit à la main sur l'étiquette d'un cadeau, et une photo dans le tableau au mur ou, à défaut, dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l'appareil.
-- **Bibliothèque partagée** (`src-tauri/src/library.rs`, section **Bibliothèque**) : les créations publiées dans `MP329COde/winterlight-library` se parcourent et s'installent sans ligne de commande ; chaque fichier est vérifié (sha256) et seuls la scène, ses modèles, ses sapins et sa boucle sont acceptés. Proposer une création : voir [docs/regles-bibliotheque.md](docs/regles-bibliotheque.md).
+### Mise en place (une fois)
 
-### Langues et première configuration
+1. Dépôt public de distribution : `gh repo create MP329COde/winterlight-releases --public`.
+2. Jeton *fine-grained* limité à ce dépôt, **Contents : Read and write**, enregistré avec `gh secret set RELEASES_TOKEN --repo MP329COde/winterlight`.
+3. Clé de signature des mises à jour : `gh secret set TAURI_SIGNING_PRIVATE_KEY --repo MP329COde/winterlight < ~/.tauri/winterlight.key`. **Ne jamais versionner la clé privée** : la perdre empêche toute mise à jour des installations existantes.
 
-L'interface est disponible en français, anglais, espagnol, allemand, italien, portugais, chinois simplifié et japonais (choix automatique selon le système). Les dictionnaires sont dans `src/locales/`, générés depuis `tools/i18n/*.psv` par `node tools/build_locales.mjs` ; `node tools/extract_strings.mjs` liste les textes de l'interface. Au premier lancement, un assistant règle la langue, le thème, la scène, la qualité recommandée selon le matériel détecté (GPU, cœurs, fréquence d'affichage) et, dans l'application de bureau, le fond animé, le lancement automatique, les pauses et l'écran de veille. Il peut être relancé depuis **Apparence**.
+### À chaque version
 
-### Installateurs et mises à jour
+1. Si le rendu a changé : `npm run bake` puis `npm run bake:push` (ou le workflow « Précalcul » dans Actions).
+2. Sur `main` : `npm run release -- 0.4.0`. La commande aligne la version dans `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml` et `Cargo.lock`, lance les tests, commite, étiquette `v0.4.0` et pousse.
+3. Le workflow [Publication](.github/workflows/release.yml) vérifie la version et les boucles, construit les installateurs des trois systèmes et publie la Release, avec `latest.json`, dans `winterlight-releases`.
+4. Mettre à jour le site : `node tools/site-media.mjs` (si les boucles ont changé) puis `node tools/deploy-site.mjs`.
 
-`npm run desktop:build` produit les installateurs personnalisés : NSIS multilingue avec bannière et panneau aux couleurs Winterlight (Windows, installation par utilisateur), DMG avec fond illustré (macOS), `.deb`, `.rpm` et AppImage (Linux). `python tools/installer_art.py` (Pillow) régénère les visuels de `src-tauri/installer/`.
+L’application vérifie les mises à jour au plus une fois par jour ; « Rechercher une mise à jour » force la vérification. Sous Linux, seule l’AppImage se met à jour seule. Détails : [docs/distribution.md](docs/distribution.md).
 
-Les mises à jour sont signées et publiées dans les Releases GitHub. Les installateurs et `latest.json` vont dans un **dépôt public de distribution**, séparé du code, `MP329COde/winterlight-releases`, que l'application interroge sans authentification. Elle interroge ensuite le dépôt principal en secours. Le guide complet est dans [docs/distribution.md](docs/distribution.md).
+## Site web
 
-**Mise en place**, une seule fois :
+Le site ([mp329code.github.io/winterlight-releases](https://mp329code.github.io/winterlight-releases/)) est dans `site/` : accueil, scènes, personnalisation pas à pas, développeurs, installation et règles de la bibliothèque. Il reprend le design system, et ses captures et extraits viennent de l’application réelle.
 
-1. Créer le dépôt public de distribution : `gh repo create MP329COde/winterlight-releases --public --description "Téléchargements de Winterlight"`.
-2. Créer un jeton d'accès *fine-grained* limité à ce dépôt, avec *Contents* en lecture et écriture, puis l'enregistrer : `gh secret set RELEASES_TOKEN --repo MP329COde/winterlight`.
-3. Enregistrer la clé de signature : `gh secret set TAURI_SIGNING_PRIVATE_KEY --repo MP329COde/winterlight < ~/.tauri/winterlight.key`. La clé actuelle n'a pas de mot de passe : `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` est inutile. **Ne jamais versionner la clé privée** : sa perte empêche toute mise à jour des installations existantes.
+| Commande | Rôle |
+| --- | --- |
+| `node tools/site-media.mjs` | Affiches et extraits vidéo des scènes, tirés de `baked/` |
+| `node tools/build-site.mjs [dossier]` | Assemble les pages (en-tête, pied de page, galerie) et construit la **démo** : l’application web elle-même, sous `demo/` |
+| `node tools/deploy-site.mjs` | Construit puis publie sur la branche `gh-pages` de `winterlight-releases` |
 
-**Publier une version** :
+## Dépannage
 
-1. Si le rendu a changé, lancer le workflow « Précalcul » (Actions → Précalcul → Run workflow) et attendre la fin.
-2. Lancer `npm run release -- 0.3.0` sur `main`. La commande aligne la version dans `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml` et `Cargo.lock`, lance les tests, commite, étiquette `v0.3.0` et pousse.
-3. Le workflow [Publication](.github/workflows/release.yml) vérifie la version, les secrets et les boucles, puis construit les installateurs des trois systèmes. Il publie ensuite la Release, avec `latest.json`, dans le dépôt de distribution. Une étiquette publie directement ; un lancement manuel crée un brouillon.
+| Problème | Solution |
+| --- | --- |
+| macOS : « impossible de vérifier » ou « endommagée » | Voir [Installer l’application](#installer-lapplication) |
+| Linux GNOME Wayland : pas de fond animé | GNOME ne fournit pas `wlr-layer-shell` : ouvrir une session X11 |
+| Linux NVIDIA : fenêtres vides | `WEBKIT_DISABLE_DMABUF_RENDERER=1` (appliqué automatiquement) |
+| Linux : pas d’icône dans la zone de notification | Dépend du bureau et de sa prise en charge des indicateurs ; la fenêtre reste utilisable |
+| Linux : vidéo noire en mode photographique | Installer `gstreamer1.0-libav` et `gstreamer1.0-plugins-good` |
+| Développement : scène en temps réel au lieu de la boucle | Aucune boucle locale : `npm run bake:pull` ou `npm run bake` |
+| Build : « boucle périmée » | Le rendu a changé : `npm run bake`, puis `npm run bake:push` |
+| CI : `Failed to download ffmpeg` (statut 618) | Géré par `tools/ci-install.mjs` (nouvelles tentatives) ; la publication n’installe pas ffmpeg |
+| Publication : `Resource not accessible by personal access token` | Le jeton `RELEASES_TOKEN` doit avoir **Contents : Read and write** sur `winterlight-releases` |
 
-L'application vérifie au plus une fois par jour et propose l'installation ; « Rechercher une mise à jour » force la vérification. Sous Linux, seule l'AppImage se met à jour elle-même ; les paquets `.deb` et `.rpm` passent par le gestionnaire de paquets.
+Pour signaler un problème : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues), en joignant le journal exporté depuis **Assistance** (100 événements au plus, sans données personnelles, jamais envoyé automatiquement).
+
+## Limites connues
+
+- Le moteur est un rendu temps réel suréchantillonné, pas un lancer de rayons : réflexions et éclairage indirect restent ceux de la chaîne PBR.
+- Le feu et la fumée sont une simulation simplifiée, pas une combustion physique complète ; la neige ne s’accumule pas et ses collisions sont approximatives.
+- Arbres et paysages sont procéduraux, pas des scans photogrammétriques.
+- La mémoire totale du processus et du GPU n’est pas mesurée sur macOS (processus WebKit non rattachés) ; les températures n’apparaissent que si le système les expose.
+- Le fond animé sous Windows et Linux doit encore être validé sur davantage de machines réelles.
+- L’audio est synthétique, pas enregistré.
+- Les installateurs ne sont pas signés par un certificat Apple ou Microsoft.
+
+## Licence
+
+Copyright © 2026 MP329COde. Winterlight est publié sous une **licence de code consultable** ([LICENSE](LICENSE)) :
+
+- ✅ utiliser l’application gratuitement ;
+- ✅ lire et modifier le code pour son usage personnel ;
+- ✅ créer un fork sur GitHub pour proposer des contributions au dépôt officiel ;
+- ❌ republier, redistribuer ou héberger le logiciel ou une version modifiée ;
+- ❌ le vendre, le louer ou l’intégrer à une offre payante ;
+- ❌ le publier sous un autre nom.
+
+Pour toute autorisation (redistribution, usage commercial) : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
+
+Les composants tiers gardent leur licence : three.js (MIT), Tauri (MIT / Apache-2.0), polices Inter, Cormorant Garamond et JetBrains Mono (SIL Open Font License ; Cormorant Garamond légèrement modifiée, voir `tools/fonts/`). Les créations de la bibliothèque partagée sont sous CC-BY-4.0 ou CC0-1.0, au choix de leur auteur.
