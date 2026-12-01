@@ -389,18 +389,23 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // Pierres moyennes à demi enfouies (20 à 35 cm) : elles peuplent la clairière entre les blocs.
   const stoneGeometry = createBoulderGeometry({ detail: quality === 'low' ? 4 : 7, seed: 63 });
   const stones = new THREE.InstancedMesh(stoneGeometry, rockMaterial, 16), o = new THREE.Object3D();
+  // Les pierres aussi gardent leur coussin de neige (sans lui, elles se lisaient comme des galets
+  // posés sur la neige plutôt qu'à demi enfouis dessous).
+  const stoneCaps = new THREE.InstancedMesh(buildCap(stoneGeometry, .26), capMaterial, 16);
   for (let i = 0; i < stones.count; i++) {
     const r = k => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     const x = (r(1) * 2 - 1) * 10, z = -1.5 - r(2) * 17, s = .2 + r(3) * .17;
-    o.position.set(x, forestGroundHeight(x, z) - s * .18, z);
+    o.position.set(x, forestGroundHeight(x, z) - s * .3, z);
     o.rotation.set((r(4) - .5) * .6, r(5) * 6.3, (r(6) - .5) * .6);
     o.scale.set(s * (1 + r(7) * .5), s * (.7 + r(8) * .4), s);
-    o.updateMatrix(); stones.setMatrixAt(i, o.matrix);
+    o.updateMatrix(); stones.setMatrixAt(i, o.matrix); stoneCaps.setMatrixAt(i, o.matrix);
     stones.setColorAt(i, new THREE.Color().setScalar(.8 + r(9) * .35));
   }
   stones.castShadow = stones.receiveShadow = true;
   stones.computeBoundingSphere();
-  rocks.add(stones);
+  stoneCaps.castShadow = stoneCaps.receiveShadow = true;
+  stoneCaps.computeBoundingSphere();
+  rocks.add(stones); rockSnow.add(stoneCaps);
   for (const batch of rockBatches) for (let k = 0; k < MAX_BOULDERS; k++) batch.setColorAt(k, new THREE.Color(1, 1, 1));
   // Teinte propre à chaque bloc (lichen, oxydation, grain plus ou moins clair).
   const rockTone = new THREE.Color();
