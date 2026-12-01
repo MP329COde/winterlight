@@ -9,6 +9,7 @@ import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
 import { createAmbientView } from './ambient-view.js';
+import { posterUrls } from './photo-store.js';
 import { startOnboarding } from './onboarding.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
@@ -664,6 +665,16 @@ $('rotation').addEventListener('change', event => {
   rotationPeriodKey = null; applyRotation(true);
 });
 applyRotation(true);
+// Vignettes des cartes de scènes : affiches des boucles précalculées, chargées en différé.
+posterUrls().then(posters => {
+  document.querySelectorAll('[data-scene-card]').forEach(card => {
+    const url = posters[card.dataset.sceneCard];
+    if (!url) return;
+    const image = new Image();
+    image.onload = () => { card.style.setProperty('--poster', `url("${url}")`); card.classList.add('has-poster'); };
+    image.src = url;
+  });
+}).catch(() => {});
 // Personnalisation : prénom (appliqué à la saisie) et photo réduite, conservée sur l'appareil.
 $('giftName').addEventListener('input', event => { settings = { ...settings, giftName: event.target.value }; update(); });
 $('framePhoto-pick').addEventListener('click', () => $('framePhoto-file').click());

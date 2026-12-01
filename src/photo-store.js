@@ -119,5 +119,17 @@ export function markBroken(source) {
   if (typeof dir === 'string' && SAFE.test(dir)) broken.add(dir);
 }
 
+// Affiche de chaque scène (vignette des cartes de l'application) : { scène: URL }. Pour les
+// « Décors d'hiver », la première composition.
+export async function posterUrls() {
+  const entries = [...await shippedEntries(), ...libraryLoops];
+  const result = {};
+  for (const entry of entries) {
+    if (result[entry.scene] || (entry.scene === 'photo' && (entry.settings?.photoIndex ?? 0) !== 0)) continue;
+    result[entry.scene] = await urlFor(entry, `${entry.dir}/poster.webp`);
+  }
+  return result;
+}
+
 // Pour les tests : oublie l'index chargé.
 export function resetShipped() { shipped = null; resolverPromise = null; broken.clear(); }

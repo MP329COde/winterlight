@@ -196,3 +196,14 @@ progress::-moz-progress-bar { background: var(--accent-primary); }
 .hero.presenting canvas { width: 100%; height: 100%; }
 .preview-expand.presentation-button { right: 150px; }
 @media (max-width: 560px) { .preview-expand.presentation-button { right: 56px; } }
+
+/* Cartes de scènes illustrées par l'affiche de leur boucle : image en haut, texte lisible dessous */
+.scene-card.has-poster { overflow: hidden; }
+.scene-card.has-poster .scene-choice { padding-top: calc(clamp(96px, 11vw, 150px) + 14px); position: relative; }
+.scene-card.has-poster .scene-choice::before { content: ""; position: absolute; inset: 0 0 auto 0; height: clamp(96px, 11vw, 150px);
+  background: var(--poster) center / cover no-repeat; border-radius: var(--radius-card) var(--radius-card) 0 0;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent);
+  transition: transform .6s var(--ease-standard, ease); }
+.scene-card.has-poster:hover .scene-choice::before { transform: scale(1.03); }
+.scene-card.has-poster .scene-choice[aria-pressed="true"]::before { box-shadow: inset 0 0 0 2px var(--accent-primary); }
+@media (prefers-reduced-motion: reduce) { .scene-card.has-poster:hover .scene-choice::before { transform: none; } }
