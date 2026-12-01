@@ -615,13 +615,21 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   if (room) root.add(createSconce(-roomSpec.width / 2, 3.15, 1.5));
 
   // Panier de bûches à côté de l'âtre.
-  const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [3,1]), roughness: .88 });
+  const wicker = new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', {}, [7,2]), roughness: .88 });
   const crateWood = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.5,.32,.18], planks: 1 }), roughness: .86 });
   const baskets = new THREE.Group();
   baskets.name = 'log-basket';
   baskets.position.set(-2.6, 0, -2.2); root.add(baskets);
-  const basket = addMesh(baskets, new THREE.CylinderGeometry(.42, .36, .45, 28, 1, true), wicker, 0, .225, 0);
+  const basket = addMesh(baskets, new THREE.CylinderGeometry(.42, .36, .45, 40, 1, true), wicker, 0, .225, 0);
   basket.name = 'wicker'; wicker.side = THREE.DoubleSide;
+  // Fond tressé, bord roulé et deux anses : un panier complet, pas un simple tube.
+  addMesh(basket, new THREE.CircleGeometry(.36, 40).rotateX(-Math.PI / 2), wicker, 0, -.215, 0);
+  addMesh(basket, new THREE.TorusGeometry(.42, .022, 8, 56).rotateX(Math.PI / 2), wicker, 0, .225, 0);
+  addMesh(basket, new THREE.TorusGeometry(.36, .016, 6, 48).rotateX(Math.PI / 2), wicker, 0, -.215, 0);
+  for (const side of [-1, 1]) {
+    const handle = addMesh(basket, new THREE.TorusGeometry(.085, .016, 8, 20, Math.PI), wicker, side * .43, .19, 0);
+    handle.rotation.set(0, Math.PI / 2, side * -.25);
+  }
   const rack = new THREE.Group(), basketCrate = new THREE.Group();
   rack.name = 'iron'; basketCrate.name = 'crate'; baskets.add(rack, basketCrate);
   const hoop = new THREE.TorusGeometry(.42, .024, 10, 48, Math.PI);
@@ -638,8 +646,14 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Cinq bûches construites, trois visibles par défaut (basketModel.fill règle le nombre affiché).
   const spare = createBurningLogs(textures, { count: 5, burning: false, name: 'spare-log' });
   spare.root.name = 'spare-logs';
-  spare.root.scale.setScalar(.45);
-  spare.root.position.set(-2.6, .12, -1.25);
+  // Rangées dans le panier (fond à 4 cm), légèrement tournées : elles dépassent du bord comme
+  // un vrai panier rempli, au lieu de traîner devant sur le plancher.
+  spare.root.scale.setScalar(.34);
+  // Les bûches sont bâties dans le repère du foyer (centrées en z = -2,2, y ≈ 0,42) : recentrées
+  // sur l'origine pour tourner et se poser dans le panier.
+  spare.root.children.forEach(log => { log.position.z += 2.2; log.position.y -= .42; });
+  spare.root.position.set(-2.6, .3, -2.2);
+  spare.root.rotation.y = .55;
   root.add(spare.root);
 
   // Bougies : cire translucide éclairée par la flamme, coulures, mèche noircie et halo.
@@ -1008,7 +1022,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         // ensemble vers la droite juste assez pour libérer la place.
         const shift = bp.side === 'right' && s.basketModel !== 'none' ? Math.max(0, x + .61 * bp.scale + .05 - 2.04) : 0;
         tree.root.position.x = 3.6 + shift; gifts.position.x = shift;
-        spare.root.position.x = x; spare.root.scale.setScalar(.45 * bp.scale);
+        spare.root.position.set(x, .3 * bp.scale, -2.2); spare.root.scale.setScalar(.34 * bp.scale);
         const logs = Math.min(spare.root.children.length, Math.round(3 * bp.fill));
         spare.root.children.forEach((log, i) => { log.visible = i < logs; });
         tintColor.set(bp.tint);
