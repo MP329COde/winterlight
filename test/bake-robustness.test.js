@@ -93,7 +93,7 @@ async function withEditor(script, run) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try { await run({ base, marker, middleware }); }
-  finally { middleware.stop(); server.close(); await rm(dir, { recursive: true, force: true }); }
+  finally { middleware.stop(); server.close(); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } // un précalcul arrêté peut encore écrire un instant
 }
 const post = (base, path, signal) => fetch(base + path, { method: 'POST', headers: { 'X-Winterlight-Editor': '1' }, signal });
 const waitFor = async (check, ms = 5000) => {
