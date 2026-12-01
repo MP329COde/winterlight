@@ -637,5 +637,12 @@
  "Ce que j’ai vu :": "Lo que vi:",
  "Ce que j’attendais :": "Lo que esperaba:",
  "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Registro: adjunte el archivo winterlight-journal.json que acaba de guardarse.",
- "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Registro guardado. Adjúntelo al informe que se abre."
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Registro guardado. Adjúntelo al informe que se abre.",
+ "Affichage": "Pantalla",
+ "Simple": "Simple",
+ "Avancé": "Avanzado",
+ "Sombre": "Oscuro",
+ "Clair": "Claro",
+ "Selon votre ordinateur": "Según su ordenador",
+ "Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.": "Simple: lo esencial para componer su ambiente. Avanzado: calibrado, rendimiento, renderizado detallado y límites del escritorio."
 }

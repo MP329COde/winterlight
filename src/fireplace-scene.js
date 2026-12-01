@@ -7,7 +7,7 @@ import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
 import { createHearthFacing } from './hearth.js';
-import { selectVariant, decorParams } from './decor-models.js';
+import { selectVariant, decorParams, decorBase } from './decor-models.js';
 import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -256,6 +256,7 @@ const roomShadingChunk = `
   uniform vec3 roomFirePos;
   uniform float roomFire;
   uniform vec4 roomBox; // demi-largeur, z du mur du fond, hauteur, profondeur
+  uniform float roomPlanks; // 1 : parquet d'origine à rangs de lames ; 0 : autre sol choisi
   float roomHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float roomNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
@@ -289,7 +290,7 @@ function roomShading(material, uniforms, { plaster = false, planks = false } = {
             float row = floor(vMapUv.y * 8.0), tileX = floor(vMapUv.x);
             float h = roomHash(vec2(row + 17.0 * floor(vMapUv.y), tileX * 3.1));
             float g = roomHash(vec2(row * 1.7, tileX + 5.0));
-            diffuseColor.rgb *= mix(vec3(.8, .8, .84), vec3(1.16, 1.07, .96), h) * (.92 + .16 * g);
+            diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(.8, .8, .84), vec3(1.16, 1.07, .96), h) * (.92 + .16 * g), roomPlanks);
           #endif` : ''}
           // Occlusion des angles et jonctions.
           float occ = mix(.55, 1.0, smoothstep(.0, .9, p.y));
@@ -315,7 +316,8 @@ function roomShading(material, uniforms, { plaster = false, planks = false } = {
 
 // Finitions de la pièce : plinthes moulurées sur trois murs, chambranle et appui de fenêtre épais.
 function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight, hearth) {
-  const uniforms = { roomFirePos: { value: new THREE.Vector3() }, roomFire: { value: 0 }, roomBox: { value: new THREE.Vector4(width / 2, wallZ, 7, depth) } };
+  const uniforms = { roomFirePos: { value: new THREE.Vector3() }, roomFire: { value: 0 }, roomBox: { value: new THREE.Vector4(width / 2, wallZ, 7, depth) }, roomPlanks: { value: 1 } };
+  room.setSurfaces.onChange = floorId => { uniforms.roomPlanks.value = floorId === 'classic' ? 1 : 0; };
   const update = () => {
     fireLight.getWorldPosition(uniforms.roomFirePos.value);
     uniforms.roomFire.value = hearth.visible && fireLight.visible ? fireLight.intensity * .012 : 0;
@@ -327,6 +329,8 @@ function refineRoom(root, room, { width, depth, wallZ, window: win }, fireLight,
   floorMaterial.roughness = .46;
   // Sous le vernis, le fil du bois se lit à la couleur, à peine au relief : reflet lisse, non bosselé.
   floorMaterial.normalScale.setScalar(.35);
+  // Parquet d'origine tel que retouché ici : c'est lui que rétablit le choix « classic ».
+  Object.assign(room.surfaces.floor.base, { roughness: floorMaterial.roughness, normalScale: floorMaterial.normalScale.clone() });
   room.floor.onBeforeRender = update;
   // Plinthe d'origine : remplacée par une plinthe plus haute, peinte, à moulure.
   let sill = null, frame = null;
@@ -396,6 +400,13 @@ function createSconce(wallX, y, z) {
   glow.rotation.y = Math.PI / 2; glow.position.set(.006, 0, 0); glow.userData.noAO = true;
   group.add(glow);
   return group;
+}
+
+// Consommation des bougies au fil de la journée (réglage candleBurn) : pleines à 6 h, 25 % à minuit
+// et jusqu'à 6 h, linéaire entre les deux.
+export function candleBurnFraction(date) {
+  const h = date.getHours() + date.getMinutes()/60;
+  return h >= 6 && h < 24 ? 1 - .75*(h - 6)/18 : .25;
 }
 
 export function createFireplaceScene(scene, { textures, cabin = false, settings, quality = 'medium' }) {
@@ -749,6 +760,20 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       candleBodies.push({ candle, body, thread, flame: holder, foot, cup, light, height });
     });
   }
+  // Hauteur de chaque bougie : pleine, ou consumée par la base (candleBurn ∈ [.25, 1]). La mèche, la
+  // flamme et la lumière suivent le bout ; applyDecor rejoue ce placement après chaque reconstruction.
+  let candleStyle = { sy: 1, radius: 1, lift: 0, hpHeight: 1 }, candleBurn = 1;
+  function placeCandles() {
+    const { sy, radius, lift, hpHeight } = candleStyle;
+    for (const { body, thread, flame, light, height } of candleBodies) {
+      const h = height*sy*candleBurn;
+      body.scale.set(radius, sy*candleBurn, radius);
+      body.position.y = h/2 + lift;
+      const top = lift + h;
+      thread.position.y = top - .02; flame.position.y = top - .002;
+      light.position.y = 3.7 + (top + .16) / hpHeight;
+    }
+  }
   buildCandles(0, 1, 1, false);
   let candleKey = '0|1|1|false';
   hearth.add(candles);
@@ -992,7 +1017,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   return {
     hearth, fire, fireMaterial, fireLight, burningLogs, emberMaterial, moon, hemisphere, tree, gifts, cabin: cabinEnvironment, view: room?.view,
     reflections, cat, cocoa,
-    roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs },
+    roomDetails: { planks: floor, candles, candleFlames, candleLights, garland, garlandMaterial, garlandBulbs,
+      setCandleBurn(fraction) {
+        const next = THREE.MathUtils.clamp(fraction, .25, 1);
+        if (next === candleBurn) return;
+        candleBurn = next; placeCandles();
+      } },
     applyDecor(s) {
       const hp = params(s, 'hearthModel'), cp = params(s, 'candleModel'), gp = params(s, 'garlandModel');
       const bp = params(s, 'basketModel'), lp = params(s, 'logModel');
@@ -1044,6 +1074,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         basketKey = bkey;
       }
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
+      room?.setSurfaces({ floor: decorBase('floorModel', s.floorModel), wall: decorBase('wallModel', s.wallModel), floorParams: decorParams(s, 'floorModel'), wallParams: decorParams(s, 'wallModel') });
       candles.visible = s.candles;
       const ckey = [cp.count, cp.heightMin, cp.heightMax, cp.drips].join('|');
       if (ckey !== candleKey) { buildCandles(cp.count, cp.heightMin, cp.heightMax, cp.drips); candleKey = ckey; }
@@ -1054,18 +1085,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       cat.scale.set(1.15 / hp.width, 1.15 / hp.height, 1.15 / hp.depth); cocoa.scale.set(...inverse);
       // Pierre du foyer : 0,14 m sous le repère de la cheminée, quelle que soit sa hauteur.
       cat.position.y = cocoa.position.y = .14;
-      for (const { candle, body, thread, flame, foot, cup, light, height } of candleBodies) {
-        const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
-        const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
+      const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives';
+      const sy = taper ? 1.45 : votive ? .32 : 1, radius = taper ? .55 : 1;
+      candleStyle = { sy, radius, lift: taper ? .06 : 0, hpHeight: hp.height };
+      for (const { candle, foot, cup, flame } of candleBodies) {
         candle.scale.set(...inverse);
         foot.visible = taper; cup.visible = votive;
-        body.scale.set(radius, sy, radius);
-        body.position.y = height*sy/2 + (taper ? .06 : 0);
-        const top = body.position.y + height*sy/2;
-        thread.position.y = top-.02; flame.position.y = top-.002;
         flame.scale.setScalar(Math.sqrt(Math.max(0, cp.flameIntensity)));
-        light.position.y = 3.7 + (top + .16) / hp.height;
       }
+      placeCandles();
       const gkey = [gp.density, gp.bulbCount, gp.sag, gp.foliageTint].join('|');
       if (gkey !== garlandKey) { buildGarland(gp.density, gp.bulbCount, gp.sag, gp.foliageTint); garlandKey = gkey; }
       bulbTint.set(gp.bulbColor);

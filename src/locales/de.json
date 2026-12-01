@@ -637,5 +637,12 @@
  "Ce que j’ai vu :": "Was ich gesehen habe:",
  "Ce que j’attendais :": "Was ich erwartet habe:",
  "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Protokoll: Fügen Sie die Datei winterlight-journal.json bei, die soeben gespeichert wurde.",
- "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Protokoll gespeichert. Fügen Sie es der sich öffnenden Meldung bei."
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Protokoll gespeichert. Fügen Sie es der sich öffnenden Meldung bei.",
+ "Affichage": "Anzeige",
+ "Simple": "Einfach",
+ "Avancé": "Erweitert",
+ "Sombre": "Dunkel",
+ "Clair": "Hell",
+ "Selon votre ordinateur": "Wie auf Ihrem Computer",
+ "Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.": "Einfach: das Wesentliche, um Ihre Stimmung zu gestalten. Erweitert: Farbkorrektur, Leistung, detailliertes Rendering und Grenzen des Desktops."
 }

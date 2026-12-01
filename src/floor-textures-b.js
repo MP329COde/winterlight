@@ -1,0 +1,144 @@
+import { tileNoise, fbm, buildPbr } from './textures.js';
+
+// Générateurs PBR procéduraux pour les sols (second lot), sur le modèle de src/wall-textures.js.
+// Chaque motif est tuilable (périodique en u, v ∈ [0, 1[) et renvoie la même structure
+// que buildPbr : albédo, hauteur (0-1, joints bas) et rugosité.
+
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function hash2(x, y, seed) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+export const floorGeneratorsB = {
+  // Dallage en pierre calcaire de tailles variées (opus romain) : rangées de dalles à largeurs
+  // permutées selon la rangée, joints fins, petites variations de teinte et veinules.
+  flagstone(size, { tone = [.8, .74, .62], seed = 41 } = {}) {
+    const rows = 5, widths = [.42, .23, .35];
+    return buildPbr(size, (u, v) => {
+      const y = v * rows, row = Math.floor(y), fy = y - row;
+      const shift = hash2(row, 1, seed);
+      const first = Math.floor(hash2(row, 0, seed) * 3);
+      const x = (u + shift) % 1;
+      // Rangée : dalles de largeurs w0, w1, w2 décalées de « first » ; on trouve la dalle qui contient x.
+      let start = 0, cell = 0, w = widths[first];
+      for (let k = 0; k < 3; k++) {
+        const wk = widths[(first + k) % 3];
+        if (x < start + wk) { cell = k; w = wk; break; }
+        start += wk;
+      }
+      const fx = x - start;
+      const id = hash2(row, cell + 2, seed);
+      const edge = Math.min(Math.min(fx, w - fx), Math.min(fy, 1 - fy) * 1.6);
+      const joint = smooth(.006, .016, edge);
+      const bevel = smooth(.004, .04, edge);
+      // Teinte par dalle (±8 %), faible variation douce, grain fin et rares fossiles sombres.
+      const cloud = fbm(u * 6, v * 6, [6, 6], 4, seed + 1);
+      const grain = fbm(u * 240, v * 240, [240, 240], 3, seed + 3);
+      const fleck = smooth(.8, .92, tileNoise(u * 150, v * 150, [150, 150], seed + 4));
+      const tint = 1 + .08 * (2 * id - 1);
+      const stone = tone.map((c, i) => c * tint * (.97 + .04 * cloud) * (.96 + .08 * grain) * (1 - .45 * fleck));
+      const jointColor = [.36, .35, .33].map(c => c * (.85 + .2 * grain));
+      const c = stone.map((x, i) => mix(jointColor[i], x, joint));
+      const height = joint * (.35 + .6 * bevel) + .03 * grain + .02 * cloud;
+      const roughness = mix(.9, .72 + .08 * grain + .05 * id, joint);
+      return [...c, height, roughness];
+    }, { normalStrength: 2 });
+  },
+
+  // Grandes dalles de marbre blanc veiné : 2 × 2 dalles par tuile, veines grises sinueuses
+  // (sinus déformé par un fbm périodique), joints fins entre dalles.
+  marble(size, { tone = [.93, .92, .9], vein = [.5, .5, .52], seed = 42 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const slabX = (u * 2) % 1, slabY = (v * 2) % 1;
+      const edge = Math.min(Math.min(slabX, 1 - slabX), Math.min(slabY, 1 - slabY));
+      const joint = smooth(.004, .012, edge);
+      // Domain warping périodique : deux familles de veines (épaisse et fine) sur phases déformées.
+      const warpA = fbm(u * 2, v * 2, [2, 2], 5, seed) - .5;
+      const warpB = fbm(u * 2, v * 2, [2, 2], 4, seed + 1) - .5;
+      const a = 2 * Math.PI * (3 * u + v + 1.4 * warpA);
+      const b = 2 * Math.PI * (u - 4 * v + 1.2 * warpB);
+      const thick = .03 + .06 * fbm(u * 4, v * 4, [4, 4], 3, seed + 3);
+      const main = 1 - smooth(0, thick, Math.abs(Math.sin(a)));
+      const fine = .6 * (1 - smooth(0, .012, Math.abs(Math.sin(b))));
+      // Intensité variable le long de la veine ; quelques veines légèrement dorées.
+      const along = .35 + .65 * fbm(u * 3, v * 3, [3, 3], 3, seed + 4);
+      const veinAmt = Math.min(1, (main + fine) * along);
+      const cloud = fbm(u * 4, v * 4, [4, 4], 4, seed + 1);
+      const gold = smooth(.55, .8, fbm(u * 5, v * 5, [5, 5], 2, seed + 6));
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
+      const slabTone = .97 + .03 * cloud;
+      const veinCol = vein.map((c, i) => mix(c, [.78, .62, .36][i], gold));
+      const veined = tone.map((c, i) => mix(c * slabTone, veinCol[i] * (.9 + .1 * grain), veinAmt * .8));
+      const jointColor = [.62, .62, .63];
+      const c = veined.map((x, i) => mix(jointColor[i], x, joint) * (.98 + .02 * grain));
+      const height = joint * (.7 + .2 * cloud) + .02 * grain;
+      const roughness = mix(.6, .14 + .04 * grain + .03 * cloud, joint);
+      return [...c, height, roughness];
+    }, { normalStrength: 1.2 });
+  },
+
+  // Béton ciré : nuages subtils de ton, grain très fin, quasiment plat (très peu de relief).
+  concrete(size, { tone = [.56, .55, .53], seed = 43 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const clouds = fbm(u * 3, v * 3, [3, 3], 5, seed);
+      const mottle = fbm(u * 8, v * 8, [8, 8], 3, seed + 1);
+      const grain = tileNoise(u * 240, v * 240, [240, 240], seed + 2);
+      const trowel = fbm(u * 5, v * 2, [5, 2], 3, seed + 3);
+      const s = (.92 + .12 * (clouds - .5)) * (.97 + .04 * (mottle - .5)) * (.98 + .03 * grain);
+      const c = tone.map((x, i) => x * s * (1 + .02 * (i === 0 ? 1 : -1) * (trowel - .5)));
+      const height = .04 * clouds + .02 * mottle + .015 * grain + .01 * trowel;
+      const roughness = .4 + .05 * (mottle - .5) + .03 * grain - .02 * trowel;
+      return [...c, height, roughness];
+    }, { normalStrength: .5 });
+  },
+
+  // Moquette en laine : grain fin de boucles, légères variations de teinte, rugosité très élevée.
+  carpet(size, { tone = [.42, .36, .3], seed = 44 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u * 4, v * 4, [4, 4], 3, seed);
+      const loop = tileNoise(u * 384, v * 384, [384, 384], seed + 1);
+      const fibre = tileNoise(u * 640, v * 640, [640, 640], seed + 2);
+      const weave = Math.abs(Math.sin(Math.PI * 2 * 96 * u)) * Math.abs(Math.sin(Math.PI * 2 * 96 * v));
+      const s = (.86 + .14 * n) * (.9 + .1 * loop) * (.94 + .06 * fibre) * (.96 + .04 * weave);
+      const c = tone.map(x => x * s);
+      const height = .25 * loop + .15 * fibre + .1 * weave - .05 * (1 - n);
+      const roughness = .95 - .03 * loop + .02 * (1 - fibre);
+      return [...c, height, roughness];
+    }, { normalStrength: 1.5 });
+  },
+
+  // Carreaux de ciment : 4 × 4 par tuile, rosace à huit pétales (deux couleurs) sur fond clair,
+  // joints fins entre carreaux et filet d'angle.
+  cementtile(size, { bg = [.9, .87, .78], petal = [.2, .34, .5], core = [.7, .3, .22], seed = 45 } = {}) {
+    const cells = 4;
+    return buildPbr(size, (u, v) => {
+      const x = u * cells, y = v * cells;
+      const cx = Math.floor(x), cy = Math.floor(y);
+      const lu = x - cx - .5, lv = y - cy - .5;
+      const edge = .5 - Math.max(Math.abs(lu), Math.abs(lv));
+      const joint = smooth(.01, .03, edge);
+      const r = Math.hypot(lu, lv), angle = Math.atan2(lv, lu);
+      // Pétales : rayon modulé par cos(8θ) ; cœur circulaire et anneau fin autour.
+      const petalR = .27 + .1 * Math.cos(8 * angle) * (.5 + .5 * smooth(.1, .3, r));
+      const inPetal = smooth(.012, -.012, r - petalR);
+      const inCore = smooth(.012, -.012, r - .08);
+      const ring = smooth(.012, .0, Math.abs(r - .4)) * .5;
+      const corner = smooth(.03, .0, Math.abs(Math.abs(lu) - .42) + Math.abs(Math.abs(lv) - .42)) * .4;
+      const id = hash2(cx, cy, seed);
+      const n = fbm(u * 8, v * 8, [8, 8], 3, seed + 1);
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
+      const s = (.95 + .05 * n) * (.97 + .03 * grain) * (.98 + .04 * id);
+      const base = bg.map(c => c * s);
+      const motif = petal.map((c, i) => mix(base[i], c * s, inPetal * .9));
+      const centre = core.map((c, i) => mix(motif[i], c * s, inCore));
+      const c = centre.map((x, i) => mix(base[i] * .75, mix(x, base[i] * .75, ring + corner), joint));
+      const height = joint * (.25 + .3 * (inPetal + inCore)) + .02 * grain + .01 * n;
+      const roughness = mix(.9, .45 + .08 * grain + .04 * n, joint);
+      return [...c, height, roughness];
+    }, { normalStrength: 1.2 });
+  },
+};

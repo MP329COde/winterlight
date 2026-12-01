@@ -78,6 +78,9 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px et reste sur l’appareil.
 - **Chocolat chaud** : la tasse fume puis refroidit comme une vraie (une tasse fraîche toutes les 45 minutes), reste toujours fumante, ou n’a pas de vapeur.
+- **Sol et murs** : 11 sols (parquet à lames ou à chevrons, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 13 revêtements muraux (badigeon, rayures, toile de Jouy, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
+- **Bougies qui se consument** au fil de la journée (option `candleBurn`) : pleines à 6 h, au quart de leur hauteur à minuit.
+- **Mode Simple / Avancé** (`uiMode`) : le mode Simple masque l’étalonnage, les performances et les limites du bureau.
 - **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.

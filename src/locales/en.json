@@ -637,5 +637,12 @@
  "Ce que j’ai vu :": "What I saw:",
  "Ce que j’attendais :": "What I expected:",
  "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "Log: attach the winterlight-journal.json file that has just been saved.",
- "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Log saved. Attach it to the report that opens."
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "Log saved. Attach it to the report that opens.",
+ "Affichage": "Display",
+ "Simple": "Simple",
+ "Avancé": "Advanced",
+ "Sombre": "Dark",
+ "Clair": "Light",
+ "Selon votre ordinateur": "Follows your computer",
+ "Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.": "Simple: the essentials for composing your mood. Advanced: colour grading, performance, detailed rendering and desktop limits."
 }

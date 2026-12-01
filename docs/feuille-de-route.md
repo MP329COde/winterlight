@@ -14,13 +14,14 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🔴 Lumière des bougies beaucoup trop forte.
 - [ ] 🟠 Éclairage inégal : éléments trop sombres ou trop clairs, lumières non activables sur certains objets ; l'éclairage doit tenir compte des obstacles.
 - [ ] 🟢 Chat à remodéliser (silhouette, pelage).
-- [ ] 🟢 Lune plus réaliste ; neige découpée hors de l'éditeur.
+- [x] 🟢 Lune plus réaliste (mers, cratères, rayons de Tycho et Copernic).
+- [ ] 🟢 Neige découpée hors de l'éditeur.
 
 ## Lot 2 — Interface de l'application
 
 - [x] 🔴 Défilement infini vers le haut.
 - [x] 🟠 Une page par section (Scènes, Personnalisation, Performances…) au lieu d'une seule longue page.
-- [ ] 🟠 Mode simple / mode avancé ; thème clair, sombre, système plus visible.
+- [x] 🟠 Mode simple / mode avancé ; thème clair, sombre, système plus visible.
 - [x] 🟠 Icône de barre des menus macOS monochrome (modèle « template »), comme les autres.
 - [x] 🟠 Journal local caché dans un sous-menu d'assistance, avec « Signaler un bug » qui joint le journal.
 - [ ] 🟠 Chevauchements et adaptation à toutes les tailles d'écran.
@@ -32,9 +33,10 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [ ] 🟠 Photo du cadre : choix, recadrage (zoom, position), nom.
 - [ ] 🟠 Cadeaux : plusieurs dizaines, nom, papier, ruban, taille, position.
 - [ ] 🟠 Guirlandes : couleur par segment ou par LED, motifs.
-- [ ] 🟠 Murs (10+ styles), sols (10 à 15 : parquets, carrelages, pierre…), reflets, réalisme.
+- [x] 🟠 Murs (12 styles + celui d'origine), sols (10 + parquet d'origine) avec teinte, taille du motif et brillance.
 - [ ] 🟠 Lumière de la pièce : intensité, teinte, sources.
-- [ ] 🟠 Cheminée entièrement personnalisable ; bougies (cire, taille, flamme, **consumation au fil de la journée** si activée), chandeliers.
+- [x] 🟠 Bougies qui se consument au fil de la journée (option).
+- [ ] 🟠 Cheminée entièrement personnalisable ; chandeliers.
 - [ ] 🟢 Préréglages de personnalisation exportables et importables.
 
 ## Lot 4 — Éditeur
@@ -50,7 +52,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [ ] 🟠 Lumières de la pièce et soleil réglables dans l'éditeur.
 - [ ] 🟠 Atelier unique pour **tous** les modèles (bûches, cheminée, bougies, maisons…), facile à trouver.
 - [ ] 🟠 Modes simple, avancé et expert.
-- [ ] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
+- [x] 🟢 Maisons plus réalistes (fenêtres vitrées à croisillons, porte en bois).
 - [ ] 🟢 Neige qui s'accumule et grossit ; bonhommes de neige plus variés.
 - [ ] 🟢 Avant / après plus complet ; plus de variantes pour chaque modèle.
 

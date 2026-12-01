@@ -181,6 +181,12 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTim
   scene.add(group);
 }
 
+// Côté (m) d'une tuile de texture de revêtement, pour des briques, lames et carreaux à l'échelle réelle.
+const SURFACE_TILE = {
+  herringbone: 1.2, wideplanks: 2.4, checker: 1.6, terracotta: 1, slate: 2, flagstone: 2.4, marble: 1.6, concrete: 3, carpet: 1, cementtile: .8,
+  brickwall: .9, whitebrick: .9, logwall: 1.5, stonewall: 1.6, shiplap: 1.2, beadboard: 1, stripes: 1.4, toile: 1.2,
+  limewash: 2.4, velvet: 1.2, tadelakt: 2.4, concretewall: 2.4
+};
 export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7, wallZ = -5, window: windowSpec, quality = 'medium', wallpaper = false, dressing = false, lifeTime = null, reflections = null } = {}) {
   const floorSet = textures.pbr('planks', { tone: [.4, .25, .14], planks: 8 }, [width/2.4, depth/1.6]);
   // Parquet vitrifié satiné : la carte de rugosité module ce plafond (fil du bois plus mat que le vernis).
@@ -289,7 +295,38 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; sill.name = 'window-sill'; scene.add(sill);
     if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime });
   }
-  return { floor, wall, plaster, view };
+  // Revêtements choisis (floorModel / wallModel) : les textures sont échangées sur les matériaux
+  // existants (les ombrages ajoutés ensuite par les scènes, comme roomShading, restent en place).
+  const original = material => ({ map: material.map, normalMap: material.normalMap, roughnessMap: material.roughnessMap,
+    bumpMap: material.bumpMap, color: material.color.clone(), roughness: material.roughness, normalScale: material.normalScale.clone() });
+  const surfaces = { floor: { material: floor.material, base: original(floor.material), id: 'classic', key: '', size: [width, depth], tile: 2.4 },
+    wall: { material: plaster, base: original(plaster), id: 'classic', key: '', size: [width, height], tile: 2.2 } };
+  const applySurface = (surface, id, params = {}) => {
+    const tint = params.tint || '#ffffff', scale = params.scale || 1, gloss = params.gloss ?? 1;
+    const key = `${id}|${tint}|${scale}|${gloss}`;
+    if (key === surface.key) return false;
+    surface.key = key; surface.id = id;
+    const m = surface.material, base = surface.base;
+    if (id === 'classic' || !id) {
+      Object.assign(m, { map: base.map, normalMap: base.normalMap, roughnessMap: base.roughnessMap, bumpMap: base.bumpMap, roughness: base.roughness });
+      m.color.copy(base.color); m.normalScale.copy(base.normalScale);
+    } else {
+      const tile = (SURFACE_TILE[id] ?? surface.tile) * scale;
+      const set = textures.pbr(id, {}, [surface.size[0] / tile, surface.size[1] / tile]);
+      Object.assign(m, { map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, bumpMap: null, roughness: 1 });
+      m.color.set(0xffffff); m.normalScale.setScalar(1);
+    }
+    if (tint !== '#ffffff') m.color.multiply(new THREE.Color(tint));
+    m.roughness = Math.min(1, m.roughness * Math.max(.25, 1.5 - .5 * gloss));
+    m.needsUpdate = true;
+    return true;
+  };
+  const setSurfaces = ({ floor: floorId, wall: wallId, floorParams, wallParams } = {}) => {
+    const changed = applySurface(surfaces.floor, floorId, floorParams) | applySurface(surfaces.wall, wallId, wallParams);
+    if (changed) setSurfaces.onChange?.(surfaces.floor.id, surfaces.wall.id);
+    return !!changed;
+  };
+  return { floor, wall, plaster, view, setSurfaces, surfaces };
 }
 
 // Lampadaire : pied en laiton, abat-jour en tissu éclairé de l'intérieur. La lumière de la
@@ -461,6 +498,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       selectVariant(rug, decorBase('rugModel', s.rugModel));
       rug.setParams(decorParams(s, 'rugModel'));
+      room.setSurfaces({ floor: decorBase('floorModel', s.floorModel), wall: decorBase('wallModel', s.wallModel), floorParams: decorParams(s, 'floorModel'), wallParams: decorParams(s, 'wallModel') });
     },
     dispose() { room.view?.dispose(); reflections.dispose(); },
     get branchCount() { return decorated.branchCount; },

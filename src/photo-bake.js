@@ -38,7 +38,7 @@ const NON_VISUAL = new Set([
   'screensaverMinutes', 'favorites', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', 'look',
   'renderMode', 'bakeQuality',
   // La boucle montre toujours une tasse fumante ; le cycle de refroidissement ne vaut qu'en temps réel.
-  'cocoaSteam'
+  'cocoaSteam', 'candleBurn', 'uiMode'
 ]);
 
 function fnv1a(text) {

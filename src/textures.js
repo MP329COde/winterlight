@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
+import { wallGenerators } from './wall-textures.js';
+import { floorGeneratorsA } from './floor-textures-a.js';
+import { floorGeneratorsB } from './floor-textures-b.js';
 
 // Textures PBR procédurales : albédo, normales et rugosité générées à partir d'un champ
 // de hauteur raccordable. Aucune ressource externe n'est nécessaire et tout est libéré
@@ -242,6 +245,8 @@ const mix = (a, b, t) => a + (b - a)*t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
 
 export const generators = {
+  // Revêtements de sol et de mur (floorModel / wallModel) : src/floor-textures-*.js, src/wall-textures.js.
+  ...wallGenerators, ...floorGeneratorsA, ...floorGeneratorsB,
   ornament(size, { seed = 73 } = {}) {
     return buildPbr(size, (u, v) => {
       const grain = tileNoise(u * 96, v * 96, [96, 96], seed);
@@ -868,13 +873,57 @@ export function coverageMipmaps(canvas, threshold = .36) {
 // Disque lunaire : mers sombres et cratères.
 export function moonTexture(size) { return wrapPbr(cached('moon' + size, () => moonPixels(size))).map; }
 function moonPixels(size) {
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t*t*(3 - 2*t); };
+  // Mers approximatives vues depuis la Terre : [cx, cy, rx, ry, intensité] dans le disque (-1..1), y vers le bas.
+  const seas = [
+    [-.52, -.08, .34, .46, .95], // Oceanus Procellarum
+    [-.36, -.42, .16, .14, 1],   // Imbrium
+    [.17, -.36, .11, .1, .9],    // Serenitatis
+    [.42, -.13, .17, .2, .95],   // Tranquillitatis
+    [.62, -.3, .075, .09, .75],  // Crisium
+    [.5, .2, .13, .12, .8],      // Fecunditatis
+    [-.34, .36, .14, .12, .85],  // Nubium
+    [.3, .42, .07, .06, .7],     // Nectaris
+    [0, -.84, .6, .06, .6]       // Frigoris (bord nord)
+  ];
+  // Cratères : [échelle (cellules par côté), densité, graine], du grand au petit (loi de puissance).
+  const layers = [[9, .55, 4], [20, .5, 9], [44, .42, 17], [96, .35, 31]];
+  // Contribution d'un cratère (bol sombre, rebord clair) pour une grille d'échelle s.
+  const crater = (u, v, s, density, seed) => {
+    const x = u*s, y = v*s, xi = Math.floor(x), yi = Math.floor(y);
+    let delta = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = xi + i, cy = yi + j;
+      const wx = ((cx % s) + s) % s, wy = ((cy % s) + s) % s;
+      if (hash2(wx, wy, seed) > density) continue;
+      const ox = cx + .5 + (hash2(wx, wy, seed + 1) - .5)*.6, oy = cy + .5 + (hash2(wx, wy, seed + 2) - .5)*.6;
+      const rad = .06 + .3*Math.pow(hash2(wx, wy, seed + 3), 3);
+      const d = Math.hypot(x - ox, y - oy) / rad;
+      if (d < 1.5) delta += (.12*Math.exp(-Math.pow((d - 1)*5, 2))) - (d < 1 ? .14*(1 - d*d) : 0);
+    }
+    return delta;
+  };
   return buildPbr(size, (u, v) => {
-    const maria = smooth(.48, .62, fbm(u*3, v*3, [3, 3], 5, 77));
-    let crater = 0;
-    const cell = voronoi(u*9, v*9, [9, 9], 78);
-    crater += smooth(.18, .02, cell.edge)*.25;
-    const s = .82 - .28*maria + .1*fbm(u*24, v*24, [24, 24], 3, 79) - crater*.4;
-    return [s, s*.99, s*.96, s, 1];
+    const x = u*2 - 1, y = v*2 - 1, r = Math.hypot(x, y);
+    let maria = 0;
+    for (const [cx, cy, rx, ry, k] of seas) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry;
+      const d = Math.sqrt(dx*dx + dy*dy) + .35*(fbm(u*4 + cx*3, v*4 + cy*3, [4, 4], 4, 77) - .5);
+      maria = Math.max(maria, k*ss(1.1, .8, d));
+    }
+    maria *= .85 + .3*fbm(u*12, v*12, [12, 12], 3, 78);
+    const highland = .8 + .07*fbm(u*16, v*16, [16, 16], 4, 79);
+    let c = 0;
+    for (const [s, density, seed] of layers) c += crater(u, v, s, density, seed);
+    // Rayons clairs : Tycho (bas) et Copernic (haut-gauche), atténués sur les mers.
+    const rays = (px, py, strength) => {
+      const dx = x - px, dy = y - py, d = Math.hypot(dx, dy);
+      return strength*Math.exp(-d*3)*(.5 + .5*Math.sin(Math.atan2(dy, dx)*29));
+    };
+    const streaks = (rays(.02, .52, .07) + rays(-.12, -.2, .05)) * (1 - .7*maria);
+    let s = highland * (1 - .55*maria) + .12*c + streaks;
+    s *= .9 + .1*Math.sqrt(Math.max(0, 1 - r*r)); // assombrissement léger au limbe
+    return [s, s*.975, s*.9, .5 + c, .92];
   });
 }
 

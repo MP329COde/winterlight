@@ -148,3 +148,19 @@ html, body { overscroll-behavior: none; }
 .support-details > summary::before { content: '›'; display: inline-block; transition: transform .15s; color: var(--accent-primary); }
 .support-details[open] > summary::before { transform: rotate(90deg); }
 .support-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+:root[data-ui-mode="simple"] [data-advanced] { display: none !important; }
+.ui-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 4px 8px; border: 1px solid var(--border-control); border-radius: 10px; background: var(--surface-1); }
+.ui-mode button { border: 0; border-radius: 7px; padding: 9px 8px; background: transparent; color: var(--text-secondary); font-weight: 600; }
+.ui-mode button[aria-pressed="true"] { background: var(--accent-primary); color: var(--bg-window); }
+.ui-mode-hint { margin: 0 8px; font-size: 11px; }
+.theme-field { min-width: 0; }
+.theme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+.theme-card { display: grid; gap: 4px; text-align: left; padding: 18px; border-radius: 12px; border: 2px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); }
+.theme-card strong { font-size: 16px; }
+.theme-card small { color: var(--text-muted); font-weight: 400; }
+.theme-card[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--surface-selected); }
+/* Apparence : les cartes de thème côte à côte, la langue dessous. */
+.appearance { flex-wrap: wrap; align-items: flex-start; }
+.appearance-fields { flex: 1 1 520px; display: grid; gap: 18px; }
+.theme-field .theme-cards { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
+@media (max-width: 720px) { .theme-field .theme-cards { grid-template-columns: 1fr; } }

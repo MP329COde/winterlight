@@ -69,6 +69,8 @@ const quitIcon = svgIcon('<path d="M12 4v7"/><path d="M7.5 6.8a7 7 0 1 0 9 0"/>'
 app.innerHTML = `
   <aside class="sidebar">
     <div class="brand"><img src="${logoUrl}" alt="" /><span>Winterlight</span></div>
+    <div class="ui-mode" role="group" aria-label="Affichage"><button type="button" data-ui-mode-choice="simple" aria-pressed="false">Simple</button><button type="button" data-ui-mode-choice="advanced" aria-pressed="false">Avancé</button></div>
+    <p class="hint ui-mode-hint">Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.</p>
     <p class="side-label">VOTRE ESPACE</p>
     <nav aria-label="Navigation principale">
       <a href="#accueil" aria-label="Vue d’ensemble">${icon('home')}<span>Vue d’ensemble</span></a>
@@ -77,7 +79,7 @@ app.innerHTML = `
       <a href="#bureau" aria-label="Bureau et écrans">${icon('display')}<span>Bureau et écrans</span></a>
       <a href="#personnalisation" aria-label="Personnalisation">${icon('decor')}<span>Personnalisation</span></a>
       <a href="#rendu" aria-label="Rendu photoréaliste">${icon('effects')}<span>Rendu photoréaliste</span></a>
-      <a href="#performances" aria-label="Performances">${icon('performance')}<span>Performances</span></a>
+      <a href="#performances" aria-label="Performances" data-advanced>${icon('performance')}<span>Performances</span></a>
       <a href="#audio" aria-label="Audio">${icon('audio')}<span>Audio</span></a>
       <a href="#apparence" aria-label="Apparence">${icon('appearance')}<span>Apparence</span></a>
       <a href="#apropos" aria-label="À propos">${aboutIcon}<span>À propos</span></a>
@@ -88,7 +90,7 @@ app.innerHTML = `
     <header class="topbar"><span>WINTERLIGHT <span class="slash">/</span> <span id="topbar-section">VUE D’ENSEMBLE</span></span><span class="tag" id="app-version" data-i18n-skip>v${appVersion}</span></header>
     <div class="content">
       <section id="accueil">
-        <div class="heading"><div><p class="eyebrow">UN HIVER CHEZ VOUS</p><h1>Un moment de calme.</h1><p>Composez votre ambiance, à votre rythme.</p></div><a class="button secondary" href="#performances">Régler les performances</a></div>
+        <div class="heading"><div><p class="eyebrow">UN HIVER CHEZ VOUS</p><h1>Un moment de calme.</h1><p>Composez votre ambiance, à votre rythme.</p></div><a class="button secondary" href="#performances" data-advanced>Régler les performances</a></div>
         <div class="hero" id="preview">
           <canvas id="scene" aria-label="Aperçu 3D d’une cheminée et d’un sapin"></canvas>
           <div class="hero-top"><span class="badge"><span class="dot"></span> Aperçu en direct</span><span class="badge" id="preview-fps" data-i18n-skip hidden></span></div>
@@ -154,11 +156,11 @@ app.innerHTML = `
             <label class="field">Sur batterie<select id="batteryMode"><option value="economy">Passer en mode économie</option><option value="pause">Mettre en pause</option><option value="ignore">Ne rien changer</option></select></label>
             <label class="setting-row"><span><strong>Application en plein écran</strong><small>Jeu, vidéo ou présentation au premier plan.</small></span><input id="pauseOnFullscreen" type="checkbox" role="switch" /></label>
             <label class="setting-row"><span><strong>Température élevée</strong><small>Pause si le GPU ou le CPU dépasse la limite ; reprise 5 °C plus bas.</small></span><input id="pauseOnHeat" type="checkbox" role="switch" /></label>
-            <label class="field">Limite du GPU <output id="gpuTempLimit-value"></output><input id="gpuTempLimit" type="range" min="55" max="100" step="1" /></label>
-            <label class="field">Limite du CPU <output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
+            <label class="field" data-advanced>Limite du GPU<output id="gpuTempLimit-value"></output><input id="gpuTempLimit" type="range" min="55" max="100" step="1" /></label>
+            <label class="field" data-advanced>Limite du CPU<output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
             <label class="setting-row"><span><strong>Processeur très sollicité</strong><small>Pause quand d’autres applications occupent le processeur.</small></span><input id="pauseOnLoad" type="checkbox" role="switch" /></label>
-            <label class="field">Seuil de charge du CPU <output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
-            <label class="field">Budget mémoire <output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
+            <label class="field" data-advanced>Seuil de charge du CPU<output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
+            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
           </div>
           <div>
             <h3>Système</h3>
@@ -179,6 +181,7 @@ app.innerHTML = `
           <div class="personal-fields">
             <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
+            <label class="setting-row"><span><strong>Les bougies se consument au fil de la journée</strong><small>Pleines le matin, à un quart de leur hauteur la nuit.</small></span><input id="candleBurn" type="checkbox" role="switch" /></label>
             <div class="field">Photo du cadre<div class="photo-row"><button id="framePhoto-pick" type="button" class="button secondary">Choisir une photo…</button><button id="framePhoto-remove" type="button" class="button secondary" hidden>Retirer</button><input id="framePhoto-file" type="file" accept="image/jpeg,image/png,image/webp" hidden /></div><span id="framePhoto-status" class="hint">Dans le tableau au mur, ou dans un cadre posé sur la cheminée. Elle reste sur cet appareil.</span></div>
           </div>
           <details class="decor-gallery" data-camera-scenes><summary>Modèles du décor</summary>
@@ -221,7 +224,7 @@ app.innerHTML = `
           <label class="field" data-falling-snow-scenes>Taille des flocons <output id="snowSize-value"></output><input id="snowSize" type="range" min="0.5" max="2" step="0.1" /></label>
           <label class="field" data-camera-scenes>Angle de la caméra <output id="cameraAngle-value"></output><input id="cameraAngle" type="range" min="-20" max="20" step="1" /></label>
         </section>
-        <section id="performances" class="panel">
+        <section id="performances" class="panel" data-advanced>
           <p class="eyebrow">MAÎTRISER LES RESSOURCES</p><h2>Performances</h2><p class="intro">Réduisez la résolution, les images par seconde et les détails pour alléger le rendu.</p>
           <label class="field">Profil graphique<select id="profile"><option value="minimal">Minimal</option><option value="economy">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="ultra">Ultra</option><option value="custom">Personnalisé</option></select></label>
           <label class="field">Images par seconde <output id="fps-value"></output><input id="fps" type="range" min="5" max="144" step="1" /><span class="hint">Au-delà de 60 i/s, un écran 120 Hz ou plus est nécessaire.</span></label>
@@ -245,7 +248,7 @@ app.innerHTML = `
           <label class="field">Mode de rendu<select id="renderMode"><option value="photographic">Photographique (caméra fixe, précalculé)</option><option value="realtime">Temps réel (interactif)</option></select></label>
           <p id="photo-status" class="hint" role="status" aria-live="polite"></p>
         </div>
-        <details id="advanced-render" class="advanced-render">
+        <details id="advanced-render" class="advanced-render" data-advanced>
           <summary>Réglages avancés de l’image <span>Optique, lumière et textures</span></summary>
         <div class="render-grid">
           <div>
@@ -291,7 +294,7 @@ app.innerHTML = `
         <label class="field">Volume de la forêt <output id="audioForest-value"></output><input id="audioForest" type="range" min="0" max="1" step="0.05" /></label>
         <p id="audio-status" class="hint" role="status">Le son est coupé quand la fenêtre est masquée.</p>
       </section>
-      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><div class="appearance-fields"><label class="field">Thème<select id="theme"><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></label><label class="field">Langue<select id="language" data-i18n-skip><option value="auto">Auto</option>${LANGUAGES.map(code => `<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join('')}</select></label></div><button id="restart-onboarding" class="button secondary" type="button">Relancer l’assistant de configuration</button></section>
+      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><div class="appearance-fields"><div class="field theme-field"><span id="theme-label">Thème</span><div class="theme-cards" role="group" aria-labelledby="theme-label"><button type="button" class="theme-card" data-theme-choice="midnight" aria-pressed="false"><strong>Sombre</strong><small data-i18n-skip>Midnight Pine</small></button><button type="button" class="theme-card" data-theme-choice="snowlight" aria-pressed="false"><strong>Clair</strong><small data-i18n-skip>Snowlight</small></button><button type="button" class="theme-card" data-theme-choice="system" aria-pressed="false"><strong>Système</strong><small>Selon votre ordinateur</small></button></div><select id="theme" hidden><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></div><label class="field">Langue<select id="language" data-i18n-skip><option value="auto">Auto</option>${LANGUAGES.map(code => `<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join('')}</select></label></div><button id="restart-onboarding" class="button secondary" type="button">Relancer l’assistant de configuration</button></section>
       <section id="backup" class="panel backup-panel">
         <p class="eyebrow">VOS PRÉFÉRENCES</p><h2>Sauvegarde des réglages</h2>
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
@@ -310,7 +313,7 @@ app.innerHTML = `
           <div class="hero-actions"><button id="check-update" class="button secondary" type="button">Rechercher une mise à jour</button><button id="install-update" class="button primary" type="button" hidden>Installer et redémarrer</button><button id="download-page" class="button secondary" type="button" hidden>Ouvrir la page de téléchargement</button></div>
           <progress id="update-progress" max="1" value="0" hidden aria-label="Téléchargement de la mise à jour…"></progress>
         </div>
-          <details class="support-details" id="diagnostics">
+          <details class="support-details" id="diagnostics" data-advanced>
             <summary>Assistance et journal technique</summary>
             <p class="intro">Un problème ? Signalez-le : le journal (au plus 100 événements techniques, sans noms de fichiers ni contenu des réglages) est enregistré sur votre ordinateur, à joindre au signalement. Rien n’est envoyé automatiquement.</p>
             <div class="hero-actions"><button id="report-problem" type="button" class="button secondary">Signaler un problème</button><button id="export-diagnostics" type="button" class="button secondary">Exporter le journal</button><button id="clear-diagnostics" type="button" class="button secondary">Effacer le journal</button></div>
@@ -407,6 +410,9 @@ function showError(message, code) {
 }
 function updateTheme() {
   document.documentElement.dataset.theme = settings.theme === 'system' ? (media.matches ? 'snowlight' : 'midnight') : settings.theme;
+  document.documentElement.dataset.uiMode = settings.uiMode;
+  document.querySelectorAll('[data-ui-mode-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.uiModeChoice === settings.uiMode)));
+  document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === settings.theme)));
 }
 function update(save = true) {
   let success = true;
@@ -427,7 +433,7 @@ function update(save = true) {
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof']) $(key).checked = settings[key];
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn']) $(key).checked = settings[key];
   $('fps-value').textContent = fpsLabel(settings.fps);
   $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
@@ -478,6 +484,7 @@ function update(save = true) {
   }
   for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
   $('candleModel').disabled = hearthAbsent || !settings.candles;
+  $('candleBurn').disabled = hearthAbsent || !settings.candles;
   $('flameModel').disabled = hearthAbsent || !settings.fire;
   $('flakeModel').disabled = !settings.snow;
   $('cloudModel').disabled = !settings.clouds;
@@ -578,6 +585,8 @@ const pageOf = id => {
 };
 function showPage(page, { focus = false } = {}) {
   if (!pages[page]) page = 'accueil';
+  // La page Performances détaillée est masquée en mode simple : retour à l’accueil.
+  if (page === 'performances' && settings.uiMode === 'simple') page = 'accueil';
   for (const id of Object.values(pages).flat()) { const section = document.getElementById(id); if (section) section.hidden = !pages[page].includes(id); }
   // Conteneurs de mise en page (grilles) : masqués quand aucune de leurs sections n'est affichée.
   document.querySelectorAll('main .content > :not(section):not(footer)').forEach(box => {
@@ -723,10 +732,12 @@ for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input'
 for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic']) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn']) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });
+document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { settings = { ...settings, theme: button.dataset.themeChoice }; update(); }));
+document.querySelectorAll('[data-ui-mode-choice]').forEach(button => button.addEventListener('click', () => { settings = { ...settings, uiMode: button.dataset.uiModeChoice }; update(); }));
 for (const key of newRanges) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value), ...(lookKeys.includes(key) ? { look: 'custom' } : {}) }; update();
 });

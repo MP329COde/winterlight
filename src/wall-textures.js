@@ -1,0 +1,256 @@
+import { tileNoise, fbm, buildPbr } from './textures.js';
+
+// Générateurs PBR procéduraux pour les murs, sur le modèle de src/textures.js.
+// Chaque motif est tuilable (périodique en u, v ∈ [0, 1[) et renvoie la même structure
+// que buildPbr : albédo, hauteur (0-1, joints et rainures bas) et rugosité.
+
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function hash2(x, y, seed) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+export const wallGenerators = {
+  // Badigeon à la chaux : nuages doux de pinceau, grain léger et bords de coups de brosse.
+  limewash(size, { tone = [.82, .78, .7], seed = 21 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const cloud = fbm(u * 3, v * 3, [3, 3], 4, seed);
+      const stroke = fbm(u * 2, v * 12, [2, 12], 3, seed + 1);
+      const grain = tileNoise(u * 128, v * 128, [128, 128], seed + 2);
+      const s = .9 + .1 * cloud + .05 * (stroke - .5) + .02 * (grain - .5);
+      return [tone[0] * s, tone[1] * s, tone[2] * s, cloud * .25 + stroke * .12 + grain * .04, .9 - .05 * cloud];
+    }, { normalStrength: 1 });
+  },
+
+  // Papier peint à rayures verticales deux tons : filets fins et fibres du papier.
+  stripes(size, { tone = [.86, .82, .74], stripe = [.55, .66, .6], seed = 22 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const x = u * 16, idx = Math.floor(x), fx = x - idx;
+      const inStripe = idx % 2 === 1 ? 1 : 0;
+      const edge = Math.min(fx, 1 - fx);
+      const pin = 1 - smooth(0, .03, edge);
+      const n = fbm(u * 4, v * 6, [4, 6], 4, seed);
+      const fibre = tileNoise(u * 256, v * 256, [256, 256], seed + 1);
+      const base = inStripe ? stripe : tone;
+      const s = (.94 + .06 * n) * (.97 + .03 * fibre) * (1 - .12 * pin);
+      const c = base.map(x => x * s);
+      return [...c, .05 * fibre + .04 * n - .05 * pin, .84 + .06 * fibre - .05 * inStripe];
+    }, { normalStrength: .8 });
+  },
+
+  // Papier peint à petit motif répété (médaillon à quatre lobes) : une encre sur fond clair.
+  toile(size, { tone = [.93, .9, .83], ink = [.33, .38, .45], seed = 23 } = {}) {
+    return buildPbr(size, (u, v) => {
+      // Grille de motifs : 4 colonnes × 4 rangs par tuile, un médaillon centré sur chaque cellule.
+      const cx = (u * 4) % 1 - .5, cy = (v * 4) % 1 - .5;
+      const angle = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
+      const lobes = .17 + .05 * Math.cos(angle * 4) + .02 * Math.cos(angle * 8);
+      const motif = smooth(.012, -.012, r - lobes) * (1 - .6 * smooth(.06, .04, r)) + smooth(.035, .015, r);
+      const m = Math.min(1, motif);
+      const n = fbm(u * 8, v * 8, [8, 8], 4, seed);
+      const fibre = tileNoise(u * 256, v * 256, [256, 256], seed + 1);
+      const s = (.96 + .04 * n) * (.98 + .02 * fibre);
+      const base = tone.map(c => c * s);
+      const c = base.map((x, i) => mix(x, ink[i] * (.9 + .1 * n), m * .75));
+      return [...c, m * .06 + fibre * .04 + n * .05, .8 - m * .15 + fibre * .04];
+    }, { normalStrength: .8 });
+  },
+
+  // Brique apparente rouge-orangé : joints de mortier clairs, rangs décalés, petites variations de teinte.
+  brickwall(size, { tone = [.62, .3, .2], seed = 24 } = {}) {
+    const columns = 4, rows = 8;
+    return buildPbr(size, (u, v) => {
+      const y = v * rows, row = Math.floor(y), fy = y - row;
+      const x = u * columns + (row % 2) * .5;
+      const column = Math.floor(x), fx = x - column;
+      const id = hash2(((column % columns) + columns) % columns, row, seed);
+      const n = fbm(u * 10, v * 10, [10, 10], 4, seed + 1);
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
+      const edge = Math.min(Math.min(fx, 1 - fx) * (columns / rows) * 2, Math.min(fy, 1 - fy) * 2);
+      const brick = smooth(.06, .1, edge);
+      const bevel = smooth(.04, .16, edge);
+      const value = .82 + .3 * id + .12 * (n - .5);
+      const brickColor = tone.map(c => c * value * (.9 + .15 * grain));
+      const mortarColor = [.74, .71, .66].map(c => c * (.9 + .15 * grain));
+      const c = brickColor.map((x, i) => mix(mortarColor[i], x, brick));
+      const height = bevel * .8 + .05 * grain * brick - .12 * (1 - brick);
+      const roughness = mix(.95, .8 + .1 * grain, brick);
+      return [...c, height, roughness];
+    }, { normalStrength: 2.4 });
+  },
+
+  // Brique peinte en blanc : peinture cassée par petites reprises rares, brique rouge désaturée dessous.
+  whitebrick(size, { tone = [.9, .89, .85], base = [.55, .32, .26], seed = 25 } = {}) {
+    const columns = 4, rows = 8;
+    return buildPbr(size, (u, v) => {
+      const y = v * rows, row = Math.floor(y), fy = y - row;
+      const x = u * columns + (row % 2) * .5;
+      const column = Math.floor(x), fx = x - column;
+      const id = hash2(((column % columns) + columns) % columns, row, seed);
+      const n = fbm(u * 10, v * 10, [10, 10], 4, seed);
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
+      // Reprises : seuil sur un fbm haute fréquence, donc petites taches rares aux bords irréguliers.
+      const patch = smooth(.64, .69, fbm(u * 12, v * 24, [12, 24], 3, seed + 2) + .04 * (grain - .5));
+      const edge = Math.min(Math.min(fx, 1 - fx) * (columns / rows) * 2, Math.min(fy, 1 - fy) * 2);
+      const brick = smooth(.06, .1, edge);
+      const bevel = smooth(.04, .16, edge);
+      // Peinture blanche cassée : légères variations par brique.
+      const value = 1 + .03 * (id * 2 - 1);
+      const paint = tone.map(c => c * value * (.97 + .03 * n) * (.98 + .02 * grain));
+      const exposed = base.map(c => c * (.9 + .2 * n) * (.94 + .08 * grain));
+      const paintOrBrick = paint.map((x, i) => mix(x, exposed[i], patch * .92));
+      // Joints gris clair, un peu en creux.
+      const mortarColor = [.78, .78, .76].map(c => c * (.92 + .12 * grain));
+      const c = paintOrBrick.map((x, i) => mix(mortarColor[i], x, brick));
+      const height = bevel * .8 + .04 * grain * brick - .12 * (1 - brick) - .03 * patch * brick;
+      const roughness = mix(.95, .7 + .15 * grain + .1 * patch, brick);
+      return [...c, height, roughness];
+    }, { normalStrength: 2.2 });
+  },
+
+  // Rondins horizontaux de chalet : six rondins par tuile, ombrage cylindrique, fil du bois horizontal,
+  // teinte miel/brun par rondin, fentes de séchage fines et joint de calfeutrage crème.
+  logwall(size, { tone = [.5, .3, .18], chink = [.9, .85, .72], seed = 26 } = {}) {
+    const logs = 6, honey = [.72, .5, .28];
+    return buildPbr(size, (u, v) => {
+      const y = v * logs, row = Math.floor(y), fy = y - row;
+      // Joint de calfeutrage : 8 % de la bande, moitié sur chaque bord.
+      const joint = 1 - smooth(.035, .045, Math.min(fy, 1 - fy));
+      // Rondin cylindrique : t parcourt le rondin, sin(pi t) donne le profil.
+      const t = Math.min(1, Math.max(0, (fy - .04) / .92));
+      const cyl = Math.sin(Math.PI * t);
+      const shade = .55 + .45 * cyl;
+      // Teinte par rondin : mélange miel/brun et variation de ±10 %.
+      const h = hash2(row, 3, seed);
+      const tint = 1 + .1 * (2 * h - 1);
+      const base = tone.map((c, i) => mix(c, honey[i], h * .6) * tint);
+      // Fil du bois : bruit étiré (u ×1, v ×40) donnant des stries horizontales fines.
+      const fibre = fbm(u, v * 40, [1, 40], 4, seed + row);
+      // Fentes de séchage : quelques fines fissures horizontales, sur une partie des rondins.
+      const cy = .25 + .5 * hash2(row, 7, seed);
+      const hasCrack = hash2(row, 9, seed) > .45;
+      const line = 1 - smooth(.008, .02, Math.abs(fy - cy));
+      const along = smooth(.58, .66, tileNoise(u * 3, row + .5, [3, 6], seed + 5));
+      const crack = hasCrack ? line * along : 0;
+      const s = shade * (.85 + .25 * fibre) * (1 - .5 * crack);
+      const logC = base.map(x => x * s);
+      const chinkC = chink.map(c => c * (.95 + .05 * fibre));
+      const c = logC.map((x, i) => mix(x, chinkC[i], joint));
+      const height = cyl * .7 + .04 * fibre - joint * .3 - crack * .12;
+      const roughness = .72 + .2 * (1 - cyl) + .06 * fibre + .1 * joint;
+      return [...c, height, roughness];
+    }, { normalStrength: 2.2 });
+  },
+
+  // Lambris horizontal à lames peintes : rainures sombres entre les planches, léger veinage.
+  shiplap(size, { tone = [.86, .84, .78], seed = 27 } = {}) {
+    const boards = 6;
+    return buildPbr(size, (u, v) => {
+      const y = v * boards, row = Math.floor(y), fy = y - row;
+      const seam = Math.min(fy, 1 - fy);
+      const groove = 1 - smooth(.0, .04, seam);
+      const n = fbm(u * 2, v * 12, [2, 12], 4, seed + row);
+      const grain = tileNoise(u * 180, v * 6, [180, 6], seed + 1);
+      const board = .95 + .05 * ((hash2(row, 3, seed) - .5) * 2);
+      const s = board * (.94 + .06 * n) * (.97 + .03 * grain) * (1 - .4 * groove);
+      const c = tone.map(x => x * s);
+      const height = .5 - groove * .5 + .03 * grain;
+      const roughness = .66 + .1 * grain + .15 * groove;
+      return [...c, height, roughness];
+    }, { normalStrength: 2 });
+  },
+
+  // Lambris vertical étroit à baguettes : chaque lame a un bord arrondi et une rainure entre elles.
+  beadboard(size, { tone = [.9, .89, .85], seed = 28 } = {}) {
+    const beads = 12;
+    return buildPbr(size, (u, v) => {
+      const x = u * beads, col = Math.floor(x), fx = x - col;
+      // Baguette : bombé arrondi au centre de chaque lame, rainure sombre aux jointures.
+      const round = Math.sqrt(Math.max(0, 1 - Math.pow(fx * 2 - 1, 2)));
+      const seam = Math.min(fx, 1 - fx);
+      const groove = 1 - smooth(.0, .06, seam);
+      const n = fbm(u * 3, v * 6, [3, 6], 3, seed + col);
+      const grain = tileNoise(u * 6, v * 200, [6, 200], seed + 1);
+      const s = (.92 + .08 * round) * (.95 + .05 * n) * (.97 + .03 * grain) * (1 - .35 * groove);
+      const c = tone.map(x => x * s);
+      const height = round * .6 + .03 * n - groove * .35;
+      const roughness = .7 + .1 * (1 - round) + .08 * grain + .08 * groove;
+      return [...c, height, roughness];
+    }, { normalStrength: 2.2 });
+  },
+
+  // Moellons de pierre sèche irréguliers : pierres de tailles variées, joints sombres, faces bombées.
+  stonewall(size, { tone = [.5, .47, .43], seed = 29 } = {}) {
+    const cells = 5, rows = 4;
+    return buildPbr(size, (u, v) => {
+      const warp = fbm(u * 3, v * 3, [3, 3], 3, seed + 7) - .5;
+      const x = u * cells + warp * .3, y = v * rows + warp * .2;
+      const cx = Math.floor(x), cy = Math.floor(y);
+      const fx = x - cx, fy = y - cy;
+      const id = hash2(((cx % cells) + cells) % cells, ((cy % rows) + rows) % rows, seed);
+      const id2 = hash2(((cx % cells) + cells) % cells, ((cy % rows) + rows) % rows, seed + 5);
+      // Bord irrégulier : la distance au joint est modulée par un bruit propre à chaque pierre.
+      const jag = (tileNoise(u * 40, v * 40, [40, 40], seed + 2) - .5) * .12;
+      const edge = Math.min(Math.min(fx, 1 - fx) * 1.2, Math.min(fy, 1 - fy)) + jag;
+      const mortar = smooth(.04, .09, edge);
+      const dome = Math.pow(smooth(.02, .3, edge), .6);
+      const n = fbm(u * 10, v * 10, [10, 10], 4, seed + 1);
+      const grain = tileNoise(u * 160, v * 160, [160, 160], seed + 3);
+      const value = .7 + .4 * id;
+      const stone = tone.map((c, i) => c * value * (1 + .08 * (id2 - .5) * (i === 0 ? 1 : -1)) * (.9 + .15 * grain) * (.92 + .12 * n));
+      const mortarColor = [.3, .28, .25].map(c => c * (.8 + .3 * grain));
+      const c = stone.map((x, i) => mix(mortarColor[i], x, mortar));
+      const height = dome * .8 + .03 * grain - (1 - mortar) * .05;
+      const roughness = mix(.97, .8 + .12 * grain, mortar);
+      return [...c, height, roughness];
+    }, { normalStrength: 3 });
+  },
+
+  // Tenture en velours : grain fin de tissu, sheen simulé par une rugosité élevée et peu variable.
+  velvet(size, { tone = [.36, .1, .14], seed = 30 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u * 4, v * 4, [4, 4], 3, seed);
+      const weave = tileNoise(u * 256, v * 256, [256, 256], seed + 1);
+      const pile = tileNoise(u * 512, v * 512, [512, 512], seed + 2);
+      const s = (.85 + .15 * n) * (.9 + .1 * weave) * (.95 + .05 * pile);
+      const c = tone.map(x => x * s);
+      return [...c, .08 * weave + .04 * pile + .05 * n, .8 + .06 * (1 - weave)];
+    }, { normalStrength: .6 });
+  },
+
+  // Enduit tadelakt lissé et ciré : surface presque continue, légère brillance, traces de truelle.
+  tadelakt(size, { tone = [.78, .66, .52], seed = 31 } = {}) {
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u * 3, v * 3, [3, 3], 3, seed);
+      const trowel = fbm(u * 6 + n, v * 2, [6, 2], 3, seed + 1);
+      const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
+      const s = (.92 + .06 * n - .03 * trowel) * (.98 + .02 * grain);
+      const c = tone.map(x => x * s);
+      // Rugosité basse et variable : les zones lissées au galet brillent davantage.
+      const roughness = .3 + .1 * trowel + .05 * grain;
+      return [...c, .03 * n + .02 * trowel + .01 * grain, roughness];
+    }, { normalStrength: .6 });
+  },
+
+  // Béton banché : veinures de planches du coffrage, trous de banche réguliers en grille.
+  concretewall(size, { tone = [.6, .6, .58], seed = 32 } = {}) {
+    const holes = 4;
+    return buildPbr(size, (u, v) => {
+      const n = fbm(u * 6, v * 6, [6, 6], 4, seed);
+      const plank = fbm(u * 2, v * 16, [2, 16], 3, seed + 1);
+      const grain = tileNoise(u * 220, v * 220, [220, 220], seed + 2);
+      // Trous de banche : cercles réguliers sur une grille, creux peu profonds.
+      const hx = (u * holes) % 1 - .5, hy = (v * holes) % 1 - .5;
+      const r = Math.hypot(hx, hy);
+      const hole = 1 - smooth(.04, .06, r);
+      const s = (.9 + .1 * n) * (.95 + .05 * plank) * (.97 + .03 * grain) * (1 - .25 * hole);
+      const c = tone.map(x => x * s);
+      const height = .1 * n + .05 * plank + .03 * grain - hole * .25;
+      const roughness = .85 + .08 * grain - .05 * hole;
+      return [...c, height, roughness];
+    }, { normalStrength: 2 });
+  },
+};

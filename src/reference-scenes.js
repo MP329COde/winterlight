@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { windowGlass } from './life-outdoor.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { createDecoratedTree, lightPalettes } from './christmas-tree.js';
 import { forestGroundHeight } from './forest-scene.js';
@@ -302,16 +303,36 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       for (const sx of [-1, 1]) box(building, width * .23, .22, .2, sx * width * .385, y, depth / 2);
     }
     box(building, width * .52, height - .3, .12, 0, (height + .3) / 2, depth / 2 - .18, wood);
+    // Fenêtres : lueur intérieure, vitre bleutée, cadre en saillie, croisillons, appui enneigé, volets.
+    // Les pièces en bois (cadres, croisillons, appuis, volets) sont fusionnées en un seul mesh.
+    const trim = [], pane = new THREE.MeshStandardMaterial({ color: 0x1c2d3a, roughness: .08, metalness: 0,
+      transparent: true, opacity: .45, depthWrite: false });
+    const part = (w, h, d, x, y, z) => trim.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
     for (const sx of [-1, 1]) {
-      const wx = sx * width * .29;
-      box(building, .95, 1.05, .035, wx, 1.65, depth / 2 + .025, windowGlow);
+      const wx = sx * width * .29, fz = depth / 2 + .07;
+      box(building, .85, .95, .035, wx, 1.65, depth / 2 + .025, windowGlow);
+      box(building, .85, .95, .02, wx, 1.65, depth / 2 + .085, pane);
       // Vitre réfléchissante par-dessus la lueur : ciel et lune en reflet (voir windowGlass).
-      box(building, .95, 1.05, .02, wx, 1.65, depth / 2 + .1, paneReflection).renderOrder = 2;
-      for (const dx of [-.5, 0, .5]) box(building, .045, 1.13, .06, wx + dx, 1.65, depth / 2 + .15, wood);
-      for (const wy of [1.1, 1.65, 2.2]) box(building, 1.05, .045, .06, wx, wy, depth / 2 + .15);
+      box(building, .85, .95, .02, wx, 1.65, depth / 2 + .1, paneReflection).renderOrder = 2;
+      for (const jx of [-.45, .45]) part(.05, 1.05, .08, wx + jx, 1.65, fz);
+      for (const jy of [-.5, .5]) part(.95, .05, .08, wx, 1.65 + jy, fz);
+      part(.03, .95, .04, wx, 1.65, depth / 2 + .1);
+      part(.85, .03, .04, wx, 1.65, depth / 2 + .1);
+      part(1.1, .05, .15, wx, 1.1, depth / 2 + .075);
+      for (const jx of [-.62, .62]) part(.26, 1.12, .035, wx + jx, 1.65, depth / 2 + .06);
+      box(building, 1.0, .05, .12, wx, 1.15, depth / 2 + .08, snow, true);
     }
-    box(building, .83, 2.1, .18, 0, 1.3, depth / 2 + .04, wood);
+    mesh(building, mergeGeometries(trim), wood, 0, 0, 0);
+    // Porte en planches verticales de teintes variées, encadrée, avec linteau et seuil.
+    [0xffffff, 0xf2ece4, 0xe6dccb, 0xf4efe6, 0xd9cdb8].forEach((tint, i) => {
+      const plank = wood.clone(); plank.color.setHex(tint);
+      box(building, .166, 2.1, .18, -.332 + i * .166, 1.3, depth / 2 + .04, plank);
+    });
+    for (const sx of [-1, 1]) box(building, .08, 2.2, .16, sx * .455, 1.35, depth / 2 + .08, wood);
+    box(building, 1, .1, .16, 0, 2.4, depth / 2 + .08, wood);
+    box(building, .92, .05, .22, 0, .355, depth / 2 + .13, wood);
     mesh(building, new THREE.SphereGeometry(.035, 10, 8), brass, .3, 1.3, depth / 2 + .15);
+    box(building, .035, .2, .02, .3, 1.3, depth / 2 + .13, brass);
     const slope = .58;
     const roofWidth = (width / 2 + .42) / Math.cos(slope);
     for (const sx of [-1, 1]) {

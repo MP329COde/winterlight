@@ -9,7 +9,7 @@ import { EmberSystem } from './embers.js';
 import { createForestScene } from './forest-scene.js';
 import { createChristmasTreeScene } from './christmas-tree-scene.js';
 import { createWinterNightScene } from './winter-night-scene.js';
-import { createFireplaceScene } from './fireplace-scene.js';
+import { createFireplaceScene, candleBurnFraction } from './fireplace-scene.js';
 import { TextureLibrary, canPrefetchTextures, planTextures, prefetchTextures, releasePrefetched } from './textures.js';
 import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
@@ -684,6 +684,12 @@ export class Engine {
         flame.rotation.z = .04*Math.sin(this.time*(2.1+i*.4)) + this.settings.wind*.08;
         this.roomDetails.candleLights[i].intensity = .18*flicker; // même base que fireplace-scene.js
       });
+      // Consommation : recalculée au plus une fois par seconde, pas à chaque image.
+      const nowMs = performance.now();
+      if (nowMs - (this.candleBurnAt ?? -Infinity) >= 1000) {
+        this.candleBurnAt = nowMs;
+        this.roomDetails.setCandleBurn?.(this.settings.candleBurn && !this.baking ? candleBurnFraction(new Date()) : 1);
+      }
     }
   }
   // Image fixe (pause, économie, mouvement réduit) : dessinée même si la fenêtre se croit masquée

@@ -637,5 +637,12 @@
  "Ce que j’ai vu :": "我看到的现象：",
  "Ce que j’attendais :": "我的预期：",
  "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "日志：请附上刚刚保存的 winterlight-journal.json 文件。",
- "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "日志已保存。请将其附在随即打开的报告中。"
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "日志已保存。请将其附在随即打开的报告中。",
+ "Affichage": "显示",
+ "Simple": "简单",
+ "Avancé": "高级",
+ "Sombre": "深色",
+ "Clair": "浅色",
+ "Selon votre ordinateur": "跟随您的电脑",
+ "Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.": "简单：只保留组合氛围所需的核心设置。高级：调色、性能、详细渲染和桌面限制。"
 }

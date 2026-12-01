@@ -637,5 +637,12 @@
  "Ce que j’ai vu :": "見えた内容：",
  "Ce que j’attendais :": "期待していた動作：",
  "Journal : joignez le fichier winterlight-journal.json qui vient d’être enregistré.": "ログ：保存されたばかりの winterlight-journal.json ファイルを添付してください。",
- "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "ログを保存しました。開く報告に添付してください。"
+ "Journal enregistré. Joignez-le au signalement qui s’ouvre.": "ログを保存しました。開く報告に添付してください。",
+ "Affichage": "表示",
+ "Simple": "シンプル",
+ "Avancé": "詳細",
+ "Sombre": "ダーク",
+ "Clair": "ライト",
+ "Selon votre ordinateur": "お使いのコンピューターに従う",
+ "Simple : l’essentiel pour composer votre ambiance. Avancé : étalonnage, performances, rendu détaillé et limites du bureau.": "シンプル：雰囲気づくりに必要な基本だけを表示します。詳細：色調補正、パフォーマンス、詳細なレンダリング、デスクトップの制限。"
 }
