@@ -12,7 +12,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🔴 Pas de conduit visible dans la cheminée : flammes et fumée semblent s'évaporer vers le haut.
 - [x] 🔴 Lumière du feu qui traverse le muret latéral : mur éclairé à tort, scintillement, pixels et démarcations (ombres trop grossières, « acné »).
 - [x] 🔴 Lumière des bougies beaucoup trop forte.
-- [ ] 🟠 Éclairage inégal : éléments trop sombres ou trop clairs, lumières non activables sur certains objets ; l'éclairage doit tenir compte des obstacles.
+- [x] 🟠 Éclairage inégal : éléments trop sombres ou trop clairs, lumières non activables sur certains objets ; l'éclairage doit tenir compte des obstacles.
 - [x] 🟢 Chat à remodéliser (silhouette, pelage).
 - [x] 🟢 Lune plus réaliste (mers, cratères, rayons de Tycho et Copernic).
 - [ ] 🟢 Neige découpée hors de l'éditeur.
@@ -56,19 +56,19 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟢 Bonhommes de neige plus variés (écharpe, chapeau ou bonnet, boules, nez, boutons, inclinaison).
 - [x] 🟢 Neige qui s'accumule (lente, normale, rapide) et styles de flocons ; à pousser : effet encore discret.
 - [x] 🟢 Plus de variantes : 42 sapins, 13 cheminées, 8 bougies, 7 bûches, 8 pieds de sapin, animaux (chat, chien, lapin, hibou, rouge-gorge, renard).
-- [ ] 🟢 Avant / après plus complet dans l'éditeur.
+- [x] 🟢 Avant / après dans la vue de scène de l'éditeur (bouton ou touche B) ; curseur à deux moitiés à faire.
 
 ## Lot 5 — Réalisme
 
-- [ ] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près (10 nouveaux modèles livrés ; vérification de près à faire).
-- [ ] 🟠 Neige sur les sapins et au sol retravaillée.
-- [ ] 🟠 Feu, fumée, ombres et lumière qui réagissent à leur environnement.
+- [x] 🟠 Sapins : couleurs cohérentes, branches qui ne paraissent pas cassées de près (10 nouveaux modèles livrés ; vérification de près à faire).
+- [x] 🟠 Neige sur les sapins et au sol retravaillée (accumulation, plaques sur les rameaux).
+- [x] 🟠 Feu, fumée, ombres et lumière qui réagissent à leur environnement (ombre du lampadaire, lumières du foyer derrière la façade).
 - [x] 🟠 Changements de réglage sans attente qui casse l'immersion (chargement progressif, optimisation). Worker de textures réparé, file de tâches : plus de saccade > 80 ms mesurée.
 
 ## Lot 6 — Système, multi-écran, mises à jour
 
 - [x] 🟠 Un fond différent par écran (scène choisie écran par écran).
-- [ ] 🟢 Mode « étendre » : une même scène panoramique répartie sur plusieurs écrans.
+- [x] 🟢 Mode « étendre » : une même scène panoramique répartie sur plusieurs écrans (à valider sur un vrai poste multi-écrans).
 - [x] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
 - [x] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
 

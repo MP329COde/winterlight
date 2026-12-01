@@ -223,20 +223,29 @@ export const floorGeneratorsB = {
     }, { normalStrength: 2.4 });
   },
 
-  // Moquette bouclée : boucles hautes et serrées, reliefs très marqués, teinte libre.
+  // Moquette bouclée : une boucle en relief (profil de tube) par cellule de la grille, décalée et
+  // de rayon variables ; le creux central est plus sombre (occlusion), chaque boucle a sa nuance.
   boucle(size, { tone = [.5, .46, .42], seed = 49 } = {}) {
+    const cells = 20;
     return buildPbr(size, (u, v) => {
+      const x = u * cells, y = v * cells;
+      const ci = Math.floor(x), cj = Math.floor(y);
+      const fx = x - ci - .5, fy = y - cj - .5;
+      const idA = hash2(ci, cj, seed), idB = hash2(ci, cj, seed + 7);
+      const ox = (idA - .5) * .14, oy = (idB - .5) * .14;
+      const R = .2 + .05 * idB;
+      const d = Math.hypot(fx - ox, fy - oy);
+      // Profil de tube : demi-cercle de rayon .13 autour du cercle de la boucle (0 hors du tube).
+      const q = Math.abs(d - R) / .13;
+      const loop = q < 1 ? Math.sqrt(1 - q * q) : 0;
       const n = fbm(u * 3, v * 3, [3, 3], 3, seed);
-      // Boucles : anneaux concentriques autour de nœuds répétés sur une grille fine.
-      const gx = (u * 96) % 1 - .5, gy = (v * 96) % 1 - .5;
-      const loopR = Math.hypot(gx, gy);
-      const loop = .5 + .5 * Math.cos(loopR * 40);
       const fibre = tileNoise(u * 512, v * 512, [512, 512], seed + 1);
-      const s = (.86 + .14 * n) * (.92 + .08 * loop) * (.95 + .05 * fibre);
+      const nuance = .9 + .1 * idA;
+      const s = (.86 + .14 * n) * nuance * (.78 + .22 * loop) * (.95 + .05 * fibre);
       const c = tone.map(x => x * s);
-      const height = .5 * loop + .2 * fibre + .1 * n;
-      const roughness = .97 - .04 * loop + .02 * (1 - fibre);
+      const height = loop + .06 * fibre + .04 * n;
+      const roughness = .97 - .05 * loop + .02 * (1 - fibre);
       return [...c, height, roughness];
-    }, { normalStrength: 2 });
+    }, { normalStrength: 2.2 });
   },
 };

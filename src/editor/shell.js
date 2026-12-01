@@ -3,6 +3,7 @@ import logoUrl from '../../Winterlight_design-systeme/assets/Logos/winterlight-m
 import { el } from './fields.js';
 import { mountHelp } from './help.js';
 import { EDITOR_MODES, EDITOR_MODE_LABELS, EDITOR_MODE_HELP } from './modes.js';
+import { t } from '../i18n.js';
 
 const tool = (label, title, extra = {}) => el('button', { type: 'button', className: 'ed-tool', textContent: label, title, ...extra });
 
@@ -11,60 +12,62 @@ export function buildShell(root) {
   ui.sceneSelect = el('select', { id: 'ed-scene', title: 'Scène éditée' });
   // Libellés longs et courts : la barre se compacte sur les fenêtres étroites (editor.css).
   const label = (long, short) => [el('span', { className: 'ed-long', textContent: long }), el('span', { className: 'ed-short', textContent: short })];
-  ui.newScene = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-new', title: 'Créer un nouveau fond de scène' }, ...label('+ Nouveau fond', '+ Fond'));
-  ui.undo = tool('↶', 'Annuler (Ctrl+Z)', { id: 'ed-undo' });
-  ui.redo = tool('↷', 'Rétablir (Ctrl+Maj+Z)', { id: 'ed-redo' });
+  ui.newScene = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-new', title: t('Créer un nouveau fond de scène') }, ...label(t('+ Nouveau fond'), t('+ Fond')));
+  ui.undo = tool('↶', t('Annuler (Ctrl+Z)'), { id: 'ed-undo' });
+  ui.redo = tool('↷', t('Rétablir (Ctrl+Maj+Z)'), { id: 'ed-redo' });
   // Flèches dessinées (les glyphes ↶ ↷ manquent à Inter et tombent sur une police de secours minuscule).
   const arrow = flip => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
-  ui.undo.innerHTML = arrow(false); ui.undo.setAttribute('aria-label', 'Annuler');
-  ui.redo.innerHTML = arrow(true); ui.redo.setAttribute('aria-label', 'Rétablir');
+  ui.undo.innerHTML = arrow(false); ui.undo.setAttribute('aria-label', t('Annuler'));
+  ui.redo.innerHTML = arrow(true); ui.redo.setAttribute('aria-label', t('Rétablir'));
   ui.modes = ['translate', 'rotate', 'scale'].map((mode, i) => {
-    const button = tool(['Déplacer', 'Tourner', 'Échelle'][i], `${['Déplacer', 'Tourner', 'Mettre à l’échelle'][i]} (${'WER'[i]})`, { className: 'ed-tool ed-mode' });
+    const button = tool(t(['Déplacer', 'Tourner', 'Échelle'][i]), `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'WER'[i]})`, { className: 'ed-tool ed-mode' });
     button.dataset.mode = mode;
     return button;
   });
-  ui.snap = tool('Aimanter', 'Aimantation : pas adapté à la taille (1, 5 ou 25 cm), 15°', { className: 'ed-tool ed-toggle', id: 'ed-snap' });
-  ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: 'Voir la scène depuis sa caméra fixe du précalcul (P)' }, ...label('Caméra du précalcul', 'Caméra fixe'));
-  ui.quality = el('select', { id: 'ed-quality', title: 'Qualité de l’aperçu' },
-    el('option', { value: 'edit', textContent: 'Aperçu rapide' }), el('option', { value: 'final', textContent: 'Aperçu final' }));
-  ui.helpButton = el('button', { type: 'button', className: 'ed-tool', id: 'ed-help-button', textContent: '?', title: 'Aide, raccourcis (?) et visite guidée (F1)', ariaLabel: 'Aide' });
-  ui.bake = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Précalculer', id: 'ed-bake', title: 'Précalcule cette scène pour la livrer avec l’application' });
-  ui.save = el('button', { type: 'button', className: 'ed-button primary', id: 'ed-save', title: 'Enregistrer (Ctrl+S)' }, 'Enregistrer');
-  ui.dirty = el('span', { className: 'ed-dirty', textContent: 'Modifications non enregistrées', hidden: true });
+  ui.snap = tool(t('Aimanter'), t('Aimantation : pas adapté à la taille (1, 5 ou 25 cm), 15°'), { className: 'ed-tool ed-toggle', id: 'ed-snap' });
+  ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: t('Voir la scène depuis sa caméra fixe du précalcul (P)') }, ...label(t('Caméra du précalcul'), t('Caméra fixe')));
+  ui.compare = tool(t('Avant / après'), t('Affiche l’état enregistré tant que ce bouton est enfoncé (maintenir B : idem au clavier).'), { className: 'ed-tool ed-toggle', id: 'ed-compare' });
+  ui.compare.dataset.level = 'advanced';
+  ui.quality = el('select', { id: 'ed-quality', title: t('Qualité de l’aperçu') },
+    el('option', { value: 'edit', textContent: t('Aperçu rapide') }), el('option', { value: 'final', textContent: t('Aperçu final') }));
+  ui.helpButton = el('button', { type: 'button', className: 'ed-tool', id: 'ed-help-button', textContent: '?', title: t('Aide, raccourcis (?) et visite guidée (F1)'), ariaLabel: t('Aide') });
+  ui.bake = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Précalculer'), id: 'ed-bake', title: t('Précalcule cette scène pour la livrer avec l’application') });
+  ui.save = el('button', { type: 'button', className: 'ed-button primary', id: 'ed-save', title: t('Enregistrer (Ctrl+S)') }, t('Enregistrer'));
+  ui.dirty = el('span', { className: 'ed-dirty', textContent: t('Modifications non enregistrées'), hidden: true });
   ui.canvas = el('canvas', { id: 'ed-canvas' });
   ui.library = el('div', { className: 'ed-panel-body', id: 'ed-library' });
   ui.hierarchy = el('div', { className: 'ed-panel-body', id: 'ed-hierarchy' });
   ui.inspector = el('div', { className: 'ed-panel-body', id: 'ed-inspector' });
   ui.status = el('p', { className: 'ed-status', id: 'ed-status', role: 'status' });
   ui.progressBar = el('span');
-  ui.progressText = el('small', { textContent: 'Précalcul…' });
+  ui.progressText = el('small', { textContent: t('Précalcul…') });
   ui.progress = el('div', { className: 'ed-progress', hidden: true }, el('div', { className: 'ed-progress-track' }, ui.progressBar), ui.progressText);
-  ui.drop = el('div', { className: 'ed-drop', hidden: true }, el('strong', { textContent: 'Déposez vos modèles .glb / .gltf' }), el('span', { textContent: 'Ils seront copiés dans content/models/' }));
+  ui.drop = el('div', { className: 'ed-drop', hidden: true }, el('strong', { textContent: t('Déposez vos modèles .glb / .gltf') }), el('span', { textContent: t('Ils seront copiés dans content/models/') }));
   ui.dialog = el('dialog', { className: 'ed-dialog' });
   ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trees', 'Atelier des modèles', 'Atelier des modèles (touche M) : sapins, cheminée, bougies, sols, murs, plinthes… créés et modifiés sans code']].map(([tab, label, title]) => {
-    const button = tool(label, title, { className: 'ed-tool ed-tab' });
+    const button = tool(t(label), t(title), { className: 'ed-tool ed-tab' });
     button.dataset.tab = tab;
     return button;
   });
   ui.trees = el('section', { className: 'ed-trees', hidden: true });
   // Sélecteur de niveau (Simple / Avancé / Expert) et son aide courte ; le niveau des contrôles est en data-level.
   ui.modeButtons = EDITOR_MODES.map(mode => {
-    const button = tool(EDITOR_MODE_LABELS[mode], EDITOR_MODE_HELP[mode], { className: 'ed-tool ed-level-mode' });
+    const button = tool(t(EDITOR_MODE_LABELS[mode]), t(EDITOR_MODE_HELP[mode]), { className: 'ed-tool ed-level-mode' });
     button.dataset.editorMode = mode;
     return button;
   });
   ui.modeHelp = el('small', { className: 'ed-mode-help', id: 'ed-mode-help' });
-  ui.exportJson = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-export', textContent: 'Exporter le JSON', title: 'Télécharge le fichier JSON de la scène éditée' });
+  ui.exportJson = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-export', textContent: t('Exporter le JSON'), title: t('Télécharge le fichier JSON de la scène éditée') });
   ui.tabs[1].dataset.level = 'advanced';
   // En mode Simple, lien discret vers l’atelier (il passe en Avancé) ; masqué dès le mode Avancé.
-  ui.moreModels = el('button', { type: 'button', className: 'ed-link ed-more-models', textContent: 'Plus de modèles…', title: 'Ouvrir l’atelier des modèles (passe en mode Avancé)' });
+  ui.moreModels = el('button', { type: 'button', className: 'ed-link ed-more-models', textContent: t('Plus de modèles…'), title: t('Ouvrir l’atelier des modèles (passe en mode Avancé)') });
   ui.moreModels.dataset.level = 'simple';
   Object.assign(ui.newScene.dataset, { level: 'advanced' });
   ui.modes.forEach((button, i) => { button.dataset.level = i === 0 ? 'simple' : 'advanced'; });
   Object.assign(ui.snap.dataset, { level: 'advanced' }); Object.assign(ui.preview.dataset, { level: 'advanced' });
   Object.assign(ui.quality.dataset, { level: 'advanced' }); Object.assign(ui.bake.dataset, { level: 'advanced' });
   Object.assign(ui.exportJson.dataset, { level: 'expert' });
-  ui.help = el('p', { className: 'ed-help', textContent: 'Clic : sélectionner · Glisser : tourner · Clic droit : déplacer la vue · Molette : zoom · F : cadrer · Suppr : effacer' });
+  ui.help = el('p', { className: 'ed-help', textContent: t('Clic : sélectionner · Glisser : tourner · Clic droit : déplacer la vue · Molette : zoom · F : cadrer · Suppr : effacer') });
 
   root.className = 'ed';
   const leftSplit = splitter('ed-left', 'Largeur de la bibliothèque et de la hiérarchie', 1);
@@ -72,19 +75,19 @@ export function buildShell(root) {
   root.append(
     el('header', { className: 'ed-top' },
       el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
-      el('div', { className: 'ed-mode-wrap' }, el('div', { className: 'ed-group ed-segment ed-level-modes', role: 'group', 'aria-label': 'Niveau d’affichage' }, ...ui.modeButtons), ui.modeHelp),
+      el('div', { className: 'ed-mode-wrap' }, el('div', { className: 'ed-group ed-segment ed-level-modes', role: 'group', 'aria-label': t('Niveau d’affichage') }, ...ui.modeButtons), ui.modeHelp),
       el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs), ui.moreModels,
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.newScene),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo),
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
-      el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.quality),
+      el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.compare, ui.quality),
       el('div', { className: 'ed-spacer' }),
       ui.helpButton, ui.bake, ui.exportJson, ui.save),
     el('aside', { className: 'ed-left' },
-      el('div', { className: 'ed-panel' }, el('p', { className: 'ed-eyebrow', textContent: 'BIBLIOTHÈQUE' }), ui.library),
-      el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'HIÉRARCHIE' }), ui.hierarchy), leftSplit),
+      el('div', { className: 'ed-panel' }, el('p', { className: 'ed-eyebrow', textContent: t('BIBLIOTHÈQUE') }), ui.library),
+      el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: t('HIÉRARCHIE') }), ui.hierarchy), leftSplit),
     el('main', { className: 'ed-view' }, ui.canvas, ui.drop, ui.dirty, ui.help, ui.progress),
-    el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: 'INSPECTEUR' }), ui.inspector), rightSplit),
+    el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: t('INSPECTEUR') }), ui.inspector), rightSplit),
     ui.trees,
     el('footer', { className: 'ed-foot' }, ui.status),
     ui.dialog);
@@ -258,8 +261,8 @@ export function openDialog(ui, { title, text, fields = [], confirm = 'Valider', 
       : el('input', { type: 'text', name: spec.name, value: spec.value ?? '', placeholder: spec.placeholder ?? '', ...(spec.pattern ? { pattern: spec.pattern } : {}) });
     return [spec.name, input, el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: spec.label }), input)];
   });
-  const cancel = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Annuler', value: 'cancel' });
-  const ok = el('button', { type: 'submit', className: `ed-button ${danger ? 'danger' : 'primary'}`, textContent: confirm, value: 'ok' });
+  const cancel = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Annuler'), value: 'cancel' });
+  const ok = el('button', { type: 'submit', className: `ed-button ${danger ? 'danger' : 'primary'}`, textContent: t(confirm), value: 'ok' });
   const form = el('form', { method: 'dialog' }, el('h2', { textContent: title }), text ? el('p', { textContent: text }) : null,
     ...inputs.map(([, , wrap]) => wrap), el('div', { className: 'ed-dialog-actions' }, cancel, ok));
   dialog.replaceChildren(form);

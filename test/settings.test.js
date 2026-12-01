@@ -182,3 +182,17 @@ test('la sauvegarde versionnée restaure les préférences et refuse les formats
   modified.settings.scale = 999;
   assert.equal(importSettings(JSON.stringify(modified)).scale, 1.5);
 });
+
+test('répartition du fond : valeur validée, défaut « Dupliquer »', () => {
+  assert.equal(validateSettings({}).wallpaperLayout, 'duplicate');
+  assert.equal(validateSettings({ wallpaperLayout: 'span' }).wallpaperLayout, 'span');
+  assert.equal(validateSettings({ wallpaperLayout: 'perScreen' }).wallpaperLayout, 'perScreen');
+  assert.equal(validateSettings({ wallpaperLayout: 'mirror' }).wallpaperLayout, 'duplicate');
+});
+
+test('réglages antérieurs avec scènes par écran : répartition « Une scène par écran » conservée', () => {
+  const legacy = validateSettings({ wallpaperScenes: { 'Écran 1': 'fireplace' } });
+  assert.equal(legacy.wallpaperLayout, 'perScreen');
+  assert.equal(validateSettings({ wallpaperScenes: {} }).wallpaperLayout, 'duplicate');
+  assert.equal(validateSettings({ wallpaperLayout: 'duplicate', wallpaperScenes: { 'Écran 1': 'fireplace' } }).wallpaperLayout, 'duplicate');
+});

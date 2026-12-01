@@ -5,6 +5,7 @@ import { loadSettings, validateSettings } from './settings.js';
 import { pauseReasons, wallpaperSettings, nextMemoryStep } from './host-rules.js';
 import { rotationPool } from './rotation.js';
 import { referenceScenes } from './reference-scenes.js';
+import { spanViewOffset } from './span-layout.js';
 import { invoke } from '@tauri-apps/api/core';
 
 // Fenêtre de rendu sans interface : fond animé (sous les icônes) ou écran de
@@ -53,11 +54,17 @@ function screensaverSettings(next) {
     ...(photo ? { photoIndex: saverPick.photoIndex, skyMood: referenceScenes[saverPick.photoIndex].mood } : {}) };
 }
 
-// Fond par écran : la scène choisie pour cet écran remplace celle de l'aperçu (sinon, scène commune).
+// Fond par écran (répartition « Une scène par écran ») : la scène choisie pour cet écran remplace celle
+// de l'aperçu. Sinon, scène commune à tous les écrans (« Dupliquer » ou « Étendre »).
 function screenSettings(next) {
-  const scene = !screensaver && screen ? next.wallpaperScenes?.[screen] : undefined;
+  const scene = !screensaver && screen && next.wallpaperLayout === 'perScreen' ? next.wallpaperScenes?.[screen] : undefined;
   if (!scene) return next;
   return { ...next, scene, ...(scene === 'photo' ? { skyMood: referenceScenes[next.photoIndex]?.mood ?? next.skyMood } : {}) };
+}
+
+// Mode « étendre » : la fenêtre ne rend que sa tranche du panorama commun (géométrie dans l'URL).
+function spanFor(next) {
+  return !screensaver && next.wallpaperLayout === 'span' ? spanViewOffset(params) : null;
 }
 
 function effective() {
@@ -78,7 +85,7 @@ function syncRunning() {
 // Image fixe de la scène posée comme fond du système : c'est elle que montrent l'écran
 // verrouillé, le démarrage et la veille, où la fenêtre animée n'existe pas. Reprise quand
 // l'ambiance change (clé des réglages visibles), une fois la scène chargée et stabilisée.
-const STILL_KEYS = ['scene', 'look', 'snow', 'snowAmount', 'lights', 'lightColor', 'lightCustomColors', 'treeModel', 'fog', 'aurora', 'stars', 'clouds', 'timeOfDay', 'mood', 'photographic'];
+const STILL_KEYS = ['scene', 'wallpaperLayout', 'look', 'snow', 'snowAmount', 'lights', 'lightColor', 'lightCustomColors', 'treeModel', 'fog', 'aurora', 'stars', 'clouds', 'timeOfDay', 'mood', 'photographic'];
 let stillKey = null, stillTimer = 0;
 function scheduleStill() {
   if (!native || screensaver || !engine || !settings.stillWallpaper) return;
@@ -103,6 +110,7 @@ function applySettings(next) {
     settings = validateSettings(next);
     ambient?.set({ drift: settings.screensaverDrift, clock: settings.screensaverClock });
     engine.apply(effective());
+    engine.setViewSpan(spanFor(settings));
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
     if (before && !settings.stillWallpaper && native && !screensaver) { stillKey = null; invoke('restore_still_wallpaper').catch(() => {}); }
@@ -120,6 +128,7 @@ try {
   engine = new Engine(canvas, effective(), message => fail(message), stats => {
     if (stats.fps !== null) canvas.dataset.fps = String(Math.round(stats.fps));
   });
+  engine.setViewSpan(spanFor(settings));
   canvas.dataset.scene = engine.sceneId;
   syncRunning();
   reducedMotion.addEventListener('change', syncRunning);

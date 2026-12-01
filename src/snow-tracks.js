@@ -176,6 +176,29 @@ function trackMaterial(shape, depth) {
   });
 }
 
+// Relief sous une emprise locale (box, repère de l'élément) : hauteurs de surfaceAt(x, z, fromY)
+// (monde, ou null) échantillonnées sur une grille (≤ 30 × 30 rayons) puis interpolées. Renvoie
+// heightAt(x, z) en hauteurs locales à l'élément. Partagé par les traces et les congères.
+export function reliefSampler(holder, box, surfaceAt) {
+  const nx = Math.min(30, Math.max(2, Math.ceil((box.max.x - box.min.x) / .4) + 1));
+  const nz = Math.min(30, Math.max(2, Math.ceil((box.max.z - box.min.z) / .4) + 1));
+  const grid = new Float32Array(nx * nz), world = new THREE.Vector3(), origin = holder.getWorldPosition(new THREE.Vector3());
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const lx = box.min.x + (box.max.x - box.min.x) * i / (nx - 1), lz = box.min.z + (box.max.z - box.min.z) * j / (nz - 1);
+    holder.localToWorld(world.set(lx, 0, lz));
+    const y = surfaceAt(world.x, world.z, origin.y + 1.5);
+    world.y = y ?? origin.y;
+    grid[j * nx + i] = holder.worldToLocal(world).y;
+  }
+  return (x, z) => {
+    const fx = Math.min(nx - 1, Math.max(0, (x - box.min.x) / (box.max.x - box.min.x) * (nx - 1)));
+    const fz = Math.min(nz - 1, Math.max(0, (z - box.min.z) / (box.max.z - box.min.z) * (nz - 1)));
+    const i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(nz - 2, Math.floor(fz)), tx = fx - i, tz = fz - j;
+    const a = grid[j * nx + i], b = grid[j * nx + i + 1], c = grid[(j + 1) * nx + i], d = grid[(j + 1) * nx + i + 1];
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  };
+}
+
 // Élément « tracks » : { object, place(holder, heightAt), dispose }.
 export function buildSnowTracks(spec) {
   const p = spec.params;
@@ -253,23 +276,7 @@ export function buildSnowTracks(spec) {
       for (const { groove } of ribbons) for (const point of groove.points) box.expandByPoint(pos.set(point.x, 0, point.z));
       if (box.isEmpty()) return;
       box.expandByScalar(.3);
-      const nx = Math.min(30, Math.max(2, Math.ceil((box.max.x - box.min.x) / .4) + 1));
-      const nz = Math.min(30, Math.max(2, Math.ceil((box.max.z - box.min.z) / .4) + 1));
-      const grid = new Float32Array(nx * nz), world = new THREE.Vector3(), origin = holder.getWorldPosition(new THREE.Vector3());
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-        const lx = box.min.x + (box.max.x - box.min.x) * i / (nx - 1), lz = box.min.z + (box.max.z - box.min.z) * j / (nz - 1);
-        holder.localToWorld(world.set(lx, 0, lz));
-        const y = surfaceAt(world.x, world.z, origin.y + 1.5);
-        world.y = y ?? origin.y;
-        grid[j * nx + i] = holder.worldToLocal(world).y;
-      }
-      layout((x, z) => {
-        const fx = Math.min(nx - 1, Math.max(0, (x - box.min.x) / (box.max.x - box.min.x) * (nx - 1)));
-        const fz = Math.min(nz - 1, Math.max(0, (z - box.min.z) / (box.max.z - box.min.z) * (nz - 1)));
-        const i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(nz - 2, Math.floor(fz)), tx = fx - i, tz = fz - j;
-        const a = grid[j * nx + i], b = grid[j * nx + i + 1], c = grid[(j + 1) * nx + i], d = grid[(j + 1) * nx + i + 1];
-        return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
-      });
+      layout(reliefSampler(holder, box, surfaceAt));
     },
     dispose() {
       group.traverse(child => { if (child.isInstancedMesh) child.dispose(); });

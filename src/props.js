@@ -2,6 +2,7 @@
 // neige, lanterne, tas de bûches et luge. Chaque fabrique reçoit (spec, { textures }) et
 // renvoie { object, animate?, place?, dispose } comme les autres éléments (scene-overlay.js).
 import * as THREE from 'three';
+import { reliefSampler } from './snow-tracks.js';
 
 const srgb = hex => new THREE.Color().setStyle(hex, THREE.SRGBColorSpace);
 
@@ -71,10 +72,23 @@ propBuilders.snowdrift = (spec, { textures }) => {
     position.setXYZ(i, u / 2 * p.width, h * p.height - (r >= 1 ? .03 : 0) - .02, v / 2 * p.depth);
   }
   geometry.computeVertexNormals();
+  // Hauteurs de repos (relatives au pied) : place() les recale sur le relief sous chaque sommet.
+  const rest = Float32Array.from({ length: position.count }, (_, i) => position.getY(i));
   const mesh = new THREE.Mesh(geometry, snowMaterial(textures, Math.max(1, (p.width + p.depth) / 2)));
   mesh.receiveShadow = true; mesh.castShadow = true;
   const t = tracker();
-  return { object: mesh, dispose: () => t.dispose(mesh) };
+  return {
+    object: mesh,
+    // Épouse le relief : le pied de la congère suit le sol sous elle (grille de rayons, interpolée).
+    place(holder, surfaceAt) {
+      const box = new THREE.Box3().setFromBufferAttribute(position);
+      const heightAt = reliefSampler(holder, box, surfaceAt);
+      for (let i = 0; i < position.count; i++) position.setY(i, heightAt(position.getX(i), position.getZ(i)) + rest[i]);
+      position.needsUpdate = true;
+      geometry.computeVertexNormals(); geometry.computeBoundingSphere(); geometry.computeBoundingBox();
+    },
+    dispose: () => t.dispose(mesh)
+  };
 };
 
 // Boule de neige tassée : sphère légèrement aplatie, à peine irrégulière (bruit déterministe

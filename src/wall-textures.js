@@ -13,6 +13,29 @@ function hash2(x, y, seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
+// Forme d'un motif damassé dans un quart de cellule (x, y ≥ 0, origine au centre) : fleuron, feuilles
+// d'acanthe sur la diagonale, volutes en spirale d'Archimède sur les axes. Renvoie 0 à 1.
+function damaskShape(x, y) {
+  // Fleuron : rosette à huit pétales pointus et cœur plein.
+  const r = Math.hypot(x, y), a = Math.atan2(y, x);
+  const petal = .07 + .035 * Math.abs(Math.cos(4 * a)) ** 2;
+  const rosette = smooth(.006, -.006, r - petal) + smooth(.022, .014, r) * .6;
+  // Feuille d'acanthe le long de la diagonale : demi-largeur à lobes, nervure centrale claire.
+  const t = (x + y) / Math.SQRT2, s = Math.abs(x - y) / Math.SQRT2;
+  const k = (t - .1) / .3;
+  const width = .075 * Math.sin(Math.PI * k) ** .8 * (.72 + .28 * Math.abs(Math.cos(2.5 * Math.PI * k)));
+  const leaf = k > 0 && k < 1 ? smooth(.005, -.005, s - width) * (1 - .35 * smooth(.012, .0, s)) : 0;
+  // Volute : spirale d'Archimède centrée sur l'axe x, trait de largeur constante, œil au centre.
+  const px = x - .3, py = y, rho = Math.hypot(px, py), phi = Math.atan2(py, px);
+  const q = rho / .03 - phi / (2 * Math.PI);
+  const dq = Math.abs(q - Math.round(q)) * .03;
+  // Trait ouvert en C (pas un anneau complet) : la spirale s'enroule et se termine vers l'intérieur.
+  const curl = smooth(-2.7, -2.2, phi) * (1 - smooth(1.5, 2, phi));
+  const arm = rho < .1 && rho > .012 ? smooth(.01, .005, dq) * curl : 0;
+  const eye = smooth(.018, .012, rho) * (1 - smooth(.008, .004, rho) * .5);
+  return Math.min(1, rosette + leaf + Math.max(arm, eye));
+}
+
 export const wallGenerators = {
   // Badigeon à la chaux : nuages doux de pinceau, grain léger et bords de coups de brosse.
   limewash(size, { tone = [.82, .78, .7], seed = 21 } = {}) {
@@ -254,25 +277,19 @@ export const wallGenerators = {
     }, { normalStrength: 2 });
   },
 
-  // Papier peint damassé : motif répété 3 × 3 par tuile (lobes en huit et volutes), encre dorée ou sombre.
-  damask(size, { tone = [.3, .18, .16], ink = [.78, .66, .4], seed = 47 } = {}) {
+  // Papier peint damassé tonal : une cellule 3 × 3 par tuile, symétrie miroir (axes et diagonales)
+  // grâce à damaskShape. Motif mat sur fond satiné, encre proche du fond : contraste faible.
+  damask(size, { tone = [.3, .18, .16], ink = [.43, .26, .22], seed = 47 } = {}) {
     return buildPbr(size, (u, v) => {
       const cx = (u * 3) % 1 - .5, cy = (v * 3) % 1 - .5;
-      const a = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
-      // Quatrefoil à pétales pointus (le lobe en huit faisait des « ailes » de chauve-souris),
-      // filet de contour plus fin et cœur clair ; le motif reste dans la cellule.
-      const petal = .09 + .13 * Math.abs(Math.sin(2 * a)) ** 1.5;
-      const body = smooth(.008, -.008, r - petal);
-      const outline = (1 - smooth(0, .012, Math.abs(r - petal - .03))) * .45;
-      const heart = smooth(.04, .02, r);
-      const motif = Math.min(1, body * .7 + outline + heart * .6);
+      const m = Math.max(damaskShape(Math.abs(cx), Math.abs(cy)), damaskShape(Math.abs(cy), Math.abs(cx)));
       const n = fbm(u * 6, v * 6, [6, 6], 3, seed);
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
-      const s = (.94 + .06 * n) * (.98 + .02 * grain);
+      const s = (.95 + .05 * n) * (.985 + .015 * grain);
       const base = tone.map(c => c * s);
-      const c = base.map((x, i) => mix(x, ink[i] * (.92 + .08 * n), motif * .85));
-      return [...c, motif * .05 + .03 * grain, .62 - .2 * motif + .04 * grain];
-    }, { normalStrength: .7 });
+      const c = base.map((x, i) => mix(x, ink[i] * (.95 + .05 * n), m * .9));
+      return [...c, m * .04 + .02 * grain, mix(.36 + .04 * grain, .8, m)];
+    }, { normalStrength: .6 });
   },
 
   // Panneaux de bois peints : quatre panneaux moulurés par tuile (bords biseautés, rainures sombres), peinture satinée.
@@ -362,17 +379,20 @@ export const wallGenerators = {
   embossed(size, { tone = [.86, .84, .76], seed = 52 } = {}) {
     return buildPbr(size, (u, v) => {
       const cx = (u * 6) % 1 - .5, cy = (v * 6) % 1 - .5;
-      // Losange : valeur absolue en croix, adoucie sur les bords.
+      // Losange en relief : bombé au centre, bord net, double liseré creux autour (filet gaufré).
       const diamond = Math.abs(cx) + Math.abs(cy);
-      const emboss = smooth(.4, .34, diamond) * (1 - smooth(.3, .26, diamond));
-      const dots = smooth(.05, .02, Math.hypot((u * 24) % 1 - .5, (v * 24) % 1 - .5));
+      const body = smooth(.4, .36, diamond);
+      const rim = smooth(.02, .0, Math.abs(diamond - .36)) * (1 - smooth(.3, .2, diamond)) * .5;
+      const emboss = body * (1 - .5 * smooth(.2, .0, diamond));
+      // Petits points en creux sur la grille fine, ombre portée des reliefs (approximée par la hauteur).
+      const dots = smooth(.11, .06, Math.hypot((u * 24) % 1 - .5, (v * 24) % 1 - .5));
       const n = fbm(u * 4, v * 4, [4, 4], 3, seed);
       const fibre = tileNoise(u * 220, v * 220, [220, 220], seed + 1);
-      const s = (.95 + .05 * n) * (.98 + .02 * fibre) * (1 - .05 * emboss);
+      const s = (.95 + .05 * n) * (.98 + .02 * fibre) * (1 - .06 * emboss + .04 * rim);
       const c = tone.map(x => x * s);
-      const height = .5 + .35 * emboss - .2 * dots + .03 * fibre;
-      const roughness = .8 + .05 * fibre - .05 * emboss;
+      const height = .3 + .6 * emboss - .5 * rim - .45 * dots + .03 * fibre;
+      const roughness = .8 + .05 * fibre - .08 * emboss;
       return [...c, height, roughness];
-    }, { normalStrength: 1.2 });
+    }, { normalStrength: 3 });
   },
 };

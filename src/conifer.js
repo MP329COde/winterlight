@@ -254,7 +254,9 @@ export function treeBranchMatrices(model, height, budget) {
       const length = direction.length(); direction.normalize();
       side.crossVectors(direction, up).normalize(); normal.crossVectors(side, direction);
       basis.makeBasis(side, direction, normal);
-      const width = height * (.001 + .0023 * (1 - branch.t)) * (1 - k * .22);
+      // Chaque segment part de la taille du précédent (le bout du segment k fait 0,55 fois sa base) :
+      // le rameau s'effile sans marche aux jonctions ni bout tranché net.
+      const width = height * (.001 + .0023 * (1 - branch.t)) * Math.pow(.55, k);
       wood.push(new THREE.Matrix4().multiplyMatrices(basis, scale.makeScale(width, length, width)).setPosition(p));
     }
     const count = Math.floor(budget * (index + 1) / skeleton.length) - cards.length;
@@ -389,6 +391,7 @@ function buildConiferGeometry(model, quality, { crownOnly }) {
   const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' || quality === 'close' ? 5 : 3, 1, true).translate(0, .5, 0);
   const woodStep = { low: 4, medium: 3, high: 2, close: 1 }[quality];
   const { cards, wood, skeleton } = treeBranchMatrices(model, 1, treeCardBudget(model, budget));
+  const frost = rng(model.seed * 5113 + 7);
   // Les rameaux suivent l'enveloppe de forêt : resserrés horizontalement sur la couronne opaque,
   // ils n'en dépassent que par leurs pointes ; ceux sous la base de la couronne sont rabattus.
   const crown = forestCrown(model), squeeze = new THREE.Matrix4(), point = new THREE.Vector3();
@@ -402,7 +405,10 @@ function buildConiferGeometry(model, quality, { crownOnly }) {
     const t = THREE.MathUtils.clamp(new THREE.Vector3().setFromMatrixPosition(matrix).y, 0, 1);
     const placed = card.clone().applyMatrix4(fit(matrix, t));
     foliage.push(placed);
-    if (model.frosted && i % 3 === 0) deposits.push(placed.clone().translate(0, .006, 0));
+    // Givre : dépôts sur les cartes à peu près à plat (normale verticale), par tirages propres au
+    // modèle (plus de rangées régulières), en partie seulement pour rester irrégulier.
+    const up = Math.abs(matrix.elements[9]) / Math.hypot(matrix.elements[8], matrix.elements[9], matrix.elements[10]);
+    if (model.frosted && up > .5 && frost() < .75) deposits.push(placed.clone().translate(0, .006, 0));
   });
   wood.forEach((matrix, i) => {
     const t = THREE.MathUtils.clamp(new THREE.Vector3().setFromMatrixPosition(matrix).y, 0, 1);

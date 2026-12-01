@@ -70,6 +70,9 @@ function makeMaterials(textures, tint, metal) {
     metal: tinted(metal ? metal.clone() : new THREE.MeshStandardMaterial({ color: 0x2a2724, metalness: .75, roughness: .55 })),
     wood: tinted(new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.4, .26, .14], planks: 12, seed: 9 }), roughness: .85 })),
     wicker: tinted(new THREE.MeshStandardMaterial({ ...textures.pbr('wicker', { size: 256 }, [3, 1]), roughness: .9 })),
+    // Lattes de la caisse : une planche par latte (fil long, veinage), montants plus sombres.
+    slat: tinted(new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.5, .34, .2], planks: 1, seed: 12 }, [.5, 1]), roughness: .8 })),
+    corner: tinted(new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.36, .24, .14], planks: 1, seed: 13 }, [.5, 1]), roughness: .75 })),
     zinc: tinted(new THREE.MeshPhysicalMaterial({ ...textures.pbr('ornament', { size: 256 }), color: 0xa7adb0, metalness: .9, roughness: .34,
       normalScale: new THREE.Vector2(.25, .25), clearcoat: .2, clearcoatRoughness: .4 })),
     iron: tinted(new THREE.MeshStandardMaterial({ color: 0x2a2724, metalness: .75, roughness: .55 })),
@@ -141,11 +144,25 @@ const BUILDERS = {
     return parts;
   },
   // Caisse de bois à lattes : cube de planches, moyeu plein, terre au ras du bord.
-  crate: m => [
-    [new THREE.BoxGeometry(.2, .13, .2).translate(0, .065, 0), 'wood', 0],
-    [new THREE.BoxGeometry(.21, .012, .21).translate(0, .136, 0), 'wood', 0],
-    [new THREE.CircleGeometry(.09, 40), 'soil', .1275, -Math.PI / 2]
-  ],
+  // Caisse à claire-voie : lattes horizontales séparées par des jours (on voit l'intérieur), montants
+  // d'angle plus sombres, socle et couvercle de planches.
+  crate: m => {
+    const parts = [];
+    const piece = (w, h, d, x, y, z, key = 'slat') => parts.push([new THREE.BoxGeometry(w, h, d).translate(x, y, z), key, 0]);
+    const half = .1, t = .016, rows = 5, pitch = .0245, lath = .02, y0 = .016;
+    piece(.2, .012, .2, 0, .006, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) piece(.026, .134, .026, sx * (half - .013), .067, sz * (half - .013), 'corner');
+    for (let i = 0; i < rows; i++) {
+      const y = y0 + lath / 2 + i * pitch;
+      for (const s of [-1, 1]) {
+        piece(.148, lath, t, 0, y, s * (half - t / 2));
+        piece(t, lath, .148, s * (half - t / 2), y, 0);
+      }
+    }
+    for (const z of [-.06, 0, .06]) piece(.2, .012, .05, 0, .14, z);
+    parts.push([new THREE.CircleGeometry(.09, 40), 'soil', .126, -Math.PI / 2]);
+    return parts;
+  },
   // Grand panier tressé : paroi tressée à brins alternés, bord en torsade.
   basket: m => {
     const parts = [[shapedLathe([[0, 0], ...wall(.095, .122, .108, 24)], 96, (a, y) => {
@@ -162,9 +179,11 @@ const BUILDERS = {
     return parts;
   },
   // Socle blanc de plâtre : gradin, fût légèrement renflé, tailloir et plateau de terre.
+  // Colonne fine : pied rond mince, fût étranglé en gorge, petit tailloir en cuvette (plus de plateau large).
   pedestal: m => [
-    [shapedLathe([[0, 0], [.14, 0], [.14, .025], [.12, .03], [.1, .04], [.095, .06], [.1, .11], [.112, .12], [.116, .13], [0, .13]], 64), 'plaster', 0],
-    [new THREE.CircleGeometry(.1, 40), 'soil', .1305, -Math.PI / 2]
+    [shapedLathe([[0, 0], [.068, 0], [.07, .004], [.064, .008], [.045, .016], [.036, .03], [.033, .065], [.038, .098],
+      [.046, .112], [.05, .12], [.044, .124], [0, .124]], 64), 'plaster', 0],
+    [new THREE.CircleGeometry(.046, 40), 'soil', .1235, -Math.PI / 2]
   ]
 };
 

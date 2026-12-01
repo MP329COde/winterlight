@@ -713,14 +713,26 @@ export function needleSpray(size, { snow = false, snowOnly = false, seed = 5, fi
   if (snow) {
     // Mode neige seule : la neige est découpée par la silhouette des aiguilles puis
     // superposée à une carte de feuillage, pour un dépôt posé sur le dessus des branches.
-    ctx.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < 260; i++) {
-      const x = rand()*size, y = rand()*size*.9;
-      const r = (2 + rand()*7)*s;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, 'rgba(245,250,255,.95)'); g.addColorStop(1, 'rgba(235,242,250,0)');
-      ctx.fillStyle = g; ctx.fillRect(x-r, y-r, r*2, r*2);
+    // Dépôt en grumeaux : bruit à deux échelles seuillé, posé sur les aiguilles seulement (plus de
+    // pois réguliers), plus épais vers les pointes (haut de la carte). Le masque remplace le feuillage.
+    const cellHash = (ix, iy) => { const h = Math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453; return h - Math.floor(h); };
+    const valueNoise = (x, y) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const top = cellHash(ix, iy) + (cellHash(ix + 1, iy) - cellHash(ix, iy)) * u;
+      const bottom = cellHash(ix, iy + 1) + (cellHash(ix + 1, iy + 1) - cellHash(ix, iy + 1)) * u;
+      return top + (bottom - top) * v;
+    };
+    const mask = ctx.getImageData(0, 0, size, size), md = mask.data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      if (md[i + 3] === 0) continue;
+      const clump = valueNoise(x / (size * .09), y / (size * .09)) * .62 + valueNoise(x / (size * .03), y / (size * .03)) * .38;
+      const tip = Math.max(0, 1 - y / (size * .75));
+      const cover = Math.min(1, Math.max(0, (clump + tip * .14 - .5) / .16));
+      md[i] = 246; md[i + 1] = 250; md[i + 2] = 255; md[i + 3] = md[i + 3] * cover;
     }
+    ctx.putImageData(mask, 0, 0);
     if (snowOnly) {
       // Conserver uniquement les pixels enneigés (luminance élevée).
       const image = ctx.getImageData(0, 0, size, size);

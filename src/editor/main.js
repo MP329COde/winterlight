@@ -3,10 +3,12 @@ import './editor.css';
 import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
 import { registerScene } from '../scene-registry.js';
 import { addHidden, baseTreeKey, coniferElementFromInstance, removeHidden } from '../base-trees.js';
-import { profiles, validateSettings, defaults } from '../settings.js';
+import { profiles, validateSettings, defaults, loadSettings } from '../settings.js';
+import { t, ensureLanguage, resolveLanguage, setLanguage } from '../i18n.js';
 import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
 import { History } from './state.js';
+import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild } from './compare.js';
 import { Viewport } from './viewport.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
@@ -20,6 +22,11 @@ import { mountBakePanel } from './bake-panel.js';
 import { openShareDialog } from './share-dialog.js';
 import { normalizeEditorMode, readEditorMode, writeEditorMode, EDITOR_MODE_HELP } from './modes.js';
 
+// Langue de l'éditeur : celle du réglage `language` de l'application (localStorage), comme dans app.js.
+// Chargée avant de construire la barre : les libellés passent par t() à la construction.
+const editorLanguage = resolveLanguage(loadSettings(localStorage).language);
+await ensureLanguage(editorLanguage);
+setLanguage(editorLanguage);
 const ui = buildShell(document.querySelector('#editor'));
 let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
 const clone = value => structuredClone(value);
@@ -50,7 +57,7 @@ const BASE_ENTRIES = [
 
 const ed = {
   doc: null, saved: null, history: new History(), selection: null, extras: [], models: [], custom: [], viewport: null,
-  tab: 'scene', trees: null,
+  tab: 'scene', trees: null, compare: createCompareState(),
   quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
 
   // Réglages du moteur pour la scène éditée (rendu temps réel, qualité d'édition ou finale).
@@ -152,6 +159,7 @@ const ed = {
 
   // Modification du document ; kind détermine la mise à jour de la vue.
   mutate(change, kind) {
+    if (this.frozen()) return;
     const before = json(this.doc);
     change(this.doc);
     this.doc = clone(validateSceneData(this.doc));
@@ -175,6 +183,7 @@ const ed = {
 
   // Sélection principale (selection) et autres objets sélectionnés (extras, Maj+clic).
   select(selection, extras = []) {
+    if (selection && this.frozen()) return;
     const plain = item => item && (item.kind === 'element' ? { kind: 'element', id: item.id }
       : item.kind === 'tree' ? { kind: 'tree', species: item.species, stand: item.stand, index: item.index, matrix: item.matrix }
       : { kind: 'base', name: item.name });
@@ -405,8 +414,14 @@ const ed = {
     if (!this.selection && back.length === 1) this.selection = { kind: 'element', id: back[0].id };
     this.refreshView('all');
   },
-  undo() { this.restore(this.history.undo(json(this.doc))); },
-  redo() { this.restore(this.history.redo(json(this.doc))); },
+  // Pendant l'affichage de l'avant, la scène est en lecture seule (relâcher B pour modifier).
+  frozen() {
+    if (!isShowingBefore(this.compare)) return false;
+    setStatus(ui, t('Relâchez B (ou le bouton Avant / après) pour modifier la scène.'), 'error');
+    return true;
+  },
+  undo() { if (!this.frozen()) this.restore(this.history.undo(json(this.doc))); },
+  redo() { if (!this.frozen()) this.restore(this.history.redo(json(this.doc))); },
 
   async save() {
     try {
@@ -547,6 +562,23 @@ const ed = {
   },
   get activeModels() { return this.tab !== 'trees' ? null : this.modelKind === 'trees' ? this.trees : this.components; },
 
+  // Avant / après : tant que B (ou le bouton) est maintenu, la vue montre l'état enregistré.
+  // Le document courant n'est pas modifié ; seule la scène affichée est reconstruite.
+  setCompare(held) {
+    const before = this.compare, after = setHeld(before, held);
+    if (after === before) return;
+    if (held && (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc)) return;
+    this.compare = after;
+    const showing = isShowingBefore(after);
+    if (this.viewport && this.doc) {
+      const shown = sceneToShow(after, { saved: JSON.parse(this.saved), current: this.doc });
+      this.viewport.apply(this.settingsFor(shown), shown, { rebuild: needsRebuild(this.doc, shown) });
+    }
+    ui.compare.setAttribute('aria-pressed', String(showing));
+    ui.root.classList.toggle('comparing', showing);
+    setStatus(ui, t(showing ? 'Avant : état enregistré. Relâchez B pour revenir.' : 'Après : scène modifiée.'));
+  },
+
   setPreview(on) {
     ui.root.classList.toggle('previewing', on);
     this.viewport.setHelpersVisible(!on);
@@ -563,7 +595,7 @@ const editorMode = readEditorMode(localStorage);
 function applyEditorMode(mode) {
   ui.root.dataset.mode = mode;
   ui.modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.editorMode === mode)));
-  ui.modeHelp.textContent = EDITOR_MODE_HELP[mode];
+  ui.modeHelp.textContent = t(EDITOR_MODE_HELP[mode]);
   if (mode === 'simple' && ed.tab === 'trees') ed.setTab('scene');
 }
 ui.modeButtons.forEach(button => button.addEventListener('click', () => {
@@ -595,6 +627,16 @@ window.addEventListener('keydown', event => {
   else if (key === 's') { handled(); setGizmoMode('scale'); }
   else if (key === 'h') { handled(); ed.toggleHidden(); }
 }, { capture: true });
+// Avant / après : B maintenu ou bouton maintenu affichent l'état enregistré ; relâcher revient à l'après.
+window.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'b' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open) return;
+  event.preventDefault(); ed.setCompare(true);
+});
+window.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'b') ed.setCompare(false); });
+window.addEventListener('blur', () => ed.setCompare(false));
+ui.compare.addEventListener('pointerdown', event => { event.preventDefault(); ed.setCompare(true); });
+for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.addEventListener(type, () => ed.setCompare(false));
 ui.modes.forEach((button, i) => { button.title = `${['Déplacer', 'Tourner', 'Mettre à l’échelle'][i]} (${'GRS'[i]})`; });
 ui.help.textContent = 'Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner';
 await ed.refreshSceneList();

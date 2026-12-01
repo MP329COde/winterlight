@@ -155,6 +155,7 @@ app.innerHTML = `
             <h3>Fond animé</h3>
             <label class="setting-row"><span><strong>Tous les écrans</strong><small>Inclut automatiquement les écrans branchés plus tard.</small></span><input id="all-monitors" type="checkbox" role="switch" /></label>
             <div id="monitor-list" class="monitor-list" role="group" aria-label="Écrans"></div>
+            <label id="layout-field" class="field" hidden>Répartition sur plusieurs écrans<select id="wallpaperLayout"><option value="duplicate">Dupliquer</option><option value="span">Étendre</option><option value="perScreen">Une scène par écran</option></select><span class="hint">Étendre : une même scène panoramique couvre tous les écrans choisis.</span></label>
             <label class="setting-row"><span><strong>Image fixe sur l’écran verrouillé</strong><small>Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.</small></span><input id="stillWallpaper" type="checkbox" role="switch" /></label>
             <label class="setting-row"><span><strong>Lancer à l’ouverture de session</strong><small>Winterlight démarre dans la zone de notification et rétablit le fond animé actif.</small></span><input id="autostart" type="checkbox" role="switch" /></label>
             <label class="field">Images par seconde du bureau <output id="wallpaperFps-value"></output><input id="wallpaperFps" type="range" min="5" max="144" step="1" /></label>
@@ -385,7 +386,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
-const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene'];
+const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene', 'wallpaperLayout'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
 const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
@@ -1279,6 +1280,7 @@ function renderMonitors() {
   const all = settings.wallpaperMonitors.length === 0;
   $('all-monitors').checked = all;
   list.hidden = all || monitors.length < 2;
+  $('layout-field').hidden = all || monitors.length < 2;
   list.replaceChildren(...monitors.map(monitor => {
     const row = document.createElement('div');
     row.className = 'monitor-row';
@@ -1295,6 +1297,7 @@ function renderMonitors() {
     scene.append(new Option(t('Comme l’aperçu'), ''), ...SCENES.map(id => new Option(t(scenes[id]?.name ?? id), id)));
     scene.value = settings.wallpaperScenes[monitor.id] ?? '';
     scene.disabled = !input.checked;
+    scene.hidden = settings.wallpaperLayout !== 'perScreen';
     scene.addEventListener('change', () => chooseScreenScene(monitor.id, scene.value));
     const text = document.createElement('span');
     const name = document.createElement('strong'); name.textContent = monitor.name;
@@ -1335,6 +1338,9 @@ function wireDesktopControls() {
     settings = { ...settings, [key]: event.target.checked }; update();
     // Sans fenêtre de fond active, c'est la fenêtre principale qui rétablit le fond d'origine.
     if (key === 'stillWallpaper' && !event.target.checked && native) invoke('restore_still_wallpaper').catch(() => {});
+  });
+  $('wallpaperLayout').addEventListener('change', event => {
+    settings = { ...settings, wallpaperLayout: event.target.value }; update(); renderMonitors();
   });
   $('batteryMode').addEventListener('change', event => { settings = { ...settings, batteryMode: event.target.value }; update(); });
   $('language').addEventListener('change', event => { settings = { ...settings, language: event.target.value }; update(); });

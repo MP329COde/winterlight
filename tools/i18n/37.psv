@@ -1,0 +1,24 @@
+Créer un nouveau fond de scène|Create a new scene background|Crear un nuevo fondo de escena|Neuen Szenenhintergrund erstellen|Crea un nuovo sfondo di scena|Criar um novo fundo de cena|创建新的场景背景|新しいシーン背景を作成
++ Nouveau fond|+ New background|+ Nuevo fondo|+ Neuer Hintergrund|+ Nuovo sfondo|+ Novo fundo|+ 新建背景|+ 新しい背景
++ Fond|+ Background|+ Fondo|+ Hintergrund|+ Sfondo|+ Fundo|+ 背景|+ 背景
+Annuler (Ctrl+Z)|Undo (Ctrl+Z)|Deshacer (Ctrl+Z)|Rückgängig (Strg+Z)|Annulla (Ctrl+Z)|Desfazer (Ctrl+Z)|撤销 (Ctrl+Z)|元に戻す (Ctrl+Z)
+Rétablir (Ctrl+Maj+Z)|Redo (Ctrl+Shift+Z)|Rehacer (Ctrl+Mayús+Z)|Wiederholen (Strg+Umschalt+Z)|Ripeti (Ctrl+Maiusc+Z)|Refazer (Ctrl+Shift+Z)|重做 (Ctrl+Shift+Z)|やり直す (Ctrl+Shift+Z)
+Annuler|Undo|Deshacer|Rückgängig|Annulla|Desfazer|撤销|元に戻す
+Rétablir|Redo|Rehacer|Wiederholen|Ripeti|Refazer|重做|やり直す
+Déplacer|Move|Mover|Verschieben|Sposta|Mover|移动|移動
+Tourner|Rotate|Girar|Drehen|Ruota|Rodar|旋转|回転
+Échelle|Scale|Escala|Skalieren|Scala|Escala|缩放|拡大縮小
+Mettre à l’échelle|Change scale|Cambiar escala|Skala ändern|Cambia scala|Alterar escala|更改缩放|拡大縮小を変更
+Aimanter|Snap|Ajustar|Einrasten|Aggancia|Encaixar|吸附|スナップ
+Aimantation : pas adapté à la taille (1, 5 ou 25 cm), 15°|Snapping: step matched to size (1, 5 or 25 cm), 15°|Ajuste: paso según el tamaño (1, 5 o 25 cm), 15°|Einrasten: Schritt je nach Größe (1, 5 oder 25 cm), 15°|Aggancio: passo in base alla dimensione (1, 5 o 25 cm), 15°|Encaixe: passo conforme ao tamanho (1, 5 ou 25 cm), 15°|吸附：按大小调整步长（1、5 或 25 厘米），15°|スナップ：サイズに応じた間隔（1、5、25 cm）、15°
+Voir la scène depuis sa caméra fixe du précalcul (P)|View the scene from its fixed pre-render camera (P)|Ver la escena desde su cámara fija de precálculo (P)|Szene aus der festen Vorberechnungskamera ansehen (P)|Vedi la scena dalla sua camera fissa di precalcolo (P)|Ver a cena a partir da câmara fixa de pré-cálculo (P)|从其固定的预计算相机查看场景 (P)|事前計算用の固定カメラからシーンを表示 (P)
+Caméra du précalcul|Pre-render camera|Cámara de precálculo|Vorberechnungskamera|Camera di precalcolo|Câmara de pré-cálculo|预计算相机|事前計算カメラ
+Caméra fixe|Fixed camera|Cámara fija|Feste Kamera|Camera fissa|Câmara fixa|固定相机|固定カメラ
+Avant / après|Before / after|Antes / después|Vorher / nachher|Prima / dopo|Antes / depois|之前 / 之后|前 / 後
+Affiche l’état enregistré tant que ce bouton est enfoncé (maintenir B : idem au clavier).|Shows the saved state while this button is held down (hold B: same on the keyboard).|Muestra el estado guardado mientras se mantiene pulsado este botón (mantener B: igual con el teclado).|Zeigt den gespeicherten Stand, solange diese Taste gedrückt wird (B gedrückt halten: gleich per Tastatur).|Mostra lo stato salvato finché questo pulsante è premuto (tenere premuto B: lo stesso da tastiera).|Mostra o estado guardado enquanto este botão estiver premido (manter B: o mesmo com o teclado).|按住此按钮时显示已保存的状态（按住 B 键：键盘同样效果）。|このボタンを押している間、保存済みの状態を表示します（B を押し続けても同じ）。
+Qualité de l’aperçu|Preview quality|Calidad de la vista previa|Vorschauqualität|Qualità dell’anteprima|Qualidade da pré-visualização|预览质量|プレビューの品質
+Aperçu rapide|Quick preview|Vista previa rápida|Schnelle Vorschau|Anteprima rapida|Pré-visualização rápida|快速预览|簡易プレビュー
+Aperçu final|Final preview|Vista previa final|Endgültige Vorschau|Anteprima finale|Pré-visualização final|最终预览|最終プレビュー
+Aide, raccourcis (?) et visite guidée (F1)|Help, shortcuts (?) and guided tour (F1)|Ayuda, atajos (?) y visita guiada (F1)|Hilfe, Tastenkürzel (?) und Rundgang (F1)|Aiuto, scorciatoie (?) e visita guidata (F1)|Ajuda, atalhos (?) e visita guiada (F1)|帮助、快捷键（?）和导览（F1）|ヘルプ、ショートカット（?）、ガイドツアー（F1）
+Aide|Help|Ayuda|Hilfe|Aiuto|Ajuda|帮助|ヘルプ
+Précalculer|Pre-render|Precalcular|Vorberechnen|Precalcola|Pré-calcular|预计算|事前計算

@@ -223,7 +223,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const shadowMaterial = new THREE.MeshBasicMaterial({ map: innerMaterial.map, alphaTest: .4, side: THREE.DoubleSide, colorWrite: false, depthWrite: false });
   const cardGeometry = createCardGeometry(true);
   let shootGeometry = createNeedleShootGeometry('fir', quality), shootSpecies = 'fir', shootQuality = quality;
-  const woodGeometry = new THREE.CylinderGeometry(.65, 1, 1, 6).translate(0, .5, 0);
+  const woodGeometry = new THREE.CylinderGeometry(.55, 1, 1, 6).translate(0, .5, 0);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(height * .002, height * .023, height, 16, 8), materials.bark);
   trunk.name = 'tree-trunk'; trunk.position.y = height / 2; trunk.castShadow = trunk.receiveShadow = true; root.add(trunk);
   const bases = createBases(textures, decor.metal, height); root.add(bases.root);
@@ -305,7 +305,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     new THREE.Vector3(0, 0, 0)
   ]);
   const bows = instances('tree-bows', ribbonGeometry(bowCurve, .036, 64), decor.ribbon, 6);
-  const starMaterial = decor.metal.clone();
+  // Étoile : métal poli avec vernis, reflets nets (le métal mat du décor la rendait brune et terne).
+  const starMaterial = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: .24, clearcoat: .7, clearcoatRoughness: .07, envMapIntensity: 1.25 });
   const star = new THREE.Mesh(starGeometry(), starMaterial);
   star.name = 'tree-topper'; star.scale.setScalar(height / 5.2);
   star.position.y = height + height * .015; star.castShadow = true; ornaments.add(star);
@@ -417,7 +418,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     // cachent le tronc et les tiges nues, et s'assombrissent vers le cœur (occlusion de la masse).
     const newInner = new THREE.InstancedMesh(cardGeometry, innerMaterial, count);
     newInner.name = 'tree-inner-foliage';
-    const newSnow = new THREE.InstancedMesh(cardGeometry, materials.snow, Math.ceil(count / (model.frosted ? 2 : 4)));
+    const newSnow = new THREE.InstancedMesh(cardGeometry, materials.snow, count);
     newSnow.name = 'tree-snow-deposits';
     const newWood = new THREE.InstancedMesh(woodGeometry, materials.bark, wood.length);
     newWood.name = 'tree-branches';
@@ -437,8 +438,15 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       newInner.setMatrixAt(innerIndex, interior);
       const shade = .45 + .6 * reach;
       newInner.setColorAt(innerIndex++, color.setRGB(shade, shade, shade));
-      if (i % (model.frosted ? 2 : 4) === 0 && depth[i] > .3) {
-        lift.makeTranslation(0, height * .003, 0);
+      // La neige se pose sur les rameaux plats et tournés vers le ciel (normale verticale), par plaques
+      // irrégulières (tirage pseudo-aléatoire, non régulier) et jamais sur les faces de côté.
+      // Normale unitaire (la colonne est mise à l'échelle de la longueur de la carte) : 1 = carte à plat.
+      const flat = Math.abs(m.elements[9]) / Math.hypot(m.elements[8], m.elements[9], m.elements[10]);
+      if (flat > .6 && depth[i] > .3 && snowIndex < newSnow.count && bump(i, 17) < (model.frosted ? .95 : .7)) {
+        // Dépôt décalé le long de la normale de la carte (pas vers le haut du monde) : il reste collé à
+        // son rameau, dessus visible au-dessus des aiguilles, sans flotter à côté.
+        const normalLength = Math.hypot(m.elements[8], m.elements[9], m.elements[10]), lifted = height * .012 * Math.sign(m.elements[9] || 1) / normalLength;
+        lift.makeTranslation(m.elements[8] * lifted, m.elements[9] * lifted, m.elements[10] * lifted);
         newSnow.setMatrixAt(snowIndex++, lift.multiply(m));
       }
     });

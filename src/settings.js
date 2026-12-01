@@ -50,6 +50,8 @@ const schema = {
   fps: range(5, 144, true),
   scale: range(0.25, 1.5),
   maxPixels: range(.3, 8.3),
+  // Répartition du fond sur plusieurs écrans : copie identique, scène panoramique étendue, ou une scène par écran.
+  wallpaperLayout: choice('duplicate', 'span', 'perScreen'),
   gpuPreference: choice('default', 'low-power', 'high-performance'),
   particles: range(0, 400, true),
   shadows: bool, snow: bool, fire: bool, smoke: bool, embers: bool, candles: bool, lights: bool,
@@ -133,7 +135,7 @@ export const defaults = {
   snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
   automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
-  wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
+  wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,
@@ -198,6 +200,8 @@ export function validateSettings(value) {
       if (screen.length > 0 && screen.length <= 64 && SCENES.includes(scene)) result.wallpaperScenes[screen] = scene;
     }
   }
+  // Réglages antérieurs (sans répartition) : les scènes par écran déjà choisies restent en vigueur.
+  if (input.wallpaperLayout === undefined && Object.keys(result.wallpaperScenes).length) result.wallpaperLayout = 'perScreen';
   return result;
 }
 

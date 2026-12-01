@@ -505,7 +505,12 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   floorLamp.position.set(4.3, 0, -4.35); scene.add(floorLamp);
   const lamp = new THREE.PointLight(0xffb070, 9, 12, 2);
   lamp.name = 'floor-lamp-light';
-  lamp.position.set(4.3, 1.58, -4.3); scene.add(lamp);
+  lamp.position.set(4.3, 1.58, -4.3);
+  // Ombres : la lampe ne traverse plus le sapin, les cadeaux ni les meubles (2 lumières à ombre dans cette scène).
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(512, 512); lamp.shadow.bias = -.0015; lamp.shadow.normalBias = .02; lamp.shadow.radius = 4;
+  lamp.shadow.camera.near = .1;
+  scene.add(lamp);
   // Lampes d'ambiance de la pièce (pas la lueur des guirlandes) : intensité et couleur d'origine.
   const roomLamps = [hemisphere, keyLight, moon, lamp].map(light => ({ light, intensity: light.intensity, color: light.color, base: light.color.clone() }));
   const lampShade = floorLamp.getObjectByName('floor-lamp-shade').material;

@@ -230,10 +230,14 @@ pub fn reconcile(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
         platform::after_detach();
     }
 
+    // Rectangle englobant des écrans choisis : chaque fenêtre le reçoit avec sa propre géométrie.
+    let chosen: Vec<Rect> = monitors.iter().filter(|m| wanted.contains(&m.id)).map(Rect::of).collect();
+    let span = span_rect(&chosen).unwrap_or_default();
     let mut errors = Vec::new();
     for monitor_id in &wanted {
         let info = monitors.iter().find(|m| &m.id == monitor_id).cloned().unwrap();
         let raw = &monitors_raw[info.index];
+        let query = wallpaper_query(&info, span);
         let label = desktop
             .state
             .lock()
@@ -244,9 +248,18 @@ pub fn reconcile(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
         let result = match label.and_then(|label| app.get_webview_window(&label)) {
             Some(window) => on_main(&window, {
                 let raw = raw.clone();
-                move |w| platform::place(w, &raw)
+                move |w| {
+                    // Répartition modifiée (écran ajouté ou retiré) : la fenêtre reçoit la nouvelle géométrie.
+                    if let Ok(mut url) = w.url() {
+                        if url.query() != Some(query.as_str()) {
+                            url.set_query(Some(&query));
+                            w.navigate(url).map_err(|e| e.to_string())?;
+                        }
+                    }
+                    platform::place(w, &raw)
+                }
             }),
-            None => create(app, &info, raw).map(|label| {
+            None => create(app, raw, &query).map(|label| {
                 if let Ok(mut state) = desktop.state.lock() {
                     state.windows.insert(monitor_id.clone(), label);
                 }
@@ -274,6 +287,55 @@ pub fn reconcile(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
     Ok(monitors)
 }
 
+/// Rectangle en pixels logiques du bureau virtuel (origine commune à tous les écrans).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl Rect {
+    /// Géométrie logique d'un écran (les positions système sont en pixels physiques).
+    pub fn of(monitor: &MonitorInfo) -> Rect {
+        let scale = if monitor.scale > 0.0 { monitor.scale } else { 1.0 };
+        Rect {
+            x: f64::from(monitor.x) / scale,
+            y: f64::from(monitor.y) / scale,
+            w: f64::from(monitor.width) / scale,
+            h: f64::from(monitor.height) / scale,
+        }
+    }
+}
+
+/// Rectangle englobant de tous les écrans répartis (None si aucun).
+pub fn span_rect(rects: &[Rect]) -> Option<Rect> {
+    let first = rects.first()?;
+    let (mut x0, mut y0) = (first.x, first.y);
+    let (mut x1, mut y1) = (first.x + first.w, first.y + first.h);
+    for rect in &rects[1..] {
+        x0 = x0.min(rect.x);
+        y0 = y0.min(rect.y);
+        x1 = x1.max(rect.x + rect.w);
+        y1 = y1.max(rect.y + rect.h);
+    }
+    Some(Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+}
+
+/// Requête d'une fenêtre de fond : son écran (vx, vy, vw, vh) et la répartition (sx, sy, sw, sh),
+/// en pixels logiques. Le front s'en sert pour le mode « étendre ».
+pub fn wallpaper_query(info: &MonitorInfo, span: Rect) -> String {
+    let screen = Rect::of(info);
+    format!(
+        "wallpaper=1&monitor={}&screen={}&vx={:.2}&vy={:.2}&vw={:.2}&vh={:.2}&sx={:.2}&sy={:.2}&sw={:.2}&sh={:.2}",
+        info.index,
+        percent_encode(&info.id),
+        screen.x, screen.y, screen.w, screen.h,
+        span.x, span.y, span.w, span.h
+    )
+}
+
 /// Encodage pour un paramètre d'URL (identifiant d'écran : nom libre, peut contenir « # » ou des accents).
 fn percent_encode(text: &str) -> String {
     text.bytes()
@@ -284,18 +346,14 @@ fn percent_encode(text: &str) -> String {
         .collect()
 }
 
-fn create(app: &AppHandle, info: &MonitorInfo, raw: &Monitor) -> Result<String, String> {
+fn create(app: &AppHandle, raw: &Monitor, query: &str) -> Result<String, String> {
     let label = {
         let desktop = app.state::<Desktop>();
         let mut state = desktop.state.lock().map_err(|e| e.to_string())?;
         state.next_label += 1;
         format!("{WALLPAPER_PREFIX}{}", state.next_label)
     };
-    let url = format!(
-        "index.html?wallpaper=1&monitor={}&screen={}",
-        info.index,
-        percent_encode(&info.id)
-    );
+    let url = format!("index.html?{query}");
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title("Winterlight — fond d’écran")
         .decorations(false)
@@ -367,7 +425,7 @@ pub fn spawn_monitor_watch(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{targets, MonitorInfo};
+    use super::{span_rect, targets, wallpaper_query, MonitorInfo, Rect};
 
     fn monitor(id: &str, primary: bool) -> MonitorInfo {
         MonitorInfo {
@@ -391,5 +449,46 @@ mod tests {
         assert_eq!(targets(&monitors, true, &[]), vec!["A", "B"]);
         assert_eq!(targets(&monitors, true, &["A".into()]), vec!["A"]);
         assert_eq!(targets(&monitors, true, &["absent".into()]), vec!["B"]);
+    }
+
+    fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
+        Rect { x, y, w, h }
+    }
+
+    #[test]
+    fn span_rect_encloses_every_chosen_screen() {
+        assert_eq!(span_rect(&[]), None);
+        let one = rect(0.0, 0.0, 1920.0, 1080.0);
+        assert_eq!(span_rect(&[one]), Some(one));
+        // Deux écrans côte à côte, le second plus haut et plus petit.
+        let pair = [rect(0.0, 0.0, 1920.0, 1080.0), rect(1920.0, -200.0, 1280.0, 720.0)];
+        assert_eq!(span_rect(&pair), Some(rect(0.0, -200.0, 3200.0, 1280.0)));
+        // Position négative à gauche du principal.
+        let left = [rect(-2560.0, 0.0, 2560.0, 1440.0), rect(0.0, 0.0, 1920.0, 1080.0)];
+        assert_eq!(span_rect(&left), Some(rect(-2560.0, 0.0, 4480.0, 1440.0)));
+    }
+
+    #[test]
+    fn logical_geometry_divides_physical_pixels_by_scale() {
+        let mut retina = monitor("R", true);
+        retina.x = 2880;
+        retina.width = 3024;
+        retina.height = 1964;
+        retina.scale = 2.0;
+        assert_eq!(Rect::of(&retina), rect(1440.0, 0.0, 1512.0, 982.0));
+    }
+
+    #[test]
+    fn wallpaper_query_carries_screen_and_span_geometry() {
+        let mut second = monitor("Écran #2", false);
+        second.index = 1;
+        second.x = 1920;
+        second.y = -200;
+        let span = rect(0.0, -200.0, 3200.0, 1280.0);
+        let query = wallpaper_query(&second, span);
+        assert_eq!(
+            query,
+            "wallpaper=1&monitor=1&screen=%C3%89cran%20%232&vx=1920.00&vy=-200.00&vw=1920.00&vh=1080.00&sx=0.00&sy=-200.00&sw=3200.00&sh=1280.00"
+        );
     }
 }

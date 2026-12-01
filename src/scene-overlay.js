@@ -9,6 +9,7 @@ import { createConiferForest } from './conifer.js';
 import { TREE_MODELS } from './tree-models.js';
 import { ELEMENT_TYPES } from './scene-data.js';
 import { buildSnowTracks } from './snow-tracks.js';
+import { snowDepthUniforms, snowRise } from './snow-accumulation.js';
 import { propBuilders } from './props.js';
 
 const OVERLAY = 'scene-overlay';
@@ -283,7 +284,9 @@ export function isRenderable(object) {
 // instanciés, particules et objets transparents sont ignorés. null si rien n'est trouvé.
 const surfaceRay = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), origin = new THREE.Vector3();
 const surfaceBox = new THREE.Box3();
-export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
+// { y, snow } : snow vaut vrai si la surface est une neige qui s'affaisse ou se soulève avec
+// l'accumulation (matériau de addSnowSurfaceDetail). null si rien n'est trouvé.
+export function surfaceHit(scene, x, z, fromY = 50, skip = null) {
   const candidates = [];
   const visit = object => {
     if (!object.visible || object === skip || object.userData.editorHelper) return;
@@ -304,9 +307,15 @@ export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
   surfaceRay.far = 200;
   for (const hit of surfaceRay.intersectObjects(candidates, false)) {
     const normal = hit.face?.normal?.clone().transformDirection(hit.object.matrixWorld);
-    if (!normal || Math.abs(normal.y) > .45) return hit.point.y;
+    if (!normal || Math.abs(normal.y) > .45) {
+      const material = Array.isArray(hit.object.material) ? hit.object.material[0] : hit.object.material;
+      return { y: hit.point.y, snow: !!material?.userData?.snowSurface };
+    }
   }
   return null;
+}
+export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
+  return surfaceHit(scene, x, z, fromY, skip)?.y ?? null;
 }
 
 // Studio vide : sol enneigé, ciel nocturne et lumière principale qui projette des ombres.
@@ -372,10 +381,21 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   }
 
   // Éléments posés sur le relief (traces dans la neige, congères) : recalés après chaque déplacement.
+  // Sur une neige accumulée, l'élément suit le soulèvement du sol (snowRise) ; ailleurs, il reste à plat.
   function place(item) {
     if (!item.built.place) return;
     scene.updateMatrixWorld();
-    item.built.place(item.holder, (x, z, fromY) => surfaceHeight(scene, x, z, fromY, root));
+    let onSnow = false;
+    item.built.place(item.holder, (x, z, fromY) => {
+      const hit = surfaceHit(scene, x, z, fromY, root);
+      onSnow ||= !!hit?.snow;
+      return hit?.y ?? null;
+    });
+    item.onSnow = onSnow;
+    lift(item);
+  }
+  function lift(item) {
+    item.built.object.position.y = item.onSnow ? snowRise(snowDepthUniforms.snowThickness.value) : 0;
   }
 
   function remove(id) {
@@ -435,7 +455,9 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       // Premier réglage : la scène de base est en place, les éléments posés sur le relief s'y recalent.
       if (!settled) { settled = true; items.forEach(place); }
     },
-    animate(time, next = current) { items.forEach(item => item.built.animate?.(time, next)); },
+    animate(time, next = current) {
+      items.forEach(item => { item.built.animate?.(time, next); if (item.onSnow) lift(item); });
+    },
     // Mise à jour d'un élément : simple transformation, ou reconstruction si ses paramètres changent.
     setElement(spec) {
       spec = structuredClone(spec);

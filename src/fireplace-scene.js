@@ -1141,6 +1141,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       room?.setSurfaces({ floor: decorBase('floorModel', s.floorModel), wall: decorBase('wallModel', s.wallModel), floorParams: decorParams(s, 'floorModel'), wallParams: decorParams(s, 'wallModel') });
       room?.setBaseboard(decorBase('baseboardModel', s.baseboardModel), decorParams(s, 'baseboardModel'));
+      // Le lambris d'origine (skirting-*) ne reste qu'avec « simple » : sinon il masquerait la plinthe choisie.
+      const originalSkirting = (s.baseboardModel ?? 'simple') === 'simple';
+      root.traverse(m => { if (m.name?.startsWith('skirting-')) m.visible = originalSkirting; });
       candles.visible = s.candles;
       candelabra = s.candleModel === 'threearm';
       warmerCount = s.candleModel === 'warmers' ? Math.min(5, Math.max(3, Math.round(cp.count) || 3)) : 0;
@@ -1186,17 +1189,19 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const gkey = [gp.density, gp.bulbCount, gp.sag, gp.foliageTint].join('|');
       if (gkey !== garlandKey) { buildGarland(gp.density, gp.bulbCount, gp.sag, gp.foliageTint); garlandKey = gkey; }
       bulbTint.set(gp.bulbColor);
-      garland.visible = s.lights && s.garlandModel !== 'none';
+      // Lumières éteintes : le feuillage et le fil restent, seules les ampoules et leurs halos s'éteignent.
+      garland.visible = s.garlandModel !== 'none';
+      garlandBulbs.visible = s.lights;
       cards.visible = s.garlandModel !== 'wire';
       // Sapin : pommes de pin et quelques grappes de baies ; houx : baies en abondance, sans pommes de pin.
       berries.visible = cards.visible; berries.count = s.garlandModel === 'berries' ? 90 : 40;
       pineCones.visible = s.garlandModel === 'fir';
-      bulbHalo.visible = s.garlandModel !== 'none';
+      bulbHalo.visible = s.lights && s.garlandModel !== 'none';
       wire.visible = sockets.visible = s.garlandModel !== 'none';
     },
     animateDecorations(time, mode, strength) {
       tree.animate(time, mode, strength);
-      if (!hearth.visible || !garland.visible) return;
+      if (!hearth.visible || !garland.visible || !garlandBulbs.visible) return;
       const colors = resolveLightPalette(settings.lightColor, settings.lightCustomColors);
       for (let i = 0; i < garlandBulbs.count; i++) {
         const level = lightLevel(time, mode, i);

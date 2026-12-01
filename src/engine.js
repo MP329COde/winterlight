@@ -85,6 +85,8 @@ export class Engine {
     this.cameraTarget = new THREE.Vector3(0, 2.1, 0);
     this.camera.position.set(6.6, 4.1, 9.5);
     this.camera.lookAt(this.cameraTarget);
+    // Tranche du panorama rendue par cette fenêtre (mode « étendre », voir setViewSpan).
+    this.viewSpan = null;
     this.work = createWorkQueue();
     try {
       this.buildSelectedScene(settings);
@@ -529,6 +531,26 @@ export class Engine {
     this.emberMaterial.emissiveIntensity = on * s.fireStrength * this.combustion * 1.6;
     this.burningLogs.glow.emissiveIntensity = on * s.fireStrength * this.combustion * 4;
   }
+  // Mode « étendre » : la fenêtre ne montre que son écran dans un panorama réparti (span-layout.js).
+  // Null rétablit l'image entière.
+  setViewSpan(span) {
+    const next = span ?? null;
+    // Une reconstruction de cibles de rendu coûte cher : seulement si la tranche change réellement.
+    if (JSON.stringify(next) === JSON.stringify(this.viewSpan)) return;
+    this.viewSpan = next;
+    this.resize(true);
+  }
+  fitCamera(aspect) {
+    const span = this.viewSpan;
+    if (span) {
+      this.camera.aspect = span.aspect;
+      this.camera.setViewOffset(span.fullWidth, span.fullHeight, span.x, span.y, span.width, span.height);
+    } else {
+      this.camera.aspect = aspect;
+      this.camera.clearViewOffset();
+    }
+    this.camera.updateProjectionMatrix();
+  }
   resize(force = false) {
     if (this.baking) return;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
@@ -548,7 +570,7 @@ export class Engine {
         this.renderer.setSize(w,h,false);
       }
       this.post.setSize(w, h, ratio);
-      this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
+      this.fitCamera(w/h);
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
     this.snow.material.uniforms.pixelRatio.value = ratio;
