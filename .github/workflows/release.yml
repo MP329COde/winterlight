@@ -69,8 +69,68 @@ jobs:
           path: baked/
           retention-days: 3
 
-  publish:
+  # La Release est créée UNE seule fois ici : si chaque plateforme la créait elle-même, elles se
+  # couraient après et les fichiers se retrouvaient répartis entre plusieurs Releases (ex. v0.4.0 sans .exe ni .msi).
+  release:
     needs: baked
+    runs-on: ubuntu-latest
+    outputs:
+      owner: ${{ steps.dest.outputs.owner }}
+      repo: ${{ steps.dest.outputs.repo }}
+      use_token: ${{ steps.dest.outputs.use_token }}
+      release_id: ${{ steps.rel.outputs.release_id }}
+    steps:
+      - name: Dépôt de distribution
+        id: dest
+        env:
+          HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TARGET: ${{ vars.RELEASES_REPO || format('{0}/winterlight-releases', github.repository_owner) }}
+        run: |
+          # Le jeton doit pouvoir écrire dans le dépôt de distribution (« Contents : Read and write ») ;
+          # sinon la publication se fait dans ce dépôt-ci (public), avec le jeton intégré d'Actions :
+          # l'application y cherche aussi ses mises à jour.
+          target="$GITHUB_REPOSITORY"; use_releases_token=false
+          if [ "$HAS_TOKEN" = "true" ]; then
+            # Essai réel : un brouillon de Release créé puis supprimé (les « permissions » renvoyées par
+            # l'API décrivent le compte, pas le jeton, et ne suffisent pas à le vérifier).
+            api="https://api.github.com/repos/$TARGET/releases"
+            probe=$(curl -sS -X POST -H "Authorization: Bearer $RELEASES_TOKEN" -H "Accept: application/vnd.github+json" "$api" \
+              -d "{\"tag_name\":\"winterlight-token-probe-$GITHUB_RUN_ID-$RANDOM$RANDOM\",\"name\":\"vérification du jeton\",\"draft\":true}" | sed -n 's/^  "id": \([0-9]*\),$/\1/p' | head -1)
+            if [ -n "$probe" ]; then
+              curl -sS -X DELETE -H "Authorization: Bearer $RELEASES_TOKEN" "$api/$probe" > /dev/null
+              target="$TARGET"; use_releases_token=true
+            else
+              echo "::warning::RELEASES_TOKEN ne peut pas écrire dans $TARGET (permission « Contents : Read and write » manquante ?) : publication dans $GITHUB_REPOSITORY."
+            fi
+          fi
+          echo "use_token=$use_releases_token" >> "$GITHUB_OUTPUT"
+          echo "owner=${target%%/*}" >> "$GITHUB_OUTPUT"
+          echo "repo=${target#*/}" >> "$GITHUB_OUTPUT"
+          echo "Publication dans $target"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+      - name: Release unique (les doublons de même étiquette sont supprimés)
+        id: rel
+        env:
+          GH_TOKEN: ${{ steps.dest.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.dest.outputs.target }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.baked.outputs.version) }}
+          COMMITISH: ${{ steps.dest.outputs.use_token == 'true' && 'gh-pages' || github.sha }}
+          DRAFT: ${{ github.ref_type != 'tag' }}
+          PRERELEASE: ${{ contains(github.ref_name, '-beta') }}
+        run: |
+          set -e
+          ids=$(gh api --paginate "repos/$TARGET/releases?per_page=100" --jq ".[] | select(.tag_name==\"$TAG\") | .id")
+          keep=$(echo "$ids" | head -1)
+          for extra in $(echo "$ids" | tail -n +2); do gh api -X DELETE "repos/$TARGET/releases/$extra"; done
+          if [ -z "$keep" ]; then
+            keep=$(gh api "repos/$TARGET/releases" -f tag_name="$TAG" -f target_commitish="$COMMITISH" -f name="Winterlight $TAG" \
+              -F draft="$DRAFT" -F prerelease="$PRERELEASE" --jq .id)
+          fi
+          echo "release_id=$keep" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [baked, release]
     strategy:
       fail-fast: false
       matrix:
@@ -111,56 +171,23 @@ jobs:
       - name: Boucles livrées
         shell: bash
         run: node tools/bake.mjs --reindex && node -e "const i = require('./baked/index.json'); if (!i.entries.length) process.exit(1); console.log(i.entries.length + ' boucles embarquées')"
-      - name: Dépôt de distribution
-        shell: bash
-        env:
-          HAS_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          TARGET: ${{ vars.RELEASES_REPO || format('{0}/winterlight-releases', github.repository_owner) }}
-        run: |
-          # Le jeton doit pouvoir écrire dans le dépôt de distribution (« Contents : Read and write ») ;
-          # sinon la publication se fait dans ce dépôt-ci (public), avec le jeton intégré d'Actions :
-          # l'application y cherche aussi ses mises à jour.
-          target="$GITHUB_REPOSITORY"; use_releases_token=false
-          if [ "$HAS_TOKEN" = "true" ]; then
-            # Essai réel : un brouillon de Release créé puis supprimé (les « permissions » renvoyées par
-            # l'API décrivent le compte, pas le jeton, et ne suffisent pas à le vérifier).
-            api="https://api.github.com/repos/$TARGET/releases"
-            probe=$(curl -sS -X POST -H "Authorization: Bearer $RELEASES_TOKEN" -H "Accept: application/vnd.github+json" "$api" \
-              -d "{\"tag_name\":\"winterlight-token-probe-$GITHUB_RUN_ID-$RANDOM$RANDOM\",\"name\":\"vérification du jeton\",\"draft\":true}" | sed -n 's/^  "id": \([0-9]*\),$/\1/p' | head -1)
-            if [ -n "$probe" ]; then
-              curl -sS -X DELETE -H "Authorization: Bearer $RELEASES_TOKEN" "$api/$probe" > /dev/null
-              target="$TARGET"; use_releases_token=true
-            else
-              echo "::warning::RELEASES_TOKEN ne peut pas écrire dans $TARGET (permission « Contents : Read and write » manquante ?) : publication dans $GITHUB_REPOSITORY."
-            fi
-          fi
-          echo "USE_RELEASES_TOKEN=$use_releases_token" >> "$GITHUB_ENV"
-          echo "RELEASE_OWNER=${target%%/*}" >> "$GITHUB_ENV"
-          echo "RELEASE_REPO=${target#*/}" >> "$GITHUB_ENV"
-          echo "Publication dans $target"
       - uses: tauri-apps/tauri-action@v0
         env:
           # Les boucles sont déjà là (job « baked ») : le build ne précalcule rien.
           WINTERLIGHT_SKIP_BAKE: '1'
-          GITHUB_TOKEN: ${{ env.USE_RELEASES_TOKEN == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ needs.release.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           # Le projet n'a pas de script npm « tauri » : la CLI est appelée directement.
           tauriScript: npx tauri
-          owner: ${{ env.RELEASE_OWNER }}
-          repo: ${{ env.RELEASE_REPO }}
-          # Dans le dépôt de distribution, le commit du code n'existe pas : l'étiquette est posée sur sa branche par défaut.
-          releaseCommitish: ${{ env.USE_RELEASES_TOKEN == 'true' && 'gh-pages' || github.sha }}
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', '__VERSION__') }}
-          releaseName: Winterlight ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          owner: ${{ needs.release.outputs.owner }}
+          repo: ${{ needs.release.outputs.repo }}
+          releaseId: ${{ needs.release.outputs.release_id }}
           releaseBody: |
             Téléchargez l'installateur de votre système ci-dessous (macOS : .dmg ; Windows : -setup.exe ; Linux : .AppImage, .deb ou .rpm).
             Les installations existantes se mettent à jour d'elles-mêmes.
-          releaseDraft: ${{ github.ref_type != 'tag' }}
           # Une étiquette vX.Y.Z-beta.N publie une préversion : seul le canal bêta la propose.
-          prerelease: ${{ contains(github.ref_name, '-beta') }}
           includeUpdaterJson: true
           args: ${{ matrix.args }}
 
