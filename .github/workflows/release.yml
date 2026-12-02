@@ -21,6 +21,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  # Enchaîne seul après un « Précalcul » lancé à la main et réussi (rien à faire en local).
+  workflow_run:
+    workflows: ['Précalcul']
+    types: [completed]
 
 permissions:
   contents: write
@@ -30,6 +34,7 @@ jobs:
   # lancé à la main avant (Actions → Précalcul → Run workflow). Si une boucle du
   # catalogue (content/bake-catalog.json) est absente ou périmée, la publication échoue ici.
   baked:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
