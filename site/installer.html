@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Installer — Winterlight</title>
   <meta name="description" content="Télécharger et installer Winterlight sur macOS, Windows et Linux, premier lancement d’une application non signée, mises à jour, configuration requise et questions fréquentes.">
-  <meta property="og:image" content="media/scenes/cabin.webp">
+  <meta property="og:image" content="{{site}}media/scenes/cabin.webp">
   <meta name="theme-color" content="#071713">
-  <link rel="icon" href="media/mark.svg">
+  <link rel="canonical" href="{{site}}installer.html">
+  <meta property="og:url" content="{{site}}installer.html">
+  <meta property="og:title" content="Installer — Winterlight">
+  <meta property="og:description" content="Télécharger et installer Winterlight sur macOS, Windows et Linux, premier lancement d’une application non signée, mises à jour, configuration requise et questions fréquentes.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Winterlight">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="media/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="media/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,17 +39,17 @@
   <section class="section tight" style="padding-top:10px">
     <div class="wrap platforms" data-stagger>
       <article class="platform" id="macos" data-os="macos">
-        <div class="os"><h3>macOS</h3><span class="you">Votre système</span></div>
+        <div class="os"><h2>macOS</h2><span class="you">Votre système</span></div>
         <ol>
           <li><span>Téléchargez le fichier <code>.dmg</code> (universel : puces Apple et Intel), ouvrez-le et glissez Winterlight dans <strong>Applications</strong>.</span></li>
           <li><span>Au premier lancement, macOS indique que l’app « ne peut pas être vérifiée ». Ouvrez <strong>Réglages Système › Confidentialité et sécurité</strong>, puis <strong>Ouvrir quand même</strong>.</span></li>
           <li><span>Variante : clic droit sur Winterlight › <strong>Ouvrir</strong> › <strong>Ouvrir</strong>.</span></li>
         </ol>
-        <details><summary>macOS dit que l’app est « endommagée »</summary><div><p>Cela arrive avec les apps non signées téléchargées par un navigateur. Dans le Terminal :</p><div class="code" style="margin-top:12px"><div class="code-head">Terminal<button class="copy" type="button">Copier</button></div><pre data-lang="sh">xattr -dr com.apple.quarantine /Applications/Winterlight.app</pre></div></div></details>
+        <details><summary>macOS dit que l’app est « endommagée »</summary><div><p>Cela arrive avec les apps non signées téléchargées par un navigateur. Dans le Terminal :</p><div class="code" style="margin-top:12px"><div class="code-head">Terminal<button class="copy" type="button">Copier</button></div><pre tabindex="0" data-lang="sh">xattr -dr com.apple.quarantine /Applications/Winterlight.app</pre></div></div></details>
         <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="macos">Télécharger pour macOS <small class="muted"></small></a>
       </article>
       <article class="platform" id="windows" data-os="windows">
-        <div class="os"><h3>Windows</h3><span class="you">Votre système</span></div>
+        <div class="os"><h2>Windows</h2><span class="you">Votre système</span></div>
         <ol>
           <li><span>Téléchargez l’installateur <code>.exe</code> (ou <code>.msi</code>) et lancez-le.</span></li>
           <li><span>SmartScreen affiche « Windows a protégé votre ordinateur » : cliquez sur <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</span></li>
@@ -48,7 +58,7 @@
         <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="windows">Télécharger pour Windows <small class="muted"></small></a>
       </article>
       <article class="platform" id="linux" data-os="linux">
-        <div class="os"><h3>Linux</h3><span class="you">Votre système</span></div>
+        <div class="os"><h2>Linux</h2><span class="you">Votre système</span></div>
         <ol>
           <li><span><strong>AppImage</strong> : rendez-la exécutable (<code>chmod +x Winterlight*.AppImage</code>) puis lancez-la. Elle se met à jour seule.</span></li>
           <li><span><strong>.deb / .rpm</strong> : installez avec votre gestionnaire de paquets ; les nouvelles versions se téléchargent ici.</span></li>
@@ -89,6 +99,15 @@
         <h2>Rien ne quitte votre ordinateur.</h2>
         <p class="lede" style="margin-top:18px">Pas de compte, pas de publicité, pas de mesure d’audience. Le journal d’assistance reste sur l’appareil et ne s’exporte que si vous le décidez. Seules la recherche de mise à jour et la bibliothèque contactent GitHub.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="wrap">
+      <article class="tv-card">
+        <div><p class="eyebrow">Sur votre télé</p><h2>Affichez l’ambiance sur un téléviseur.</h2><p>Ouvrez <a href="demo/#tv">la démo avec #tv</a> dans le navigateur de la télé, ou diffusez-la depuis votre téléphone ou votre ordinateur. Le mode télé masque l’interface, garde l’écran allumé et se pilote à la télécommande (flèches, Entrée pour la pause, Échap pour quitter).</p></div>
+        <p class="hint">AirPlay, Chromecast (« Caster l’onglet » dans Chrome) ou câble HDMI.</p>
+      </article>
     </div>
   </section>
 

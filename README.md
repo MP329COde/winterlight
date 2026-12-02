@@ -385,6 +385,8 @@ L’application vérifie les mises à jour au plus une fois par jour ; « Recher
 
 ## Site web
 
+**Démo en ligne, mobile et télé.** La démo (`demo/`) est construite avec `VITE_DEMO=1` : profil économie par défaut, densité de pixels plafonnée, textures préchargées. Sur téléphone en paysage, la scène prend tout l’écran (réglages dans un tiroir) ; `demo/#tv` ouvre le mode télé (plein écran, interface masquée, flèches pour changer de scène, Entrée pour la pause, Échap pour quitter). Les modules sont `src/mobile.js`, `src/tv-mode.js` et `src/compat.js` (Safari).
+
 Le site ([mp329code.github.io/winterlight-releases](https://mp329code.github.io/winterlight-releases/)) est dans `site/` : accueil, scènes, personnalisation pas à pas, développeurs, installation et règles de la bibliothèque. Il reprend le design system, et ses captures et extraits viennent de l’application réelle.
 
 | Commande | Rôle |

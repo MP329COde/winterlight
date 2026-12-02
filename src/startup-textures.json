@@ -1,0 +1,622 @@
+{
+ "scene": "fireplace",
+ "textureQuality": "low",
+ "size": 256,
+ "requests": [
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 8,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "plaster",
+   "size": 256,
+   "options": {
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "panel",
+   "size": 256,
+   "options": {
+    "seed": 5,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "moon",
+   "size": 256,
+   "options": null
+  },
+  {
+   "kind": "snow",
+   "size": 256,
+   "options": {}
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "fir",
+    "fir": true,
+    "seed": 9
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "fir",
+    "fir": true,
+    "seed": 9,
+    "channel": "normal"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "fir",
+    "fir": true,
+    "seed": 9,
+    "channel": "roughness"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "fir",
+    "fir": true,
+    "seed": 9,
+    "snow": true,
+    "snowOnly": true
+   }
+  },
+  {
+   "kind": "bark",
+   "size": 256,
+   "options": {}
+  },
+  {
+   "kind": "crown",
+   "size": 512,
+   "options": {
+    "species": "fir",
+    "seed": 3
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "cedar",
+    "fir": true,
+    "seed": 9
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "cedar",
+    "fir": true,
+    "seed": 9,
+    "channel": "normal"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "cedar",
+    "fir": true,
+    "seed": 9,
+    "channel": "roughness"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "cedar",
+    "fir": true,
+    "seed": 9,
+    "snow": true,
+    "snowOnly": true
+   }
+  },
+  {
+   "kind": "crown",
+   "size": 512,
+   "options": {
+    "species": "cedar",
+    "seed": 3
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "spruce",
+    "fir": true,
+    "seed": 9
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "spruce",
+    "fir": true,
+    "seed": 9,
+    "channel": "normal"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "spruce",
+    "fir": true,
+    "seed": 9,
+    "channel": "roughness"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "spruce",
+    "fir": true,
+    "seed": 9,
+    "snow": true,
+    "snowOnly": true
+   }
+  },
+  {
+   "kind": "crown",
+   "size": 512,
+   "options": {
+    "species": "spruce",
+    "seed": 3
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "pine",
+    "fir": true,
+    "seed": 9
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "pine",
+    "fir": true,
+    "seed": 9,
+    "channel": "normal"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "pine",
+    "fir": true,
+    "seed": 9,
+    "channel": "roughness"
+   }
+  },
+  {
+   "kind": "needles",
+   "size": 256,
+   "options": {
+    "species": "pine",
+    "fir": true,
+    "seed": 9,
+    "snow": true,
+    "snowOnly": true
+   }
+  },
+  {
+   "kind": "crown",
+   "size": 512,
+   "options": {
+    "species": "pine",
+    "seed": 3
+   }
+  },
+  {
+   "kind": "plaster",
+   "size": 256,
+   "options": {}
+  },
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 3,
+    "seed": 9,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "firebrick",
+   "size": 512,
+   "options": {
+    "size": 512
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "seed": 23,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 12,
+    "seed": 33,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "bark",
+   "size": 256,
+   "options": {
+    "seed": 61,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "wicker",
+   "size": 256,
+   "options": {}
+  },
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 1,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "ornament",
+   "size": 256,
+   "options": {
+    "size": 256
+   }
+  },
+  {
+   "kind": "fabric",
+   "size": 256,
+   "options": {
+    "size": 256,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 12,
+    "seed": 9,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "wicker",
+   "size": 256,
+   "options": {
+    "size": 256
+   }
+  },
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 1,
+    "seed": 12,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "planks",
+   "size": 256,
+   "options": {
+    "planks": 1,
+    "seed": 13,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "bark",
+   "size": 256,
+   "options": {
+    "size": 256
+   }
+  },
+  {
+   "kind": "fabric",
+   "size": 256,
+   "options": {
+    "plaid": true,
+    "size": 256
+   }
+  },
+  {
+   "kind": "paper",
+   "size": 256,
+   "options": {
+    "color": [
+     0.42,
+     0.035,
+     0.04
+    ],
+    "accent": [
+     0.86,
+     0.66,
+     0.32
+    ],
+    "pattern": "stars",
+    "foil": true,
+    "seed": 41,
+    "size": 256
+   }
+  },
+  {
+   "kind": "paper",
+   "size": 256,
+   "options": {
+    "color": [
+     0.045,
+     0.18,
+     0.11
+    ],
+    "accent": [
+     0.9,
+     0.86,
+     0.76
+    ],
+    "pattern": "stripes",
+    "seed": 42,
+    "size": 256
+   }
+  },
+  {
+   "kind": "paper",
+   "size": 256,
+   "options": {
+    "color": [
+     0.6,
+     0.46,
+     0.3
+    ],
+    "accent": [
+     0.52,
+     0.07,
+     0.06
+    ],
+    "pattern": "dots",
+    "seed": 43,
+    "size": 256
+   }
+  },
+  {
+   "kind": "paper",
+   "size": 256,
+   "options": {
+    "color": [
+     0.06,
+     0.09,
+     0.22
+    ],
+    "accent": [
+     0.82,
+     0.84,
+     0.9
+    ],
+    "pattern": "flakes",
+    "foil": true,
+    "seed": 44,
+    "size": 256
+   }
+  },
+  {
+   "kind": "fabric",
+   "size": 256,
+   "options": {
+    "seed": 47,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "masonry",
+   "size": 256,
+   "options": {}
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 4,
+    "rows": 14,
+    "bond": true,
+    "seed": 71
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 72
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 73
+   }
+  },
+  {
+   "kind": "panel",
+   "size": 256,
+   "options": {
+    "seed": 74,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 75
+   }
+  },
+  {
+   "kind": "panel",
+   "size": 256,
+   "options": {
+    "seed": 76,
+    "stile": 0.17,
+    "rail": 0.17,
+    "tone": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 77
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 78
+   }
+  },
+  {
+   "kind": "plaster",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 79
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 80
+   }
+  },
+  {
+   "kind": "stone",
+   "size": 256,
+   "options": {
+    "cells": 4,
+    "rows": 14,
+    "bond": true,
+    "seed": 81
+   }
+  },
+  {
+   "kind": "plaster",
+   "size": 256,
+   "options": {
+    "cells": 2,
+    "rows": 3,
+    "seed": 82
+   }
+  }
+ ]
+}

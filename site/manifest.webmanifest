@@ -1,0 +1,15 @@
+{
+  "name": "Winterlight — l’hiver en fond d’écran animé",
+  "short_name": "Winterlight",
+  "description": "Fonds d’écran animés photoréalistes d’hiver et de Noël, gratuits, pour macOS, Windows et Linux.",
+  "lang": "fr",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#071713",
+  "theme_color": "#071713",
+  "icons": [
+    { "src": "media/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "media/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

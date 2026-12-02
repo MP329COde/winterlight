@@ -1,7 +1,10 @@
+import './compat.js';
+import './tv-mode.css';
+import './mobile.css';
 const params = new URLSearchParams(location.search);
 const start = () => {
   if (params.has('wallpaper') || params.has('screensaver')) import('./wallpaper.js');
-  else import('./app.js');
+  else import('./app.js').then(() => import('./tv-mode.js')).then(module => module.initTvMode()).then(() => import('./mobile.js'));
 };
 // Application de bureau : les créations installées depuis la bibliothèque sont enregistrées avant
 // tout (réglages, scènes). Dans le navigateur, aucune bibliothèque : démarrage immédiat.

@@ -1,7 +1,7 @@
 import './style.css';
 import './theme.css';
 import { icon } from './icons.js';
-import { Engine } from './engine.js';
+import { Engine, prefetchStartupTextures } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
@@ -822,6 +822,12 @@ function followHash() {
 }
 addEventListener('hashchange', followHash);
 followHash();
+// L'interface est peinte avant la construction de la scène 3D (synchrone, plusieurs secondes sur
+// téléphone) : sans cette pause, le premier affichage attend la fin de la construction.
+await Promise.all([
+  new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 150); }),
+  prefetchStartupTextures(settings)
+]);
 try {
   engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
     const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });

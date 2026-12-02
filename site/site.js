@@ -1,7 +1,13 @@
 // Site Winterlight : neige, apparitions, visite de l'application, comparateur, configurateur,
 // galerie, coloration du code et téléchargement adapté au système. Sans dépendance.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Stockage : absent ou refusé (Safari « bloquer tous les cookies », navigation privée stricte) ;
+// sans lui, le site reste entier, seule la préférence de neige n'est pas mémorisée.
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignoré */ } }
+};
+const $ =(s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const REPO = 'MP329COde/winterlight-releases';
 
 // En-tête : fond au défilement, menu mobile.
@@ -16,7 +22,8 @@ $$('.top nav a').forEach(a => a.addEventListener('click', () => top.classList.re
   const canvas = $('#snow'), toggle = $('#snow-toggle');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  let on = localStorage.getItem('winterlight.site.snow') ? localStorage.getItem('winterlight.site.snow') === '1' : !reduced;
+  const saved = store.get('winterlight.site.snow');
+  let on = saved ? saved === '1' : !reduced;
   let flakes = [], w = 0, h = 0, dpr = 1, raf = 0, last = 0, t = 0;
   const mouse = { x: -1e4, y: -1e4 };
   const sprite = document.createElement('canvas'); sprite.width = sprite.height = 32;
@@ -56,7 +63,7 @@ $$('.top nav a').forEach(a => a.addEventListener('click', () => top.classList.re
   addEventListener('resize', resize); resize();
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
-  toggle?.addEventListener('click', () => { on = !on; localStorage.setItem('winterlight.site.snow', on ? '1' : '0'); apply(); });
+  toggle?.addEventListener('click', () => { on = !on; store.set('winterlight.site.snow', on ? '1' : '0'); apply(); });
   apply();
 })();
 
@@ -172,13 +179,15 @@ $$('[data-tag-input]').forEach(input => {
 // Coloration du code (JSON, shell, JavaScript) et copie.
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const highlight = (text, lang) => {
+  // Pas de lookbehind (?<=…) : ancien Safari (avant 16.4) refuserait tout le fichier.
   const rules = lang === 'sh'
-    ? [[/#.*$/gm, 'c'], [/^(\$ )/gm, 'prompt'], [/"[^"]*"|'[^']*'/g, 's'], [/(?<=\s)--?[\w-]+/g, 'k']]
+    ? [[/#.*$/gm, 'c'], [/^(\$ )/gm, 'prompt'], [/"[^"]*"|'[^']*'/g, 's'], [/(^|\s)(--?[\w-]+)/gm, 'k']]
     : [[/\/\/.*$/gm, 'c'], [/"(?:[^"\\]|\\.)*"(?=\s*:)/g, 'k'], [/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`/g, 's'],
        [/\b(?:true|false|null)\b/g, 'b'], [/\b(?:import|from|export|const|let|await|async|return|new|function|for|of|if)\b/g, 'p'], [/-?\b\d+(?:\.\d+)?\b/g, 'n']];
   const marks = [];
   for (const [re, cls] of rules) for (const m of text.matchAll(re)) {
-    const s = m.index, e = s + m[0].length;
+    // Dernier groupe capturé = la partie à colorer (le « espace » qui la précède ne l'est pas).
+    const e = m.index + m[0].length, s = e - (m.length > 1 ? m[m.length - 1] : m[0]).length;
     if (!marks.some(k => s < k.e && e > k.s)) marks.push({ s, e, cls });
   }
   marks.sort((a, b) => a.s - b.s);
@@ -197,7 +206,9 @@ $$('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
 // Téléchargement adapté au système : dernière version publiée (API publique GitHub).
 (async () => {
   const ua = navigator.userAgent, platform = navigator.userAgentData?.platform || navigator.platform || '';
-  const os = /Mac|iPhone|iPad/i.test(platform) || /Mac OS X/.test(ua) ? 'macos' : /Win/i.test(platform) ? 'windows' : /Linux|X11/i.test(platform) ? 'linux' : null;
+  // iPhone, iPad (qui se présente comme un Mac) et Android : pas de version pour eux, sinon le bouton proposait macOS.
+  const mobile = /iPhone|iPad|iPod|Android/.test(ua) || (/Mac/.test(platform) && navigator.maxTouchPoints > 1);
+  const os = mobile ? null : /Mac/i.test(platform) || /Mac OS X/.test(ua) ? 'macos' : /Win/i.test(platform) ? 'windows' : /Linux|X11/i.test(platform) ? 'linux' : null;
   const names = { macos: 'macOS', windows: 'Windows', linux: 'Linux' };
   if (os) $$(`.platform[data-os=${os}]`).forEach(p => p.classList.add('detected'));
   const hints = $$('[data-download-hint]');

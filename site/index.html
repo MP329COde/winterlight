@@ -7,9 +7,17 @@
   <meta name="description" content="Winterlight : fonds d’écran animés photoréalistes d’hiver et de Noël pour macOS, Windows et Linux. 21 scènes, personnalisation complète, éditeur intégré. Gratuit.">
   <meta property="og:title" content="Winterlight — l’hiver en fond d’écran animé">
   <meta property="og:description" content="Fonds d’écran animés photoréalistes d’hiver et de Noël, gratuits, pour macOS, Windows et Linux.">
-  <meta property="og:image" content="media/hero.webp">
+  <meta property="og:image" content="{{site}}media/hero.webp">
   <meta name="theme-color" content="#071713">
-  <link rel="icon" href="media/mark.svg">
+  <link rel="canonical" href="{{site}}">
+  <meta property="og:url" content="{{site}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Winterlight">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="media/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="media/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -37,7 +45,7 @@
     <div class="wrap">
       <div class="stats reveal">
         <div><strong data-count="21">21</strong><span>scènes animées, intérieures et extérieures</span></div>
-        <div><strong data-count="32">32</strong><span>modèles de sapins, à dessiner soi-même</span></div>
+        <div><strong data-count="42">42</strong><span>modèles de sapins, à dessiner soi-même</span></div>
         <div><strong>2560<small style="font-size:.5em">×</small>1440</strong><span>boucles photographiques précalculées</span></div>
         <div><strong data-count="0">0</strong><span>donnée envoyée : tout reste sur votre ordinateur</span></div>
       </div>
@@ -125,7 +133,7 @@
     <div class="wrap split">
       <div class="code reveal-scale">
         <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>content/scenes/mon-salon.json<button class="copy" type="button">Copier</button></div>
-<pre data-lang="json">{
+<pre tabindex="0" data-lang="json">{
   "format": 1,
   "id": "mon-salon",
   "base": "tree",

@@ -26,6 +26,8 @@ import { sceneDataFor } from './scene-registry.js';
 import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
 import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
+import { compactDisplay } from './settings.js';
+import startupManifest from './startup-textures.json' with { type: 'json' };
 
 // Identité de chaque neige intégrée (facteurs sur les réglages ; « flakes » = rendu de référence) :
 // poudre = nombreux petits flocons fins et rapides, cristaux = moins nombreux, plus gros et scintillants.
@@ -45,6 +47,14 @@ function flakeLook(settings) {
 }
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
+// Textures de la première scène (cheminée, qualité basse, affichage compact) : générées dans les workers
+// pendant que l'interface s'affiche, au lieu de bloquer le fil principal pendant la construction de la
+// scène. Le manifeste (src/startup-textures.json) relève les demandes de texture de cette scène ; s'il ne
+// correspond plus au réglage, les textures absentes sont générées à la construction, comme avant.
+export function prefetchStartupTextures(settings) {
+  if (!compactDisplay() || settings.scene !== 'fireplace' || settings.textureQuality !== startupManifest.textureQuality) return Promise.resolve();
+  return prefetchTextures(startupManifest.requests).catch(() => {});
+}
 // Réglages de modèle : leur changement peut créer des matériaux (donc des programmes) nouveaux.
 const MODEL_KEYS = [...Object.keys(decorModels), 'treeModel', 'treeStandModel'];
 const INTERIOR = new Set(['fireplace', 'cabin', 'tree']);
@@ -557,7 +567,8 @@ export class Engine {
     if (!w || !h) return;
     // Plafond de pixels : borne la mémoire des cibles HDR du post-traitement
     // (un écran 5K à 150 % dépasserait sinon plusieurs centaines de Mio).
-    const wanted = Math.min(window.devicePixelRatio || 1, 2) * this.adaptive.scale;
+    // Écran compact (téléphone, démo) : densité plafonnée à 1,5, la définition se joue sur le réglage d'échelle.
+    const wanted = Math.min(window.devicePixelRatio || 1, compactDisplay() ? 1.5 : 2) * this.adaptive.scale;
     const budget = (this.settings.maxPixels || 8.3) * 1e6;
     const ratio = Math.max(.1, Math.min(wanted, Math.sqrt(budget / (w * h))));
     const changed = w !== this.renderWidth || h !== this.renderHeight || ratio !== this.renderRatio;
@@ -918,9 +929,11 @@ export class Engine {
     const image = new ImageData(width, height), row = width * 4;
     for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
     for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
-    const canvas = new OffscreenCanvas(width, height);
+    // OffscreenCanvas absent avant Safari 16.4 : canevas ordinaire, encodé par toBlob.
+    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
     canvas.getContext('2d').putImageData(image, 0, 0);
-    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    const blob = canvas.convertToBlob ? await canvas.convertToBlob({ type: 'image/jpeg', quality })
+      : await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (!this.running) this.renderStill();
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();

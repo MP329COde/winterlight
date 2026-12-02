@@ -30,7 +30,7 @@
 .ce-stage { background: #07090c; }
 .ce-placeholder { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-muted); font-size: 13px; pointer-events: none; }
 .ce-scene-select { height: var(--target-min); padding: 0 var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-field);
-  background: color-mix(in srgb, var(--bg-window) 82%, transparent); backdrop-filter: blur(6px); color: var(--text-primary); }
+  background: color-mix(in srgb, var(--bg-window) 82%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--text-primary); }
 
 @media (max-width: 1280px) {
   .te.ce { grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-insp-w); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }

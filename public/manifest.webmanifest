@@ -1,0 +1,12 @@
+{
+  "name": "Winterlight",
+  "short_name": "Winterlight",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071713",
+  "theme_color": "#071713",
+  "icons": [{ "src": "./winterlight-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -12,6 +12,8 @@ const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const out = resolve(root, args.find(a => !a.startsWith('--')) ?? 'dist-site');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+// Adresse publique du site (GitHub Pages, sous-dossier du dépôt) : URL absolues des métadonnées et de la page 404.
+const SITE = 'https://mp329code.github.io/winterlight-releases/';
 
 const PAGES = [
   ['accueil', 'index.html', 'Accueil'],
@@ -90,9 +92,9 @@ const footer = prefix => `<footer>
         <a class="brand" href="${prefix}index.html"><img src="${prefix}media/mark.svg" alt="" width="30" height="30">Winterlight</a>
         <p class="muted">Fonds d’écran animés d’hiver, photoréalistes et personnalisables, pour macOS, Windows et Linux. Gratuit, sans compte, sans publicité.</p>
       </div>
-      <div><h4>Découvrir</h4><ul><li><a href="${prefix}scenes.html">Scènes</a></li><li><a href="${prefix}personnaliser.html">Personnaliser</a></li><li><a href="${prefix}demo/">Essayer en ligne</a></li></ul></div>
-      <div><h4>Obtenir</h4><ul><li><a href="${prefix}installer.html">Installer</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/releases">Toutes les versions</a></li><li><a href="${prefix}installer.html#questions">Questions</a></li></ul></div>
-      <div><h4>Créer</h4><ul><li><a href="${prefix}developpeurs.html">Développeurs</a></li><li><a href="https://github.com/MP329COde/winterlight">Code source</a></li><li><a href="${prefix}regles.html">Règles de la bibliothèque</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/issues">Signaler un problème</a></li></ul></div>
+      <div><h3>Découvrir</h3><ul><li><a href="${prefix}scenes.html">Scènes</a></li><li><a href="${prefix}personnaliser.html">Personnaliser</a></li><li><a href="${prefix}demo/">Essayer en ligne</a></li></ul></div>
+      <div><h3>Obtenir</h3><ul><li><a href="${prefix}installer.html">Installer</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/releases">Toutes les versions</a></li><li><a href="${prefix}installer.html#questions">Questions</a></li></ul></div>
+      <div><h3>Créer</h3><ul><li><a href="${prefix}developpeurs.html">Développeurs</a></li><li><a href="https://github.com/MP329COde/winterlight">Code source</a></li><li><a href="${prefix}regles.html">Règles de la bibliothèque</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/issues">Signaler un problème</a></li></ul></div>
     </div>
     <div class="small"><span>Winterlight ${version} · rendu par le moteur de l’application, captures non retouchées.</span><span>Aucune donnée collectée sur ce site · <a href="https://github.com/MP329COde/winterlight/blob/main/LICENSE">Licence</a> : utilisation libre, republication et revente interdites.</span></div>
   </div>
@@ -102,20 +104,21 @@ const footer = prefix => `<footer>
 rmSync(out, { recursive: true, force: true });
 cpSync(join(root, 'site'), out, { recursive: true });
 for (const file of readdirSync(out).filter(f => f.endsWith('.html'))) {
-  const path = join(out, file);
+  const path = join(out, file), prefix = file === '404.html' ? SITE : '';
   const html = readFileSync(path, 'utf8')
-    .replace(/<!--#header (\w+)-->/, (_, page) => header(page, ''))
-    .replace('<!--#footer-->', footer(''))
-    .replaceAll('{{version}}', version).replaceAll('{{marquee}}', marquee).replace('{{gallery}}', gallery);
+    // La page 404 est servie à n'importe quelle adresse : ses liens sont absolus.
+    .replace(/<!--#header (\w+)-->/, (_, page) => header(page, prefix))
+    .replace('<!--#footer-->', footer(prefix))
+    .replaceAll('{{site}}', SITE).replaceAll('{{version}}', version).replaceAll('{{marquee}}', marquee).replace('{{gallery}}', gallery);
   writeFileSync(path, html);
 }
 if (!args.includes('--no-demo')) {
-  const result = spawnSync('npx', ['vite', 'build', '--base', './', '--outDir', join(out, 'demo'), '--emptyOutDir'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+  const result = spawnSync('npx', ['vite', 'build', '--base', './', '--outDir', join(out, 'demo'), '--emptyOutDir'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_DEMO: '1' } });
   if (result.status !== 0) { console.error('La construction de la démo a échoué.'); process.exit(1); }
   const demo = join(out, 'demo', 'index.html');
   if (!existsSync(demo)) { console.error('Démo absente.'); process.exit(1); }
   // Lien discret vers le site : la démo est l'application telle quelle, sans autre ajout.
-  const back = `<a href="../index.html" style="position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(7,23,19,.86);border:1px solid #45675a;color:#f4f3ea;font:500 13px/1 Inter,system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)">← Site Winterlight · démo en ligne</a>`;
+  const back = `<style>.wl-back{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:2147483000;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 13px;border-radius:999px;background:rgba(7,23,19,.86);border:1px solid #45675a;color:#f4f3ea;font:500 13px/1 Inter,system-ui,sans-serif;text-decoration:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:.9}.wl-back:hover{opacity:1}@media (max-width:900px),(max-height:500px){.wl-back span{display:none}.wl-back{width:36px;height:36px;padding:0;justify-content:center;font-size:16px}}.tv-mode-on .wl-back{display:none}@media (orientation:landscape) and (max-height:500px){.wl-back{left:50%;transform:translateX(-50%)}}</style><a class="wl-back" href="../index.html" aria-label="Retour au site Winterlight">←<span> Site Winterlight · démo en ligne</span></a>`;
   writeFileSync(demo, readFileSync(demo, 'utf8').replace('</body>', `${back}</body>`));
 }
 console.log(`Site construit dans ${out}`);

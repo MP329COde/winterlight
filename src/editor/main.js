@@ -1,4 +1,5 @@
 // Éditeur visuel des scènes Winterlight (développement : npm run editor).
+import '../compat.js';
 import './editor.css';
 import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
 import { registerScene } from '../scene-registry.js';

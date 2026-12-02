@@ -72,6 +72,15 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
 - [x] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
 
+## Lot 7 — Démo en ligne, mobile, télé et Safari
+
+- [x] 🟠 Démo plus rapide : profil économie par défaut sur mobile, textures préchargées dans des workers, écran de chargement immédiat (première image 3D vers 3 s sur mobile émulé, contre 13 s).
+- [x] 🟠 Téléphone et tablette : mode paysage plein écran avec tiroir de réglages, invite de rotation, cibles tactiles de 44 px, plein écran de repli sur iPhone.
+- [x] 🟠 Mode télé (`demo/#tv`) : plein écran, interface qui s’efface, télécommande au clavier, écran maintenu allumé, défilement des scènes.
+- [x] 🟠 Safari : préfixes, regex, API récentes (src/compat.js), stockage bloqué, détection iPhone/iPad, métadonnées et page 404.
+- [ ] 🟢 Lien du site plus court (dépôt `mp329code.github.io` à créer).
+- [ ] 🟢 Safari ancien : `await` de premier niveau (Safari 15 minimum) et `color-mix()`.
+
 ## À vérifier
 
 - Tests e2e Playwright : specs mis à jour (vague 9) ; restent des délais d’attente sous rendu logiciel (profils, réduction des animations, bureau, export/restauration, préréglage) à diagnostiquer.

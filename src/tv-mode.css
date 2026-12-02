@@ -1,0 +1,72 @@
+/* Mode télé : tout est scopé à #preview.tv-mode, la page normale n'est pas modifiée. */
+html.tv-mode-on, html.tv-mode-on body { background: #000; overflow: hidden; }
+
+#preview.tv-mode {
+  position: fixed; inset: 0; z-index: 9000; width: 100vw; height: 100vh; height: 100dvh;
+  border: 0; border-radius: 0; margin: 0; background: #000; overflow: hidden;
+}
+#preview.tv-mode:fullscreen { width: 100%; height: 100%; }
+/* Rendu sans bandes : la scène couvre tout l'écran, quel que soit le format du téléviseur. */
+#preview.tv-mode canvas { width: 100%; height: 100%; object-fit: cover; }
+#preview.tv-mode .hero-top,
+#preview.tv-mode .hero-actions,
+#preview.tv-mode .preview-expand,
+#preview.tv-mode #preview-fps,
+#preview.tv-mode #fullscreen-status,
+#preview.tv-mode #error,
+#preview.tv-mode .hero-bottom > div:first-child > p { display: none !important; }
+
+/* Titre agrandi, lisible à 3 m, dans la marge de sécurité (overscan 3 %). */
+#preview.tv-mode .hero-bottom {
+  left: 3vw; right: 3vw; bottom: 3vh; padding: 0; background: none;
+  align-items: flex-end; pointer-events: none; transition: opacity .4s ease;
+}
+#preview.tv-mode .hero-bottom h2 { font-size: clamp(44px, 6vw, 96px); margin: 0; text-shadow: 0 2px 18px #000a; }
+#preview.tv-mode .hero-bottom span { font-size: clamp(20px, 2.2vw, 34px); color: #e9efe9; text-shadow: 0 1px 10px #000a; }
+
+/* Barre de commandes : grands boutons, au toucher ou à la télécommande. */
+.tv-bar {
+  position: absolute; left: 3vw; right: 3vw; top: 3vh;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center;
+  padding: 16px; border-radius: 18px; background: #071713e6; color: #f4f3ea;
+  transition: opacity .4s ease; opacity: 1; z-index: 2;
+}
+.tv-bar[hidden] { display: none; }
+.tv-btn {
+  min-height: 64px; min-width: 64px; padding: 0 22px; border-radius: 12px; border: 2px solid #c2cec5aa;
+  background: #20382f; color: #f4f3ea; font-family: inherit; font-weight: 600; font-size: clamp(20px, 2vw, 28px); line-height: 1; cursor: pointer;
+}
+.tv-btn:focus-visible, .tv-field select:focus-visible, .tv-start:focus-visible { outline: 4px solid #e8ca8a; outline-offset: 3px; }
+.tv-btn:hover { background: #2c4a3f; }
+.tv-btn[aria-pressed="true"] { background: #e8ca8a; color: #17251f; }
+.tv-field { display: flex; align-items: center; gap: 10px; font-size: clamp(18px, 1.8vw, 24px); }
+.tv-field select { min-height: 64px; border-radius: 12px; padding: 0 14px; font-size: clamp(18px, 1.8vw, 24px); background: #f4f3ea; color: #17251f; border: 0; }
+.tv-help { flex-basis: 100%; margin: 0; font-size: clamp(18px, 1.8vw, 24px); line-height: 1.4; color: #e9efe9; }
+.tv-status { flex-basis: 100%; margin: 0; min-height: 1.2em; font-size: clamp(16px, 1.6vw, 22px); color: #e8ca8a; text-align: center; }
+
+/* Interface masquée après 4 s sans mouvement : curseur caché, texte et barre estompés. */
+#preview.tv-mode.tv-idle { cursor: none; }
+#preview.tv-mode.tv-idle .hero-bottom,
+#preview.tv-mode.tv-idle .tv-bar { opacity: 0; pointer-events: none; }
+
+/* Écran de démarrage : le navigateur n'autorise le plein écran qu'après un geste. */
+.tv-start {
+  position: absolute; inset: 0; z-index: 3; border: 0; cursor: pointer;
+  background: #071713f2; color: #f4f3ea; font: 600 clamp(28px, 4vw, 56px)/1.2 Cormorant, serif; padding: 6vh 6vw;
+}
+.tv-start[hidden] { display: none; }
+#preview.tv-mode:has(.tv-start:not([hidden])) .tv-bar { display: none; }
+
+/* Bouton d'entrée dans l'aperçu, dans la barre de la scène (accessible au clavier et au tactile). */
+#tv-mode-button[aria-pressed="true"] { background: #e8ca8a; color: #17251f; }
+
+@media (max-width: 560px) {
+  .tv-btn span { display: none; }
+  .tv-btn { min-width: 60px; min-height: 60px; padding: 0 14px; }
+  .tv-bar { gap: 8px; padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { #preview.tv-mode .hero-bottom, .tv-bar { transition: none; } }
+
+/* Hors du mode télé, ni la barre de commandes ni l’écran de démarrage ne doivent apparaître. */
+#preview:not(.tv-mode) .tv-bar,
+#preview:not(.tv-mode) .tv-start { display: none !important; }

@@ -207,8 +207,22 @@ export function validateSettings(value) {
   return result;
 }
 
+// Affichage compact : démo web (VITE_DEMO) ou petit écran tactile, dans le navigateur seulement.
+// L'application de bureau (Tauri) n'est jamais concernée.
+export function compactDisplay(env = globalThis) {
+  if (env.__TAURI_INTERNALS__) return false;
+  if (import.meta.env?.VITE_DEMO === '1') return true;
+  const matches = query => !!env.matchMedia?.(query).matches;
+  return matches('(max-width: 640px)') || matches('(pointer: coarse) and (max-width: 1024px)');
+}
+
 export function loadSettings(storage) {
-  try { return validateSettings(JSON.parse(storage.getItem('winterlight.settings.v1'))); }
+  try {
+    const stored = storage.getItem('winterlight.settings.v1');
+    // Aucun réglage enregistré : profil « économie » sur affichage compact.
+    if (stored === null && compactDisplay()) return validateSettings({ ...defaults, profile: 'economy', ...profiles.economy });
+    return validateSettings(JSON.parse(stored));
+  }
   catch { return validateSettings(defaults); }
 }
 

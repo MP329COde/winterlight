@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Développeurs — Winterlight</title>
   <meta name="description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, bibliothèque partagée, ligne de commande et architecture.">
-  <meta property="og:image" content="media/app/editor-scene.webp">
+  <meta property="og:image" content="{{site}}media/app/editor-scene.webp">
   <meta name="theme-color" content="#071713">
-  <link rel="icon" href="media/mark.svg">
+  <link rel="canonical" href="{{site}}developpeurs.html">
+  <meta property="og:url" content="{{site}}developpeurs.html">
+  <meta property="og:title" content="Développeurs — Winterlight">
+  <meta property="og:description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, bibliothèque partagée, ligne de commande et architecture.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Winterlight">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="media/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="media/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <style>
     @media (max-width: 640px) {
@@ -33,19 +43,19 @@
     <div class="wrap paths" data-stagger>
       <article class="path">
         <span class="kicker">01 · tester</span>
-        <h3>Dans le navigateur, tout de suite.</h3>
+        <h2>Dans le navigateur, tout de suite.</h2>
         <p>La démo est l’application elle-même, compilée pour le web : même moteur, mêmes scènes, mêmes réglages. Seule l’intégration au bureau (fond sous les icônes, économiseur) demande la version installée.</p>
         <a class="button primary" href="demo/"><svg><use href="#i-play"/></svg>Lancer la démo</a>
       </article>
       <article class="path">
         <span class="kicker">02 · utiliser</span>
-        <h3>Des scènes en données.</h3>
+        <h2>Des scènes en données.</h2>
         <p>Une scène est un fichier JSON validé : sapins, cadeaux, bougies, lumières, formes, modèles glTF, traces dans la neige. Écrivez-le à la main ou laissez l’éditeur le produire, puis partagez-le.</p>
         <a class="button ghost" href="#format">Lire le format</a>
       </article>
       <article class="path">
         <span class="kicker">03 · développer</span>
-        <h3>Étendre le moteur.</h3>
+        <h2>Étendre le moteur.</h2>
         <p>Modèles de sapins, décors de cheminée, feu, neige, aurore : chaque famille accepte de nouveaux modèles. Le code source est public : clonez-le, lancez l’éditeur, proposez vos changements.</p>
         <a class="button ghost" href="https://github.com/MP329COde/winterlight"><svg><use href="#i-github"/></svg>Voir le code</a>
       </article>
@@ -78,7 +88,7 @@
       </div>
       <div class="code reveal-scale">
         <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>content/scenes/mon-salon.json<button class="copy" type="button">Copier</button></div>
-<pre data-lang="json">{
+<pre tabindex="0" data-lang="json">{
   "format": 1,
   "id": "mon-salon",
   "base": "tree",
@@ -165,7 +175,7 @@
       </div>
       <div class="code terminal reveal-scale">
         <div class="code-head"><span class="dots"><i></i><i></i><i></i></span>Terminal<button class="copy" type="button">Copier</button></div>
-<pre data-lang="sh">$ git clone https://github.com/MP329COde/winterlight.git
+<pre tabindex="0" data-lang="sh">$ git clone https://github.com/MP329COde/winterlight.git
 $ cd winterlight && npm install
 $ npm run new-scene -- mon-salon --base tree --label "Mon salon"
 $ npm run editor                 # éditeur sur http://127.0.0.1:5174
