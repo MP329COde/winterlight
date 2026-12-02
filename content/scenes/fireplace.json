@@ -2,11 +2,45 @@
   "format": 1,
   "id": "fireplace",
   "base": "fireplace",
-  "elements": [],
+  "elements": [
+    {
+      "id": "lumiere",
+      "type": "light",
+      "position": [-1.277, 5.164, 7.695],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 200,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": true
+      },
+      "name": "Lumière 1"
+    }
+  ],
+  "remove": [
+    "sconce-glow",
+    "wall-sconce/0"
+  ],
   "overrides": [
     {
       "target": "wicker",
       "position": [0.072, 0.131, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    {
+      "target": "sconce-shade",
+      "position": [8.537, -5.026, -4.697],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    {
+      "target": "decorated-tree",
+      "position": [3.383, 0.02, -2.537],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1]
     }
