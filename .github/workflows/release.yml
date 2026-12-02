@@ -151,6 +151,8 @@ jobs:
           tauriScript: npx tauri
           owner: ${{ env.RELEASE_OWNER }}
           repo: ${{ env.RELEASE_REPO }}
+          # Dans le dépôt de distribution, le commit du code n'existe pas : l'étiquette est posée sur sa branche par défaut.
+          releaseCommitish: ${{ env.USE_RELEASES_TOKEN == 'true' && 'gh-pages' || github.sha }}
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', '__VERSION__') }}
           releaseName: Winterlight ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
           releaseBody: |
