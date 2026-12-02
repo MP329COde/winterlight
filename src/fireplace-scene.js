@@ -860,7 +860,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const dir = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), m = new THREE.Matrix4();
   const tangent = new THREE.Vector3(), radial = new THREE.Vector3(), up = new THREE.Vector3(), point = new THREE.Vector3();
   const scale = new THREE.Vector3(), needleTint = new THREE.Color(), foliage = new THREE.Color();
-  cards.castShadow = true;
+  // Pas d'ombre portée pour les rameaux : leur ombre sur le mur sortait en points épars (aliasing de la carte d'ombre).
+  cards.castShadow = false;
   garland.add(cards);
   // Ampoule miniature : verre en goutte orienté vers le bas, douille sombre.
   const bulbGeometry = new THREE.LatheGeometry([[0, -.034], [.006, -.032], [.012, -.025], [.015, -.015], [.014, -.004],
@@ -1089,6 +1090,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     applyDecor(s) {
       // Le chalet a son propre éclairage (cabin-scene.js) : le réglage de pièce ne s'y applique pas.
       if (!cabin) applyRoomLight(roomLamps, s); // Chalet : son éclairage reste celui de cabin-scene.js et des scènes de référence.
+      // Réglage « lamps » : l'applique s'éteint (abat-jour, platine et halo), le feu et la guirlande restent.
+      if (sconce) sconce.visible = s.lamps !== false;
       const hp = params(s, 'hearthModel'), cp = params(s, 'candleModel'), gp = params(s, 'garlandModel');
       const bp = params(s, 'basketModel'), lp = params(s, 'logModel');
       hearth.visible = s.hearthModel !== 'none';
@@ -1175,7 +1178,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       }
       const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives', sticks = s.candleModel === 'candlesticks';
       const cierge = s.candleModel === 'cierges', warmer = s.candleModel === 'warmers', lantern = s.candleModel === 'lantern', threearm = s.candleModel === 'threearm';
-      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : cierge ? 2.6 : warmer ? .5 : lantern ? .9 : 1;
+      // Chauffe-plat : bougies plus hautes que la guirlande (sinon les corps restaient cachés par les rameaux).
+      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : cierge ? 2.6 : warmer ? .8 : lantern ? .9 : 1;
       const radius = taper || sticks || threearm ? .5 : cierge ? 1.6 : warmer ? .95 : lantern ? .8 : 1;
       candleStyle = { sy, radius, lift: taper ? .06 : sticks || threearm ? .215 : warmer ? .02 : 0, hpHeight: hp.height };
       warmerPlate.visible = warmer; armPair.visible = threearm;

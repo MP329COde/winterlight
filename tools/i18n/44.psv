@@ -1,0 +1,28 @@
+Scène : sélection|Scene: selection|Escena: selección|Szene: Auswahl|Scena: selezione|Cena: seleção|场景：选择|シーン：選択
+Scène : modifier|Scene: edit|Escena: editar|Szene: bearbeiten|Scena: modifica|Cena: editar|场景：编辑|シーン：編集
+Fenêtre|Window|Ventana|Fenster|Finestra|Janela|窗口|ウィンドウ
+Sélectionner un objet (dans la vue ou la hiérarchie)|Select an object (in the view or the hierarchy)|Seleccionar un objeto (en la vista o la jerarquía)|Objekt auswählen (in der Ansicht oder Hierarchie)|Seleziona un oggetto (nella vista o nella gerarchia)|Selecionar um objeto (na vista ou na hierarquia)|选择对象（在视图或层级中）|オブジェクトを選択（ビューまたは階層内）
+Ajouter ou retirer de la sélection|Add to or remove from the selection|Añadir o quitar de la selección|Zur Auswahl hinzufügen oder daraus entfernen|Aggiungi o rimuovi dalla selezione|Adicionar ou remover da seleção|添加到选择或从选择中移除|選択に追加／選択から除外
+Choisir la pièce exacte plutôt que l’objet entier|Pick the exact part rather than the whole object|Elegir la pieza exacta en lugar del objeto entero|Genaues Teil statt des ganzen Objekts wählen|Scegli la parte esatta invece dell’intero oggetto|Escolher a peça exata em vez do objeto inteiro|选择精确部件而非整个对象|オブジェクト全体ではなく正確なパーツを選択
+Sélectionner tous les éléments ajoutés|Select all added elements|Seleccionar todos los elementos añadidos|Alle hinzugefügten Elemente auswählen|Seleziona tutti gli elementi aggiunti|Selecionar todos os elementos adicionados|选择所有已添加的元素|追加したすべての要素を選択
+Cadrer la sélection (double-clic dans la hiérarchie)|Frame the selection (double-click in the hierarchy)|Encuadrar la selección (doble clic en la jerarquía)|Auswahl einrahmen (Doppelklick in der Hierarchie)|Inquadra la selezione (doppio clic nella gerarchia)|Enquadrar a seleção (duplo clique na hierarquia)|取景所选内容（在层级中双击）|選択をフレーム表示（階層内でダブルクリック）
+Masquer ou afficher la sélection|Hide or show the selection|Ocultar o mostrar la selección|Auswahl ein- oder ausblenden|Nascondi o mostra la selezione|Ocultar ou mostrar a seleção|隐藏或显示所选内容|選択を表示／非表示
+Poignée : déplacer|Handle: move|Asa: mover|Griff: verschieben|Maniglia: sposta|Patilha: mover|手柄：移动|ハンドル：移動
+Poignée : tourner|Handle: rotate|Asa: girar|Griff: drehen|Maniglia: ruota|Patilha: rodar|手柄：旋转|ハンドル：回転
+Poignée : mettre à l’échelle|Handle: scale|Asa: escalar|Griff: skalieren|Maniglia: scala|Patilha: escalar|手柄：缩放|ハンドル：拡大縮小
+Supprimer (un objet de base est masqué, rétablissable)|Delete (a base object is hidden, restorable)|Eliminar (un objeto base se oculta y puede restaurarse)|Löschen (ein Basisobjekt wird ausgeblendet und kann wiederhergestellt werden)|Elimina (un oggetto di base viene nascosto, ripristinabile)|Eliminar (um objeto base fica oculto e pode ser restaurado)|删除（基础对象会被隐藏，可恢复）|削除（基本オブジェクトは非表示になり、復元できます）
+Enregistrer la scène (ou le modèle dans l’atelier des modèles)|Save the scene (or the model in the model workshop)|Guardar la escena (o el modelo en el taller de modelos)|Szene speichern (oder das Modell in der Modellwerkstatt)|Salva la scena (o il modello nel laboratorio dei modelli)|Guardar a cena (ou o modelo na oficina de modelos)|保存场景（或模型工坊中的模型）|シーンを保存（モデル工房ではモデルを保存）
+Tourner autour du point visé|Orbit around the target point|Girar alrededor del punto de mira|Um den anvisierten Punkt drehen|Ruota attorno al punto mirato|Rodar em torno do ponto visado|绕目标点旋转|狙った点の周りを回転
+Déplacer la vue|Move the view|Mover la vista|Ansicht verschieben|Sposta la vista|Mover a vista|移动视图|表示を移動
+Zoomer|Zoom|Zoom|Zoomen|Zoom|Zoom|缩放|ズーム
+Voir depuis la caméra du précalcul (et revenir)|View from the pre-render camera (and back)|Ver desde la cámara de precálculo (y volver)|Aus der Vorberechnungskamera sehen (und zurück)|Vedi dalla camera del precalcolo (e torna indietro)|Ver a partir da câmara de pré-cálculo (e voltar)|从预渲染相机查看（可返回）|事前計算カメラから表示（元に戻す）
+Afficher ces raccourcis|Show these shortcuts|Mostrar estos atajos|Diese Tastenkürzel anzeigen|Mostra queste scorciatoie|Mostrar estes atalhos|显示这些快捷键|これらのショートカットを表示
+Ouvrir l’aide|Open help|Abrir la ayuda|Hilfe öffnen|Apri la guida|Abrir a ajuda|打开帮助|ヘルプを開く
+Élargir une colonne (double-clic : largeur par défaut)|Widen a column (double-click: default width)|Ensanchar una columna (doble clic: anchura predeterminada)|Spalte verbreitern (Doppelklick: Standardbreite)|Allarga una colonna (doppio clic: larghezza predefinita)|Alargar uma coluna (duplo clique: largura predefinida)|加宽一列（双击：默认宽度）|列を広げる（ダブルクリック：既定の幅）
+Clic|Click|Clic|Klick|Clic|Clique|点击|クリック
+Glisser|Drag|Arrastrar|Ziehen|Trascina|Arrastar|拖动|ドラッグ
+Molette|Wheel|Rueda|Rad|Rotellina|Roda|滚轮|ホイール
+Suppr|Del|Supr|Entf|Canc|Supr|Delete|Delete
+Maj|Shift|Mayús|Umschalt|Maiusc|Shift|Shift|Shift
+Échap|Esc|Esc|Esc|Esc|Esc|Esc|Esc
+Glisser un séparateur|Drag a divider|Arrastrar un separador|Trenner ziehen|Trascina un separatore|Arrastar um separador|拖动分隔条|区切りをドラッグ

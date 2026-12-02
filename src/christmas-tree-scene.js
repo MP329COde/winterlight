@@ -564,6 +564,8 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
     keyLight, gifts, decorated, view: room.view,
     applyDecor(s) {
       applyRoomLight(roomLamps, s);
+      // Réglage « lamps » : le lampadaire s'éteint (lumière et luminaire) ; les guirlandes suivent « lights ».
+      floorLamp.visible = lamp.visible = s.lamps !== false;
       gifts.setModel(s.giftModel, decorParams(s, 'giftModel'));
       selectVariant(rug, decorBase('rugModel', s.rugModel));
       rug.setParams(decorParams(s, 'rugModel'));

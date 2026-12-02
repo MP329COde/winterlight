@@ -4,6 +4,7 @@ import { propBuilders, endGrain } from './props.js';
 import { buildSnowTracks } from './snow-tracks.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addSnowCover } from './materials.js';
+import { snowDepthUniforms, snowRise } from './snow-accumulation.js';
 
 // ── Cabane lointaine : maison de rondins habitée ─────────────────────────────────────────
 // Quelqu'un habite la forêt : petite maison de rondins empilés (bouts ronds croisés aux angles,
@@ -457,9 +458,13 @@ export function createDistantCabin(time, { width = 4.2, depth = 3.6, height = 2.
     // hauteur du sol « snow-ground » de la scène ; sans ce sol (vue par la fenêtre), elle reste masquée.
     const batches = [];
     trail.object.traverse(child => { if (child.isInstancedMesh) { batches.push([child, child.count]); child.count = 0; child.frustumCulled = false; } });
-    let placed = false;
+    let placed = false, lifted = 0;
     const anchor = batches[0]?.[0];
     if (anchor) anchor.onBeforeRender = () => {
+      // Suit l'accumulation de neige : le sol est relevé de snowRise(épaisseur), la piste aussi.
+      // Recalé seulement quand la valeur change (une fois par seconde au plus).
+      const rise = snowRise(snowDepthUniforms.snowThickness.value);
+      if (placed && rise !== lifted) { lifted = rise; trail.object.position.y = rise; trail.object.updateMatrixWorld(true); }
       if (placed) return;
       placed = true;
       let root = group; while (root.parent) root = root.parent;

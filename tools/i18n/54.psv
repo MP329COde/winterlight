@@ -1,0 +1,10 @@
+Aurore|Aurora|Aurora|Polarlicht|Aurora|Aurora|极光|オーロラ
+Guirlande|Garland|Guirnalda|Girlande|Ghirlanda|Grinalda|花环|ガーランド
+Bûches|Logs|Troncos|Holzscheite|Ceppi|Toras|木柴|薪
+Assise|Seat|Asiento|Sitzmöbel|Seduta|Assento|座椅|座面
+Suspension|Pendant lamp|Lámpara colgante|Hängelampe|Lampada a sospensione|Candeeiro suspenso|吊灯|吊り下げ照明
+Murs|Walls|Muros|Wände|Pareti|Paredes|墙壁|壁
+Salon|Living room|Salón|Wohnzimmer|Salotto|Sala de estar|客厅|リビング
+Chalet|Chalet|Chalet|Chalet|Chalet|Chalé|小木屋|シャレー
+Supprimer définitivement content/components/{family}/{id}.json ? Les scènes qui l’utilisent reprendront le premier modèle de la famille.|Permanently delete content/components/{family}/{id}.json? Scenes that use it will fall back to the first model of the family.|¿Eliminar definitivamente content/components/{family}/{id}.json? Las escenas que lo usan volverán al primer modelo de la familia.|content/components/{family}/{id}.json endgültig löschen? Szenen, die es verwenden, greifen auf das erste Modell der Familie zurück.|Eliminare definitivamente content/components/{family}/{id}.json? Le scene che lo usano riprenderanno il primo modello della famiglia.|Eliminar definitivamente content/components/{family}/{id}.json? As cenas que o usam voltam ao primeiro modelo da família.|永久删除 content/components/{family}/{id}.json？使用它的场景将改用该系列的第一个模型。|content/components/{family}/{id}.json を完全に削除しますか？使用中のシーンはファミリーの最初のモデルに戻ります。
+Supprimer le remplacement de « {name} » et revenir aux paramètres d’origine ?|Delete the replacement of “{name}” and return to the original settings?|¿Eliminar la sustitución de «{name}» y volver a los ajustes originales?|Ersetzung von „{name}“ löschen und zu den ursprünglichen Einstellungen zurückkehren?|Eliminare la sostituzione di «{name}» e tornare alle impostazioni originali?|Eliminar a substituição de «{name}» e voltar aos parâmetros originais?|删除“{name}”的替换并恢复原始参数？|「{name}」の置き換えを削除して元の設定に戻しますか？

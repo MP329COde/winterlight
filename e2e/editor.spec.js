@@ -32,7 +32,7 @@ test('l’éditeur crée un fond, ajoute un élément, le déplace et enregistre
   });
   expect(created.status()).toBe(201);
   await page.goto(`${origin}/editor.html?scene=essai`);
-  await expect(page.locator('#ed-status')).toContainText('prête', { timeout: 120000 });
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
   await expect(page.locator('#ed-inspector h2')).toHaveText('Essai e2e');
 
   // Ajout d'un cadeau depuis la bibliothèque : il devient la sélection.
@@ -71,7 +71,7 @@ test('un modèle glTF importé est copié dans content/models et ajouté à la s
     headers: { 'X-Winterlight-Editor': '1' }, data: { format: 1, id: 'modeles', base: 'empty', label: { fr: 'Modèles' } }
   });
   await page.goto(`${origin}/editor.html?scene=modeles`);
-  await expect(page.locator('#ed-status')).toContainText('prête', { timeout: 120000 });
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
   await page.locator('#ed-library input[type=file]').setInputFiles({ name: 'Lanterne.glb', mimeType: 'model/gltf-binary', buffer: makeCubeGlb() });
   await expect(page.locator('#ed-status')).toContainText('importé');
   await expect(page.locator('#ed-hierarchy [data-element=lanterne]')).toBeVisible();

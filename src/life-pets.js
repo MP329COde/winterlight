@@ -115,8 +115,9 @@ export function createDog() {
   group.add(pblob(.12, .11, .1, [.19, .11, .05], furMaterial(0xd49a5c, { repeat: [4, 4] })));
   group.add(pblob(.05, .024, .036, [.22, .02, .12], cream));
   // Queue enroulée le long du flanc, pointe claire.
-  const tailCurve = new THREE.CatmullRomCurve3([[.3, .07, .13], [.37, .04, .19], [.22, .03, .23], [.04, .035, .21], [-.1, .05, .17]].map(v => new THREE.Vector3(...v)));
-  const tailGeo = new THREE.TubeGeometry(tailCurve, 30, .05, 10, false);
+  // Arc serré le long du flanc (plus de boucle détachée du corps) : rayon 0,04.
+  const tailCurve = new THREE.CatmullRomCurve3([[.3, .06, .12], [.36, .035, .16], [.25, .028, .19], [.08, .03, .18], [-.1, .04, .15]].map(v => new THREE.Vector3(...v)));
+  const tailGeo = new THREE.TubeGeometry(tailCurve, 30, .04, 10, false);
   paintVertices(tailGeo, 0xc08a50, (x, y, z) => (x < -.02 ? [0xf1e3c6, 1] : null), 8);
   const tail = new THREE.Mesh(tailGeo, fawn); tail.castShadow = true; group.add(tail);
   // Tête relevée, légèrement penchée : crâne fauve, long museau crème, truffe noire.
@@ -209,7 +210,8 @@ export function createRabbit() {
 // Repère : face vers −x, pieds au contact du rebord (y = 0). Hauteur ≈ 0,26 m.
 export function createOwl() {
   const group = new THREE.Group(); group.name = 'pet-owl';
-  const brown = furMaterial(0x6b5438, { repeat: [3, 3] });
+  // Brun plus clair que la première version : sur le rebord sombre, la silhouette se perdait.
+  const brown = furMaterial(0x8a6d46, { repeat: [3, 3] });
   const pale = furMaterial(0xd8c8a6);
   const beak = skinMaterial(0x4a4032);
   const amber = new THREE.MeshStandardMaterial({ color: 0xf0a020, emissive: 0x402000, roughness: .3 });
@@ -329,8 +331,9 @@ export function createFox() {
     head.add(ear); ears.push(ear);
   }
   // Queue touffue, longue, pointe blanche.
-  const tailCurve = new THREE.CatmullRomCurve3([[.18, .27, 0], [.3, .25, .02], [.42, .22, .03], [.5, .2, .02]].map(v => new THREE.Vector3(...v)));
-  const tailGeo = new THREE.TubeGeometry(tailCurve, 24, .085, 12, false);
+  // Queue plus fine et qui retombe vers la neige (un tube épais y faisait une bûche rouge).
+  const tailCurve = new THREE.CatmullRomCurve3([[.18, .27, 0], [.3, .25, .02], [.42, .2, .03], [.52, .14, .02]].map(v => new THREE.Vector3(...v)));
+  const tailGeo = new THREE.TubeGeometry(tailCurve, 24, .062, 12, false);
   paintVertices(tailGeo, 0xc4602a, (x, y, z) => (x > .44 ? [0xf2ebdf, 1] : null), 7);
   const tail = new THREE.Mesh(tailGeo, red); tail.castShadow = true; group.add(tail);
   addShadow(group, .6, .24, .4);

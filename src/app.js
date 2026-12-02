@@ -221,6 +221,7 @@ app.innerHTML = `
           <label class="setting-row" data-falling-snow-scenes><span><strong>Neige</strong><small>Flocons animés dans la scène.</small></span><input id="snow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Bougies</strong><small>Flammes et éclairage sur le manteau.</small></span><input id="candles" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-light-scenes><span><strong>Guirlandes lumineuses</strong><small>Lumières décoratives de la scène.</small></span><input id="lights" type="checkbox" role="switch" /></label>
+          <label class="setting-row" data-light-scenes><span><strong>Lampes d’appoint</strong><small>Lampadaire, applique et suspension des pièces.</small></span><input id="lamps" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-interior-tree><span><strong>Décorations</strong><small>Boules, rubans, pommes de pin et étoile.</small></span><input id="treeOrnaments" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-interior-tree><span><strong>Neige sur les branches</strong><small>Touches de neige sur le feuillage.</small></span><input id="treeSnow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-interior-scenes><span><strong>Cadeaux</strong><small>Paquets dans la pièce, avec ou sans sapin.</small></span><input id="treeGifts" type="checkbox" role="switch" /></label>
@@ -404,9 +405,9 @@ function noteUsage() {
 }
 function renderRecommendations() {
   const items = recommend(usageCounts, [...seenChoices], decorChoiceIds());
-  const html = items.length ? `<p class="eyebrow">NOUVEAUTÉS POUR VOUS</p><ul class="recommend-list">${items.map(item => {
+  const html = items.length ? `<p class="eyebrow">${escapeHtml(t('NOUVEAUTÉS POUR VOUS'))}</p><ul class="recommend-list">${items.map(item => {
     const id = `${item.famille}:${item.choix}`;
-    return `<li><span><strong>${escapeHtml(BUILTIN_DECOR_MODELS[item.famille].choices[item.choix])}</strong> <small>${escapeHtml(BUILTIN_DECOR_MODELS[item.famille].label)} · ${escapeHtml(item.raison)}</small></span><button type="button" data-try="${escapeHtml(id)}">Essayer</button><button type="button" data-ignore="${escapeHtml(id)}">Ignorer</button></li>`;
+    return `<li><span><strong>${escapeHtml(t(BUILTIN_DECOR_MODELS[item.famille].choices[item.choix]))}</strong> <small>${escapeHtml(t(BUILTIN_DECOR_MODELS[item.famille].label))} · ${escapeHtml(item.raison)}</small></span><button type="button" data-try="${escapeHtml(id)}">${escapeHtml(t('Essayer'))}</button><button type="button" data-ignore="${escapeHtml(id)}">${escapeHtml(t('Ignorer'))}</button></li>`;
   }).join('')}</ul>` : '';
   document.querySelectorAll('[data-recommend]').forEach(band => { band.hidden = !items.length; band.innerHTML = html; });
 }
@@ -642,7 +643,7 @@ function update(save = true) {
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'wildlife']) $(key).checked = settings[key];
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'lamps', 'wildlife']) $(key).checked = settings[key];
   $('fps-value').textContent = fpsLabel(settings.fps);
   $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
@@ -950,7 +951,7 @@ for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input'
 for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'wildlife']) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'lamps', 'wildlife']) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });

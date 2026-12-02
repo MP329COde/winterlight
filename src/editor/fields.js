@@ -1,5 +1,6 @@
 // Champs typés de l'inspecteur : nombre (curseur + saisie), couleur, interrupteur, liste, vecteur.
 import { interiorModels } from '../settings.js';
+import { t } from '../i18n.js';
 
 export const PARAM_LABELS = {
   model: 'Silhouette', height: 'Hauteur (m)', palette: 'Décorations', lightColor: 'Guirlande', bulbs: 'Ampoules',
@@ -40,18 +41,18 @@ const decimals = step => Math.max(0, -Math.floor(Math.log10(step)));
 // visible seulement quand la valeur en diffère. Le nœud renvoyé expose setValue(v) (mise à jour sans événement).
 const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : String(a).toLowerCase() === String(b).toLowerCase());
 const describeValue = (rule, v) => {
-  if (rule.type === 'bool') return v ? 'oui' : 'non';
-  if (rule.type === 'enum') return (Array.isArray(rule.values) ? VALUE_LABELS[v] : rule.values?.[v]) ?? v;
+  if (rule.type === 'bool') return v ? t('oui') : t('non');
+  if (rule.type === 'enum') return (Array.isArray(rule.values) ? t(VALUE_LABELS[v]) : rule.values?.[v]) ?? v;
   if (typeof v === 'number') return `${+v.toFixed(decimals(rule.step ?? .01))}${rule.unit ? ` ${rule.unit}` : ''}`;
   return String(v);
 };
 export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABELS[key] ?? key, unit = rule.unit, defaultValue, onReset, resetTitle } = {}) {
   const wrap = el('label', { className: 'ed-field' });
-  const caption = el('span', { className: 'ed-field-label', textContent: label });
+  const caption = el('span', { className: 'ed-field-label', textContent: t(label) });
   wrap.dataset.field = key;
   let current = value, apply = () => {};
   const reset = defaultValue === undefined ? null : el('button', { type: 'button', className: 'ed-reset', textContent: '↺',
-    title: resetTitle ?? `Revenir à ${describeValue({ ...rule, unit }, defaultValue)}`, ariaLabel: `Réinitialiser ${label}` });
+    title: resetTitle ?? t('Revenir à {value}', { value: describeValue({ ...rule, unit }, defaultValue) }), ariaLabel: t('Réinitialiser {label}', { label: t(label) }) });
   const sync = () => { reset?.classList.toggle('is-default', same(current, defaultValue)); };
   const emit = (v, commit = true) => { current = v; sync(); onInput?.(v); if (commit) onCommit?.(v); };
   if (reset) reset.addEventListener('click', event => {
@@ -83,7 +84,7 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
   }
   if (rule.type === 'enum' || rule.type === 'treeModel') {
     const options = rule.type === 'treeModel' ? interiorModels.map(model => [model.id, model.label])
-      : Array.isArray(rule.values) ? rule.values.map(v => [v, VALUE_LABELS[v] ?? v]) : Object.entries(rule.values);
+      : Array.isArray(rule.values) ? rule.values.map(v => [v, t(VALUE_LABELS[v] ?? v)]) : Object.entries(rule.values);
     const select = el('select', {}, ...options.map(([v, text]) => el('option', { value: v, textContent: text, selected: v === value })));
     select.addEventListener('change', () => emit(select.value));
     apply = v => { select.value = v; };
@@ -166,7 +167,7 @@ export function vectorField(label, value, {
     })));
     return el('div', { className: 'ed-axis-cell' }, axisEl, row);
   });
-  wrap.append(el('span', { className: 'ed-field-label', textContent: label }),
+  wrap.append(el('span', { className: 'ed-field-label', textContent: t(label) }),
     el('div', { className: 'ed-vector-row' }, ...axisCells));
   wrap.update = next => inputs.forEach((input, i) => { if (document.activeElement !== input) input.value = +(+next[i]).toFixed(3); });
   return wrap;

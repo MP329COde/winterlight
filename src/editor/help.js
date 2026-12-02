@@ -3,6 +3,7 @@
 //   const help = mountHelp(ui);  help.open('scene'); help.shortcuts(); help.tour();
 // Le contenu reprend docs/editeur.md : le tenir à jour en même temps.
 import { el } from './fields.js';
+import { t } from '../i18n.js';
 
 const TOUR_KEY = 'winterlight.editor.tour';
 
@@ -45,8 +46,8 @@ export const SHORTCUTS = [
     ['Glisser un séparateur', 'Élargir une colonne (double-clic : largeur par défaut)']]]
 ];
 
-const kbd = keys => keys.split(/( \/ |\+| puis )/).map(part => /^( \/ |\+| puis )$/.test(part) ? part : `<kbd>${part}</kbd>`).join('');
-const shortcutTable = groups => groups.map(([title, rows]) => `<h4>${title}</h4><dl class="eh-keys">${rows.map(([keys, what]) => `<dt>${kbd(keys)}</dt><dd>${what}</dd>`).join('')}</dl>`).join('');
+const kbd = keys => keys.split(/( \/ |\+| puis )/).map(part => /^( \/ |\+| puis )$/.test(part) ? part : `<kbd>${t(part)}</kbd>`).join('');
+const shortcutTable = groups => groups.map(([title, rows]) => `<h4>${t(title)}</h4><dl class="eh-keys">${rows.map(([keys, what]) => `<dt>${kbd(keys)}</dt><dd>${t(what)}</dd>`).join('')}</dl>`).join('');
 
 // Sections du panneau d'aide : [id, titre, HTML]. Contenu statique, rédigé ici (aucune donnée externe).
 export const SECTIONS = [
@@ -123,16 +124,16 @@ const storage = {
 
 export function mountHelp(ui) {
   // --- Panneau d'aide -------------------------------------------------------------------------
-  const nav = el('nav', { className: 'eh-nav', ariaLabel: 'Sections de l’aide' });
+  const nav = el('nav', { className: 'eh-nav', ariaLabel: t('Sections de l’aide') });
   const content = el('div', { className: 'eh-content', tabIndex: -1 });
-  const close = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: 'Fermer (Échap)', ariaLabel: 'Fermer' });
-  const keysButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Raccourcis', title: 'Raccourcis clavier (?)' });
-  const tourButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Visite guidée' });
-  const panel = el('dialog', { className: 'eh-dialog', ariaLabel: 'Aide de l’éditeur' },
-    el('header', { className: 'eh-head' }, el('h2', { textContent: 'Aide de l’éditeur' }), el('span', { className: 'eh-head-actions' }, keysButton, tourButton, close)),
+  const close = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: t('Fermer (Échap)'), ariaLabel: t('Fermer') });
+  const keysButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Raccourcis'), title: t('Raccourcis clavier (?)') });
+  const tourButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Visite guidée') });
+  const panel = el('dialog', { className: 'eh-dialog', ariaLabel: t('Aide de l’éditeur') },
+    el('header', { className: 'eh-head' }, el('h2', { textContent: t('Aide de l’éditeur') }), el('span', { className: 'eh-head-actions' }, keysButton, tourButton, close)),
     el('div', { className: 'eh-body' }, nav, content));
   const links = SECTIONS.map(([id, title]) => {
-    const link = el('button', { type: 'button', className: 'eh-link', textContent: title });
+    const link = el('button', { type: 'button', className: 'eh-link', textContent: t(title) });
     link.dataset.section = id;
     link.addEventListener('click', () => show(id));
     return link;
@@ -140,7 +141,7 @@ export function mountHelp(ui) {
   nav.append(...links);
   function show(id) {
     const [, title, html] = SECTIONS.find(section => section[0] === id) ?? SECTIONS[0];
-    content.innerHTML = `<h3>${title}</h3>${html}`;
+    content.innerHTML = `<h3>${t(title)}</h3>${id === 'keys' ? shortcutTable(SHORTCUTS) : html}`;
     content.scrollTop = 0;
     links.forEach(link => link.setAttribute('aria-current', String(link.dataset.section === id)));
   }
@@ -151,9 +152,9 @@ export function mountHelp(ui) {
   panel.addEventListener('click', event => { if (event.target === panel) panel.close(); }); // clic sur le fond
 
   // --- Surimpression des raccourcis ------------------------------------------------------------
-  const keysClose = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: 'Fermer (Échap ou ?)', ariaLabel: 'Fermer' });
-  const keys = el('dialog', { className: 'eh-dialog eh-keys-dialog', ariaLabel: 'Raccourcis clavier' },
-    el('header', { className: 'eh-head' }, el('h2', { textContent: 'Raccourcis clavier' }), keysClose),
+  const keysClose = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: t('Fermer (Échap ou ?)'), ariaLabel: t('Fermer') });
+  const keys = el('dialog', { className: 'eh-dialog eh-keys-dialog', ariaLabel: t('Raccourcis clavier') },
+    el('header', { className: 'eh-head' }, el('h2', { textContent: t('Raccourcis clavier') }), keysClose),
     el('div', { className: 'eh-keys-grid', innerHTML: SHORTCUTS.map(([title, rows]) => `<section>${shortcutTable([[title, rows]])}</section>`).join('') }));
   keysClose.addEventListener('click', () => keys.close());
   keys.addEventListener('click', event => { if (event.target === keys) keys.close(); });
@@ -162,10 +163,10 @@ export function mountHelp(ui) {
   // --- Visite guidée ---------------------------------------------------------------------------
   const spot = el('div', { className: 'eh-spot' });
   const cardTitle = el('h3'), cardText = el('p'), cardStep = el('small');
-  const prev = el('button', { type: 'button', className: 'ed-button secondary', textContent: 'Précédent' });
-  const next = el('button', { type: 'button', className: 'ed-button primary', textContent: 'Suivant' });
-  const skip = el('button', { type: 'button', className: 'eh-skip', textContent: 'Passer la visite' });
-  const card = el('div', { className: 'eh-card', role: 'dialog', ariaLabel: 'Visite guidée' }, cardStep, cardTitle, cardText,
+  const prev = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Précédent') });
+  const next = el('button', { type: 'button', className: 'ed-button primary', textContent: t('Suivant') });
+  const skip = el('button', { type: 'button', className: 'eh-skip', textContent: t('Passer la visite') });
+  const card = el('div', { className: 'eh-card', role: 'dialog', ariaLabel: t('Visite guidée') }, cardStep, cardTitle, cardText,
     el('div', { className: 'eh-card-actions' }, skip, el('span', { className: 'eh-card-nav' }, prev, next)));
   const layer = el('div', { className: 'eh-tour', hidden: true }, spot, card);
   let step = -1;
@@ -191,10 +192,10 @@ export function mountHelp(ui) {
   function go(index) {
     step = index;
     const [, title, text] = TOUR[step];
-    cardStep.textContent = `Étape ${step + 1} sur ${TOUR.length}`;
-    cardTitle.textContent = title; cardText.textContent = text;
+    cardStep.textContent = t('Étape {step} sur {total}', { step: step + 1, total: TOUR.length });
+    cardTitle.textContent = t(title); cardText.textContent = t(text);
     prev.disabled = step === 0;
-    next.textContent = step === TOUR.length - 1 ? 'Terminer' : 'Suivant';
+    next.textContent = step === TOUR.length - 1 ? t('Terminer') : t('Suivant');
     place();
     next.focus();
   }

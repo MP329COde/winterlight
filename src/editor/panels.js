@@ -3,6 +3,7 @@ import { ELEMENT_TYPES, baseObjectLabel, describeBaseObject, isBaseId, isEffectO
 import { nameCounts } from '../scene-overlay.js';
 import { baseTreeKey } from '../base-trees.js';
 import { PARAM_LABELS, VALUE_LABELS, el, field, signedStep, vectorField } from './fields.js';
+import { t } from '../i18n.js';
 
 const TYPE_ICONS = { tree: '🌲', gift: '🎁', candle: '🕯', light: '💡', primitive: '◼', model: '⬡',
   tracks: '👣', snowdrift: '❄', snowman: '☃', lantern: '🏮', logpile: '🪵', sled: '🛷' };
@@ -35,7 +36,7 @@ for (const table of Object.values(ENUM_LABELS)) for (const [value, text] of Obje
 // Affiche les options d'un <select> d'enum avec le libellé propre à son réglage.
 export function localizeOptions(node, key) {
   const table = ENUM_LABELS[key];
-  if (table) for (const option of node.querySelectorAll('option')) if (table[option.value]) option.textContent = table[option.value];
+  if (table) for (const option of node.querySelectorAll('option')) if (table[option.value]) option.textContent = t(table[option.value]);
   return node;
 }
 
@@ -115,10 +116,10 @@ function addGrid(ed, keep) {
 
 export function renderLibrary(ed, root) {
   fill(root, 
-    el('h3', { textContent: 'Ajouter' }),
+    el('h3', { textContent: t('Ajouter') }),
     addGrid(ed, ([type, spec]) => type !== 'model' && spec.category !== 'outdoor'),
-    el('h3', { textContent: 'Vie extérieure' }),
-    el('p', { className: 'ed-hint', textContent: 'Traces dans la neige et accessoires : à poser dehors ou sur le sol des vues par les fenêtres.' }),
+    el('h3', { textContent: t('Vie extérieure') }),
+    el('p', { className: 'ed-hint', textContent: t('Traces dans la neige et accessoires : à poser dehors ou sur le sol des vues par les fenêtres.') }),
     addGrid(ed, ([, spec]) => spec.category === 'outdoor'),
     (() => {
       const scatter = el('button', { type: 'button', className: 'ed-button secondary ed-scatter', textContent: 'Disperser…',
@@ -127,21 +128,21 @@ export function renderLibrary(ed, root) {
       scatter.addEventListener('click', () => ed.scatter());
       return scatter;
     })(),
-    lv(el('div', {}, el('h3', { textContent: 'Modèles 3D' }),
+    lv(el('div', {}, el('h3', { textContent: t('Modèles 3D') }),
     ed.models.length
       ? el('ul', { className: 'ed-models' }, ...ed.models.map(model => {
         const item = el('li', {}, el('span', { className: 'ed-model-name', textContent: model.name, title: model.path }),
           el('small', { textContent: model.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(model.bytes / 1024))} Kio` : `${(model.bytes / 1024 / 1024).toFixed(1)} Mio` }));
-        const add = el('button', { type: 'button', className: 'ed-mini', textContent: 'Ajouter' });
+        const add = el('button', { type: 'button', className: 'ed-mini', textContent: t('Ajouter') });
         add.addEventListener('click', () => ed.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') }));
         item.append(add);
         return item;
       }))
-      : el('p', { className: 'ed-hint', textContent: 'Aucun modèle. Déposez un fichier .glb dans la vue ou importez-le.' }),
+      : el('p', { className: 'ed-hint', textContent: t('Aucun modèle. Déposez un fichier .glb dans la vue ou importez-le.') }),
     (() => {
       const input = el('input', { type: 'file', accept: '.glb,.gltf', hidden: true, multiple: true });
       input.addEventListener('change', () => { [...input.files].forEach(file => ed.importModel(file)); input.value = ''; });
-      const button = el('button', { type: 'button', className: 'ed-button secondary ed-import', textContent: 'Importer un modèle…' });
+      const button = el('button', { type: 'button', className: 'ed-button secondary ed-import', textContent: t('Importer un modèle…') });
       button.addEventListener('click', () => input.click());
       return el('div', {}, button, input);
     })()), 'expert')
@@ -154,17 +155,17 @@ const GEOMETRY_LABELS = { BoxGeometry: 'Boîte', PlaneGeometry: 'Panneau', Cylin
   ExtrudeGeometry: 'Pièce profilée', ShapeGeometry: 'Forme plate', RingGeometry: 'Anneau plat', CapsuleGeometry: 'Capsule' };
 export function objectLabel(object) {
   if (object.name) return baseObjectLabel(object.name);
-  if (object.isLight) return object.isSpotLight ? 'Projecteur' : object.isPointLight ? 'Lumière ponctuelle' : object.isDirectionalLight ? 'Lumière directionnelle'
-    : object.isHemisphereLight ? 'Lumière du ciel' : 'Lumière';
+  if (object.isLight) return object.isSpotLight ? t('Projecteur') : object.isPointLight ? t('Lumière ponctuelle') : object.isDirectionalLight ? t('Lumière directionnelle')
+    : object.isHemisphereLight ? t('Lumière du ciel') : t('Lumière');
   if (object.isPoints) return 'Particules';
   if (object.isMesh) {
     const box = new object.position.constructor(), size = new object.position.constructor();
     const bounds = (object.geometry.boundingBox ?? (object.geometry.computeBoundingBox(), object.geometry.boundingBox)).clone().applyMatrix4(object.matrixWorld);
     bounds.getSize(size); bounds.getCenter(box);
     const max = Math.max(size.x, size.y, size.z);
-    let label = GEOMETRY_LABELS[object.geometry.type] ?? 'Maillage';
-    if (max > 2 && size.y < max * .06) label = box.y < .4 ? 'Sol' : box.y > 3 ? 'Plafond' : 'Plateau';
-    else if (max > 2.4 && Math.min(size.x, size.z) < max * .06 && size.y > 2) label = 'Mur';
+    let label = t(GEOMETRY_LABELS[object.geometry.type] ?? 'Maillage');
+    if (max > 2 && size.y < max * .06) label = box.y < .4 ? t('Sol') : box.y > 3 ? t('Plafond') : t('Plateau');
+    else if (max > 2.4 && Math.min(size.x, size.z) < max * .06 && size.y > 2) label = t('Mur');
     return object.isInstancedMesh ? `${label} ×${object.count}` : label;
   }
   // Groupe anonyme : nommé d'après son premier descendant nommé (hors effets), sinon « Ensemble ».
@@ -175,8 +176,8 @@ export function objectLabel(object) {
     if (next.name && !isEffectObject(next.name)) named = next;
     else queue.push(...next.children.filter(child => !child.userData.editorHelper));
   }
-  if (named) return kids.length > 1 ? `${baseObjectLabel(named.name)} et ${kids.length - 1} autre${kids.length > 2 ? 's' : ''}` : baseObjectLabel(named.name);
-  return kids.length === 1 ? 'Ensemble d’une pièce' : `Ensemble de ${kids.length} pièces`;
+  if (named) return kids.length > 1 ? (kids.length > 2 ? t('{name} et {count} autres', { name: baseObjectLabel(named.name), count: kids.length - 1 }) : t('{name} et {count} autre', { name: baseObjectLabel(named.name), count: kids.length - 1 })) : baseObjectLabel(named.name);
+  return kids.length === 1 ? t('Ensemble d’une pièce') : t('Ensemble de {count} pièces', { count: kids.length });
 }
 
 export function renderHierarchy(ed, root) {
@@ -213,7 +214,7 @@ export function renderHierarchy(ed, root) {
     const open = kids.length > 0 && (ed.openNodes.has(target) || openAuto.has(object));
     const eye = el('button', { type: 'button', className: 'ed-eye', textContent: hidden ? '◌' : '●', title: hidden ? 'Afficher' : 'Masquer' });
     eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleBase(target); });
-    const toggle = el('span', { textContent: kids.length ? (open ? '▾ ' : '▸ ') : '', style: 'display:inline-block;min-width:1.1em;color:var(--text-muted)', title: kids.length ? `${kids.length} sous-objet(s)` : '' });
+    const toggle = el('span', { textContent: kids.length ? (open ? '▾ ' : '▸ ') : '', style: 'display:inline-block;min-width:1.1em;color:var(--text-muted)', title: kids.length ? t('{count} sous-objet(s)', { count: kids.length }) : '' });
     toggle.addEventListener('click', event => {
       if (!kids.length) return;
       event.stopPropagation();
@@ -222,7 +223,7 @@ export function renderHierarchy(ed, root) {
     });
     const label = objectLabel(object), description = object.name ? describeBaseObject(object.name) : null;
     const technical = object.name && label !== object.name ? el('small', { className: 'ed-row-technical', textContent: object.name, style: 'opacity:.6;font-family:var(--font-mono);font-size:10px' }) : null;
-    const badge = hidden ? 'masqué' : moved.has(target) ? 'déplacé' : inactive ? 'inactif' : kids.length ? String(kids.length) : null;
+    const badge = hidden ? t('masqué') : moved.has(target) ? t('déplacé') : inactive ? t('inactif') : kids.length ? String(kids.length) : null;
     const row = el('li', { className: `ed-row base${hidden || inactive ? ' hidden-object' : ''}${ed.isSelected(item) ? ' selected' : ''}`,
       title: [label, object.name && label !== object.name ? `(${object.name})` : `(${target})`, description ? `— ${description}` : null,
         inactive ? '— variante inactive (masquée par les réglages de la scène)' : null].filter(Boolean).join(' ') },
@@ -260,11 +261,11 @@ export function renderHierarchy(ed, root) {
   };
   const bases = [...plain.flatMap(object => nodeRows(object, 0)),
     ...[...groups].map(([family, list]) => familyBlock(family, baseObjectLabel(`${family}:`), [`${baseObjectLabel(`${family}:`)} (${family})`, describeBaseObject(`${family}:`)].filter(Boolean).join(' — '), list)),
-    effects.length ? familyBlock('@effects', 'Effets', 'Ombres de contact, brumes, reflets, particules et lumières techniques.', effects) : null].filter(Boolean);
+    effects.length ? familyBlock('@effects', 'Effets', t('Ombres de contact, brumes, reflets, particules et lumières techniques.'), effects) : null].filter(Boolean);
   // Objets masqués : rappel avec un bouton pour les rétablir (même ceux enfouis dans l'arborescence).
   const hiddenRows = doc.remove.map(target => {
     const object = vp.baseObject(target);
-    const restore = el('button', { type: 'button', className: 'ed-mini', textContent: 'Rétablir', title: 'Afficher à nouveau cet objet' });
+    const restore = el('button', { type: 'button', className: 'ed-mini', textContent: t('Rétablir'), title: t('Afficher à nouveau cet objet') });
     restore.addEventListener('click', event => { event.stopPropagation(); ed.toggleBase(target); });
     const row = el('li', { className: `ed-row base hidden-object${ed.isSelected({ kind: 'base', name: target }) ? ' selected' : ''}`, title: target },
       el('span', { textContent: '◌' }), el('span', { className: 'ed-row-name', textContent: object ? objectLabel(object) : `${target} (introuvable)` }), restore);
@@ -272,12 +273,12 @@ export function renderHierarchy(ed, root) {
     return row;
   });
   fill(root,
-    el('h3', {}, 'Éléments ajoutés ', el('small', { textContent: String(doc.elements.length) })),
-    rows.length ? el('ul', { className: 'ed-list' }, ...rows) : el('p', { className: 'ed-hint', textContent: 'Ajoutez des sapins, cadeaux, lumières, traces ou modèles depuis la bibliothèque.' }),
-    el('h3', {}, 'Objets de la scène ', el('small', { textContent: String(roots.length) })),
-    el('p', { className: 'ed-hint', textContent: 'Maj+clic : sélection multiple · ▸ : sous-objets · double-clic : cadrer.' }),
-    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: 'Le studio vide ne contient que le sol et les lumières.' }),
-    hiddenRows.length ? el('h3', {}, 'Objets masqués ', el('small', { textContent: String(hiddenRows.length) })) : null,
+    el('h3', {}, t('Éléments ajoutés '), el('small', { textContent: String(doc.elements.length) })),
+    rows.length ? el('ul', { className: 'ed-list' }, ...rows) : el('p', { className: 'ed-hint', textContent: t('Ajoutez des sapins, cadeaux, lumières, traces ou modèles depuis la bibliothèque.') }),
+    el('h3', {}, t('Objets de la scène '), el('small', { textContent: String(roots.length) })),
+    el('p', { className: 'ed-hint', textContent: t('Maj+clic : sélection multiple · ▸ : sous-objets · double-clic : cadrer.') }),
+    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: t('Le studio vide ne contient que le sol et les lumières.') }),
+    hiddenRows.length ? el('h3', {}, t('Objets masqués '), el('small', { textContent: String(hiddenRows.length) })) : null,
     hiddenRows.length ? el('ul', { className: 'ed-list' }, ...hiddenRows) : null
   );
   root.querySelector('.ed-row.selected')?.scrollIntoView?.({ block: 'nearest' });
@@ -303,8 +304,8 @@ function transformFields(ed, value, commit) {
     nudges: [0.9, 1.1], nudgeMode: 'multiply',
     nudgeLabel: (factor) => `${factor < 1 ? '−' : '+'}${Math.round(Math.abs(1 - factor) * 100)} %`,
     nudgeTitle: (factor, axis) => factor < 1
-      ? `Réduire de ${Math.round((1 - factor) * 100)} % sur ${axis.toUpperCase()}`
-      : `Agrandir de ${Math.round((factor - 1) * 100)} % sur ${axis.toUpperCase()}`
+      ? t('Réduire de {pct} % sur {axis}', { pct: Math.round((1 - factor) * 100), axis: axis.toUpperCase() })
+      : t('Agrandir de {pct} % sur {axis}', { pct: Math.round((factor - 1) * 100), axis: axis.toUpperCase() })
   });
   // Échelle uniforme : multiplie les trois axes d'un coup, sous le champ.
   const uniform = (factor, text, title) => el('button', {
@@ -317,14 +318,14 @@ function transformFields(ed, value, commit) {
   });
   scale.append(el('div', { className: 'ed-nudges ed-uniform' },
     el('span', { className: 'ed-nudge-caption', textContent: 'Échelle uniforme' }),
-    uniform(0.9, '−10 %', 'Réduire l’échelle de 10 % sur les trois axes'),
-    uniform(1.1, '+10 %', 'Agrandir l’échelle de 10 % sur les trois axes')));
+    uniform(0.9, '−10 %', t('Réduire l’échelle de 10 % sur les trois axes')),
+    uniform(1.1, '+10 %', t('Agrandir l’échelle de 10 % sur les trois axes'))));
   const fields = [
     vectorField('Position', value.position, { key: 'position', step: .01, onCommit: v => commit('position', v) }),
     vectorField('Rotation (°)', value.rotation, {
       key: 'rotation', step: 5, onCommit: v => commit('rotation', v),
       nudges: [-15, -1, 1, 15], nudgeMode: 'add',
-      nudgeTitle: (amount, axis) => `Tourner de ${signedStep(amount)}° autour de ${axis.toUpperCase()}`
+      nudgeTitle: (amount, axis) => t('Tourner de {amount}° autour de {axis}', { amount: signedStep(amount), axis: axis.toUpperCase() })
     }),
     scale
   ];
@@ -342,7 +343,7 @@ export function renderInspector(ed, root) {
     const element = doc.elements.find(item => item.id === selection.id);
     if (!element) { ed.select(null); return; }
     const type = ELEMENT_TYPES[element.type];
-    const name = el('input', { type: 'text', value: element.name ?? '', placeholder: displayName(element, doc.elements), maxLength: 80, title: `Identifiant technique : ${element.id}` });
+    const name = el('input', { type: 'text', value: element.name ?? '', placeholder: displayName(element, doc.elements), maxLength: 80, title: t('Identifiant technique : {id}', { id: element.id }) });
     name.addEventListener('change', () => ed.updateElement(element.id, item => { item.name = name.value.trim() || undefined; }, 'list'));
     const params = Object.entries(type.params).filter(([key]) => {
       if (element.type === 'light' && ['angle', 'penumbra'].includes(key)) return element.params.kind === 'spot';
@@ -354,20 +355,20 @@ export function renderInspector(ed, root) {
       onCommit: value => ed.updateElement(element.id, item => { item.params[key] = value; }, 'element')
     }), type.help?.[key]), key), paramLevel(element.type, key)));
     const actions = el('div', { className: 'ed-actions' },
-      lv(button('Dupliquer', () => ed.duplicate(), 'secondary', 'Ctrl+D'), 'advanced'),
+      lv(button(t('Dupliquer'), () => ed.duplicate(), 'secondary', 'Ctrl+D'), 'advanced'),
       lv(button(element.hidden ? 'Afficher' : 'Masquer', () => ed.toggleHidden(), 'secondary', 'H'), 'advanced'),
-      button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr'),
+      button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr'),
       lv(button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'), 'advanced'));
     fill(root, 
       el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: type.label.toUpperCase() }),
         type.description ? el('p', { className: 'ed-hint ed-type-description', textContent: type.description }) : null,
-        el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: 'Nom' }), name),
+        el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Nom') }), name),
         el('p', { className: 'ed-hint', textContent: element.id, style: 'font-family:var(--font-mono);margin-top:0' }),
         element.model ? el('p', { className: 'ed-hint', textContent: element.model }) : null,
-        element.type === 'light' ? el('p', { className: 'ed-hint', textContent: 'Chaque lumière ajoutée se règle une par une : intensité, couleur et portée.' }) : null),
+        element.type === 'light' ? el('p', { className: 'ed-hint', textContent: t('Chaque lumière ajoutée se règle une par une : intensité, couleur et portée.') }) : null),
       section('Transformation', ...transformFields(ed, element, (key, value) => ed.updateElement(element.id, item => { item[key] = value; }, 'transform'))),
-      section('Paramètres', ...params),
-      lv(section('Paramètres bruts', el('pre', { className: 'ed-hint', textContent: JSON.stringify(element.params, null, 2), style: 'white-space:pre-wrap;font-family:var(--font-mono)' })), 'expert'),
+      section(t('Paramètres'), ...params),
+      lv(section(t('Paramètres bruts'), el('pre', { className: 'ed-hint', textContent: JSON.stringify(element.params, null, 2), style: 'white-space:pre-wrap;font-family:var(--font-mono)' })), 'expert'),
       actions);
     return;
   }
@@ -375,12 +376,12 @@ export function renderInspector(ed, root) {
     // Sapin de base : sa première modification le convertit en conifère (même place, même taille).
     const hidden = (doc.hiddenBase ?? []).some(entry => baseTreeKey(entry) === baseTreeKey(selection));
     fill(root,
-      el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'SAPIN DE LA FORÊT' }), el('h2', { textContent: 'Sapin de base' }),
+      el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'SAPIN DE LA FORÊT' }), el('h2', { textContent: t('Sapin de base') }),
         el('p', { className: 'ed-hint', textContent: `${selection.species.slice('conifer:'.length)} · instance ${selection.index}`, style: 'font-family:var(--font-mono);margin-top:0' }),
-        el('p', { className: 'ed-hint', textContent: 'Le déplacer, le tourner ou le redimensionner le convertit en conifère modifiable ; le sapin d’origine est alors retiré de la scène.' })),
+        el('p', { className: 'ed-hint', textContent: t('Le déplacer, le tourner ou le redimensionner le convertit en conifère modifiable ; le sapin d’origine est alors retiré de la scène.') })),
       el('div', { className: 'ed-actions' },
         button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'),
-        hidden ? button('Rétablir', () => ed.toggleHidden(), 'secondary', 'H') : button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr')));
+        hidden ? button(t('Rétablir'), () => ed.toggleHidden(), 'secondary', 'H') : button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr')));
     return;
   }
   if (selection?.kind === 'base') {
@@ -401,11 +402,11 @@ export function renderInspector(ed, root) {
         object && !object.visible && !hidden ? el('p', { className: 'ed-hint', textContent: 'Variante inactive : masquée par les réglages de la scène (modèle de pied, de tapis…).' }) : null),
       lv(section('Affichage', field('visible', { type: 'bool' }, !hidden, { label: 'Visible', onCommit: () => ed.toggleBase(selection.name) })), 'advanced'),
       section('Transformation', ...transformFields(ed, current, (key, value) => ed.overrideBase(selection.name, { [key]: value }))),
-      el('div', { className: 'ed-actions' }, override ? lv(button('Rétablir la position d’origine', () => ed.resetBase(selection.name), 'secondary'), 'advanced') : null,
+      el('div', { className: 'ed-actions' }, override ? lv(button(t('Rétablir la position d’origine'), () => ed.resetBase(selection.name), 'secondary'), 'advanced') : null,
         lv(button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'), 'advanced'),
-        hidden ? button('Rétablir', () => ed.toggleBase(selection.name), 'secondary', 'H') : button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr')),
+        hidden ? button(t('Rétablir'), () => ed.toggleBase(selection.name), 'secondary', 'H') : button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr')),
       parentTarget || kids.length ? lv(section('Structure',
-        parentTarget ? button(`↑ Parent : ${objectLabel(parent)}`, () => ed.select({ kind: 'base', name: parentTarget }), 'secondary') : null,
+        parentTarget ? button(t('↑ Parent : {name}', { name: objectLabel(parent) }), () => ed.select({ kind: 'base', name: parentTarget }), 'secondary') : null,
         kids.length ? el('ul', { className: 'ed-list' }, ...kids.slice(0, 40).map(kid => {
           const target = ed.viewport.targetOf(kid, counts);
           const row = el('li', { className: `ed-row${kid.visible ? '' : ' hidden-object'}`, title: target ?? '' }, el('span', { textContent: '↳' }),
@@ -413,7 +414,7 @@ export function renderInspector(ed, root) {
           if (target) row.addEventListener('click', () => ed.select({ kind: 'base', name: target }));
           return row;
         }), kids.length > 40 ? el('li', { className: 'ed-hint', textContent: `… ${kids.length - 40} autres` }) : null) : null,
-        el('p', { className: 'ed-hint', textContent: 'Un clic dans la vue choisit l’objet entier ; Alt+clic la pièce exacte.' })), 'advanced') : null);
+        el('p', { className: 'ed-hint', textContent: t('Un clic dans la vue choisit l’objet entier ; Alt+clic la pièce exacte.') })), 'advanced') : null);
     return;
   }
   renderSceneProperties(ed, root);
@@ -433,15 +434,15 @@ function renderMultiInspector(ed, root) {
       el('p', { className: 'ed-hint', textContent: 'La poignée déplace, tourne ou met à l’échelle tout le groupe autour de son centre (G, R, S). Maj+clic retire un objet de la sélection.' })),
     section('Objets', el('ul', { className: 'ed-list' }, ...items.map(item => {
       const row = el('li', { className: `ed-row${item === ed.selection ? ' selected' : ''}` }, el('span', { textContent: item.kind === 'element' ? '◆' : '●' }),
-        el('span', { className: 'ed-row-name', textContent: label(item) }), el('small', { textContent: item.kind === 'element' ? 'élément' : 'scène' }));
+        el('span', { className: 'ed-row-name', textContent: label(item) }), el('small', { textContent: item.kind === 'element' ? t('élément') : t('scène') }));
       row.addEventListener('click', event => event.shiftKey ? ed.toggleSelect(item) : ed.select(item));
       return row;
     }))),
     el('div', { className: 'ed-actions' },
-      elements ? button('Dupliquer', () => ed.duplicate(), 'secondary', 'Ctrl+D') : null,
+      elements ? button(t('Dupliquer'), () => ed.duplicate(), 'secondary', 'Ctrl+D') : null,
       button('Masquer / afficher', () => ed.toggleHidden(), 'secondary', 'H'),
-      button('Supprimer', () => ed.deleteSelection(), 'danger', 'Suppr'),
-      button('Désélectionner', () => ed.select(null), 'secondary', 'Échap')));
+      button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr'),
+      button(t('Désélectionner'), () => ed.select(null), 'secondary', 'Échap')));
 }
 
 function button(text, onClick, variant = 'secondary', shortcut) {
@@ -454,44 +455,44 @@ function renderSceneProperties(ed, root) {
   const { doc } = ed;
   const custom = !isBaseId(doc.id);
   const label = lang => {
-    const input = el('input', { type: 'text', value: doc.label[lang] ?? '', placeholder: lang === 'fr' ? 'Nom affiché' : 'Optionnel' });
+    const input = el('input', { type: 'text', value: doc.label[lang] ?? '', placeholder: lang === 'fr' ? t('Nom affiché') : 'Optionnel' });
     input.addEventListener('change', () => ed.mutate(d => { if (input.value.trim()) d.label[lang] = input.value.trim(); else delete d.label[lang]; }, 'meta'));
     return el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: `Nom (${lang})` }), input);
   };
   const camera = doc.camera;
-  const cameraSection = section('Caméra du précalcul',
-    el('p', { className: 'ed-hint', textContent: camera ? 'Caméra fixe définie pour cette scène.' : 'Caméra par défaut de la scène de base.' }),
+  const cameraSection = section(t('Caméra du précalcul'),
+    el('p', { className: 'ed-hint', textContent: camera ? t('Caméra fixe définie pour cette scène.') : t('Caméra par défaut de la scène de base.') }),
     camera ? vectorField('Position', camera.position, { key: 'camera-position', step: .1, onCommit: v => ed.mutate(d => { d.camera.position = v; }, 'camera') }) : null,
     camera ? vectorField('Cible', camera.target, { key: 'camera-target', step: .1, onCommit: v => ed.mutate(d => { d.camera.target = v; }, 'camera') }) : null,
     camera ? field('fov', { type: 'number', min: 10, max: 100, step: 1 }, camera.fov, { label: 'Champ de vision (°)', onCommit: v => ed.mutate(d => { d.camera.fov = v; }, 'camera') }) : null,
     el('div', { className: 'ed-actions' },
-      button('Utiliser la vue actuelle', () => ed.mutate(d => { d.camera = ed.viewport.currentCamera(); }, 'camera'), 'secondary'),
-      camera ? button('Caméra par défaut', () => ed.mutate(d => { d.camera = null; }, 'camera'), 'secondary') : null));
+      button(t('Utiliser la vue actuelle'), () => ed.mutate(d => { d.camera = ed.viewport.currentCamera(); }, 'camera'), 'secondary'),
+      camera ? button(t('Caméra par défaut'), () => ed.mutate(d => { d.camera = null; }, 'camera'), 'secondary') : null));
   const settings = Object.entries(SCENE_SETTINGS).map(([key, rule]) => {
     const overridden = key in doc.settings;
     const node = withHelp(localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
-      label: rule.label,
+      label: t(rule.label),
       onInput: value => ed.previewSetting(key, value),
       onCommit: value => ed.mutate(d => { d.settings[key] = value; }, 'settings')
-    }), key), rule.help);
+    }), key), rule.help && t(rule.help));
     node.classList.toggle('overridden', overridden);
     if (overridden) {
-      const reset = el('button', { type: 'button', className: 'ed-reset', textContent: '↺', title: 'Revenir à la valeur par défaut' });
+      const reset = el('button', { type: 'button', className: 'ed-reset', textContent: '↺', title: t('Revenir à la valeur par défaut') });
       reset.addEventListener('click', event => { event.preventDefault(); ed.mutate(d => { delete d.settings[key]; }, 'settings'); });
       node.querySelector('.ed-field-label').after(reset);
     }
     return node;
   });
   fill(root, 
-    el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: custom ? 'FOND PERSONNALISÉ' : 'SURCHARGE D’UNE SCÈNE' }),
+    el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: custom ? 'FOND PERSONNALISÉ' : t('SURCHARGE D’UNE SCÈNE') }),
       el('h2', { textContent: doc.label.fr || ed.sceneName(doc.id) }),
-      el('p', { className: 'ed-hint', textContent: custom ? `Base : ${VALUE_LABELS[doc.base] ?? doc.base} · content/scenes/${doc.id}.json` : `content/scenes/${doc.id}.json` })),
-    custom ? lv(section('Identité', label('fr'), label('en')), 'advanced') : null,
+      el('p', { className: 'ed-hint', textContent: custom ? t('Base : {base} · content/scenes/{id}.json', { base: VALUE_LABELS[doc.base] ?? doc.base, id: doc.id }) : `content/scenes/${doc.id}.json` })),
+    custom ? lv(section(t('Identité'), label('fr'), label('en')), 'advanced') : null,
     lv(cameraSection, 'advanced'),
-    lv(section('Ambiance', el('p', { className: 'ed-hint', textContent: 'Les valeurs marquées ↺ sont propres à cette scène.' }), ...settings), 'advanced'),
-    custom ? lv(section('Partager', el('p', { className: 'ed-hint', textContent: 'Proposez ce fond à la bibliothèque partagée : il est examiné avant publication, selon des règles à accepter.' }),
-      el('div', { className: 'ed-actions' }, button('Proposer à la bibliothèque…', () => ed.share(), 'secondary'))), 'advanced') : null,
-    custom ? el('div', { className: 'ed-actions' }, button('Supprimer ce fond…', () => ed.confirmDeleteScene(), 'danger')) : null);
+    lv(section('Ambiance', el('p', { className: 'ed-hint', textContent: t('Les valeurs marquées ↺ sont propres à cette scène.') }), ...settings), 'advanced'),
+    custom ? lv(section('Partager', el('p', { className: 'ed-hint', textContent: t('Proposez ce fond à la bibliothèque partagée : il est examiné avant publication, selon des règles à accepter.') }),
+      el('div', { className: 'ed-actions' }, button(t('Proposer à la bibliothèque…'), () => ed.share(), 'secondary'))), 'advanced') : null,
+    custom ? el('div', { className: 'ed-actions' }, button(t('Supprimer ce fond…'), () => ed.confirmDeleteScene(), 'danger')) : null);
 }
 
 export { PARAM_LABELS };

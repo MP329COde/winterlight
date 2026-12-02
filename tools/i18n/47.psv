@@ -1,0 +1,28 @@
+oui|yes|sí|ja|sì|sim|是|はい
+non|no|no|nein|no|não|否|いいえ
+Revenir à {value}|Revert to {value}|Volver a {value}|Zurück zu {value}|Torna a {value}|Voltar a {value}|恢复为 {value}|{value} に戻す
+Réinitialiser {label}|Reset {label}|Restablecer {label}|{label} zurücksetzen|Reimposta {label}|Repor {label}|重置{label}|{label}をリセット
+Ajouter|Add|Añadir|Hinzufügen|Aggiungi|Adicionar|添加|追加
+Vie extérieure|Outdoor life|Vida exterior|Leben im Freien|Vita all’aperto|Vida exterior|户外生活|屋外の暮らし
+Modèles 3D|3D models|Modelos 3D|3D-Modelle|Modelli 3D|Modelos 3D|3D 模型|3D モデル
+Aucun modèle. Déposez un fichier .glb dans la vue ou importez-le.|No model. Drop a .glb file into the view or import it.|Ningún modelo. Suelte un archivo .glb en la vista o impórtelo.|Kein Modell. Ziehen Sie eine .glb-Datei in die Ansicht oder importieren Sie sie.|Nessun modello. Trascinate un file .glb nella vista o importatelo.|Nenhum modelo. Largue um ficheiro .glb na vista ou importe-o.|没有模型。将 .glb 文件拖入视图或导入。|モデルがありません。.glb ファイルをビューにドロップするか、インポートしてください。
+Importer un modèle…|Import a model…|Importar un modelo…|Modell importieren…|Importa un modello…|Importar um modelo…|导入模型…|モデルをインポート…
+Projecteur|Spotlight|Foco|Scheinwerfer|Faretto|Foco|聚光灯|スポットライト
+Lumière ponctuelle|Point light|Luz puntual|Punktlicht|Luce puntiforme|Luz pontual|点光源|点光源
+Lumière directionnelle|Directional light|Luz direccional|Gerichtetes Licht|Luce direzionale|Luz direcional|平行光|平行光源
+Lumière du ciel|Sky light|Luz del cielo|Himmelslicht|Luce del cielo|Luz do céu|天光|天空光
+Lumière|Light|Luz|Licht|Luce|Luz|灯光|ライト
+Sol|Floor|Suelo|Boden|Pavimento|Chão|地面|床
+Plafond|Ceiling|Techo|Decke|Soffitto|Teto|天花板|天井
+Plateau|Platform|Plataforma|Plattform|Piano|Plataforma|平台|台
+Mur|Wall|Pared|Wand|Parete|Parede|墙|壁
+{name} et {count} autres|{name} and {count} others|{name} y {count} más|{name} und {count} weitere|{name} e altri {count}|{name} e {count} outros|{name}等 {count} 个|{name} ほか {count} 件
+{name} et {count} autre|{name} and {count} other|{name} y {count} más|{name} und {count} weitere|{name} e altri {count}|{name} e {count} outro|{name}等 {count} 个|{name} ほか {count} 件
+Ensemble d’une pièce|Set of one part|Conjunto de una pieza|Einteiliges Set|Insieme di un pezzo|Conjunto de uma peça|单件组合|1 パーツのセット
+Ensemble de {count} pièces|Set of {count} parts|Conjunto de {count} piezas|Set aus {count} Teilen|Insieme di {count} pezzi|Conjunto de {count} peças|{count} 个部件的组合|{count} パーツのセット
+{count} sous-objet(s)|{count} sub-object(s)|{count} subobjeto(s)|{count} Unterobjekt(e)|{count} sottooggetto/i|{count} subobjeto(s)|{count} 个子对象|{count} 件のサブオブジェクト
+masqué|hidden|oculto|ausgeblendet|nascosto|oculto|已隐藏|非表示
+déplacé|moved|movido|verschoben|spostato|movido|已移动|移動済み
+inactif|inactive|inactivo|inaktiv|inattivo|inativo|未启用|無効
+Ombres de contact, brumes, reflets, particules et lumières techniques.|Contact shadows, mists, reflections, particles and technical lights.|Sombras de contacto, nieblas, reflejos, partículas y luces técnicas.|Kontaktschatten, Nebel, Spiegelungen, Partikel und technische Lichter.|Ombre di contatto, foschie, riflessi, particelle e luci tecniche.|Sombras de contacto, nevoeiros, reflexos, partículas e luzes técnicas.|接触阴影、雾、反光、粒子和技术灯光。|接触影、霧、反射、パーティクル、技術用ライト。
+Afficher à nouveau cet objet|Show this object again|Mostrar de nuevo este objeto|Dieses Objekt wieder anzeigen|Mostra di nuovo questo oggetto|Mostrar novamente este objeto|重新显示此对象|このオブジェクトを再表示

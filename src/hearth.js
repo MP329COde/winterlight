@@ -248,8 +248,9 @@ export function createHearthFacing(parent, textures) {
     // Silhouettes propres aux nouveaux modèles : `style` décide quelles pièces de façade apparaissent.
     const style = styles[id] ?? 'classic';
     hood.visible = index < 2 && style !== 'stove';
-    // plain = [jambage gauche, jambage droit, tablette] : le poêle cache tout ; four et béton gardent la tablette.
-    plain.forEach((mesh, i) => { mesh.visible = i === 2 ? style !== 'stove' : !['stove', 'bakeoven', 'concrete'].includes(style); });
+    // plain = [jambage gauche, jambage droit, tablette] : le poêle cache les jambages ; la tablette reste
+    // (la guirlande et les bougies la portent, le tuyau passe derrière elle).
+    plain.forEach((mesh, i) => { mesh.visible = i === 2 || !['stove', 'bakeoven', 'concrete'].includes(style); });
     // Fond et retours du foyer maçonné (fireplace-scene) : cachés pour le poêle, qui a sa propre caisse.
     // Les parois latérales affleurent la façade des blocs percés (fentes sombres) : cachées aussi.
     for (const child of parent.children) if (child.name.startsWith('firebox-')) child.visible = style !== 'stove' && !(child.name.startsWith('firebox-side') && ['bakeoven', 'concrete'].includes(style));

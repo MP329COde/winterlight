@@ -4,6 +4,7 @@
 //  - recommend : propose les choix jamais vus qui ressemblent aux plus utilisés ;
 //  - les étiquettes (tags) viennent des libellés et identifiants, avec quelques exceptions explicites.
 import { BUILTIN_DECOR_MODELS } from './component-models.js';
+import { t } from './i18n.js';
 
 export const USAGE_KEY = 'winterlight.usage.v1';
 export const SEEN_KEY = 'winterlight.seen.v1';
@@ -148,7 +149,7 @@ export function recommend(usage, knownIds, newIds) {
       famille: c.family,
       choix: c.choice,
       score: Math.round(c.score * 1000) / 1000,
-      raison: `Proche de « ${labelOf(c.best.family, c.best.choice)} », que vous utilisez souvent`,
+      raison: t('Proche de « {label} », que vous utilisez souvent', { label: t(labelOf(c.best.family, c.best.choice)) }),
     });
   }
   return result;

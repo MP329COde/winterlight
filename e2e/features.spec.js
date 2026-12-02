@@ -57,7 +57,7 @@ test('l’économiseur d’écran affiche l’horloge, que l’on peut masquer',
   await expect(page.locator('canvas')).toHaveClass(/wl-drift/);
   await page.evaluate(() => {
     const settings = JSON.parse(localStorage.getItem('winterlight.settings.v1'));
-    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ ...settings, ambientClock: false }));
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ ...settings, screensaverClock: false }));
   });
   await page.reload();
   await expect(page.locator('canvas')).toBeVisible();

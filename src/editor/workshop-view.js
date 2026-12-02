@@ -3,6 +3,7 @@
 // (createTreeEditor pour les sapins, createComponentEditor réglé sur la famille sinon).
 // createWorkshop(container, { api, onChange }) → { element, show(id), trees, components, activeId, setActive }
 import { el } from './fields.js';
+import { t } from '../i18n.js';
 import { createTreeEditor } from './tree-editor.js';
 import { createComponentEditor } from './component-editor.js';
 import { COMPONENT_FAMILIES } from '../component-models.js';
@@ -10,19 +11,19 @@ import { TREES_ENTRY, groupWorkshopEntries, workshopEntries } from './workshop-i
 import './workshop-view.css';
 
 export function createWorkshop(container, { api = {}, onChange } = {}) {
-  const entries = workshopEntries(Object.fromEntries(Object.entries(COMPONENT_FAMILIES).map(([family, spec]) => [family, spec.label])));
+  const entries = workshopEntries(Object.fromEntries(Object.entries(COMPONENT_FAMILIES).map(([family, spec]) => [family, spec.label])), { treesLabel: t('Sapins') });
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const state = { id: TREES_ENTRY, query: '' };
   let trees = null, components = null, switching = 0;
 
-  const search = el('input', { type: 'search', className: 'te-search ws-search', placeholder: 'Rechercher (cheminée, sol, sapin…)', ariaLabel: 'Rechercher un modèle' });
-  const list = el('nav', { className: 'ws-list', ariaLabel: 'Familles de modèles' });
+  const search = el('input', { type: 'search', className: 'te-search ws-search', placeholder: t('Rechercher (cheminée, sol, sapin…)'), ariaLabel: t('Rechercher un modèle') });
+  const list = el('nav', { className: 'ws-list', ariaLabel: t('Familles de modèles') });
   const treesHost = el('div', { className: 'ws-host ed-models-host', hidden: true });
   const decorHost = el('div', { className: 'ws-host ed-models-host', hidden: true });
   const element = el('div', { className: 'ws' },
     el('div', { className: 'ws-side' },
-      el('header', { className: 'ws-side-head' }, el('strong', { textContent: 'Atelier des modèles' }),
-        el('small', { textContent: 'Les modèles enregistrés sont aussitôt proposés dans les scènes.' })),
+      el('header', { className: 'ws-side-head' }, el('strong', { textContent: t('Atelier des modèles') }),
+        el('small', { textContent: t('Les modèles enregistrés sont aussitôt proposés dans les scènes.') })),
       search, list),
     el('div', { className: 'ws-main' }, treesHost, decorHost));
   container.append(element);
@@ -30,16 +31,16 @@ export function createWorkshop(container, { api = {}, onChange } = {}) {
   function renderList() {
     const groups = groupWorkshopEntries(entries, state.query);
     list.replaceChildren(...groups.flatMap(group => [
-      el('h3', { className: 'ws-group', textContent: group.category }),
+      el('h3', { className: 'ws-group', textContent: t(group.category) }),
       ...group.items.map(item => {
-        const button = el('button', { type: 'button', className: 'ws-item', textContent: item.label, title: `${item.category} : ${item.label}` });
+        const button = el('button', { type: 'button', className: 'ws-item', textContent: item.label, title: `${t(item.category)} : ${item.label}` });
         button.dataset.id = item.id;
         button.setAttribute('aria-current', String(item.id === state.id));
         button.addEventListener('click', () => show(item.id));
         return button;
       })
     ]));
-    if (!groups.length) list.append(el('p', { className: 'ws-empty', textContent: 'Aucune famille ne correspond à la recherche.' }));
+    if (!groups.length) list.append(el('p', { className: 'ws-empty', textContent: t('Aucune famille ne correspond à la recherche.') }));
   }
 
   // Affiche l'atelier d'une famille (ou des sapins). Les éditeurs sont créés à la première demande.

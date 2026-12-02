@@ -12,6 +12,7 @@ import {
   COMPONENT_FAMILIES, READ_BY_BUILDERS, COMPONENT_ID_MAX, builtinBases, defaultParams, validateComponentModel
 } from '../component-models.js';
 import { el, field, arrowIcon } from './fields.js';
+import { t } from '../i18n.js';
 import { localizeOptions } from './panels.js';
 import './tree-editor.css';
 import './component-editor.css';
@@ -225,17 +226,17 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   // Colonne de gauche : famille, liste et commandes.
   const familySelect = el('select', { className: 'ce-family-select', ariaLabel: 'Famille de composants' });
   const familyHelp = el('p', { className: 'te-help ce-family-help' });
-  const familyPending = el('p', { className: 'ce-pending ce-family-pending', textContent: 'Le rendu ne lit pas encore les paramètres de cette famille : ' + PENDING_TEXT.toLowerCase() });
-  const search = el('input', { type: 'search', className: 'te-search', placeholder: 'Rechercher un modèle…', ariaLabel: 'Rechercher un modèle' });
+  const familyPending = el('p', { className: 'ce-pending ce-family-pending', textContent: t('Le rendu ne lit pas encore les paramètres de cette famille : ') + t(PENDING_TEXT).toLowerCase() });
+  const search = el('input', { type: 'search', className: 'te-search', placeholder: t('Rechercher un modèle…'), ariaLabel: t('Rechercher un modèle') });
   const count = el('small', { className: 'te-list-count' });
-  const list = el('ul', { className: 'te-list', role: 'listbox', ariaLabel: 'Modèles de composants' });
+  const list = el('ul', { className: 'te-list', role: 'listbox', ariaLabel: t('Modèles de composants') });
   const button = (text, title, kind = 'secondary') => el('button', { type: 'button', className: `ed-button ${kind}`, textContent: text, title });
   const actions = {
-    create: button('Nouveau…', 'Créer un modèle à partir d’un modèle existant de la famille'),
-    duplicate: button('Dupliquer', 'Copier le modèle affiché (modifications comprises)'),
+    create: button(t('Nouveau…'), t('Créer un modèle à partir d’un modèle existant de la famille')),
+    duplicate: button('Dupliquer', t('Copier le modèle affiché (modifications comprises)')),
     rename: button('Renommer…', 'Changer le nom et l’identifiant'),
-    remove: button('Supprimer', 'Supprimer ce modèle personnalisé'),
-    restore: button('Rétablir l’original', 'Supprimer le remplacement et revenir au modèle intégré')
+    remove: button('Supprimer', t('Supprimer ce modèle personnalisé')),
+    restore: button(t('Rétablir l’original'), t('Supprimer le remplacement et revenir au modèle intégré'))
   };
   const side = el('aside', { className: 'te-side' },
     el('div', { className: 'te-side-head' }, el('p', { className: 'ed-eyebrow', textContent: 'MODÈLES DU DÉCOR' }), count),
@@ -247,20 +248,20 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   const title = el('h2', { className: 'te-title' });
   const idLabel = el('code', { className: 'te-id' });
   const badges = el('span', { className: 'te-badges' });
-  const dirtyMark = el('span', { className: 'te-dirty', textContent: 'Non enregistré' });
-  const revert = button('Tout annuler', 'Abandonner toutes les modifications et revenir à la version enregistrée');
+  const dirtyMark = el('span', { className: 'te-dirty', textContent: t('Non enregistré') });
+  const revert = button(t('Tout annuler'), t('Abandonner toutes les modifications et revenir à la version enregistrée'));
   const undoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(false), title: 'Annuler la dernière modification (Ctrl+Z)', ariaLabel: 'Annuler' });
-  const redoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(true), title: 'Rétablir (Ctrl+Maj+Z)', ariaLabel: 'Rétablir' });
-  const varyButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Varier', title: 'Générer une variante plausible : petits écarts sur les dimensions, quantités et teintes' });
+  const redoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(true), title: 'Rétablir (Ctrl+Maj+Z)', ariaLabel: t('Rétablir') });
+  const varyButton = el('button', { type: 'button', className: 'ed-tool', textContent: t('Varier'), title: 'Générer une variante plausible : petits écarts sur les dimensions, quantités et teintes' });
   const saveButton = button('Enregistrer', 'Enregistrer dans content/components (Ctrl+S)', 'primary');
-  const sceneSelect = el('select', { className: 'ce-scene-select', title: 'Scène de l’aperçu', ariaLabel: 'Scène de l’aperçu' });
-  const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: 'Cadrer le composant (ou la vue de la scène s’il n’est pas localisable)' });
-  const overview = el('button', { type: 'button', className: 'ed-tool', textContent: 'Vue de la scène', title: 'Revenir au cadrage de la scène' });
-  const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Avant / après', title: 'Afficher le modèle de base seul (paramètres neutres) pour comparer' });
-  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: 'AVANT : modèle de base seul' });
+  const sceneSelect = el('select', { className: 'ce-scene-select', title: t('Scène de l’aperçu'), ariaLabel: t('Scène de l’aperçu') });
+  const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: t('Recadrer'), title: 'Cadrer le composant (ou la vue de la scène s’il n’est pas localisable)' });
+  const overview = el('button', { type: 'button', className: 'ed-tool', textContent: t('Vue de la scène'), title: t('Revenir au cadrage de la scène') });
+  const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: t('Avant / après'), title: 'Afficher le modèle de base seul (paramètres neutres) pour comparer' });
+  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: t('AVANT : modèle de base seul') });
   const timing = el('small', { className: 'te-timing' });
-  const frozen = el('span', { className: 'te-frozen', textContent: 'Aperçu figé : modèle invalide' });
-  const placeholder = el('p', { className: 'ce-placeholder', textContent: 'L’aperçu démarre quand l’onglet est affiché.' });
+  const frozen = el('span', { className: 'te-frozen', textContent: t('Aperçu figé : modèle invalide') });
+  const placeholder = el('p', { className: 'ce-placeholder', textContent: t('L’aperçu démarre quand l’onglet est affiché.') });
   const stage = el('div', { className: 'te-stage ce-stage' },
     placeholder, el('div', { className: 'te-stage-tools' }, sceneSelect, recenter, overview, compareButton), frozen, compareTag, timing);
   const status = el('p', { className: 'te-status', role: 'status' });
@@ -306,7 +307,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     }
     frozen.classList.remove('shown');
     const first = !preview.ready;
-    if (first) { setStatus('Construction de l’aperçu…'); placeholder.textContent = 'Construction de la scène…'; }
+    if (first) { setStatus(t('Construction de l’aperçu…')); placeholder.textContent = t('Construction de la scène…'); }
     // Laisse le navigateur peindre le message avant la construction synchrone de la scène.
     const run = () => {
       const reframe = state.reframe;
@@ -314,7 +315,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       if (!ok) return;
       placeholder.hidden = true;
       if (reframe) { state.reframe = false; preview.frame(state.family, def.base); }
-      if (first) setStatus('Aperçu prêt : glisser pour tourner, molette pour zoomer.');
+      if (first) setStatus(t('Aperçu prêt : glisser pour tourner, molette pour zoomer.'));
     };
     if (first) requestAnimationFrame(() => setTimeout(run, 0)); else run();
   }
@@ -356,7 +357,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   }
   // Messages du validateur (clés du fichier JSON) → libellés de l'inspecteur.
   const humanize = message => message.replace(/^(l’)?(params\.[a-zA-Z]+|name\.fr|name\.en)/, (all, article, key) => {
-    const label = key === 'name.fr' ? 'Nom (français)' : key === 'name.en' ? 'Nom (anglais)' : schemaOf(state.family)[key.slice(7)]?.label;
+    const label = key === 'name.fr' ? t('Nom (français)') : key === 'name.en' ? t('Nom (anglais)') : schemaOf(state.family)[key.slice(7)]?.label;
     return label ? `« ${label} »` : all;
   });
   function showErrors() {
@@ -374,7 +375,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   function refreshChrome() {
     const dirty = isDirty(), entry = state.entry, work = state.work;
     element.classList.toggle('is-dirty', dirty);
-    title.textContent = work ? nameOf(work) : entry?.error ? entry.id : 'Aucun modèle';
+    title.textContent = work ? nameOf(work) : entry?.error ? entry.id : t('Aucun modèle');
     idLabel.textContent = work || entry ? `content/components/${state.family}/${state.id}.json` : '';
     badges.replaceChildren(...badgeList(state.draft ? { draft: true } : entry));
     revert.disabled = !dirty || state.busy;
@@ -408,10 +409,10 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!item) return [];
     const badge = (text, tone) => el('span', { className: `te-badge ${tone}`, textContent: text });
     if (item.draft) return [badge('brouillon', 'warn')];
-    if (item.error) return [badge('erreur', 'danger')];
-    if (item.overrideError) return [badge('intégré', 'cool'), badge('erreur', 'danger')];
-    if (item.builtin) return item.custom ? [badge('intégré', 'cool'), badge('remplacé', 'gold')] : [badge('intégré', 'cool')];
-    return [badge('personnalisé', 'gold')];
+    if (item.error) return [badge(t('erreur'), 'danger')];
+    if (item.overrideError) return [badge(t('intégré'), 'cool'), badge(t('erreur'), 'danger')];
+    if (item.builtin) return item.custom ? [badge(t('intégré'), 'cool'), badge(t('remplacé'), 'gold')] : [badge(t('intégré'), 'cool')];
+    return [badge(t('personnalisé'), 'gold')];
   }
 
   // Pastille : première couleur personnalisée du modèle, sinon un simple anneau.
@@ -429,12 +430,12 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       const custom = state.data ? presetsOf(family).filter(item => item.custom).length + invalidOf(family).filter(item => !item.builtin).length : 0;
       const drafts = draftsOf(family).length;
       const extra = [custom ? `${custom} perso.` : '', drafts ? `${drafts} brouillon${drafts > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
-      return el('option', { value: family, textContent: `${FAMILY_LABELS[family]}${extra ? ` (${extra})` : ''}`, selected: family === state.family });
+      return el('option', { value: family, textContent: `${t(FAMILY_LABELS[family])}${extra ? ` (${extra})` : ''}`, selected: family === state.family });
     }));
     const spec = COMPONENT_FAMILIES[state.family];
-    familyHelp.textContent = `${spec.description} Scènes : ${spec.scenes.map(scene => SCENE_LABELS[scene] ?? scene).join(', ')}.`;
+    familyHelp.textContent = `${spec.description} ${t('Scènes')} : ${spec.scenes.map(scene => t(SCENE_LABELS[scene] ?? scene)).join(', ')}.`;
     familyPending.hidden = (READ_BY_BUILDERS[state.family] ?? []).length > 0;
-    sceneSelect.replaceChildren(...spec.scenes.map(scene => el('option', { value: scene, textContent: `Aperçu : ${SCENE_LABELS[scene] ?? scene}`, selected: scene === currentScene() })));
+    sceneSelect.replaceChildren(...spec.scenes.map(scene => el('option', { value: scene, textContent: `${t('Aperçu')} : ${t(SCENE_LABELS[scene] ?? scene)}`, selected: scene === currentScene() })));
     sceneSelect.disabled = spec.scenes.length < 2;
   }
 
@@ -444,7 +445,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     const items = all.filter(item => !query || slugify(`${item.id} ${nameOf(item)} ${item.name?.en ?? ''} ${item.base ?? ''}`).includes(query));
     count.textContent = `${items.length} / ${all.length}`;
     list.replaceChildren(...items.map(item => {
-      const detail = item.error ? 'fichier invalide' : item.base && item.base !== item.id ? `${item.id} · base ${item.base}` : item.id;
+      const detail = item.error ? t('fichier invalide') : item.base && item.base !== item.id ? `${item.id} · base ${item.base}` : item.id;
       const row = el('li', { className: 'te-row', role: 'option', tabIndex: -1 },
         swatchFor(item),
         el('span', { className: 'te-row-text' }, el('span', { className: 'te-row-name', textContent: nameOf(item) }), el('code', { textContent: detail })),
@@ -453,7 +454,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       row.addEventListener('click', () => select(item.id));
       return row;
     }));
-    if (!items.length) list.append(el('li', { className: 'te-empty', textContent: state.data ? 'Aucun modèle ne correspond.' : 'Chargement…' }));
+    if (!items.length) list.append(el('li', { className: 'te-empty', textContent: state.data ? t('Aucun modèle ne correspond.') : t('Chargement…') }));
     refreshChrome();
   }
 
@@ -461,7 +462,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   function wrapField(key, control, { help, errorKey: errKey = key, pending = false } = {}) {
     const node = el('div', { className: 'te-field' }, control,
       help ? el('p', { className: 'te-help', textContent: help }) : null,
-      pending ? el('p', { className: 'ce-pending', textContent: PENDING_TEXT, title: 'Ce paramètre est enregistré et validé, mais le code de rendu ne le lit pas encore.' }) : null,
+      pending ? el('p', { className: 'ce-pending', textContent: t(PENDING_TEXT), title: t('Ce paramètre est enregistré et validé, mais le code de rendu ne le lit pas encore.') }) : null,
       el('p', { className: 'te-error', role: 'alert' }));
     node.lastChild.dataset.errorFor = errKey;
     node.dataset.key = key;
@@ -516,7 +517,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
 
   function renderInspector() {
     const work = state.work;
-    if (!work) { inspector.replaceChildren(el('p', { className: 'te-help', textContent: 'Choisissez un modèle dans la liste.' })); return; }
+    if (!work) { inspector.replaceChildren(el('p', { className: 'te-help', textContent: t('Choisissez un modèle dans la liste.') })); return; }
     if (state.locked) {
       inspector.replaceChildren(section('Absence du composant',
         el('p', { className: 'te-help', textContent: `« ${nameOf(work)} » retire ce composant des scènes : il n’a aucun paramètre. Pour créer une variante, choisissez un autre modèle puis « Dupliquer » ou « Nouveau… ».` })));
@@ -542,7 +543,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
 
     const params = Object.entries(schemaOf(state.family));
     const changed = params.filter(([key, rule]) => (work.params?.[key] ?? rule.default) !== rule.default).length;
-    const resetAll = el('button', { type: 'button', className: 'ed-tool te-small ce-reset-all', textContent: 'Tout à neutre', disabled: !changed,
+    const resetAll = el('button', { type: 'button', className: 'ed-tool te-small ce-reset-all', textContent: t('Tout à neutre'), disabled: !changed,
       title: 'Les paramètres reprennent leur valeur neutre : le modèle se dessine alors exactement comme sa base' });
     resetAll.addEventListener('click', () => { update(w => { delete w.params; }, { list: true, key: 'reset-all' }); state.lastKey = null; renderInspector(); setStatus('Tous les paramètres sont revenus à leur valeur neutre (Ctrl+Z pour annuler).'); });
     const pendingCount = params.filter(([key]) => isPending(state.family, key)).length;
@@ -551,13 +552,13 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     counter.textContent = counter.dataset.template.replace('#', `${changed} modifié${changed > 1 ? 's' : ''}`);
 
     inspector.replaceChildren(
-      section('Identité',
-        wrapField('name', labelled('Nom (français)', nameFr), { help: 'Affiché dans les menus de l’application et de l’éditeur.' }),
-        wrapField('name-en', labelled('Nom (anglais)', nameEn), { errorKey: 'name-en' }),
+      section(t('Identité'),
+        wrapField('name', labelled(t('Nom (français)'), nameFr), { help: t('Affiché dans les menus de l’application et de l’éditeur.') }),
+        wrapField('name-en', labelled(t('Nom (anglais)'), nameEn), { errorKey: 'name-en' }),
         wrapField('id', idRow)),
-      section('Modèle de base',
-        wrapField('base', labelled('Base', baseSelect), { help: 'Modèle intégré dont ce modèle reprend la construction ; les paramètres ci-dessous s’appliquent par-dessus.' })),
-      section('Paramètres',
+      section(t('Modèle de base'),
+        wrapField('base', labelled(t('Base'), baseSelect), { help: 'Modèle intégré dont ce modèle reprend la construction ; les paramètres ci-dessous s’appliquent par-dessus.' })),
+      section(t('Paramètres'),
         el('div', { className: 'ce-params-head' },
           counter,
           resetAll),
@@ -587,8 +588,8 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     validate(); renderInspector(); renderList(); schedulePreview(true);
     setStatus(label);
   }
-  const undo = () => travel(state.past, state.future, 'Modification annulée (Ctrl+Maj+Z pour rétablir).');
-  const redo = () => travel(state.future, state.past, 'Modification rétablie.');
+  const undo = () => travel(state.past, state.future, t('Modification annulée (Ctrl+Maj+Z pour rétablir).'));
+  const redo = () => travel(state.future, state.past, t('Modification rétablie.'));
 
   // « Varier » : petits écarts plausibles sur les nombres et les teintes (une seule entrée d'historique).
   function vary() {
@@ -623,7 +624,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     }, { list: true, key: 'vary' });
     state.lastKey = null;
     renderInspector();
-    setStatus('Variante générée : Ctrl+Z pour revenir, « Varier » pour une autre.');
+    setStatus(t('Variante générée : Ctrl+Z pour revenir, « Varier » pour une autre.'));
   }
 
   function update(mutate, { list: relist = false, key = null } = {}) {
@@ -651,7 +652,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       inspector.replaceChildren(el('div', { className: 'te-broken' },
         el('p', { textContent: `content/components/${state.family}/${item.id}.json est invalide et ignoré par l’application :` }),
         el('pre', { textContent: [item.error, ...(item.details ?? [])].join('\n') }),
-        el('p', { className: 'te-help', textContent: 'Corrigez le fichier à la main ou supprimez-le.' })));
+        el('p', { className: 'te-help', textContent: t('Corrigez le fichier à la main ou supprimez-le.') })));
       generalError.textContent = '';
     } else renderInspector();
     renderList(); schedulePreview(true);
@@ -660,7 +661,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
 
   async function confirmDiscard() {
     if (!isDirty() || state.draft) return true;
-    return !!(await ask({ title: 'Modifications non enregistrées', text: `Abandonner les modifications de « ${nameOf(state.work)} » ?`,
+    return !!(await ask({ title: t('Modifications non enregistrées'), text: t('Abandonner les modifications de « {name} » ?', { name: nameOf(state.work) }),
       confirm: 'Abandonner', danger: true }));
   }
 
@@ -684,7 +685,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!COMPONENT_FAMILIES[family].scenes.includes(state.scene)) state.scene = null;
     renderFamilies();
     await select(id ?? entries()[0]?.id, { force: true });
-    setStatus(`${FAMILY_LABELS[family]} : ${entries().length} modèle${entries().length > 1 ? 's' : ''}. Choisissez-en un, ou « Nouveau… » pour créer une variante.`);
+    setStatus(t('{family} : {count} modèle(s). Choisissez-en un, ou « Nouveau… » pour créer une variante.', { family: t(FAMILY_LABELS[family]), count: entries().length }));
     emit('family', { id: state.id });
   }
 
@@ -703,7 +704,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   async function save() {
     if (!state.work || state.locked || state.busy) return false;
     validate(); showErrors();
-    if (Object.keys(state.errors).length) { setStatus('Corrigez les paramètres signalés avant d’enregistrer.', 'error'); return false; }
+    if (Object.keys(state.errors).length) { setStatus(t('Corrigez les paramètres signalés avant d’enregistrer.'), 'error'); return false; }
     const family = state.family, payload = normalize(family, state.work), wasDraft = state.draft;
     state.busy = true; refreshChrome(); setStatus('Enregistrement…');
     try {
@@ -726,7 +727,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!state.work) return;
     if (state.draft) { setStatus('Brouillon : utilisez « Supprimer » pour l’abandonner.'); return; }
     load(entries().find(item => item.id === state.id && !item.draft));
-    setStatus('Modifications annulées.');
+    setStatus(t('Modifications annulées.'));
   }
 
   // ——— Boîte de dialogue maison (identique à l'atelier des sapins) ———
@@ -767,15 +768,15 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   function identityFields({ fr, en = '', id, lockId = false }) {
     let manual = lockId;
     return [
-      { name: 'fr', label: 'Nom (français)', value: fr, onInput: (value, inputs) => { if (!manual) inputs.id.value = slugify(value); } },
-      { name: 'en', label: 'Nom (anglais, facultatif)', value: en },
+      { name: 'fr', label: t('Nom (français)'), value: fr, onInput: (value, inputs) => { if (!manual) inputs.id.value = slugify(value); } },
+      { name: 'en', label: t('Nom (anglais, facultatif)'), value: en },
       { name: 'id', label: 'Identifiant (nom du fichier)', value: id, max: COMPONENT_ID_MAX, disabled: lockId,
-        help: lockId ? 'Modèle intégré : son identifiant ne change pas.' : 'Minuscules, chiffres et tirets ; proposé à partir du nom.',
+        help: lockId ? t('Modèle intégré : son identifiant ne change pas.') : t('Minuscules, chiffres et tirets ; proposé à partir du nom.'),
         onInput: () => { manual = true; } }
     ];
   }
   const checkIdentity = (taken, currentId) => ({ fr, id }) => {
-    if (!fr.trim()) return 'Le nom français est obligatoire.';
+    if (!fr.trim()) return t('Le nom français est obligatoire.');
     if (/[<>&"]/.test(fr)) return 'Le nom ne doit contenir ni <, >, & ni guillemets droits.';
     if (!validId(id)) return `Identifiant invalide : minuscules, chiffres et tirets, ${COMPONENT_ID_MAX} caractères au plus (« none » est réservé).`;
     if (id !== currentId && taken.has(id)) return `L’identifiant « ${id} » est déjà utilisé dans cette famille.`;
@@ -794,10 +795,10 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     const sources = entries().filter(item => !item.error);
     const firstBase = builtinBases(state.family)[0];
     const answer = await ask({
-      title: `Nouveau modèle : ${FAMILY_LABELS[state.family]}`, confirm: 'Créer',
-      text: 'Le nouveau modèle reprend la base et les paramètres du modèle de départ.',
+      title: t('Nouveau modèle : {family}', { family: t(FAMILY_LABELS[state.family]) }), confirm: t('Créer'),
+      text: t('Le nouveau modèle reprend la base et les paramètres du modèle de départ.'),
       fields: [{ name: 'source', label: 'À partir de', value: state.work && !state.locked ? state.id : sources[0]?.id,
-        options: sources.map(item => [item.id, `${nameOf(item)}${item.draft ? ' (brouillon)' : item.builtin ? ' (intégré)' : ''}`]) },
+        options: sources.map(item => [item.id, `${nameOf(item)}${item.draft ? t(' (brouillon)') : item.builtin ? t(' (intégré)') : ''}`]) },
       ...identityFields({ fr: '', id: '' })],
       check: checkIdentity(allIds())
     });
@@ -821,7 +822,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     if (!state.work || state.locked) return;
     const family = state.family, builtin = !!state.entry?.builtin, savedCustom = !state.draft && !builtin;
     const answer = await ask({
-      title: 'Renommer le modèle', confirm: 'Renommer',
+      title: t('Renommer le modèle'), confirm: t('Renommer'),
       text: savedCustom ? 'Changer l’identifiant renomme aussi le fichier (enregistré immédiatement, modifications comprises).' : null,
       fields: identityFields({ fr: state.work.name?.fr ?? '', en: state.work.name?.en ?? '', id: state.work.id, lockId: builtin }),
       check: checkIdentity(allIds(), state.work.id)
@@ -830,7 +831,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     const oldId = state.work.id, newId = builtin ? oldId : answer.id;
     if (state.draft) {
       state.drafts.delete(keyOf(family, oldId));
-      addDraft({ ...state.work, id: newId, name: named(answer) }, 'Brouillon renommé.');
+      addDraft({ ...state.work, id: newId, name: named(answer) }, t('Brouillon renommé.'));
       return;
     }
     if (newId === oldId) { update(w => { w.name = named(answer); }, { list: true }); renderInspector(); setStatus('Nom modifié : pensez à enregistrer.'); return; }
@@ -856,17 +857,17 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       state.drafts.delete(keyOf(state.family, id));
       renderFamilies();
       await select(entries()[0]?.id, { force: true });
-      setStatus('Brouillon abandonné.');
+      setStatus(t('Brouillon abandonné.'));
       return;
     }
-    const ok = await ask({ title: 'Supprimer le modèle', text: `Supprimer définitivement content/components/${state.family}/${id}.json ? Les scènes qui l’utilisent reprendront le premier modèle de la famille.`,
+    const ok = await ask({ title: t('Supprimer le modèle'), text: t('Supprimer définitivement content/components/{family}/{id}.json ? Les scènes qui l’utilisent reprendront le premier modèle de la famille.', { family: state.family, id }),
       confirm: 'Supprimer', danger: true });
     if (ok) await deleteFile(id, 'delete', `« ${id} » supprimé.`);
   }
   async function restoreOriginal() {
     const id = state.id;
-    const ok = await ask({ title: 'Rétablir le modèle intégré', text: `Supprimer le remplacement de « ${nameOf(state.entry)} » et revenir aux paramètres d’origine ?`,
-      confirm: 'Rétablir', danger: true });
+    const ok = await ask({ title: t('Rétablir le modèle intégré'), text: t('Supprimer le remplacement de « {name} » et revenir aux paramètres d’origine ?', { name: nameOf(state.entry) }),
+      confirm: t('Rétablir'), danger: true });
     if (ok) await deleteFile(id, 'restore', `« ${id} » rétabli dans sa version d’origine.`, id);
   }
   async function deleteFile(id, type, message, next) {
@@ -901,7 +902,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   sceneSelect.addEventListener('change', () => { state.scene = sceneSelect.value; state.reframe = true; schedulePreview(true); });
   recenter.addEventListener('click', () => {
     const found = preview.frame(state.family, state.work?.base);
-    if (!found) setStatus('Composant non localisable dans la scène : vue d’ensemble.');
+    if (!found) setStatus(t('Composant non localisable dans la scène : vue d’ensemble.'));
   });
   overview.addEventListener('click', () => preview.sceneView());
   compareButton.addEventListener('click', () => { state.compare = !state.compare; refreshChrome(); schedulePreview(true); });
@@ -927,7 +928,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
 
   renderFamilies();
   load(null);
-  setStatus('Chargement des modèles…');
+  setStatus(t('Chargement des modèles…'));
   const ready = refresh().then(() => { if (state.data) setStatus(`${FAMILY_ORDER.length} familles chargées.`); });
 
   return {

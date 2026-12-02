@@ -574,7 +574,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       for (const set of Object.values(cushionSets)) set.visible = set === extra;
       pillow.visible = !extra;
       const lampModel = decorBase('lampModel', settings.lampModel), lampParams = decorParams(settings, 'lampModel');
-      lamp.visible = lampModel !== 'none';
+      // Réglage « lamps » : la suspension s'éteint (lumière et abat-jour). La lueur du feu (bounce) reste.
+      lamp.visible = lampModel !== 'none' && settings.lamps !== false;
       shade.visible = lampModel === 'frosted';
       cage.visible = lampModel === 'lantern';
       bell.visible = lampModel === 'brass';

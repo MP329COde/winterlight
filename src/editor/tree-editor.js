@@ -14,6 +14,7 @@ import {
   validateTreeModel, buildTreeModel
 } from '../tree-model-data.js';
 import { el, field, arrowIcon } from './fields.js';
+import { t } from '../i18n.js';
 import './tree-editor.css';
 
 const SPECIES_LABELS = { fir: 'Sapin', spruce: 'Épicéa', cedar: 'Cèdre', pine: 'Pin' };
@@ -289,26 +290,26 @@ function createSilhouette({ getProfile, getEffective, onInput }) {
   const canvas = el('canvas', { className: 'te-silhouette-canvas', tabIndex: 0,
     title: 'Glisser un point : rayon · Double-clic : ajouter un point · Clic droit : retirer un point\nFlèches ↑↓ : choisir un point, ←→ : l’ajuster (Maj : ×5) · Suppr : retirer le point' });
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Silhouette du sapin : rayon de la couronne du pied à la pointe');
+  canvas.setAttribute('aria-label', t('Silhouette du sapin : rayon de la couronne du pied à la pointe'));
   const toggle = (text, title, checked) => {
     const input = el('input', { type: 'checkbox', checked });
     return { input, label: el('label', { className: 'te-inline-switch', title }, input, el('span', { textContent: text })) };
   };
-  const smooth = toggle('Lissage', 'Déplacer aussi les points voisins, en douceur', true);
-  const grid = toggle('Grille', 'Afficher une grille fine et aimanter les rayons à 0,01 près', false);
-  const mirror = toggle('Symétrie', 'Afficher les deux moitiés (la couronne est de révolution : elles restent identiques). Décocher pour une demi-silhouette agrandie, plus précise.', true);
+  const smooth = toggle(t('Lissage'), t('Déplacer aussi les points voisins, en douceur'), true);
+  const grid = toggle(t('Grille'), t('Afficher une grille fine et aimanter les rayons à 0,01 près'), false);
+  const mirror = toggle(t('Symétrie'), 'Afficher les deux moitiés (la couronne est de révolution : elles restent identiques). Décocher pour une demi-silhouette agrandie, plus précise.', true);
   const count = el('output', { className: 'te-count' });
-  const remove = el('button', { type: 'button', className: 'ed-tool', textContent: '−', title: 'Un point de moins (la forme est conservée)' });
-  const add = el('button', { type: 'button', className: 'ed-tool', textContent: '+', title: 'Un point de plus (la forme est conservée)' });
-  const smoothAll = el('button', { type: 'button', className: 'ed-tool te-preset', textContent: 'Adoucir', title: 'Adoucir toute la silhouette (supprime les à-coups)' });
+  const remove = el('button', { type: 'button', className: 'ed-tool', textContent: '−', title: t('Un point de moins (la forme est conservée)') });
+  const add = el('button', { type: 'button', className: 'ed-tool', textContent: '+', title: t('Un point de plus (la forme est conservée)') });
+  const smoothAll = el('button', { type: 'button', className: 'ed-tool te-preset', textContent: 'Adoucir', title: t('Adoucir toute la silhouette (supprime les à-coups)') });
   const presets = Object.entries(PRESETS).map(([name, { label }]) => {
     const button = el('button', { type: 'button', className: 'ed-tool te-preset', textContent: label, title: `Silhouette prédéfinie : ${label.toLowerCase()}` });
     button.addEventListener('click', () => onInput(presetProfile(name, getProfile().length), 'preset'));
     return button;
   });
   // Point sélectionné : saisie exacte.
-  const prev = el('button', { type: 'button', className: 'ed-tool', textContent: '‹', title: 'Point précédent (vers le pied)' });
-  const next = el('button', { type: 'button', className: 'ed-tool', textContent: '›', title: 'Point suivant (vers la pointe)' });
+  const prev = el('button', { type: 'button', className: 'ed-tool', textContent: '‹', title: t('Point précédent (vers le pied)') });
+  const next = el('button', { type: 'button', className: 'ed-tool', textContent: '›', title: t('Point suivant (vers la pointe)') });
   const pointLabel = el('span', { className: 'te-count te-point-label' });
   const radiusInput = el('input', { type: 'number', min: 0, max: 1, step: .005, className: 'te-point-radius', title: 'Rayon du point sélectionné, en fraction de la hauteur du sapin (0 à 1)' });
   const heightLabel = el('small', { className: 'te-point-height' });
@@ -548,16 +549,16 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   const emit = (type, detail = {}) => onChange?.({ type, list: state.list, ...detail });
 
   // Colonne de gauche : liste et commandes.
-  const search = el('input', { type: 'search', className: 'te-search', placeholder: 'Rechercher un modèle…', ariaLabel: 'Rechercher un modèle' });
+  const search = el('input', { type: 'search', className: 'te-search', placeholder: t('Rechercher un modèle…'), ariaLabel: t('Rechercher un modèle') });
   const count = el('small', { className: 'te-list-count' });
-  const list = el('ul', { className: 'te-list', role: 'listbox', ariaLabel: 'Modèles de sapins' });
+  const list = el('ul', { className: 'te-list', role: 'listbox', ariaLabel: t('Modèles de sapins') });
   const button = (text, title, kind = 'secondary') => el('button', { type: 'button', className: `ed-button ${kind}`, textContent: text, title });
   const actions = {
-    create: button('Nouveau…', 'Créer un modèle à partir d’un modèle existant'),
-    duplicate: button('Dupliquer', 'Copier le modèle affiché (modifications comprises)'),
-    rename: button('Renommer…', 'Changer le nom et l’identifiant'),
-    remove: button('Supprimer', 'Supprimer ce modèle personnalisé'),
-    restore: button('Rétablir l’original', 'Supprimer le remplacement et revenir au modèle intégré')
+    create: button(t('Nouveau…'), t('Créer un modèle à partir d’un modèle existant')),
+    duplicate: button(t('Dupliquer'), t('Copier le modèle affiché (modifications comprises)')),
+    rename: button(t('Renommer…'), t('Changer le nom et l’identifiant')),
+    remove: button(t('Supprimer'), t('Supprimer ce modèle personnalisé')),
+    restore: button(t('Rétablir l’original'), t('Supprimer le remplacement et revenir au modèle intégré'))
   };
   const side = el('aside', { className: 'te-side' },
     el('div', { className: 'te-side-head' }, el('p', { className: 'ed-eyebrow', textContent: 'MODÈLES DE SAPINS' }), count),
@@ -569,19 +570,19 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   const idLabel = el('code', { className: 'te-id' });
   const badges = el('span', { className: 'te-badges' });
   const dirtyMark = el('span', { className: 'te-dirty', textContent: "Non enregistré" });
-  const revert = button('Tout annuler', 'Abandonner toutes les modifications et revenir à la version enregistrée');
-  const undoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(false), title: 'Annuler la dernière modification (Ctrl+Z)', ariaLabel: 'Annuler' });
-  const redoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(true), title: 'Rétablir (Ctrl+Maj+Z)', ariaLabel: 'Rétablir' });
+  const revert = button(t('Tout annuler'), 'Abandonner toutes les modifications et revenir à la version enregistrée');
+  const undoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(false), title: t('Annuler la dernière modification (Ctrl+Z)'), ariaLabel: 'Annuler' });
+  const redoButton = el('button', { type: 'button', className: 'ed-tool', innerHTML: arrowIcon(true), title: t('Rétablir (Ctrl+Maj+Z)'), ariaLabel: t('Rétablir') });
   const varyButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Varier', title: 'Générer une variante plausible : petits écarts sur le port, le volume, la teinte et la silhouette, nouvelle graine' });
-  const saveButton = button('Enregistrer', 'Enregistrer dans content/trees (Ctrl+S)', 'primary');
-  const modeBare = el('button', { type: 'button', className: 'ed-tool', textContent: 'Nu', title: 'Sapin seul, tel qu’en forêt' });
-  const modeDecorated = el('button', { type: 'button', className: 'ed-tool', textContent: 'Décoré', title: 'Sapin d’intérieur avec boules, guirlande et étoile' });
-  const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: 'Cadrer le sapin (double-clic dans l’aperçu)' });
-  const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: 'Avant / après', title: 'Afficher la version de référence (enregistrée, ou modèle de départ d’un brouillon) pour comparer' });
-  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: 'AVANT : version de référence' });
-  const hint = el('small', { className: 'te-timing te-hint', textContent: 'Glisser : tourner · Molette : zoom · Clic droit : déplacer' });
+  const saveButton = button(t('Enregistrer'), t('Enregistrer dans content/trees (Ctrl+S)'), 'primary');
+  const modeBare = el('button', { type: 'button', className: 'ed-tool', textContent: 'Nu', title: t('Sapin seul, tel qu’en forêt') });
+  const modeDecorated = el('button', { type: 'button', className: 'ed-tool', textContent: t('Décoré'), title: t('Sapin d’intérieur avec boules, guirlande et étoile') });
+  const recenter = el('button', { type: 'button', className: 'ed-tool', textContent: 'Recadrer', title: t('Cadrer le sapin (double-clic dans l’aperçu)') });
+  const compareButton = el('button', { type: 'button', className: 'ed-tool', textContent: t('Avant / après'), title: 'Afficher la version de référence (enregistrée, ou modèle de départ d’un brouillon) pour comparer' });
+  const compareTag = el('span', { className: 'te-frozen te-compare-tag', textContent: t('AVANT : version de référence') });
+  const hint = el('small', { className: 'te-timing te-hint', textContent: t('Glisser : tourner · Molette : zoom · Clic droit : déplacer') });
   const timing = el('small', { className: 'te-timing' });
-  const frozen = el('span', { className: 'te-frozen', textContent: 'Aperçu figé : modèle invalide' });
+  const frozen = el('span', { className: 'te-frozen', textContent: t('Aperçu figé : modèle invalide') });
   const stage = el('div', { className: 'te-stage' },
     el('div', { className: 'te-stage-tools' }, el('span', { className: 'ed-segment te-segment' }, modeBare, modeDecorated), recenter, compareButton), frozen, compareTag, hint, timing);
   const status = el('p', { className: 'te-status', role: 'status' });
@@ -655,7 +656,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   }
   // Messages du validateur (clés du fichier JSON) → libellés de l'inspecteur.
   const humanize = message => message.replace(/^(l’)?(name\.fr|name\.en|[a-zA-Z]+)\b/, (all, article, key) => {
-    const label = key === 'name.fr' ? 'Nom (français)' : key === 'name.en' ? 'Nom (anglais)' : TREE_PARAM_INFO[key]?.label;
+    const label = key === 'name.fr' ? t('Nom (français)') : key === 'name.en' ? t('Nom (anglais)') : TREE_PARAM_INFO[key]?.label;
     return label ? `« ${label} »` : all;
   });
   function showErrors() {
@@ -672,7 +673,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   function refreshChrome() {
     const dirty = isDirty(), entry = state.entry, work = state.work;
     element.classList.toggle('is-dirty', dirty);
-    title.textContent = work ? nameOf(work) : 'Aucun modèle';
+    title.textContent = work ? nameOf(work) : t('Aucun modèle');
     idLabel.textContent = work ? `content/trees/${work.id}.json` : '';
     badges.replaceChildren(...badgeList(state.draft ? { draft: true } : entry));
     revert.disabled = !dirty || state.busy;
@@ -692,7 +693,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     compareButton.disabled = !work || !state.reference;
     compareButton.setAttribute('aria-pressed', String(state.compare));
     compareTag.classList.toggle('shown', state.compare);
-    compareTag.textContent = state.draft ? 'AVANT : modèle de départ' : 'AVANT : version enregistrée';
+    compareTag.textContent = state.draft ? t('AVANT : modèle de départ') : t('AVANT : version enregistrée');
     modeBare.setAttribute('aria-pressed', String(!state.decorated));
     modeDecorated.setAttribute('aria-pressed', String(state.decorated));
     list.querySelectorAll('.te-row').forEach(row => {
@@ -708,8 +709,8 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     const badge = (text, tone) => el('span', { className: `te-badge ${tone}`, textContent: text });
     if (item.draft) return [badge('brouillon', 'warn')];
     if (item.error) return [badge('erreur', 'danger')];
-    if (item.builtin) return item.custom ? [badge('intégré', 'cool'), badge('remplacé', 'gold')] : [badge('intégré', 'cool')];
-    return [badge('personnalisé', 'gold')];
+    if (item.builtin) return item.custom ? [badge(t('intégré'), 'cool'), badge(t('remplacé'), 'gold')] : [badge(t('intégré'), 'cool')];
+    return [badge(t('personnalisé'), 'gold')];
   }
 
   function renderList() {
@@ -727,14 +728,14 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
       row.addEventListener('click', () => select(item.id));
       return row;
     }));
-    if (!items.length) list.append(el('li', { className: 'te-empty', textContent: 'Aucun modèle ne correspond.' }));
+    if (!items.length) list.append(el('li', { className: 'te-empty', textContent: t('Aucun modèle ne correspond.') }));
     refreshChrome();
   }
 
   // ——— Inspecteur ———
   function wrapField(key, control, { help = TREE_PARAM_INFO[key]?.description, errorKey: errKey = key } = {}) {
     const node = el('div', { className: 'te-field' }, control,
-      help ? el('p', { className: 'te-help', textContent: help }) : null,
+      help ? el('p', { className: 'te-help', textContent: t(help) }) : null,
       el('p', { className: 'te-error', role: 'alert' }));
     node.lastChild.dataset.errorFor = errKey;
     node.dataset.key = key;
@@ -743,10 +744,10 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   const labelled = (text, control, extra = '') => el('label', { className: `ed-field ${extra}` }, el('span', { className: 'ed-field-label', textContent: text }), control);
   // Valeur de référence d'un paramètre (version enregistrée, ou modèle de départ d'un brouillon) : cible du ↺.
   const referenceOf = (key, fallback) => state.reference?.[key] ?? TREE_NUMBERS[key]?.default ?? fallback;
-  const resetTitle = 'Revenir à la valeur de référence';
+  const resetTitle = t('Revenir à la valeur de référence');
   function selectField(key, values, labels) {
-    const control = field(key, { type: 'enum', values: Object.fromEntries(values.map(v => [v, labels[v] ?? v])) }, state.work[key], {
-      label: TREE_PARAM_INFO[key].label, defaultValue: referenceOf(key), resetTitle: `${resetTitle} (${labels[referenceOf(key)] ?? referenceOf(key)})`,
+    const control = field(key, { type: 'enum', values: Object.fromEntries(values.map(v => [v, t(labels[v] ?? v)])) }, state.work[key], {
+      label: TREE_PARAM_INFO[key].label, defaultValue: referenceOf(key), resetTitle: `${resetTitle} (${t(labels[referenceOf(key)] ?? referenceOf(key))})`,
       onInput: v => update(work => { work[key] = v; }, { key })
     });
     return wrapField(key, control);
@@ -773,7 +774,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
 
   function renderInspector() {
     const work = state.work;
-    if (!work) { inspector.replaceChildren(el('p', { className: 'te-help', textContent: 'Choisissez un modèle dans la liste.' })); return; }
+    if (!work) { inspector.replaceChildren(el('p', { className: 'te-help', textContent: t('Choisissez un modèle dans la liste.') })); return; }
     const nameFr = el('input', { type: 'text', value: work.name?.fr ?? '', maxLength: 80 });
     nameFr.addEventListener('input', () => update(w => { w.name = { ...w.name, fr: nameFr.value }; }, { list: true, key: 'name' }));
     const nameEn = el('input', { type: 'text', value: work.name?.en ?? '', maxLength: 80, placeholder: 'Facultatif' });
@@ -781,7 +782,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
       w.name = { fr: w.name?.fr ?? '' };
       if (nameEn.value.trim()) w.name.en = nameEn.value;
     }, { key: 'name-en' }));
-    const renameLink = el('button', { type: 'button', className: 'ed-tool te-small', textContent: 'Renommer…' });
+    const renameLink = el('button', { type: 'button', className: 'ed-tool te-small', textContent: t('Renommer…') });
     renameLink.addEventListener('click', rename);
     const idRow = el('div', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: TREE_PARAM_INFO.id.label }),
       el('span', { className: 'te-id-row' }, el('code', { textContent: work.id }), renameLink));
@@ -796,15 +797,15 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
       update(w => { if (seed.value === '' || !Number.isFinite(n)) delete w.seed; else w.seed = Math.min(1e6, Math.max(0, n)); }, { key: 'seed' });
       seed.value = state.work.seed ?? '';
     });
-    const dice = el('button', { type: 'button', className: 'ed-tool', textContent: 'Aléatoire', title: 'Tirer une nouvelle graine' });
+    const dice = el('button', { type: 'button', className: 'ed-tool', textContent: t('Aléatoire'), title: t('Tirer une nouvelle graine') });
     dice.addEventListener('click', () => { const n = Math.floor(Math.random() * 1e6); seed.value = n; update(w => { w.seed = n; }, { key: 'dice' }); });
     const seedRow = el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: TREE_PARAM_INFO.seed.label }),
       el('span', { className: 'te-seed-row' }, seed, dice));
 
     inspector.replaceChildren(
-      section('Identité',
-        wrapField('name', labelled('Nom (français)', nameFr), { help: TREE_PARAM_INFO.name.description }),
-        wrapField('name-en', labelled('Nom (anglais)', nameEn), { help: null, errorKey: 'name-en' }),
+      section(t('Identité'),
+        wrapField('name', labelled(t('Nom (français)'), nameFr), { help: TREE_PARAM_INFO.name.description }),
+        wrapField('name-en', labelled(t('Nom (anglais)'), nameEn), { help: null, errorKey: 'name-en' }),
         wrapField('id', idRow)),
       section('Port',
         selectField('species', TREE_SPECIES, SPECIES_LABELS),
@@ -835,8 +836,8 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     validate(); renderInspector(); renderList(); silhouette.draw(); schedulePreview(true);
     setStatus(label);
   }
-  const undo = () => travel(state.past, state.future, state.past.length ? 'Modification annulée (Ctrl+Maj+Z pour rétablir).' : '');
-  const redo = () => travel(state.future, state.past, 'Modification rétablie.');
+  const undo = () => travel(state.past, state.future, state.past.length ? t('Modification annulée (Ctrl+Maj+Z pour rétablir).') : '');
+  const redo = () => travel(state.future, state.past, t('Modification rétablie.'));
 
   function update(mutate, { list: relist = false, key = null } = {}) {
     if (!state.work) return;
@@ -865,7 +866,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
       inspector.replaceChildren(el('div', { className: 'te-broken' },
         el('p', { textContent: `content/trees/${item.id}.json est invalide et ignoré par l’application :` }),
         el('pre', { textContent: [item.error, ...(item.details ?? [])].join('\n') }),
-        el('p', { className: 'te-help', textContent: 'Corrigez le fichier à la main ou supprimez-le.' })));
+        el('p', { className: 'te-help', textContent: t('Corrigez le fichier à la main ou supprimez-le.') })));
       generalError.textContent = '';
     } else renderInspector();
     renderList(); silhouette.draw(); schedulePreview(true);
@@ -874,7 +875,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
 
   async function confirmDiscard() {
     if (!isDirty() || state.draft) return true;
-    return !!(await ask({ title: 'Modifications non enregistrées', text: `Abandonner les modifications de « ${nameOf(state.work)} » ?`,
+    return !!(await ask({ title: t('Modifications non enregistrées'), text: `Abandonner les modifications de « ${nameOf(state.work)} » ?`,
       confirm: 'Abandonner', danger: true }));
   }
 
@@ -899,7 +900,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   async function save() {
     if (!state.work || state.busy) return false;
     validate(); showErrors();
-    if (Object.keys(state.errors).length) { setStatus('Corrigez les paramètres signalés avant d’enregistrer.', 'error'); return false; }
+    if (Object.keys(state.errors).length) { setStatus(t('Corrigez les paramètres signalés avant d’enregistrer.'), 'error'); return false; }
     const payload = normalize(state.work), wasDraft = state.draft;
     state.busy = true; refreshChrome(); setStatus('Enregistrement…');
     try {
@@ -919,9 +920,9 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
 
   function revertChanges() {
     if (!state.work) return;
-    if (state.draft) { setStatus('Brouillon : utilisez « Supprimer » pour l’abandonner.'); return; }
+    if (state.draft) { setStatus(t('Brouillon : utilisez « Supprimer » pour l’abandonner.')); return; }
     load(state.list.find(item => item.id === state.id));
-    setStatus('Modifications annulées.');
+    setStatus(t('Modifications annulées.'));
   }
 
   // « Varier » : petits écarts aléatoires mais plausibles (une seule entrée d'historique).
@@ -993,15 +994,15 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   function identityFields({ fr, en = '', id, lockId = false }) {
     let manual = lockId;
     return [
-      { name: 'fr', label: 'Nom (français)', value: fr, onInput: (value, inputs) => { if (!manual) inputs.id.value = slugify(value); } },
-      { name: 'en', label: 'Nom (anglais, facultatif)', value: en },
-      { name: 'id', label: 'Identifiant (nom du fichier)', value: id, max: TREE_ID_MAX, disabled: lockId,
-        help: lockId ? 'Modèle intégré : son identifiant ne change pas.' : 'Minuscules, chiffres et tirets ; proposé à partir du nom.',
+      { name: 'fr', label: t('Nom (français)'), value: fr, onInput: (value, inputs) => { if (!manual) inputs.id.value = slugify(value); } },
+      { name: 'en', label: t('Nom (anglais, facultatif)'), value: en },
+      { name: 'id', label: t('Identifiant (nom du fichier)'), value: id, max: TREE_ID_MAX, disabled: lockId,
+        help: lockId ? t('Modèle intégré : son identifiant ne change pas.') : t('Minuscules, chiffres et tirets ; proposé à partir du nom.'),
         onInput: () => { manual = true; } }
     ];
   }
   const checkIdentity = (taken, currentId) => ({ fr, id }) => {
-    if (!fr.trim()) return 'Le nom français est obligatoire.';
+    if (!fr.trim()) return t('Le nom français est obligatoire.');
     if (!validId(id)) return `Identifiant invalide : minuscules, chiffres et tirets, ${TREE_ID_MAX} caractères au plus.`;
     if (id !== currentId && taken.has(id)) return `L’identifiant « ${id} » est déjà utilisé.`;
     return null;
@@ -1017,10 +1018,10 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   async function createModel() {
     const sources = entries().filter(item => !item.error);
     const answer = await ask({
-      title: 'Nouveau modèle de sapin', confirm: 'Créer',
+      title: t('Nouveau modèle de sapin'), confirm: t('Créer'),
       text: 'Le nouveau modèle reprend tous les paramètres du modèle de départ.',
-      fields: [{ name: 'source', label: 'À partir de', value: state.work ? state.id : sources[0]?.id,
-        options: sources.map(item => [item.id, `${nameOf(item)}${item.builtin ? ' (intégré)' : ''}`]) },
+      fields: [{ name: 'source', label: t('À partir de'), value: state.work ? state.id : sources[0]?.id,
+        options: sources.map(item => [item.id, `${nameOf(item)}${item.builtin ? t(' (intégré)') : ''}`]) },
       ...identityFields({ fr: '', id: '' })],
       check: checkIdentity(allIds())
     });
@@ -1042,7 +1043,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     if (!state.work) return;
     const builtin = !!state.entry?.builtin, savedCustom = !state.draft && !builtin;
     const answer = await ask({
-      title: 'Renommer le modèle', confirm: 'Renommer',
+      title: t('Renommer le modèle'), confirm: t('Renommer'),
       text: savedCustom ? 'Changer l’identifiant renomme aussi le fichier (enregistré immédiatement, modifications comprises).' : null,
       fields: identityFields({ fr: state.work.name?.fr ?? '', en: state.work.name?.en ?? '', id: state.work.id, lockId: builtin }),
       check: checkIdentity(allIds(), state.work.id)
@@ -1051,10 +1052,10 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     const oldId = state.work.id, newId = builtin ? oldId : answer.id;
     if (state.draft) {
       state.drafts.delete(oldId);
-      addDraft({ ...state.work, id: newId, name: named(answer) }, 'Brouillon renommé.');
+      addDraft({ ...state.work, id: newId, name: named(answer) }, t('Brouillon renommé.'));
       return;
     }
-    if (newId === oldId) { update(w => { w.name = named(answer); }, { list: true }); renderInspector(); setStatus('Nom modifié : pensez à enregistrer.'); return; }
+    if (newId === oldId) { update(w => { w.name = named(answer); }, { list: true }); renderInspector(); setStatus(t('Nom modifié : pensez à enregistrer.')); return; }
     const payload = normalize({ ...state.work, id: newId, name: named(answer) });
     try { validateTreeModel(payload); } catch (error) { setStatus(`Renommage impossible : ${error.errors?.[0] ?? error.message}`, 'error'); return; }
     state.busy = true; refreshChrome();
@@ -1075,17 +1076,17 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     if (state.draft) {
       state.drafts.delete(id);
       await select(state.list[0]?.id, { force: true });
-      setStatus('Brouillon abandonné.');
+      setStatus(t('Brouillon abandonné.'));
       return;
     }
-    const ok = await ask({ title: 'Supprimer le modèle', text: `Supprimer définitivement content/trees/${id}.json ? Les scènes qui l’utilisent reprendront le modèle par défaut.`,
-      confirm: 'Supprimer', danger: true });
+    const ok = await ask({ title: t('Supprimer le modèle'), text: `Supprimer définitivement content/trees/${id}.json ? Les scènes qui l’utilisent reprendront le modèle par défaut.`,
+      confirm: t('Supprimer'), danger: true });
     if (ok) await deleteFile(id, 'delete', `« ${id} » supprimé.`);
   }
   async function restoreOriginal() {
     const id = state.id;
-    const ok = await ask({ title: 'Rétablir le modèle intégré', text: `Supprimer le remplacement de « ${nameOf(state.entry)} » et revenir aux paramètres d’origine ?`,
-      confirm: 'Rétablir', danger: true });
+    const ok = await ask({ title: t('Rétablir le modèle intégré'), text: `Supprimer le remplacement de « ${nameOf(state.entry)} » et revenir aux paramètres d’origine ?`,
+      confirm: t('Rétablir'), danger: true });
     if (ok) await deleteFile(id, 'restore', `« ${id} » rétabli dans sa version d’origine.`, id);
   }
   async function deleteFile(id, type, message, next) {
@@ -1140,7 +1141,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   visibility.observe(stage);
 
   load(null);
-  setStatus('Chargement des modèles…');
+  setStatus(t('Chargement des modèles…'));
   const ready = refresh().then(() => setStatus(`${state.list.length} modèles chargés.`));
 
   return {

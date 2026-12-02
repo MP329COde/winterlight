@@ -1,0 +1,32 @@
+Le rendu ne lit pas encore les paramètres de cette famille : |The renderer does not read this family’s settings yet: |El renderizado aún no lee los ajustes de esta familia: |Die Darstellung liest die Einstellungen dieser Familie noch nicht: |Il rendering non legge ancora i parametri di questa famiglia: |A renderização ainda não lê os parâmetros desta família: |渲染尚未读取此系列的参数：|この系列のパラメータはまだ描画に反映されません：
+Rechercher un modèle…|Search for a model…|Buscar un modelo…|Modell suchen…|Cerca un modello…|Pesquisar um modelo…|搜索模型…|モデルを検索…
+Modèles de composants|Component models|Modelos de componentes|Komponentenmodelle|Modelli di componenti|Modelos de componentes|组件模型|コンポーネントのモデル
+Nouveau…|New…|Nuevo…|Neu…|Nuovo…|Novo…|新建…|新規…
+Créer un modèle à partir d’un modèle existant de la famille|Create a model from an existing model of the family|Crear un modelo a partir de un modelo existente de la familia|Ein Modell aus einem vorhandenen Modell der Familie erstellen|Crea un modello da un modello esistente della famiglia|Criar um modelo a partir de um modelo existente da família|从该系列的现有模型创建模型|このファミリーの既存モデルから新しいモデルを作成
+Copier le modèle affiché (modifications comprises)|Copy the displayed model (including changes)|Copiar el modelo mostrado (incluidas las modificaciones)|Das angezeigte Modell kopieren (mit Änderungen)|Copia il modello visualizzato (modifiche comprese)|Copiar o modelo apresentado (alterações incluídas)|复制当前显示的模型（包括修改）|表示中のモデルを複製（変更を含む）
+Supprimer ce modèle personnalisé|Delete this custom model|Eliminar este modelo personalizado|Dieses eigene Modell löschen|Elimina questo modello personalizzato|Eliminar este modelo personalizado|删除此自定义模型|このカスタムモデルを削除
+Rétablir l’original|Restore the original|Restaurar el original|Original wiederherstellen|Ripristina l’originale|Repor o original|恢复原版|オリジナルに戻す
+Supprimer le remplacement et revenir au modèle intégré|Delete the replacement and return to the built-in model|Eliminar la sustitución y volver al modelo integrado|Ersetzung löschen und zum integrierten Modell zurückkehren|Elimina la sostituzione e torna al modello integrato|Eliminar a substituição e voltar ao modelo integrado|删除替换并恢复内置模型|置き換えを削除して内蔵モデルに戻す
+Non enregistré|Unsaved|Sin guardar|Nicht gespeichert|Non salvato|Não guardado|未保存|未保存
+Tout annuler|Cancel all|Cancelar todo|Alles verwerfen|Annulla tutto|Cancelar tudo|全部撤销|すべて取り消す
+Abandonner toutes les modifications et revenir à la version enregistrée|Discard all changes and return to the saved version|Descartar todos los cambios y volver a la versión guardada|Alle Änderungen verwerfen und zur gespeicherten Version zurückkehren|Scarta tutte le modifiche e torna alla versione salvata|Descartar todas as alterações e voltar à versão guardada|放弃所有更改并恢复到已保存版本|すべての変更を破棄して保存済みの版に戻す
+Varier|Vary|Variar|Variieren|Varia|Variar|变体|バリエーション
+Scène de l’aperçu|Preview scene|Escena de la vista previa|Vorschauszene|Scena dell’anteprima|Cena da pré-visualização|预览场景|プレビューのシーン
+Vue de la scène|Scene view|Vista de la escena|Szenenansicht|Vista della scena|Vista da cena|场景视图|シーンの表示
+Revenir au cadrage de la scène|Return to the scene framing|Volver al encuadre de la escena|Zurück zum Ausschnitt der Szene|Torna all’inquadratura della scena|Voltar ao enquadramento da cena|恢复场景取景|シーンのフレーミングに戻す
+AVANT : modèle de base seul|BEFORE: base model only|ANTES: solo el modelo base|VORHER: nur das Basismodell|PRIMA: solo il modello di base|ANTES: apenas o modelo base|之前：仅基础模型|前：基本モデルのみ
+Aperçu figé : modèle invalide|Frozen preview: invalid model|Vista previa congelada: modelo no válido|Eingefrorene Vorschau: ungültiges Modell|Anteprima bloccata: modello non valido|Pré-visualização congelada: modelo inválido|预览已冻结：模型无效|プレビュー停止：無効なモデル
+L’aperçu démarre quand l’onglet est affiché.|The preview starts when the tab is shown.|La vista previa se inicia cuando se muestra la pestaña.|Die Vorschau startet, wenn der Reiter angezeigt wird.|L’anteprima parte quando la scheda viene mostrata.|A pré-visualização inicia-se quando o separador é mostrado.|切换到此标签页时开始预览。|タブを表示すると プレビューが始まります。
+Construction de l’aperçu…|Building the preview…|Construyendo la vista previa…|Vorschau wird erstellt…|Costruzione dell’anteprima…|A construir a pré-visualização…|正在构建预览…|プレビューを作成中…
+Construction de la scène…|Building the scene…|Construyendo la escena…|Szene wird erstellt…|Costruzione della scena…|A construir a cena…|正在构建场景…|シーンを作成中…
+Aperçu prêt : glisser pour tourner, molette pour zoomer.|Preview ready: drag to rotate, wheel to zoom.|Vista previa lista: arrastre para girar, rueda para zoom.|Vorschau bereit: Ziehen zum Drehen, Rad zum Zoomen.|Anteprima pronta: trascina per ruotare, rotellina per lo zoom.|Pré-visualização pronta: arraste para rodar, roda para zoom.|预览已就绪：拖动旋转，滚轮缩放。|プレビュー準備完了：ドラッグで回転、ホイールでズーム。
+Nom (français)|Name (French)|Nombre (francés)|Name (Französisch)|Nome (francese)|Nome (francês)|名称（法语）|名前（フランス語）
+Nom (anglais)|Name (English)|Nombre (inglés)|Name (Englisch)|Nome (inglese)|Nome (inglês)|名称（英语）|名前（英語）
+Aucun modèle|No model|Ningún modelo|Kein Modell|Nessun modello|Nenhum modelo|没有模型|モデルなし
+erreur|error|error|Fehler|errore|erro|错误|エラー
+intégré|built-in|integrado|integriert|integrato|integrado|内置|内蔵
+remplacé|replaced|reemplazado|ersetzt|sostituito|substituído|已替换|置き換え済み
+personnalisé|custom|personalizado|benutzerdefiniert|personalizzato|personalizado|自定义|カスタム
+fichier invalide|invalid file|archivo no válido|ungültige Datei|file non valido|ficheiro inválido|无效文件|無効なファイル
+Aucun modèle ne correspond.|No model matches.|Ningún modelo coincide.|Kein Modell passt.|Nessun modello corrisponde.|Nenhum modelo corresponde.|没有匹配的模型。|一致するモデルはありません。
+Chargement…|Loading…|Cargando…|Wird geladen…|Caricamento…|A carregar…|正在加载…|読み込み中…

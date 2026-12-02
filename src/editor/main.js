@@ -8,7 +8,7 @@ import { t, ensureLanguage, resolveLanguage, setLanguage } from '../i18n.js';
 import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
 import { History } from './state.js';
-import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild } from './compare.js';
+import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from './compare.js';
 import { Viewport } from './viewport.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
@@ -47,7 +47,7 @@ const sameItem = (a, b) => !!a && !!b && a.kind === b.kind &&
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
 const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
 const PLURAL = new Set(['tracks']);
-const added = type => PLURAL.has(type) ? 'ajoutées' : FEMININE.has(type) ? 'ajoutée' : 'ajouté';
+const added = type => PLURAL.has(type) ? t('ajoutées') : FEMININE.has(type) ? t('ajoutée') : t('ajouté');
 export const SCATTER_TYPES = ['tree', 'gift', 'candle', 'light', 'primitive', 'model', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled', 'tracks'];
 
 const BASE_ENTRIES = [
@@ -57,7 +57,7 @@ const BASE_ENTRIES = [
 
 const ed = {
   doc: null, saved: null, history: new History(), selection: null, extras: [], models: [], custom: [], viewport: null,
-  tab: 'scene', trees: null, compare: createCompareState(),
+  tab: 'scene', trees: null, compare: createCompareState(), split: createSplitState(), splitBusy: false, keptSelection: null, splitView: null,
   quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
 
   // Réglages du moteur pour la scène éditée (rendu temps réel, qualité d'édition ou finale).
@@ -94,16 +94,16 @@ const ed = {
     }
     if (json(recovered) === this.saved) { clearRecovery(id); return; }
     const when = new Date(savedAt).toLocaleString('fr-FR');
-    const keep = await openDialog(ui, { title: 'Reprendre le travail non enregistré ?', text: `Une version non enregistrée de cette scène, du ${when}, a été retrouvée.`, confirm: 'Reprendre cette version' });
+    const keep = await openDialog(ui, { title: t('Reprendre le travail non enregistré ?'), text: t('Une version non enregistrée de cette scène, du {when}, a été retrouvée.', { when }), confirm: t('Reprendre cette version') });
     // La scène reste « non enregistrée » : this.saved garde la version du disque.
     if (keep) this.doc = recovered; else clearRecovery(id);
   },
 
   async loadScene(id) {
-    if (this.dirty && !(await openDialog(ui, { title: 'Modifications non enregistrées', text: 'Quitter cette scène sans enregistrer ?', confirm: 'Abandonner les modifications', danger: true }))) {
+    if (this.dirty && !(await openDialog(ui, { title: t('Modifications non enregistrées'), text: t('Quitter cette scène sans enregistrer ?'), confirm: t('Abandonner les modifications'), danger: true }))) {
       ui.sceneSelect.value = this.doc.id; return;
     }
-    setStatus(ui, `Chargement de « ${id} »…`);
+    setStatus(ui, t('Chargement de « {id} »…', { id }));
     let doc = await api.readScene(id).catch(error => { setStatus(ui, error.message, 'error'); return null; });
     if (!doc) doc = createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) });
     this.doc = clone(validateSceneData(doc));
@@ -140,7 +140,7 @@ const ed = {
     history.replaceState(null, '', `?scene=${id}${this.tab === 'trees' ? '&tab=trees' : ''}`);
     ui.sceneSelect.value = id;
     this.renderAll();
-    setStatus(ui, `Scène « ${this.doc.label.fr || this.sceneName(id)} » prête.`);
+    setStatus(ui, t('Scène « {name} » prête.', { name: this.doc.label.fr || this.sceneName(id) }));
   },
 
   renderAll() {
@@ -154,7 +154,7 @@ const ed = {
     ui.dirty.hidden = !this.dirty;
     ui.undo.disabled = !this.history.canUndo;
     ui.redo.disabled = !this.history.canRedo;
-    document.title = `${this.dirty ? '• ' : ''}${this.doc.label.fr || this.sceneName(this.doc.id)} · Éditeur Winterlight`;
+    document.title = `${this.dirty ? '• ' : ''}${this.doc.label.fr || this.sceneName(this.doc.id)} · ${t('Éditeur Winterlight')}`;
   },
 
   // Modification du document ; kind détermine la mise à jour de la vue.
@@ -227,7 +227,7 @@ const ed = {
         for (const element of this.doc.elements.slice(-elements.length)) this.viewport.overlay.setElement(element);
         this.viewport.overlay.apply(this.viewport.engine.settings);
         this.select({ kind: 'element', id: elements.at(-1).id });
-        setStatus(ui, `${elements.length} élément${elements.length > 1 ? 's' : ''} dispersé${elements.length > 1 ? 's' : ''}.`);
+        setStatus(ui, elements.length > 1 ? t('{count} éléments dispersés.', { count: elements.length }) : t('{count} élément dispersé.', { count: elements.length }));
       }
     });
   },
@@ -244,7 +244,7 @@ const ed = {
     this.viewport.overlay.apply(this.viewport.engine.settings);
     this.select({ kind: 'element', id });
     // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
-    setStatus(ui, `${spec.label} ${added(type)}.${spec.category === 'outdoor' ? ' Déplacez-le sur la neige (G), orientez-le (R).' : ''}`);
+    setStatus(ui, `${t('{label} {added}.', { label: spec.label, added: added(type) })}${spec.category === 'outdoor' ? ` ${t('Déplacez-le sur la neige (G), orientez-le (R).')}` : ''}`);
   },
 
   updateElement(id, change, kind) {
@@ -335,7 +335,7 @@ const ed = {
   duplicate() {
     const sources = this.selectedItems.filter(item => item.kind === 'element').map(item => this.doc.elements.find(element => element.id === item.id)).filter(Boolean);
     if (!sources.length) {
-      if (this.selection) setStatus(ui, 'Les objets de la scène ne peuvent pas être dupliqués : ajoutez un élément depuis la bibliothèque.', 'error');
+      if (this.selection) setStatus(ui, t('Les objets de la scène ne peuvent pas être dupliqués : ajoutez un élément depuis la bibliothèque.'), 'error');
       return;
     }
     const taken = this.doc.elements.map(item => item.id), named = [...this.doc.elements], copies = sources.map(source => {
@@ -351,7 +351,7 @@ const ed = {
     this.viewport.overlay.apply(this.viewport.engine.settings);
     const items = copies.map(copy => ({ kind: 'element', id: copy.id }));
     this.select(items.at(-1), items.slice(0, -1));
-    setStatus(ui, copies.length > 1 ? `${copies.length} éléments dupliqués.` : `Élément « ${copies[0].id} » dupliqué.`);
+    setStatus(ui, copies.length > 1 ? t('{count} éléments dupliqués.', { count: copies.length }) : t('Élément « {id} » dupliqué.', { id: copies[0].id }));
   },
   // Suppr : supprime les éléments ; masque les objets de la scène (restaurables par l'œil).
   deleteSelection() {
@@ -370,9 +370,9 @@ const ed = {
       doc.hiddenBase = trees.reduce((list, item) => addHidden(list, item), doc.hiddenBase ?? []);
     }, targets.length || trees.length ? 'base' : 'element');
     const parts = [];
-    if (trees.length) parts.push(trees.length > 1 ? `${trees.length} sapins de base supprimés` : 'Sapin de base supprimé (il reste rétablissable en annulant)');
-    if (ids.size) parts.push(ids.size > 1 ? `${ids.size} éléments supprimés` : `Élément « ${[...ids][0]} » supprimé`);
-    if (targets.length) parts.push(targets.length > 1 ? `${targets.length} objets de la scène masqués` : `Objet « ${targets[0]} » masqué (œil de la hiérarchie pour le rétablir)`);
+    if (trees.length) parts.push(trees.length > 1 ? t('{count} sapins de base supprimés', { count: trees.length }) : t('Sapin de base supprimé (il reste rétablissable en annulant)'));
+    if (ids.size) parts.push(ids.size > 1 ? t('{count} éléments supprimés', { count: ids.size }) : t('Élément « {id} » supprimé', { id: [...ids][0] }));
+    if (targets.length) parts.push(targets.length > 1 ? t('{count} objets de la scène masqués', { count: targets.length }) : t('Objet « {id} » masqué (œil de la hiérarchie pour le rétablir)', { id: targets[0] }));
     setStatus(ui, `${parts.join(' ; ')}.`);
   },
   // H : masque ou affiche la sélection (éléments comme objets de la scène), sans la supprimer.
@@ -391,7 +391,7 @@ const ed = {
     }, 'base');
     for (const item of items) if (item.kind === 'element') this.viewport.overlay.setElement(this.doc.elements.find(e => e.id === item.id));
     for (const item of items) if (item.kind === 'tree') this.viewport.setBaseTreeHidden(item, hide);
-    setStatus(ui, hide ? 'Sélection masquée (H pour l’afficher).' : 'Sélection affichée.');
+    setStatus(ui, hide ? t('Sélection masquée (H pour l’afficher).') : t('Sélection affichée.'));
   },
   toggleElementHidden(id) {
     this.mutate(doc => { const element = doc.elements.find(e => e.id === id); if (element) element.hidden = !element.hidden || undefined; }, 'meta');
@@ -414,10 +414,10 @@ const ed = {
     if (!this.selection && back.length === 1) this.selection = { kind: 'element', id: back[0].id };
     this.refreshView('all');
   },
-  // Pendant l'affichage de l'avant, la scène est en lecture seule (relâcher B pour modifier).
+  // Pendant l'affichage de l'avant ou le mode curseur, la scène est en lecture seule.
   frozen() {
-    if (!isShowingBefore(this.compare)) return false;
-    setStatus(ui, t('Relâchez B (ou le bouton Avant / après) pour modifier la scène.'), 'error');
+    if (!isReadOnly(this.compare, this.split) && !this.splitBusy) return false;
+    setStatus(ui, t(isSplitOn(this.split) ? 'Comparaison en deux moitiés : quittez-la pour modifier la scène.' : 'Relâchez B (ou le bouton Avant / après) pour modifier la scène.'), 'error');
     return true;
   },
   undo() { if (!this.frozen()) this.restore(this.history.undo(json(this.doc))); },
@@ -430,7 +430,7 @@ const ed = {
       clearTimeout(recoveryTimer); clearRecovery(this.doc.id);
       if (!isBaseId(this.doc.id) && !this.custom.some(item => item.id === this.doc.id)) await this.refreshSceneList();
       this.refreshChrome();
-      setStatus(ui, `Enregistré dans content/scenes/${this.doc.id}.json`, 'success');
+      setStatus(ui, t('Enregistré dans content/scenes/{id}.json', { id: this.doc.id }), 'success');
       return true;
     } catch (error) {
       setStatus(ui, `${error.message}${error.details ? ` — ${error.details.join(' ; ')}` : ''}`, 'error');
@@ -440,12 +440,12 @@ const ed = {
 
   async importModel(file) {
     try {
-      setStatus(ui, `Import de ${file.name}…`);
+      setStatus(ui, t('Import de {name}…', { name: file.name }));
       const model = await api.uploadModel(file);
       this.models = await api.listModels();
       renderLibrary(this, ui.library);
       this.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') });
-      setStatus(ui, `Modèle ${model.name} importé dans content/models/.`, 'success');
+      setStatus(ui, t('Modèle {name} importé dans content/models/.', { name: model.name }), 'success');
     } catch (error) { setStatus(ui, error.message, 'error'); }
   },
 
@@ -453,7 +453,7 @@ const ed = {
     this.custom = (await api.listScenes()).filter(item => !item.overlay && !item.error);
     const groups = new Map();
     for (const entry of [...BASE_ENTRIES, ...this.custom.map(item => ({ id: item.id, label: item.label?.fr || item.id, group: 'Fonds personnalisés' }))]) {
-      if (!groups.has(entry.group)) groups.set(entry.group, el('optgroup', { label: entry.group }));
+      if (!groups.has(entry.group)) groups.set(entry.group, el('optgroup', { label: t(entry.group) }));
       groups.get(entry.group).append(el('option', { value: entry.id, textContent: entry.label }));
     }
     ui.sceneSelect.replaceChildren(...groups.values());
@@ -462,29 +462,29 @@ const ed = {
 
   async newScene() {
     const result = await openDialog(ui, {
-      title: 'Nouveau fond', confirm: 'Créer le fond',
+      title: t('Nouveau fond'), confirm: t('Créer le fond'),
       fields: [
-        { name: 'label', label: 'Nom affiché', value: 'Mon fond d’hiver' },
-        { name: 'id', label: 'Identifiant (fichier)', value: '', placeholder: 'mon-fond-d-hiver', pattern: '[a-z0-9-]+' },
-        { name: 'base', label: 'Point de départ', options: NEW_SCENE_BASES.map(base => [base, BASE_LABELS[base]]), value: 'empty' }
+        { name: 'label', label: t('Nom affiché'), value: t('Mon fond d’hiver') },
+        { name: 'id', label: t('Identifiant (fichier)'), value: '', placeholder: 'mon-fond-d-hiver', pattern: '[a-z0-9-]+' },
+        { name: 'base', label: t('Point de départ'), options: NEW_SCENE_BASES.map(base => [base, BASE_LABELS[base]]), value: 'empty' }
       ]
     });
     if (!result) return;
     const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
     const id = result.id ? result.id.trim() : uniqueId(result.label, taken);
     try {
-      if (taken.includes(id)) throw new Error(`L’identifiant « ${id} » est déjà utilisé.`);
+      if (taken.includes(id)) throw new Error(t('L’identifiant « {id} » est déjà utilisé.', { id }));
       const data = createSceneData({ id, base: result.base, label: result.label.trim() || id });
       await api.createScene(data);
       await this.refreshSceneList();
       this.saved = json(this.doc);
       await this.loadScene(id);
-      setStatus(ui, `Fond « ${data.label.fr} » créé et ajouté au catalogue de précalcul.`, 'success');
+      setStatus(ui, t('Fond « {name} » créé et ajouté au catalogue de précalcul.', { name: data.label.fr }), 'success');
     } catch (error) { setStatus(ui, error.message, 'error'); }
   },
 
   async confirmDeleteScene() {
-    const ok = await openDialog(ui, { title: 'Supprimer ce fond ?', text: `content/scenes/${this.doc.id}.json et sa variante de précalcul seront supprimés.`, confirm: 'Supprimer', danger: true });
+    const ok = await openDialog(ui, { title: t('Supprimer ce fond ?'), text: t('content/scenes/{id}.json et sa variante de précalcul seront supprimés.', { id: this.doc.id }), confirm: t('Supprimer'), danger: true });
     if (!ok) return;
     await api.deleteScene(this.doc.id);
     this.saved = json(this.doc);
@@ -535,7 +535,7 @@ const ed = {
         setCustomTrees(event.list ?? await api.listTrees());
         interiorModels.splice(0, interiorModels.length, ...TREE_MODELS.filter(model => model.interior));
       }
-    } catch (error) { setStatus(ui, `Mise à jour des modèles impossible : ${error.message}`, 'error'); return; }
+    } catch (error) { setStatus(ui, t('Mise à jour des modèles impossible : {message}', { message: error.message }), 'error'); return; }
     this.modelsStale = true;
     if (this.tab !== 'trees') this.rebuildScene();
   },
@@ -552,7 +552,7 @@ const ed = {
     const notify = event => {
       if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
       const what = event.family ? `${event.family}/${event.id}` : event.id;
-      setStatus(ui, `Modèle « ${what} » : ${{ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]}, disponible dans les scènes.`, 'success');
+      setStatus(ui, t('Modèle « {what} » : {action}, disponible dans les scènes.', { what, action: t({ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]) }), 'success');
       this.modelsChanged(event);
     };
     if (!this.workshop) { ui.trees.classList.add('ed-workshop'); this.workshop = createWorkshop(ui.trees, { api, onChange: notify }); }
@@ -567,23 +567,76 @@ const ed = {
   setCompare(held) {
     const before = this.compare, after = setHeld(before, held);
     if (after === before) return;
-    if (held && (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc)) return;
+    if (held && (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc || isSplitOn(this.split) || this.splitBusy)) return;
     this.compare = after;
     const showing = isShowingBefore(after);
+    // La sélection est mémorisée avant l'avant, puis reprise au relâchement (si l'élément existe encore).
+    if (showing) this.keptSelection = this.selection ? { ...this.selection } : null;
     if (this.viewport && this.doc) {
       const shown = sceneToShow(after, { saved: JSON.parse(this.saved), current: this.doc });
       this.viewport.apply(this.settingsFor(shown), shown, { rebuild: needsRebuild(this.doc, shown) });
+      if (!showing) this.restoreSelection(shown);
     }
     ui.compare.setAttribute('aria-pressed', String(showing));
     ui.root.classList.toggle('comparing', showing);
     setStatus(ui, t(showing ? 'Avant : état enregistré. Relâchez B pour revenir.' : 'Après : scène modifiée.'));
+  },
+  // Resélectionne l'élément mémorisé avant l'avant ; sans effet s'il a disparu de la scène affichée.
+  restoreSelection(doc) {
+    const kept = this.keptSelection;
+    this.keptSelection = null;
+    if (kept?.kind === 'element' && doc.elements.some(element => element.id === kept.id)) this.select(kept);
+  },
+
+  // Mode curseur (lecture seule) : l'avant est capturé une fois, puis la vue courante reste en direct à droite.
+  async setSplit(on) {
+    if (this.splitBusy || isSplitOn(this.split) === !!on) return;
+    if (!on) { this.split = setSplitOn(this.split, false); this.refreshSplit(); return; }
+    if (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc || isShowingBefore(this.compare)) return;
+    this.splitBusy = true;
+    let image = null;
+    this.keptSelection = this.selection ? { ...this.selection } : null;
+    try {
+      const saved = JSON.parse(this.saved);
+      this.viewport.apply(this.settingsFor(saved), saved, { rebuild: needsRebuild(this.doc, saved) });
+      image = await this.viewport.engine.captureStill(.92);
+    } catch { image = null; }
+    // La vue courante revient dans tous les cas (la capture ne doit pas rester à l'écran).
+    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: needsRebuild(this.doc, JSON.parse(this.saved)) });
+    this.restoreSelection(this.doc);
+    this.splitBusy = false;
+    if (!image) { setStatus(ui, t('Aperçu de l’avant indisponible : la scène n’est pas encore prête.'), 'error'); return; }
+    this.splitView.img.src = image;
+    this.split = setSplitOn(this.split, true);
+    this.refreshSplit();
+  },
+  setSplitCursor(value) {
+    const next = setCursor(this.split, value);
+    if (next === this.split) return;
+    this.split = next;
+    this.applySplitCursor();
+  },
+  refreshSplit() {
+    const on = isSplitOn(this.split);
+    ui.root.classList.toggle('splitting', on);
+    ui.root.classList.toggle('comparing', on);
+    ui.split.setAttribute('aria-pressed', String(on));
+    this.splitView.box.hidden = !on;
+    this.applySplitCursor();
+    setStatus(ui, t(on ? 'Avant à gauche, après à droite. Glissez la ligne (lecture seule).' : 'Comparaison en deux moitiés désactivée.'));
+  },
+  applySplitCursor() {
+    const { cursor } = this.split, view = this.splitView;
+    view.img.style.clipPath = splitClip(cursor);
+    view.line.style.left = `${cursor * 100}%`;
+    view.handle.setAttribute('aria-valuenow', String(Math.round(cursor * 100)));
   },
 
   setPreview(on) {
     ui.root.classList.toggle('previewing', on);
     this.viewport.setHelpersVisible(!on);
     this.viewport.setFreeCamera(!on);
-    setStatus(ui, on ? 'Aperçu depuis la caméra du précalcul.' : 'Vue libre : clic pour sélectionner, glisser pour tourner.');
+    setStatus(ui, on ? t('Aperçu depuis la caméra du précalcul.') : t('Vue libre : clic pour sélectionner, glisser pour tourner.'));
   }
 };
 
@@ -637,8 +690,32 @@ window.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'b')
 window.addEventListener('blur', () => ed.setCompare(false));
 ui.compare.addEventListener('pointerdown', event => { event.preventDefault(); ed.setCompare(true); });
 for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.addEventListener(type, () => ed.setCompare(false));
-ui.modes.forEach((button, i) => { button.title = `${['Déplacer', 'Tourner', 'Mettre à l’échelle'][i]} (${'GRS'[i]})`; });
-ui.help.textContent = 'Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner';
+// Mode curseur : image de l'avant clipée à gauche de la ligne ; la vue en direct reste à droite.
+{
+  const img = el('img', { className: 'ed-cursor-before', alt: '' });
+  const handle = el('span', { className: 'ed-cursor-handle', tabIndex: 0, role: 'slider', title: t('Glisser pour comparer') });
+  handle.setAttribute('aria-label', t('Position de la ligne de comparaison'));
+  handle.setAttribute('aria-valuemin', '0'); handle.setAttribute('aria-valuemax', '100');
+  const line = el('div', { className: 'ed-cursor-line' }, handle);
+  const box = el('div', { className: 'ed-cursor', hidden: true }, img, el('span', { className: 'ed-cursor-tag left' }, t('Enregistré')), el('span', { className: 'ed-cursor-tag right' }, t('Actuel')), line);
+  ui.canvas.parentElement.append(box);
+  ed.splitView = { box, img, line, handle };
+  const moveTo = event => { const rect = box.getBoundingClientRect(); ed.setSplitCursor(cursorFromPointer(event.clientX, rect.left, rect.width)); };
+  let dragging = false;
+  box.addEventListener('pointerdown', event => {
+    if (!isSplitOn(ed.split)) return;
+    event.preventDefault(); dragging = true; box.setPointerCapture(event.pointerId); moveTo(event);
+  });
+  box.addEventListener('pointermove', event => { if (dragging) moveTo(event); });
+  for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, () => { dragging = false; });
+  handle.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault(); ed.setSplitCursor(ed.split.cursor + (event.key === 'ArrowLeft' ? -.02 : .02));
+  });
+  ui.split.addEventListener('click', () => ed.setSplit(!isSplitOn(ed.split)));
+}
+ui.modes.forEach((button, i) => { button.title = `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'GRS'[i]})`; });
+ui.help.textContent = t('Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner');
 await ed.refreshSceneList();
 try { ed.models = await api.listModels(); } catch { ed.models = []; }
 // Paramètres lus avant le chargement : loadScene réécrit l'URL (?scene=…).

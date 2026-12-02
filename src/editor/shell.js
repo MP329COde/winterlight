@@ -28,6 +28,8 @@ export function buildShell(root) {
   ui.preview = el('button', { type: 'button', className: 'ed-tool ed-toggle', id: 'ed-preview', title: t('Voir la scène depuis sa caméra fixe du précalcul (P)') }, ...label(t('Caméra du précalcul'), t('Caméra fixe')));
   ui.compare = tool(t('Avant / après'), t('Affiche l’état enregistré tant que ce bouton est enfoncé (maintenir B : idem au clavier).'), { className: 'ed-tool ed-toggle', id: 'ed-compare' });
   ui.compare.dataset.level = 'advanced';
+  ui.split = tool(t('Comparer en deux moitiés'), t('Avant à gauche, état courant à droite : glissez la ligne (lecture seule).'), { className: 'ed-tool ed-toggle', id: 'ed-split' });
+  ui.split.dataset.level = 'advanced';
   ui.quality = el('select', { id: 'ed-quality', title: t('Qualité de l’aperçu') },
     el('option', { value: 'edit', textContent: t('Aperçu rapide') }), el('option', { value: 'final', textContent: t('Aperçu final') }));
   ui.helpButton = el('button', { type: 'button', className: 'ed-tool', id: 'ed-help-button', textContent: '?', title: t('Aide, raccourcis (?) et visite guidée (F1)'), ariaLabel: t('Aide') });
@@ -80,7 +82,7 @@ export function buildShell(root) {
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.newScene),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo),
       el('div', { className: 'ed-group ed-segment' }, ...ui.modes),
-      el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.compare, ui.quality),
+      el('div', { className: 'ed-group' }, ui.snap, ui.preview, ui.compare, ui.split, ui.quality),
       el('div', { className: 'ed-spacer' }),
       ui.helpButton, ui.bake, ui.exportJson, ui.save),
     el('aside', { className: 'ed-left' },

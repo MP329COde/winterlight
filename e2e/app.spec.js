@@ -4,14 +4,15 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     let settings = {};
     try { settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {}; } catch {}
-    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ renderMode: 'realtime', ...settings, language: 'fr', onboarded: true }));
+    // Mode Avancé par défaut : ces tests couvrent les réglages du rendu et des performances (masqués en Simple).
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ renderMode: 'realtime', uiMode: 'advanced', ...settings, language: 'fr', onboarded: true }));
   });
 });
 
 test('les profils réduisent le rendu et les choix persistent', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/#performances');
   await expect(page.locator('#error')).toBeHidden();
   await page.locator('#profile').selectOption('high');
   const high = await page.locator('#scene').evaluate(canvas => canvas.width);
@@ -63,7 +64,7 @@ test('la réduction des animations démarre le rendu en pause', async ({ page })
 test('le feu volumétrique est rendu et peut être désactivé', async ({ page }) => {
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.goto('/');
+  await page.goto('/#personnalisation');
   await page.waitForTimeout(500);
   await page.locator('#pause').click();
   const fire = await page.locator('#scene').screenshot();
@@ -219,7 +220,7 @@ test('les braises montent, refroidissent et libèrent leurs ressources', async (
 });
 
 test('l’audio ne démarre pas seul et les trois canaux restent indépendants', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#audio');
     await expect(page.locator('#audio-fire-enabled')).not.toBeChecked();
     await expect(page.locator('#audio-wind-enabled')).not.toBeChecked();
     await expect(page.locator('#audio-forest-enabled')).not.toBeChecked();
@@ -260,7 +261,7 @@ test('les scènes et leurs effets restent modifiables et persistants', async ({ 
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/#scenes');
   const fireplace = await page.locator('#scene').screenshot();
   await page.locator('[data-scene="forest"]').click();
   await expect(page.locator('#summary-scene')).toHaveText('Forêt enchantée');
@@ -340,7 +341,7 @@ test('les changements de scène sont transmis à la fenêtre de bureau', async (
 });
 
 test('les favoris se filtrent, se retirent et persistent sans changer la scène', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#scenes');
   await page.locator('#filter-favorites').click();
   await expect(page.locator('#favorites-empty')).toBeVisible();
   await page.locator('#filter-favorites').click();
@@ -400,7 +401,7 @@ test('l’adaptation réduit puis rétablit le rendu sans changer les préféren
 
 test('exporter et restaurer les réglages refuse les fichiers invalides sans modifier la scène', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/#scenes');
   await page.locator('[data-scene="forest"]').click();
   await page.locator('[data-favorite="forest"]').click();
   await page.locator('#scale').fill('0.5');

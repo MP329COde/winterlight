@@ -55,6 +55,8 @@ const schema = {
   gpuPreference: choice('default', 'low-power', 'high-performance'),
   particles: range(0, 400, true),
   shadows: bool, snow: bool, fire: bool, smoke: bool, embers: bool, candles: bool, lights: bool,
+  // Lampes d'appoint : lampadaire du sapin, applique de la cheminée et lampe du chalet (interrupteur propre).
+  lamps: bool,
   aurora: bool, stars: bool, clouds: bool, fog: bool,
   fogDensity: range(0, .08),
   treeModel: choice('none', ...interiorModels.map(model => model.id)), landscapeTrees: bool,
@@ -132,7 +134,7 @@ const schema = {
 export const defaults = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, Object.keys(spec.choices)[0]])),
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
-  snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
+  snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
   automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',

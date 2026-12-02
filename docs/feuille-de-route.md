@@ -34,7 +34,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Cadeaux : jusqu'à 40, motif de papier, nœuds, teintes, taille.
 - [x] 🟠 Guirlandes : motifs et couleurs personnelles ampoule par ampoule.
 - [x] 🟠 Murs (12 styles + celui d'origine), sols (10 + parquet d'origine) avec teinte, taille du motif et brillance.
-- [x] 🟠 Lumière de la pièce : intensité, teinte.
+- [x] 🟠 Lumière de la pièce : intensité, teinte ; lampes d’appoint activables (vague 9).
 - [x] 🟠 Bougies qui se consument au fil de la journée (option).
 - [x] 🟠 Cheminée entièrement personnalisable (8 modèles, dimensions, teinte, suie) ; chandeliers tournés en laiton.
 - [x] 🟢 Préréglages de personnalisation nommés, exportables et importables.
@@ -56,7 +56,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟢 Bonhommes de neige plus variés (écharpe, chapeau ou bonnet, boules, nez, boutons, inclinaison).
 - [x] 🟢 Neige qui s'accumule (lente, normale, rapide) et styles de flocons ; à pousser : effet encore discret.
 - [x] 🟢 Plus de variantes : 42 sapins, 13 cheminées, 8 bougies, 7 bûches, 8 pieds de sapin, animaux (chat, chien, lapin, hibou, rouge-gorge, renard).
-- [x] 🟢 Avant / après dans la vue de scène de l'éditeur (bouton ou touche B) ; curseur à deux moitiés à faire.
+- [x] 🟢 Avant / après dans la vue de scène de l'éditeur (bouton ou touche B) ; curseur à deux moitiés livré (vague 9).
 
 ## Lot 5 — Réalisme
 
@@ -74,4 +74,7 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 
 ## À vérifier
 
+- Tests e2e Playwright : specs mis à jour (vague 9) ; restent des délais d’attente sous rendu logiciel (profils, réduction des animations, bureau, export/restauration, préréglage) à diagnostiquer.
+- Neige « découpée » hors de l’éditeur : symptôme à préciser.
+- Bûche de Noël, hibou et lapin encore à affiner.
 - Sapins de base des scènes forêt et nuit : sélection encore par lot d'espèce dans l'éditeur.

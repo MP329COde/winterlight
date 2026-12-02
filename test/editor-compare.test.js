@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCompareState, setHeld, isShowingBefore, compareLabel, snapshotScene, sceneToShow, needsRebuild } from '../src/editor/compare.js';
+import { createCompareState, setHeld, isShowingBefore, compareLabel, snapshotScene, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from '../src/editor/compare.js';
 
 test('état initial : après, rien de maintenu', () => {
   const state = createCompareState();
@@ -51,4 +51,45 @@ test('needsRebuild : seul un changement de sapins retirés reconstruit la scène
   assert.equal(needsRebuild({}, { hiddenBase: [] }), false);
   assert.equal(needsRebuild({ hiddenBase: ['a'] }, { hiddenBase: [] }), true);
   assert.equal(needsRebuild({ elements: [1] }, { elements: [] }), false);
+});
+
+test('mode curseur : désactivé au départ, curseur au milieu à l’activation', () => {
+  const start = createSplitState();
+  assert.equal(isSplitOn(start), false);
+  const on = setSplitOn(start, true);
+  assert.equal(isSplitOn(on), true);
+  assert.equal(on.cursor, 0.5);
+  assert.equal(setSplitOn(on, true), on);
+  assert.equal(setSplitOn(setCursor(on, 0.2), false).on, false);
+  assert.throws(() => { on.cursor = 0.9; });
+});
+
+test('setCursor borne la position entre 0 et 1 et ignore les valeurs non numériques', () => {
+  const state = createSplitState();
+  assert.equal(setCursor(state, -3).cursor, 0);
+  assert.equal(setCursor(state, 7).cursor, 1);
+  assert.equal(setCursor(state, 0.25).cursor, 0.25);
+  assert.equal(setCursor(state, NaN), state);
+  assert.equal(setCursor(state, 0.5), state);
+});
+
+test('cursorFromPointer : proportion bornée de la zone, zone vide au milieu', () => {
+  assert.equal(cursorFromPointer(150, 100, 200), 0.25);
+  assert.equal(cursorFromPointer(0, 100, 200), 0);
+  assert.equal(cursorFromPointer(999, 100, 200), 1);
+  assert.equal(cursorFromPointer(150, 100, 0), 0.5);
+});
+
+test('splitClip : ne garde que la gauche jusqu’au curseur, bornée', () => {
+  assert.equal(splitClip(0.5), 'inset(0 50.00% 0 0)');
+  assert.equal(splitClip(0), 'inset(0 100.00% 0 0)');
+  assert.equal(splitClip(2), 'inset(0 0.00% 0 0)');
+});
+
+test('lecture seule : avant affiché ou mode curseur actif', () => {
+  const compare = createCompareState();
+  const split = createSplitState();
+  assert.equal(isReadOnly(compare, split), false);
+  assert.equal(isReadOnly(setHeld(compare, true), split), true);
+  assert.equal(isReadOnly(compare, setSplitOn(split, true)), true);
 });
