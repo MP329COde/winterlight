@@ -848,7 +848,7 @@ export class Engine {
     }
   }
   updatePhotographic(settings) {
-    if (settings.renderMode !== 'photographic') { this.stopPhoto(); return; }
+    if (settings.renderMode !== 'photographic' || this.photoDisabled) { this.stopPhoto(); return; }
     const key = visualKey(settings);
     if (this.photo.key === key && this.photo.state !== 'error') return;
     this.stopPhoto();
@@ -891,22 +891,43 @@ export class Engine {
     Object.assign(this.photo, { state: 'off', key: null, progress: 0, source: null, player: null, error: null, exact: true, variant: null });
     if (wasReady) this.schedule();
   }
-  // Garde-fou WebKit/Metal : part de pixels « vert pur » (r, b ≈ 0, g élevé) dans le bas de l'image,
-  // signature des blocs de mémoire graphique non initialisée vus sur certains démarrages macOS.
-  // Aucune scène n'en produit. Renvoie la fraction (0 à 1) sur un échantillon des 12 % du bas.
+  // Garde-fou WebKit/Metal : part de pixels « vert » (r et b très inférieurs à g) dans le bas de l'image,
+  // signature des blocs non initialisés (cibles de rendu) ou d'une image vidéo mal décodée (YUV nul = vert),
+  // vues sur certains Mac. Aucune scène n'en produit. Renvoie la fraction (0 à 1) sur un échantillon
+  // des 12 % du bas ; en lecture d'une boucle précalculée, c'est l'image de la vidéo qui est contrôlée.
   corruptedFraction() {
-    if (this.disposed || this.baking || this.photo.state === 'ready') return 0;
+    if (this.disposed || this.baking) return 0;
     const renderer = this.renderer, gl = renderer.getContext();
     const width = gl.drawingBufferWidth, height = Math.max(1, Math.floor(gl.drawingBufferHeight * .12));
-    this.renderFrame();
+    if (this.photo.state === 'ready') this.photo.player.render(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    else this.renderFrame();
     const pixels = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     let bad = 0, total = 0;
     for (let i = 0; i < pixels.length; i += 4 * 7) {
       total++;
-      if (pixels[i + 1] > 110 && pixels[i] < 25 && pixels[i + 2] < 25) bad++;
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      if (g > 60 && r < g * .45 && b < g * .4) bad++;
     }
     return total ? bad / total : 0;
+  }
+  // Réparation en paliers d'une image corrompue (bande verte en bas). Boucle précalculée : 0 reprise de la
+  // vidéo à son début (image clé), 1 lecture depuis la mémoire au lieu du protocole « asset », 2 retour au
+  // temps réel pour la session (la vidéo n'est plus dans le chemin). Temps réel : cibles de rendu recréées.
+  async repairTargets(step = 0) {
+    if (this.disposed || this.baking) return;
+    if (this.photo.state === 'ready') {
+      if (step === 0) this.photo.player.resync();
+      else if (step === 1) await this.photo.player.useBlob();
+      else { this.photoDisabled = true; this.stopPhoto(); this.renderStill(); }
+      return;
+    }
+    this.post.disposePasses();
+    this.post.apply(this.scene, this.camera, this.settings);
+    this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+    this.resize(true);
+    this.renderer.shadowMap.needsUpdate = true;
+    if (!this.running) this.renderStill();
   }
   // Image fixe (fond d'écran du système, écran verrouillé) : rendue à la taille actuelle du canevas,
   // sans redimensionner le rendu, puis lue aussitôt dans le tampon (readPixels, comme le précalcul :

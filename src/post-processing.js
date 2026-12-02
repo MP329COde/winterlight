@@ -372,7 +372,9 @@ export class PostPipeline {
   build(scene, camera, settings) {
     this.disposePasses();
     const samples = settings.antialias === 'msaa' && this.renderer.capabilities.isWebGL2 ? 4 : 0;
-    const target = new THREE.WebGLRenderTarget(this.width * this.pixelRatio, this.height * this.pixelRatio, {
+    // Dimensions entières dès la création (le composer clone cette cible avant tout setSize).
+    const target = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(this.width * this.pixelRatio)),
+      Math.max(1, Math.floor(this.height * this.pixelRatio)), {
       type: THREE.HalfFloatType, samples
     });
     this.composer = new EffectComposer(this.renderer, target);

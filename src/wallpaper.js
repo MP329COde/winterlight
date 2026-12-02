@@ -153,15 +153,40 @@ window.__winterlightHostState = state => {
 window.__winterlightSuspend = value => { suspended = !!value; syncRunning(); };
 
 // Garde-fou macOS : si le bas de l'image montre des blocs de mémoire graphique non initialisée
-// (bande colorée vue sur certains démarrages), la fenêtre se recharge une fois.
-if (native) for (const delay of [6000, 25000]) setTimeout(() => {
-  try {
-    if (!engine || (engine.corruptedFraction?.() ?? 0) < .04 || sessionStorage.getItem('winterlight.repaired')) return;
-    sessionStorage.setItem('winterlight.repaired', '1');
-    console.warn('Image du bureau corrompue : rechargement.');
-    location.reload();
-  } catch { /* contrôle facultatif */ }
-}, delay);
+// (bande verte pixelisée vue sur certains démarrages et après un changement de taille), les cibles de
+// rendu sont d'abord recréées sur place ; si la bande persiste, la fenêtre se recharge (deux fois par
+// session au plus). Contrôle à 6 s, 25 s, puis toutes les 45 s, et après chaque changement de taille.
+if (native) {
+  let checking = false, lastSize = '';
+  const bad = () => (engine?.corruptedFraction?.() ?? 0) >= .04;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  // Pas de test document.hidden : un fond d'écran sous les icônes se croit masqué mais s'affiche.
+  const check = async () => {
+    if (checking || !engine || suspended) return;
+    checking = true;
+    try {
+      if (!bad()) return;
+      for (let step = 0; step < 3; step++) {
+        await engine.repairTargets?.(step).catch(error => console.warn('Réparation impossible', error));
+        await wait(step === 1 ? 4000 : 2500);
+        if (!bad()) { canvas.dataset.repaired = String(step); console.warn(`Image du bureau corrompue : réparée (palier ${step}).`); return; }
+      }
+      const reloads = Number(sessionStorage.getItem('winterlight.repaired') || 0);
+      if (reloads >= 2) return;
+      sessionStorage.setItem('winterlight.repaired', String(reloads + 1));
+      console.warn('Image du bureau corrompue : rechargement.');
+      location.reload();
+    } catch { /* contrôle facultatif */ } finally { checking = false; }
+  };
+  for (const delay of [6000, 25000]) setTimeout(check, delay);
+  setInterval(check, 45000);
+  new ResizeObserver(() => {
+    const size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (size === lastSize) return;
+    lastSize = size;
+    setTimeout(check, 1500);
+  }).observe(canvas);
+}
 
 if (native) {
   let generation = 0, revision = 0;

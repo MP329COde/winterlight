@@ -94,6 +94,34 @@ export class PhotoPlayer {
     video.play().catch(() => {});
   }
 
+  // Reprise au début de la boucle (image clé) : efface une erreur de décodage matériel qui se propage
+  // d'image en image jusqu'à la prochaine image clé.
+  resync() {
+    this.resyncs = (this.resyncs || 0) + 1;
+    this.swapping = false;
+    clearTimeout(this.swapTimer);
+    const other = this.videos[1 - this.active];
+    other.pause(); other.currentTime = 0;
+    const video = this.videos[this.active];
+    video.currentTime = 0;
+    if (this.playing) video.play().catch(() => {});
+  }
+
+  // Lecture depuis la mémoire (blob:) plutôt que par le protocole « asset » de l'application : écarte une
+  // lecture partielle ou mal servie comme cause d'une image corrompue.
+  async useBlob() {
+    if (this.blobUrl || this.disposed) return;
+    const first = this.videos[0], url = first.currentSrc || first.src;
+    const blob = await (await fetch(url, { cache: 'no-cache' })).blob();
+    if (this.disposed) return;
+    this.blobUrl = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' }));
+    this.swapping = false;
+    clearTimeout(this.swapTimer);
+    for (const video of this.videos) { video.pause(); video.src = this.blobUrl; video.load(); }
+    await Promise.all(this.videos.map(video => waitFor(video, ['loadeddata']).catch(() => {})));
+    if (this.playing && !this.disposed) this.videos[this.active].play().catch(() => {});
+  }
+
   createVideo(url) {
     const video = document.createElement('video');
     video.crossOrigin = 'anonymous';
@@ -212,6 +240,7 @@ export class PhotoPlayer {
     this.disposed = true;
     this.pause();
     for (const video of this.videos) { video.removeAttribute('src'); video.load(); }
+    if (this.blobUrl) URL.revokeObjectURL(this.blobUrl);
     this.textures.forEach(texture => texture.dispose());
     this.posterTexture?.dispose();
     this.material.dispose();
