@@ -1409,5 +1409,9 @@
  "Blanc": "Weiß",
  "Rouge": "Rot",
  "Ardoise et or": "Schiefer und Gold",
- "Masquer": "Ausblenden"
+ "Masquer": "Ausblenden",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "Fotorealistische Schleife {width} × {height} mit Ihren eigenen Elementen (Namen, Foto), die in Echtzeit darüber gerendert werden.",
+ "Éléments intégrés": "Integrierte Elemente",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "Alle mit Winterlight gelieferten Modelle, nach Familien geordnet. Wählen Sie eines, um es auf die Szene anzuwenden (Familien, die in der aktuellen Szene fehlen, sind ausgegraut).",
+ "modèles": "Modelle"
 }

@@ -1409,5 +1409,9 @@
  "Blanc": "白",
  "Rouge": "赤",
  "Ardoise et or": "スレートとゴールド",
- "Masquer": "隠す"
+ "Masquer": "隠す",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "フォトリアル・ループ {width} × {height} の上に、カスタム要素（名前・写真）をリアルタイム描画で重ねています。",
+ "Éléments intégrés": "内蔵エレメント",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "Winterlight に付属するすべてのモデルをカテゴリ別に表示します。選ぶとシーンに適用されます（現在のシーンにないカテゴリは薄く表示）。",
+ "modèles": "モデル"
 }

@@ -72,11 +72,14 @@ function tagTexture(name, styleId = 'classic') {
   ctx.strokeRect(22, 22, 468, 256);
   ctx.fillStyle = look.ink;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let size = 130;
+  let size = 200;
   // Graisse forte : un trait fin disparaît avec le flou de profondeur de champ.
   const font = s => `italic 700 ${s}px "Cormorant Garamond", "Snell Roundhand", "Segoe Script", Georgia, serif`;
   ctx.font = font(size);
   while (ctx.measureText(name).width > 400 && size > 36) { size -= 6; ctx.font = font(size); }
+  // Contour de la couleur de l'encre : épaissit le trait pour qu'il survive à la réduction de l'image.
+  ctx.strokeStyle = look.ink; ctx.lineWidth = Math.max(3, size / 22); ctx.lineJoin = 'round';
+  ctx.strokeText(name, 280, 158);
   ctx.fillText(name, 280, 158);
   // Œillet.
   ctx.fillStyle = look.eyelet; ctx.beginPath(); ctx.arc(62, 150, 18, 0, Math.PI * 2); ctx.fill();
@@ -96,7 +99,8 @@ function createTag() {
   const geometry = new THREE.ShapeGeometry(shape);
   const uv = geometry.attributes.uv, p = geometry.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
-  const material = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.DoubleSide });
+  // Légèrement émissive : l'étiquette reste lisible même dans la pénombre d'une scène de nuit ou par-dessus une boucle.
+  const material = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: .6 });
   const card = new THREE.Mesh(geometry, material); card.castShadow = true; card.receiveShadow = true;
   group.add(card);
   const string = new THREE.Mesh(new THREE.CylinderGeometry(.0012, .0012, .07, 5), new THREE.MeshStandardMaterial({ color: 0xc9b48c, roughness: .9 }));
@@ -145,7 +149,7 @@ function cover(texture, aspect) {
 
 export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
   const tags = [];
-  let photoId = '', photoTexture = null, frame = null;
+  let activeCanvas = null, photoId = '', photoTexture = null, frame = null;
   const loadPhoto = (id, onReady) => {
     if (id === photoId && photoTexture) return photoTexture;
     photoTexture?.dispose(); photoTexture = null; photoId = id;
@@ -167,7 +171,7 @@ export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
         if (!box) return;
         const entry = tags[index] ??= createTag();
         if (name !== entry.name || styleId !== entry.style) {
-          entry.material.map?.dispose(); entry.material.map = tagTexture(name, styleId); entry.material.needsUpdate = true;
+          entry.material.map?.dispose(); entry.material.map = entry.material.emissiveMap = tagTexture(name, styleId); entry.material.needsUpdate = true;
           entry.name = name; entry.style = styleId;
         }
         if (entry.group.parent !== box) {
@@ -175,7 +179,7 @@ export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
           box.add(entry.group);
           entry.group.position.set(w * .12, h * .55, d / 2 + .004);
           entry.group.rotation.set(0, 0, -.18 + (index % 2 ? .3 : 0));
-          entry.group.scale.setScalar(2.3); // lisible depuis la caméra fixe, même avec profondeur de champ
+          entry.group.scale.setScalar(3); // lisible depuis la caméra fixe, même avec profondeur de champ
         }
         entry.group.visible = true;
       });
@@ -185,6 +189,7 @@ export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
       const id = typeof settings.framePhoto === 'string' ? settings.framePhoto : '';
       crop = { zoom: settings.framePhotoZoom ?? 1, x: settings.framePhotoX ?? 0, y: settings.framePhotoY ?? 0 };
       const canvas = scene.getObjectByName('painting-canvas');
+      activeCanvas = canvas ?? null;
       const hearth = scene.getObjectByName('hearth');
       const ready = texture => { cover(texture, canvas ? canvas.geometry.parameters.width / canvas.geometry.parameters.height : 1.4); onChange(); };
       const texture = id ? loadPhoto(id, ready) : (loadPhoto('', null), null);
@@ -201,6 +206,13 @@ export function createPersonalizer({ storage = globalThis.localStorage } = {}) {
         if (texture.image) cover(texture, (.62 - .07) / (.47 - .07));
         frame.group.visible = true;
       } else if (frame) frame.group.visible = false;
+    },
+    // Objets personnalisés à dessiner par-dessus une boucle précalculée (étiquettes, photo du cadre).
+    overlayObjects() {
+      const list = tags.filter(entry => entry.group.visible && entry.group.parent).map(entry => entry.group);
+      if (activeCanvas && activeCanvas.material.map && activeCanvas.userData.originalMap !== activeCanvas.material.map) list.push(activeCanvas);
+      if (frame?.group.visible && frame.group.parent) list.push(frame.group);
+      return list;
     },
     dispose() { photoTexture?.dispose(); tags.forEach(entry => entry.material.map?.dispose()); }
   };

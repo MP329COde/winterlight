@@ -17,7 +17,7 @@ import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
 import { firePulse } from './lighting.js';
-import { visualKey } from './photo-bake.js';
+import { hasOverlay, visualKey, withoutOverlay } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
 import { createPersonalizer } from './personal.js';
 import { findShipped, markBroken } from './photo-store.js';
@@ -299,6 +299,7 @@ export class Engine {
       this.scene = new THREE.Scene();
       this.sceneId = settings.scene;
       this.buildSelectedScene(settings);
+      this.overlayLights = false;
       if (this.prefetch) { this.prefetch = null; releasePrefetched(); }
     }
     this.settings = settings;
@@ -603,11 +604,33 @@ export class Engine {
       // gardés pour la reconstruction (retainPrograms) ne serviraient pas et s'accumuleraient à
       // chaque changement de scène.
       this.releaseRetained();
-      this.photo.player.render(this.renderer, this.canvas.width, this.canvas.height);
+      this.drawPhoto(this.renderer, this.canvas.width, this.canvas.height);
       return;
     }
     this.renderFrame();
     this.afterRender?.(this.renderer, this.camera);
+  }
+  // Image de la boucle, puis éléments personnalisés (étiquettes, photo du cadre) rendus en temps réel par-dessus :
+  // la caméra fixe de la scène 3D est la même que celle du précalcul, les éléments tombent donc au bon endroit.
+  drawPhoto(renderer, width, height) {
+    this.photo.player.render(renderer, width, height);
+    if (hasOverlay(this.settings)) this.renderPersonalOverlay(renderer);
+  }
+  renderPersonalOverlay(renderer) {
+    const objects = this.personalizer?.overlayObjects() ?? [];
+    if (!objects.length || renderer.getRenderTarget() !== null) return;
+    for (const root of objects) root.traverse(object => object.layers.enable(1));
+    if (!this.overlayLights) { this.scene.traverse(object => { if (object.isLight) object.layers.enable(1); }); this.overlayLights = true; }
+    const { background, fog } = this.scene, autoClear = renderer.autoClear, mask = this.camera.layers.mask;
+    this.scene.background = null; this.scene.fog = null;
+    this.camera.layers.set(1);
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    try { renderer.render(this.scene, this.camera); }
+    finally {
+      renderer.autoClear = autoClear; this.camera.layers.mask = mask;
+      this.scene.background = background; this.scene.fog = fog;
+    }
   }
   // Rendu de la scène 3D elle-même (temps réel ou sous-image d'un précalcul).
   renderFrame() {
@@ -647,7 +670,7 @@ export class Engine {
         (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount,
       photo: { state: this.photo.state, progress: this.photo.progress, eta: this.photo.eta ?? null, source: this.photo.source,
         width: this.photo.player?.manifest.width ?? null, height: this.photo.player?.manifest.height ?? null,
-        exact: this.photo.exact, variant: this.photo.variant, error: this.photo.error ?? null, reason: this.photo.reason ?? null }
+        exact: this.photo.exact, variant: this.photo.variant, error: this.photo.error ?? null, reason: this.photo.reason ?? null, hybrid: this.photo.state === 'ready' && hasOverlay(this.settings) }
     });
   }
   // Toujours rAF : un setTimeout avant rAF décale l'image d'une synchronisation au hasard
@@ -859,12 +882,13 @@ export class Engine {
   }
   updatePhotographic(settings) {
     if (settings.renderMode !== 'photographic' || this.photoDisabled) { this.stopPhoto(); return; }
-    const key = visualKey(settings);
+    // Prénoms et photo du cadre sont dessinés par-dessus la boucle : ils ne la changent pas.
+    const key = visualKey(withoutOverlay(settings));
     if (this.photo.key === key && this.photo.state !== 'error') return;
     this.stopPhoto();
     const token = ++this.photo.token;
     Object.assign(this.photo, { state: 'loading', key, progress: 0, source: null, error: null, loadStart: null, eta: null, reason: null });
-    this.loadPhotographic(token, settings).catch(error => {
+    this.loadPhotographic(token, withoutOverlay(settings)).catch(error => {
       if (token !== this.photo.token) return;
       Object.assign(this.photo, { state: 'error', error: String(error?.message || error) });
       this.reportStats();
@@ -937,7 +961,7 @@ export class Engine {
     if (this.disposed || this.baking) return 0;
     const renderer = this.renderer, gl = renderer.getContext();
     const width = gl.drawingBufferWidth, height = Math.max(1, Math.floor(gl.drawingBufferHeight * .12));
-    if (this.photo.state === 'ready') this.photo.player.render(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    if (this.photo.state === 'ready') this.drawPhoto(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
     else this.renderFrame();
     const pixels = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -977,7 +1001,7 @@ export class Engine {
     if (this.disposed || this.baking || this.warming) return null;
     const renderer = this.renderer, gl = renderer.getContext();
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-    if (this.photo.state === 'ready') this.photo.player.render(renderer, width, height);
+    if (this.photo.state === 'ready') this.drawPhoto(renderer, width, height);
     else this.renderFrame();
     const pixels = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);

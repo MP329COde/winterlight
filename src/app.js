@@ -155,6 +155,9 @@ app.innerHTML = `
         <div class="hero-actions"><button id="library-refresh" type="button" class="button secondary">Actualiser</button></div>
         <p id="library-status" class="hint" role="status"></p>
         <ul id="library-list" class="library-list" aria-label="Créations"></ul>
+        <h3 class="library-builtin-title">Éléments intégrés</h3>
+        <p class="hint">Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).</p>
+        <div id="library-builtin" class="library-builtin"></div>
       </section>
       <section id="bureau" class="panel desktop-panel">
         <p class="eyebrow">INTÉGRATION AU SYSTÈME</p><h2>Bureau et écrans</h2>
@@ -481,6 +484,7 @@ function photoStatus(photo) {
   if (photo.state === 'unavailable' && photo.reason === 'custom') return t('Vos réglages personnalisés (prénom, photo, éléments ajoutés) ne sont pas dans la boucle précalculée : le rendu est passé automatiquement en temps réel pour les afficher.');
   if (photo.state === 'unavailable') return t('Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.');
   if (photo.state === 'error') return t('Boucle précalculée illisible, rendu temps réel conservé : {error}', { error: photo.error });
+  if (photo.hybrid) return t('Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.', { width: photo.width, height: photo.height });
   if (photo.exact === false) return t('Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.', { width: photo.width, height: photo.height });
   return t('Boucle photographique {width} × {height}, précalculée au build et livrée avec l’application.', { width: photo.width, height: photo.height });
 }
@@ -1005,6 +1009,29 @@ mountLibraryPanel({ $, native, escapeHtml, onInstalled: id => {
   update();
   setTimeout(() => location.reload(), 600);
 } });
+// « Éléments intégrés » de la bibliothèque : chaque famille du décor et ses modèles, appliqués en un clic.
+function renderBuiltinLibrary() {
+  const host = $('library-builtin');
+  if (!host) return;
+  const active = settings.scene === 'photo' ? 'photo' : settings.scene;
+  host.replaceChildren(...Object.entries(decorModels).map(([family, spec]) => {
+    const details = document.createElement('details');
+    const inScene = spec.scenes.includes(active);
+    details.className = 'builtin-family'; details.dataset.inScene = String(inScene);
+    const choices = Object.entries(spec.choices);
+    details.innerHTML = `<summary><strong>${escapeHtml(t(spec.label))}</strong><small>${choices.length} ${t('modèles')}</small></summary>
+      <div class="builtin-choices">${choices.map(([id, name]) => `<button type="button" class="chip" data-builtin="${family}:${id}" aria-pressed="${settings[family] === id}">${escapeHtml(t(name))}</button>`).join('')}</div>`;
+    return details;
+  }));
+}
+$('library-builtin')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-builtin]');
+  if (!button) return;
+  const [family, id] = button.dataset.builtin.split(':');
+  settings = { ...settings, [family]: id }; update();
+  renderBuiltinLibrary();
+});
+renderBuiltinLibrary();
 $('previous-scene').addEventListener('click', () => { if (previousScene) selectScene(previousScene); });
 for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input', event => {
   settings = { ...settings, profile: 'custom', [key]: Number(event.target.value) }; update();

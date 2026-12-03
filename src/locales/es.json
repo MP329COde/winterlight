@@ -1409,5 +1409,9 @@
  "Blanc": "Blanco",
  "Rouge": "Rojo",
  "Ardoise et or": "Pizarra y oro",
- "Masquer": "Ocultar"
+ "Masquer": "Ocultar",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "Bucle fotorrealista {width} × {height} con sus elementos personalizados (nombres, foto) renderizados en tiempo real encima.",
+ "Éléments intégrés": "Elementos integrados",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "Todos los modelos incluidos con Winterlight, por familia. Elija uno para aplicarlo a la escena (las familias ausentes de la escena actual aparecen atenuadas).",
+ "modèles": "modelos"
 }

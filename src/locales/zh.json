@@ -1409,5 +1409,9 @@
  "Blanc": "白色",
  "Rouge": "红色",
  "Ardoise et or": "石板灰与金色",
- "Masquer": "隐藏"
+ "Masquer": "隐藏",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "照片级循环 {width} × {height}，您的自定义元素（姓名、照片）以实时渲染叠加其上。",
+ "Éléments intégrés": "内置元素",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "Winterlight 自带的所有模型，按类别排列。选择一个即可应用到场景（当前场景中没有的类别显示为灰色）。",
+ "modèles": "个模型"
 }

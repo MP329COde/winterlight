@@ -1409,5 +1409,9 @@
  "Blanc": "White",
  "Rouge": "Red",
  "Ardoise et or": "Slate and gold",
- "Masquer": "Hide"
+ "Masquer": "Hide",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "Photorealistic loop {width} × {height} with your custom items (names, photo) rendered in real time on top.",
+ "Éléments intégrés": "Built-in items",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "All the models shipped with Winterlight, sorted by family. Pick one to apply it to the scene (families absent from the current scene are greyed out).",
+ "modèles": "models"
 }

@@ -270,3 +270,13 @@ input[type=text]:focus-visible { outline: 2px solid var(--accent-primary); outli
 @keyframes load-pulse { 50% { opacity: .35; } }
 @keyframes load-shine { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .load-flake, .load-mark, .load-bar i, .load-panel { animation: none; } }
+
+/* Bibliothèque : éléments intégrés par famille */
+.library-builtin-title { margin: 28px 0 4px; }
+.library-builtin { display: grid; gap: 8px; margin-top: 12px; }
+.builtin-family { border: 1px solid var(--line, rgba(244, 243, 234, .14)); border-radius: 12px; padding: 10px 14px; }
+.builtin-family[data-in-scene="false"] { opacity: .55; }
+.builtin-family summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
+.builtin-choices { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.builtin-choices .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(244, 243, 234, .25); background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 13px; }
+.builtin-choices .chip[aria-pressed="true"] { background: #e8b86d; color: #1a1208; border-color: #e8b86d; }

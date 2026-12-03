@@ -1409,5 +1409,9 @@
  "Blanc": "Bianco",
  "Rouge": "Rosso",
  "Ardoise et or": "Ardesia e oro",
- "Masquer": "Nascondi"
+ "Masquer": "Nascondi",
+ "Boucle photoréaliste {width} × {height} avec vos éléments personnalisés (prénoms, photo) rendus en temps réel par-dessus.": "Ciclo fotorealistico {width} × {height} con i tuoi elementi personalizzati (nomi, foto) resi in tempo reale sopra.",
+ "Éléments intégrés": "Elementi integrati",
+ "Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).": "Tutti i modelli forniti con Winterlight, ordinati per famiglia. Sceglierne uno per applicarlo alla scena (le famiglie assenti dalla scena corrente sono attenuate).",
+ "modèles": "modelli"
 }

@@ -39,7 +39,9 @@ const NON_VISUAL = new Set([
   'renderMode', 'bakeQuality',
   // La boucle montre toujours une tasse fumante ; le cycle de refroidissement ne vaut qu'en temps réel.
   'cocoaSteam', 'candleBurn', 'uiMode', 'updateFrequency', 'updateAutoInstall', 'updateChannel',
-  'screensaverClock', 'screensaverScene', 'screensaverDrift'
+  'screensaverClock', 'screensaverScene', 'screensaverDrift',
+  // Style des étiquettes : dessiné par-dessus la boucle (aucune étiquette dans les boucles livrées).
+  'giftTagStyle'
 ]);
 
 function fnv1a(text) {
@@ -58,6 +60,12 @@ export function visualSettings(settings) {
   const effective = photographicSettings(settings);
   return Object.fromEntries(Object.keys(effective).filter(key => !NON_VISUAL.has(key)).sort().map(key => [key, effective[key]]));
 }
+
+// Réglages que le moteur dessine PAR-DESSUS la boucle (étiquettes de cadeaux, photo du cadre) : ils ne
+// changent pas la boucle choisie, qui reste identique au catalogue. Voir Engine.renderPersonalOverlay.
+export const OVERLAY_DEFAULTS = { giftName: '', giftTagStyle: 'classic', framePhoto: '', framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0 };
+export const withoutOverlay = settings => ({ ...settings, ...OVERLAY_DEFAULTS });
+export const hasOverlay = settings => Object.entries(OVERLAY_DEFAULTS).some(([key, value]) => (settings?.[key] ?? value) !== value);
 
 export function bakeKey(settings, preset = 'standard') {
   const visual = Object.entries(visualSettings(settings)).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(';');
