@@ -3,6 +3,7 @@
 export async function showAllPages(page) {
   await page.addInitScript(() => {
     addEventListener('DOMContentLoaded', () => {
+      if (window.__singlePage) return;
       const style = document.createElement('style');
       style.textContent = 'main section[id][hidden], main .columns[hidden] { display: revert !important; }';
       document.head.append(style);

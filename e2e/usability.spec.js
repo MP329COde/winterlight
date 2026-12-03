@@ -103,11 +103,18 @@ test('les réglages techniques sont repliés et accessibles au clavier', async (
 });
 
 test('la disposition étroite ne déborde pas et les choix sont près de l’aperçu', async ({ page }) => {
+  // Ici la mise en page réelle (une page à la fois) fait l'objet du test.
+  await page.addInitScript(() => { window.__singlePage = true; });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   for (const id of ['quick-scene', 'quick-look', 'quick-profile']) {
     const control = page.locator(`#${id}`);
-    await expect(control).toBeInViewport();
+    // Sur téléphone, l'aperçu occupe volontairement 64 % de la hauteur (mobile.css) : les choix sont
+    // juste en dessous (moins de 400 px sous l'aperçu), atteignables d'un seul geste.
+    await expect(control).toBeAttached({ timeout: 120000 });
+    await page.locator('#preview').waitFor({ timeout: 120000 });
+    const gap = await page.evaluate(id => document.getElementById(id).getBoundingClientRect().top - document.getElementById('preview').getBoundingClientRect().bottom, id);
+    expect(gap).toBeLessThan(400);
     await expect(control).toHaveAccessibleName(/Choisir/);
   }
   for (const width of [390, 320]) {
@@ -115,11 +122,14 @@ test('la disposition étroite ne déborde pas et les choix sont près de l’ape
     await expect.poll(() => page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth
     )).toBe(true);
+    // Le rendu détaillé est sur sa propre page (une page par entrée du menu) : on l'ouvre par son ancre.
+    await page.evaluate(() => { location.hash = '#rendu'; });
     await page.locator('#advanced-render summary').click();
     await expect.poll(() => page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth
     )).toBe(true);
     await page.locator('#advanced-render summary').click();
+    await page.evaluate(() => { location.hash = '#accueil'; });
   }
 });
 

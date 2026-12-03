@@ -44,6 +44,8 @@ test('l’éditeur crée un fond, ajoute un élément, le déplace et enregistre
   const x = page.locator('[data-field=position] input[data-axis=x]');
   await x.fill('1.25');
   await x.press('Enter');
+  // Le champ « forme » est de niveau Avancé : on passe en mode Avancé comme le ferait l'utilisateur.
+  await page.locator('[data-editor-mode=advanced]').click();
   await page.locator('[data-field=style] select').selectOption('hatbox');
   await expect.poll(() => page.evaluate(() => window.__editor.viewport.overlay.holder('cadeau').position.x)).toBeCloseTo(1.25);
 
