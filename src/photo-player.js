@@ -47,13 +47,17 @@ function waitFor(target, events, errorEvents = ['error'], timeout = 30000) {
 export class PhotoPlayer {
   // source : { manifest, video, poster } (photo-store.findShipped).
   // onFrame : appelé à chaque nouvelle image présentée, pour redessiner le canevas.
-  constructor(source, { onFrame = () => {} } = {}) {
+  constructor(source, { onFrame = () => {}, onProgress = () => {} } = {}) {
     this.manifest = source.manifest;
     this.source = source.source;
     this.onFrame = onFrame;
+    this.onProgress = onProgress;
+    this.sourceUrl = source.video;
+    // Une image n'est montrée qu'après avoir été réellement présentée par le décodeur (sinon : l'affiche).
+    this.presented = [false, false];
     this.playing = false;
     this.disposed = false;
-    this.videos = [this.createVideo(source.video), this.createVideo(source.video)];
+    this.videos = [this.createVideo(null), this.createVideo(null)];
     this.textures = this.videos.map(video => {
       const texture = new THREE.VideoTexture(video);
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -129,7 +133,7 @@ export class PhotoPlayer {
     video.playsInline = true; video.setAttribute('playsinline', '');
     video.preload = 'auto';
     video.disablePictureInPicture = true;
-    video.src = url;
+    if (url) video.src = url;
     return video;
   }
 
@@ -138,6 +142,7 @@ export class PhotoPlayer {
     const step = (now, metadata) => {
       if (this.disposed) return;
       video.requestVideoFrameCallback(step);
+      this.presented[index] = true;
       if (index !== this.active) {
         // Première image de la vidéo de relais : elle devient la vidéo affichée.
         if (this.swapping && !video.paused) this.completeSwap(index);
@@ -178,25 +183,65 @@ export class PhotoPlayer {
     previous.currentTime = 0;
   }
 
-  // Prêt dès que l'affiche ou la première image de la vidéo est disponible.
+  // Charge toute la vidéo en mémoire (avec progression) avant de la lire : une lecture commencée pendant
+  // le téléchargement affichait des blocs verts (image non décodée) pendant 10 à 15 secondes.
+  async loadIntoMemory() {
+    const response = await fetch(this.sourceUrl, { cache: 'force-cache' });
+    if (!response.ok) throw new Error(`Boucle introuvable (${response.status}).`);
+    const total = Number(response.headers.get('content-length')) || this.manifest.bytes || 0;
+    const chunks = [];
+    let received = 0;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (this.disposed) { reader.cancel().catch(() => {}); return; }
+        chunks.push(value); received += value.length;
+        this.onProgress(total ? Math.min(.95, received / total) : 0, received, total);
+      }
+    } else chunks.push(new Uint8Array(await response.arrayBuffer()));
+    if (this.disposed) return;
+    this.blobUrl = URL.createObjectURL(new Blob(chunks, { type: 'video/mp4' }));
+    this.onProgress(.97, received, total);
+  }
+
+  // Prête quand la vidéo est entièrement en mémoire ET qu'une image décodée a été présentée ; l'affiche
+  // est montrée entre-temps. Sans affiche, la même condition s'applique.
   async ready() {
-    const first = waitFor(this.videos[0], ['loadeddata']);
     const poster = !this.posterUrl ? Promise.resolve(false) : new THREE.TextureLoader().loadAsync(this.posterUrl).then(texture => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.minFilter = THREE.LinearFilter; texture.generateMipmaps = false;
       if (this.disposed) { texture.dispose(); return false; }
       this.posterTexture = texture;
+      this.onFrame();
       return true;
     }).catch(() => false);
-    first.then(() => this.onFrame(), error => { this.failed = error; });
+    try { await this.loadIntoMemory(); }
+    catch { this.blobUrl = null; }
+    if (this.disposed) return this;
+    const url = this.blobUrl || this.sourceUrl;
+    for (const video of this.videos) { video.src = url; video.load(); }
+    await waitFor(this.videos[0], ['canplaythrough', 'loadeddata']);
+    // Une image réellement décodée doit avoir été présentée (requestVideoFrameCallback) avant d'être montrée.
+    await this.firstFrame(this.videos[0], 0);
+    await poster;
+    this.onProgress(1);
+    this.onFrame();
     // La vidéo de relais décode sa première image en arrière-plan ; tant qu'elle n'est pas prête,
     // une fin de boucle repart par le filet de sécurité (« ended »).
     this.relayReady = waitFor(this.videos[1], ['loadeddata']).catch(() => {});
-    await new Promise((resolve, reject) => {
-      first.then(resolve, reject);
-      poster.then(ok => { if (ok) resolve(); });
-    });
     return this;
+  }
+
+  // Présente brièvement la vidéo (muette) pour forcer le décodage de la première image, puis revient au début.
+  async firstFrame(video, index) {
+    if (!canFrameCallback) return;
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 4000);
+      video.requestVideoFrameCallback(() => { clearTimeout(timer); this.presented[index] = true; resolve(); });
+      video.play().then(() => { video.pause(); video.currentTime = 0; }).catch(() => {});
+    });
   }
 
   get time() { return this.videos[this.active].currentTime; }
@@ -225,7 +270,8 @@ export class PhotoPlayer {
 
   render(renderer, width, height) {
     const video = this.videos[this.active];
-    const map = video.readyState >= 2 || !this.posterTexture ? this.textures[this.active] : this.posterTexture;
+    const decoded = video.readyState >= 3 && (this.presented[this.active] || !canFrameCallback);
+    const map = decoded || !this.posterTexture ? this.textures[this.active] : this.posterTexture;
     this.material.uniforms.map.value = map;
     this.material.uniforms.time.value = performance.now() / 1000;
     const imageAspect = this.manifest.width / this.manifest.height, screenAspect = width / height;

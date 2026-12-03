@@ -97,6 +97,15 @@ app.innerHTML = `
         <div class="heading"><div><p class="eyebrow">UN HIVER CHEZ VOUS</p><h1>Un moment de calme.</h1><p>Composez votre ambiance, à votre rythme.</p></div><a class="button secondary" href="#performances" data-advanced>Régler les performances</a></div>
         <div class="hero" id="preview">
           <canvas id="scene" aria-label="Aperçu 3D d’une cheminée et d’un sapin"></canvas>
+          <div class="load-panel" id="load-card" role="dialog" aria-labelledby="load-title" hidden>
+            <div class="load-titlebar" id="load-drag"><span class="load-mark" aria-hidden="true"></span><strong id="load-title"></strong><button type="button" id="load-close" class="load-x" aria-label="Masquer">×</button></div>
+            <div class="load-body">
+              <svg class="load-logo" viewBox="0 0 64 64" aria-hidden="true"><g class="load-flake"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="32" cy="32" r="5" fill="currentColor"/></g></svg>
+              <div class="load-bar"><i id="load-fill"></i></div>
+              <span id="load-eta"></span>
+            </div>
+            <div class="load-actions"><button type="button" id="load-cancel" class="button secondary">Annuler</button></div>
+          </div>
           <div class="hero-top"><span class="badge"><span class="dot"></span> Aperçu en direct</span><span class="badge" id="preview-fps" data-i18n-skip hidden></span></div>
           <button id="presentation" class="preview-expand presentation-button" type="button" aria-label="Mode présentation : plein écran avec travelling lent, pour une télévision" hidden>▶ <span>Présentation</span></button>
           <button id="fullscreen-preview" class="preview-expand" type="button" aria-label="Afficher l’aperçu en plein écran" aria-controls="preview" aria-pressed="false" hidden>⛶ <span>Plein écran</span></button>
@@ -193,7 +202,8 @@ app.innerHTML = `
           <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
           <div class="recommend-band" data-recommend hidden></div>
           <div class="personal-fields">
-            <label class="field">Prénom sur le cadeau<input id="giftName" type="text" maxlength="24" autocomplete="off" placeholder="Par exemple : Léa" /><span class="hint">Écrit à la main sur l’étiquette du premier paquet.</span></label>
+            <label class="field">Prénoms sur les cadeaux<input id="giftName" type="text" maxlength="120" autocomplete="off" placeholder="Par exemple : Léa, Tom, Maman" /><span class="hint">Une étiquette par paquet : séparez les prénoms par une virgule (huit au plus).</span></label>
+            <label class="field">Style des étiquettes<select id="giftTagStyle"><option value="classic">Papier crème</option><option value="kraft">Kraft</option><option value="white">Blanc</option><option value="red">Rouge</option><option value="slate">Ardoise et or</option></select></label>
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
             <label class="field" data-fire-only>Animal près de la cheminée<select id="pet"><option value="cat">Chat endormi</option><option value="dog">Chien couché</option><option value="rabbit">Lapin assis</option><option value="none">Aucun</option></select></label>
             <label class="field" data-fire-only>Oiseau sur le rebord<select id="windowBird"><option value="none">Aucun</option><option value="owl">Hibou</option><option value="robin">Rouge-gorge</option></select></label>
@@ -373,6 +383,7 @@ let perfAdvice = null;
 const qualityCost = { low: .2, medium: .5, high: 1 };
 let audio;
 let paused = false;
+let lastGoodSettings = null, recovering = false, contextRecoveryTimer = 0;
 let previousScene = null;
 let favoritesOnly = false;
 let previewPausedForWallpaper = false;
@@ -390,7 +401,7 @@ const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTem
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene', 'wallpaperLayout'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
 const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode'];
+const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'giftTagStyle'];
 // Nouveautés pour vous : choix du décor jamais vus, proposés d’après les plus utilisés.
 const decorChoiceIds = () => Object.entries(BUILTIN_DECOR_MODELS).flatMap(([family, spec]) => Object.keys(spec.choices).filter(choice => choice !== 'none').map(choice => `${family}:${choice}`));
 let usageCounts = loadUsage(storage);
@@ -424,9 +435,50 @@ document.addEventListener('click', event => {
   }
   renderRecommendations();
 });
+// Panneau de chargement flottant (comme les écrans de démarrage d'Office) : n'apparaît que si le chargement
+// dure plus de 1,2 s ; déplaçable, masquable (Échap), avec annulation (retour au rendu temps réel).
+let loadShowTimer = 0, loadHiddenKey = null, loadKey = null;
+function updateLoadCard(photo) {
+  const card = $('load-card');
+  if (!card) return;
+  const loading = photo?.state === 'loading';
+  if (!loading) { clearTimeout(loadShowTimer); loadShowTimer = 0; loadKey = null; card.hidden = true; return; }
+  if (loadKey === null) {
+    loadKey = Symbol('chargement'); const mine = loadKey;
+    loadShowTimer = setTimeout(() => { if (loadKey === mine && loadHiddenKey !== mine) card.hidden = false; }, 1200);
+  }
+  $('load-title').textContent = t('Winterlight se prépare…');
+  $('load-fill').style.width = `${Math.round((photo.progress || 0) * 100)}%`;
+  $('load-eta').textContent = photo.eta ? t('Environ {seconds} s restantes', { seconds: photo.eta }) : t('Estimation en cours…');
+}
+function wireLoadPanel() {
+  const card = $('load-card'), drag = $('load-drag'), hero = $('preview');
+  $('load-close').addEventListener('click', () => { loadHiddenKey = loadKey; card.hidden = true; });
+  $('load-cancel').addEventListener('click', () => { loadHiddenKey = loadKey; card.hidden = true; engine?.cancelPhotoLoad(); });
+  card.addEventListener('keydown', event => { if (event.key === 'Escape') $('load-close').click(); });
+  let origin = null;
+  drag.addEventListener('pointerdown', event => {
+    if (event.target.closest('button')) return;
+    const box = card.getBoundingClientRect(), area = hero.getBoundingClientRect();
+    origin = { x: event.clientX - box.left, y: event.clientY - box.top, area };
+    card.style.transform = 'none'; card.style.left = `${box.left - area.left}px`; card.style.top = `${box.top - area.top}px`; card.style.bottom = 'auto';
+    drag.setPointerCapture(event.pointerId);
+  });
+  drag.addEventListener('pointermove', event => {
+    if (!origin) return;
+    const area = hero.getBoundingClientRect();
+    const x = Math.min(Math.max(0, event.clientX - area.left - origin.x), area.width - card.offsetWidth);
+    const y = Math.min(Math.max(0, event.clientY - area.top - origin.y), area.height - card.offsetHeight);
+    card.style.left = `${x}px`; card.style.top = `${y}px`;
+  });
+  const end = () => { origin = null; };
+  drag.addEventListener('pointerup', end); drag.addEventListener('pointercancel', end);
+}
 function photoStatus(photo) {
   if (!photo || photo.state === 'off') return t('Rendu temps réel : la caméra et chaque effet sont calculés à chaque image.');
-  if (photo.state === 'loading') return t('Recherche de la boucle précalculée…');
+  if (photo.state === 'loading') return photo.progress > 0 ? t('Chargement de la boucle précalculée : {percent} %', { percent: Math.round(photo.progress * 100) }) : t('Recherche de la boucle précalculée…');
+  if (photo.state === 'unavailable' && photo.reason === 'cancelled') return t('Chargement annulé : rendu temps réel.');
+  if (photo.state === 'unavailable' && photo.reason === 'custom') return t('Vos réglages personnalisés (prénom, photo, éléments ajoutés) ne sont pas dans la boucle précalculée : le rendu est passé automatiquement en temps réel pour les afficher.');
   if (photo.state === 'unavailable') return t('Aucune boucle précalculée n’est livrée avec cette version : rendu temps réel.');
   if (photo.state === 'error') return t('Boucle précalculée illisible, rendu temps réel conservé : {error}', { error: photo.error });
   if (photo.exact === false) return t('Boucle photographique {width} × {height} la plus proche de vos réglages (précalculée au build). Passez en temps réel pour un rendu exact.', { width: photo.width, height: photo.height });
@@ -722,11 +774,13 @@ function update(save = true) {
   $('summary-render').textContent = `${fpsLabel(settings.fps)} max · ${percent(settings.scale)}`;
   updateTheme();
   paintRanges();
-  try { engine?.apply(settings); }
-  catch {
-    engine?.dispose(); engine = null; $('pause').disabled = true;
-    showError('La scène ne peut pas être chargée. Vos réglages sont conservés ; rechargez la page pour réessayer.', 'render-update-failed');
-    success = false;
+  try { engine?.apply(settings); lastGoodSettings = settings; }
+  catch (error) {
+    console.error('Mise à jour du rendu en échec :', error);
+    if (!recoverPreview()) {
+      showError('La scène ne peut pas être chargée. Vos réglages sont conservés ; rechargez la page pour réessayer.', 'render-update-failed');
+      success = false;
+    }
   }
   audio?.setVolumes({ master: settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest });
   if (save && !saveSettings(storage, settings)) {
@@ -829,7 +883,7 @@ await Promise.all([
   prefetchStartupTextures(settings)
 ]);
 try {
-  engine = new Engine($('scene'), settings, message => showError(message, 'render-context-lost'), stats => {
+  engine = new Engine($('scene'), settings, message => handleContextLost(message), stats => {
     const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
     $('stats').textContent = `${cadence} · ${t('résolution effective')}${colon()}${percent(stats.scale)} · ${t('flocons')}${colon()}${stats.particles}.`;
     updatePerfAdvice(stats);
@@ -837,6 +891,7 @@ try {
     if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
     const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('Kio')}`;
     $('photo-status').textContent = photoStatus(stats.photo);
+    updateLoadCard(stats.photo);
     $('resource-stats').textContent = `${t('Neige')}${colon()}${kib(stats.snowBytes)} · ${t('Sapin')}${colon()}${kib(stats.treeBytes)} · ${t('Feu')}${colon()}${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript${colon()}${Math.round(performance.memory.usedJSHeapSize / 1048576)} ${unit('Mio')}` : ''}.`;
   });
   if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
@@ -1373,21 +1428,67 @@ function wireDesktopControls() {
   $('updateChannel').addEventListener('change', event => { settings = { ...settings, updateChannel: event.target.value }; update(); });
 }
 wireDesktopControls();
+wireLoadPanel();
 
 /** Recrée l'aperçu (le choix du GPU n'est lu qu'à la création du contexte). */
 let previewStats = engine?.onStats ?? (() => {});
-function createPreview(running) {
+function createPreview(running, { quiet = false } = {}) {
   const old = $('scene');
   const fresh = old.cloneNode(false);
   old.replaceWith(fresh);
   try {
-    engine = new Engine(fresh, settings, message => showError(message, 'render-context-lost'), previewStats);
+    engine = new Engine(fresh, settings, message => handleContextLost(message), previewStats);
     engine.setRunning(running);
     $('pause').disabled = false;
-  } catch {
+  } catch (error) {
+    console.error('Création de l’aperçu en échec :', error);
     engine = null;
-    showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
+    if (!quiet) showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
   }
+}
+// Derniers réglages appliqués sans erreur, et réglages allégés (moins de mémoire graphique) pour se rétablir.
+const lowerQuality = { high: 'medium', medium: 'low', low: 'low' };
+function lighterSettings(source) {
+  return validateSettings({
+    ...source, textureQuality: lowerQuality[source.textureQuality] ?? 'low', treeQuality: lowerQuality[source.treeQuality] ?? 'low',
+    shadowQuality: lowerQuality[source.shadowQuality] ?? 'low', scale: Math.min(source.scale, .75), ao: false, bloom: false
+  });
+}
+// Toute erreur du moteur (réglage trop lourd, contexte graphique perdu) est rattrapée ici : l'aperçu est recréé
+// avec les réglages demandés, puis allégés, puis les derniers réglages stables, sans jamais s'arrêter ni demander de relancer.
+function recoverPreview() {
+  if (recovering) return false;
+  recovering = true;
+  try {
+    const running = engine?.running ?? !paused;
+    previewStats = engine?.onStats ?? previewStats;
+    try { engine?.dispose(); } catch { /* déjà libéré */ }
+    engine = null;
+    const requested = settings;
+    const candidates = [requested, lighterSettings(requested), lastGoodSettings].filter(Boolean);
+    for (const [index, candidate] of candidates.entries()) {
+      settings = candidate;
+      createPreview(running, { quiet: true });
+      if (engine) {
+        if (index > 0) {
+          settings = candidate; saveSettings(storage, settings);
+          showError(index === 1 ? 'Ce réglage était trop lourd pour la carte graphique : l’aperçu a été rétabli avec une qualité allégée.'
+            : 'Ce réglage a provoqué une erreur : les derniers réglages stables ont été rétablis.', 'render-update-failed');
+          queueMicrotask(() => update(false));
+        } else settings = requested;
+        return true;
+      }
+    }
+    settings = requested;
+    return false;
+  } finally { recovering = false; }
+}
+function handleContextLost() {
+  clearTimeout(contextRecoveryTimer);
+  diagnostics.record('render-context-lost');
+  // Three.js restaure lui-même le contexte ; sans retour sous 2 s, l'aperçu est recréé.
+  $('scene').addEventListener('webglcontextrestored', () => clearTimeout(contextRecoveryTimer), { once: true });
+  contextRecoveryTimer = setTimeout(() => { if (!recoverPreview()) showError('Le contexte graphique a été perdu. Rechargez la page pour réessayer.', 'render-context-lost'); }, 2000);
 }
 function restartPreview() {
   if (!engine) return;

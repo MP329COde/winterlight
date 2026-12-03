@@ -98,7 +98,7 @@ const schema = {
   exposure: range(.3, 2.5),
   bloom: bool, bloomStrength: range(0, 2),
   ao: bool,
-  dof: bool, dofAperture: range(0, 1),
+  dof: bool, dofAperture: range(0, 1), giftTagStyle: choice('classic', 'kraft', 'white', 'red', 'slate'),
   antialias: choice('off', 'fxaa', 'smaa', 'msaa'),
   shadowQuality: choice('low', 'medium', 'high'),
   textureQuality: choice('low', 'medium', 'high'),
@@ -143,7 +143,7 @@ export const defaults = {
   treeModel: 'nordmann', landscapeTrees: true,
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
-  dof: false, dofAperture: .35, envIntensity: 1,
+  dof: false, dofAperture: .35, giftTagStyle: 'classic', envIntensity: 1,
   lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
   moonLight: 1, snowSize: 1, snowAccumulation: 'off', snowDepthMax: 1, snowStyle: 'fluffy', snowDepthDebug: -1, fireColor: 0, pet: 'cat', windowBird: 'none', wildlife: false,
   decorOverrides: {}
@@ -185,7 +185,7 @@ export function validateSettings(value) {
     }
   }
   // Personnalisation (src/personal.js) : prénom du cadeau et identifiant de la photo du cadre.
-  result.giftName = typeof input.giftName === 'string' ? input.giftName.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) : '';
+  result.giftName = typeof input.giftName === 'string' ? input.giftName.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 120) : '';
   // Couleurs « Personnalisées » : chaîne hex séparée par des virgules (le tri des entrées valides est fait par parseLightColors).
   result.lightCustomColors = typeof input.lightCustomColors === 'string' ? input.lightCustomColors.replace(/[^0-9a-fA-F#, ]/g, '').slice(0, 120) : defaults.lightCustomColors;
   result.framePhoto = typeof input.framePhoto === 'string' && /^[a-z0-9]{1,24}$/.test(input.framePhoto) ? input.framePhoto : '';

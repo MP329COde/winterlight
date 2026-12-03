@@ -346,7 +346,10 @@ fn main() {
                     eprintln!("Réouverture depuis le Dock impossible : {error}");
                 }
             }
-            tauri::RunEvent::Exit => desktop::close_all(app),
+            tauri::RunEvent::Exit => {
+                desktop::close_all(app);
+                still::restore_on_exit(app);
+            }
             _ => {}
         });
 }

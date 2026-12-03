@@ -116,6 +116,19 @@ pub fn restore_still_wallpaper(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// À la fermeture de Winterlight : rétablit le fond d'écran d'avant, pour ne laisser ni image figée ni
+/// bande de mémoire graphique. Appelé depuis le fil principal (événement de sortie) : pas de relais
+/// par `run_on_main_thread`, qui attendrait indéfiniment ce même fil.
+pub fn restore_on_exit(app: &AppHandle) {
+    let Ok(dir) = folder(app) else { return };
+    let original = dir.join("original.txt");
+    let Ok(previous) = fs::read_to_string(&original) else { return };
+    let previous = PathBuf::from(previous.trim());
+    if previous.exists() && platform::set(&previous).is_ok() {
+        let _ = fs::remove_file(original);
+    }
+}
+
 fn apply(app: &AppHandle, path: &Path) -> Result<(), String> {
     let path = path.to_path_buf();
     let (sender, receiver) = std::sync::mpsc::channel();

@@ -112,10 +112,20 @@ export class Engine {
       };
       document.addEventListener('visibilitychange', this.onVisibility);
       this.onContextLost = e => {
-        e.preventDefault(); this.running = false; this.cancelScheduled();
-        onError('Le contexte graphique a été perdu. Rechargez la page pour réessayer.');
+        e.preventDefault(); this.wasRunning = this.running; this.running = false; this.cancelScheduled();
+        onError('Le contexte graphique a été perdu.');
+      };
+      // Three.js recrée seul ses ressources : le rendu reprend là où il s'était arrêté.
+      this.onContextRestored = () => {
+        if (this.disposed) return;
+        this.renderer.shadowMap.needsUpdate = true;
+        this.resize(true);
+        this.running = this.wasRunning ?? true;
+        this.pacer.reset();
+        if (this.running) this.schedule(); else this.renderStill();
       };
       canvas.addEventListener('webglcontextlost', this.onContextLost);
+      canvas.addEventListener('webglcontextrestored', this.onContextRestored);
       this.resize();
       this.schedule();
     } catch (error) {
@@ -635,9 +645,9 @@ export class Engine {
       particles: this.fallingSnowEnabled() ? this.adaptive.particles : 0, snowBytes, firePixelBytes,
       treeBytes: (this.treeScene?.branchMatrixBytes ?? 0) + (this.fireplace?.tree.branchMatrixBytes ?? 0) +
         (this.reference?.branchMatrixBytes ?? 0), passes: this.post.passCount,
-      photo: { state: this.photo.state, progress: this.photo.progress, source: this.photo.source,
+      photo: { state: this.photo.state, progress: this.photo.progress, eta: this.photo.eta ?? null, source: this.photo.source,
         width: this.photo.player?.manifest.width ?? null, height: this.photo.player?.manifest.height ?? null,
-        exact: this.photo.exact, variant: this.photo.variant, error: this.photo.error ?? null }
+        exact: this.photo.exact, variant: this.photo.variant, error: this.photo.error ?? null, reason: this.photo.reason ?? null }
     });
   }
   // Toujours rAF : un setTimeout avant rAF décale l'image d'une synchronisation au hasard
@@ -853,7 +863,7 @@ export class Engine {
     if (this.photo.key === key && this.photo.state !== 'error') return;
     this.stopPhoto();
     const token = ++this.photo.token;
-    Object.assign(this.photo, { state: 'loading', key, progress: 0, source: null, error: null });
+    Object.assign(this.photo, { state: 'loading', key, progress: 0, source: null, error: null, loadStart: null, eta: null, reason: null });
     this.loadPhotographic(token, settings).catch(error => {
       if (token !== this.photo.token) return;
       Object.assign(this.photo, { state: 'error', error: String(error?.message || error) });
@@ -868,13 +878,32 @@ export class Engine {
     const current = () => token === this.photo.token && !this.disposed;
     const source = await findShipped(settings);
     if (!current()) return;
-    if (!source) {
-      Object.assign(this.photo, { state: 'unavailable', source: null });
+    // Une boucle précalculée ne peut pas montrer ce que l'utilisateur a personnalisé (prénom sur un cadeau,
+    // photo du cadre, éléments ajoutés…) : sans boucle identique aux réglages, le rendu passe en temps réel,
+    // où tout s'affiche, plutôt que de diffuser une image qui l'ignore en silence.
+    if (source && !source.exact) {
+      Object.assign(this.photo, { state: 'unavailable', source: null, reason: 'custom' });
       this.reportStats();
       this.schedule();
       return;
     }
-    const player = new PhotoPlayer(source, { onFrame: () => { if (this.photo.player === player && this.visible) this.render(); } });
+    if (!source) {
+      Object.assign(this.photo, { state: 'unavailable', source: null, reason: 'none' });
+      this.reportStats();
+      this.schedule();
+      return;
+    }
+    const player = new PhotoPlayer(source, {
+      onFrame: () => { if (this.photo.player === player && this.visible) this.render(); },
+      onProgress: (progress, received, total) => {
+        if (!current()) return;
+        const now = performance.now();
+        this.photo.loadStart ??= now;
+        const elapsed = (now - this.photo.loadStart) / 1000;
+        Object.assign(this.photo, { progress, eta: progress > .03 && progress < 1 ? Math.max(1, Math.round(elapsed * (1 - progress) / progress)) : null });
+        this.reportStats();
+      }
+    });
     try { await player.ready(); }
     catch (error) { player.dispose(); markBroken(source); throw error; }
     if (!current()) { player.dispose(); return; }
@@ -883,6 +912,15 @@ export class Engine {
     this.reportStats();
     this.render();
     this.syncPhotoPlayback();
+  }
+  // Annulation demandée par l'utilisateur pendant le chargement d'une boucle : rendu temps réel, sans relancer le chargement.
+  cancelPhotoLoad() {
+    if (this.photo.state !== 'loading') return;
+    this.photo.token++;
+    this.photo.player?.dispose();
+    Object.assign(this.photo, { state: 'unavailable', source: null, player: null, reason: 'cancelled', progress: 0, eta: null });
+    this.reportStats(); this.schedule();
+    if (!this.running) this.renderStill();
   }
   stopPhoto() {
     const wasReady = this.photo.state === 'ready';
@@ -990,6 +1028,7 @@ export class Engine {
     this.running = false; this.cancelScheduled(); clearTimeout(this.stillTimer); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.onContextLost) this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    if (this.onContextRestored) this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.disposeScene(); this.releaseRetained(); this.envTarget?.dispose(); this.envTarget = null; this.envMood = null;
     this.post.dispose(); releasePmrem(this.renderer); this.renderer.dispose();
   }
