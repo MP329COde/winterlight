@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { showAllPages } from './all-pages.js';
 
 test('changer de cheminée ou la retirer conserve les autres modèles et les décors 3D restent réglables', async ({ page }) => {
   // Enchaîne de nombreuses reconstructions de scène (shaders compilés sous SwiftShader).
@@ -6,6 +7,7 @@ test('changer de cheminée ou la retirer conserve les autres modèles et les dé
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await showAllPages(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1',

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { showAllPages } from './all-pages.js';
 import { writeFile } from 'node:fs/promises';
 
 test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU', async ({ page }, testInfo) => {
@@ -89,6 +90,7 @@ test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU'
 test('sapins : galerie complète, sélection hivernale et réglages conservés', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await showAllPages(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1', JSON.stringify({

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { showAllPages } from './all-pages.js';
 
 test.beforeEach(async ({ page }) => {
+  await showAllPages(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) {

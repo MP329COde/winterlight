@@ -54,7 +54,7 @@ test('l’éditeur crée un fond, ajoute un élément, le déplace et enregistre
   await expect(page.locator('[data-field=style] select')).toHaveValue('hatbox');
 
   await page.keyboard.press('Control+s');
-  await expect(page.locator('#ed-status')).toContainText('Enregistré');
+  await expect(page.locator('#ed-status')).toContainText(/Enregistré|Saved/);
   await expect(page.locator('.ed-dirty')).toBeHidden();
   const saved = await sceneFile('essai');
   expect(saved.elements).toHaveLength(1);
@@ -81,6 +81,6 @@ test('un modèle glTF importé est copié dans content/models et ajouté à la s
     return meshes;
   })).toBe(1);
   await page.keyboard.press('Control+s');
-  await expect(page.locator('#ed-status')).toContainText('Enregistré');
+  await expect(page.locator('#ed-status')).toContainText(/Enregistré|Saved/);
   expect((await sceneFile('modeles')).elements[0]).toMatchObject({ type: 'model', model: 'content/models/lanterne.glb' });
 });

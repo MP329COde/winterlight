@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { showAllPages } from './all-pages.js';
 
 // Fonctions ajoutées : rotation des favoris, personnalisation, mode présentation, économiseur.
 const light = { renderMode: 'realtime', uiMode: 'advanced', language: 'fr', onboarded: true, profile: 'minimal', fps: 10, scale: .35, maxPixels: .5,
@@ -7,6 +8,7 @@ const light = { renderMode: 'realtime', uiMode: 'advanced', language: 'fr', onbo
 const settingsOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('winterlight.settings.v1')));
 
 test.beforeEach(async ({ page }) => {
+  await showAllPages(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(settings => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1', JSON.stringify(settings));
