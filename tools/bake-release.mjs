@@ -11,6 +11,7 @@
 //       publie les boucles valides de --out (crée la Release si besoin)
 //   node tools/bake-release.mjs pull [--out baked] [--all]
 //       télécharge les boucles publiées à jour qui manquent (ou sont périmées) en local
+//   node tools/bake-release.mjs pull --stale-ok   idem, même si la boucle publiée est périmée (publication de secours)
 //   node tools/bake-release.mjs status
 //
 // Nécessite la CLI gh connectée (en CI : GH_TOKEN et GH_REPO). Ne précalcule jamais :
@@ -121,12 +122,12 @@ async function push({ out }) {
   console.log(`${ids.length} boucle(s) publiée(s) dans la Release ${TAG} : ${ids.join(', ')}`);
 }
 
-async function pull({ out, all, extra }) {
+async function pull({ out, all, extra, staleOk = false }) {
   const remote = await remoteManifests();
   if (!Object.keys(remote).length) throw new Error(`Aucune boucle publiée (Release ${TAG}) : lancez le workflow « Précalcul » ou npm run bake.`);
   const remoteStale = new Set(await staleAgainst(remote, extra));
   const localStale = new Set(bake(['--stale', '--out', out, ...extra]).split('\n').map(line => line.trim()).filter(Boolean));
-  const wanted = Object.keys(remote).filter(id => !remoteStale.has(id) && (all || localStale.has(id)));
+  const wanted = Object.keys(remote).filter(id => (staleOk || !remoteStale.has(id)) && (all || localStale.has(id)));
   const missing = [...localStale].filter(id => !wanted.includes(id));
   await mkdir(out, { recursive: true });
   if (wanted.length) {
@@ -152,7 +153,8 @@ async function main() {
   const { values } = parseArgs({ args: split >= 0 ? rest.slice(0, split) : rest, options: {
     out: { type: 'string', default: 'baked' },
     shards: { type: 'string', default: '7' },
-    all: { type: 'boolean', default: false }
+    all: { type: 'boolean', default: false },
+    'stale-ok': { type: 'boolean', default: false }
   } });
   const out = resolve(root, values.out);
   if (command === 'plan') {
@@ -160,7 +162,7 @@ async function main() {
     if (!(Number.isInteger(shards) && shards > 0)) throw new Error(`--shards invalide : ${values.shards}`);
     console.log(JSON.stringify(await plan({ shards, extra, all: values.all })));
   } else if (command === 'push') await push({ out });
-  else if (command === 'pull') await pull({ out, all: values.all, extra });
+  else if (command === 'pull') await pull({ out, all: values.all, extra, staleOk: values['stale-ok'] });
   else if (command === 'status') {
     const remote = await remoteManifests();
     const stale = await staleAgainst(remote, extra);

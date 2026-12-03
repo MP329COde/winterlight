@@ -21,6 +21,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      allow_stale:
+        description: Publication de secours — accepter les boucles précalculées même périmées
+        type: boolean
+        default: false
   # Enchaîne seul après un « Précalcul » lancé à la main et réussi (rien à faire en local).
   workflow_run:
     workflows: ['Précalcul']
@@ -63,7 +68,14 @@ jobs:
             exit 1
           fi
       - name: Boucles publiées par le précalcul manuel, toutes à jour
+        env:
+          ALLOW_STALE: ${{ inputs.allow_stale }}
         run: |
+          if [ "$ALLOW_STALE" = "true" ]; then
+            echo "::warning::Publication de secours : boucles précalculées reprises même si périmées."
+            node tools/bake-release.mjs pull --out baked --stale-ok
+            exit 0
+          fi
           if ! node tools/bake-release.mjs pull --out baked || ! node tools/bake.mjs --check; then
             echo "::error title=Précalcul manquant::Lancez d'abord le workflow « Précalcul » (Actions → Précalcul → Run workflow), puis relancez la publication."
             exit 1
