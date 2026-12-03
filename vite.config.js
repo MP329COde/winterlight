@@ -20,7 +20,14 @@ export function servePath(root, url) {
 function bakedMiddleware(req, res, next) {
   if (!req.url?.startsWith('/baked/')) return next();
   const file = servePath(BAKED, req.url);
-  if (!file || !existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
+  if (!file || !existsSync(file) || !statSync(file).isFile()) {
+    // Sans précalcul (CI, premier lancement) : index vide plutôt qu'une erreur 404 dans la console du navigateur.
+    if (file && file === join(BAKED, 'index.json')) {
+      res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-cache');
+      res.end(JSON.stringify({ format: 2, entries: [] })); return;
+    }
+    res.statusCode = 404; res.end(); return;
+  }
   const size = statSync(file).size;
   res.setHeader('Content-Type', TYPES[extname(file)] || 'application/octet-stream');
   res.setHeader('Accept-Ranges', 'bytes');

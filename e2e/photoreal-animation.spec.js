@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('winterlight.settings.v1',
-    JSON.stringify({ renderMode: 'realtime', language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', fireQuality: 'low', scale: .5, bloom: false, shadows: false })));
+    JSON.stringify({ renderMode: 'realtime', uiMode: 'advanced', language: 'fr', onboarded: true, textureQuality: 'low', treeQuality: 'low', fireQuality: 'low', scale: .5, bloom: false, shadows: false })));
 });
 
 test('les seize compositions rendent leurs éléments sans erreurs de shader ni fond photographique', async ({ page }) => {

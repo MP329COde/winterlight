@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Fonctions ajoutées : rotation des favoris, personnalisation, mode présentation, économiseur.
-const light = { renderMode: 'realtime', language: 'fr', onboarded: true, profile: 'minimal', fps: 10, scale: .35, maxPixels: .5,
+const light = { renderMode: 'realtime', uiMode: 'advanced', language: 'fr', onboarded: true, profile: 'minimal', fps: 10, scale: .35, maxPixels: .5,
   particles: 0, shadows: false, fireQuality: 'low', treeQuality: 'low', bloom: false, ao: false, antialias: 'off',
   shadowQuality: 'low', textureQuality: 'low' };
 const settingsOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('winterlight.settings.v1')));

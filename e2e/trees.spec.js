@@ -92,7 +92,7 @@ test('sapins : galerie complète, sélection hivernale et réglages conservés',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1', JSON.stringify({
-      renderMode: 'realtime', language: 'fr', onboarded: true, scene: 'tree', treeQuality: 'low', textureQuality: 'low',
+      renderMode: 'realtime', uiMode: 'advanced', language: 'fr', onboarded: true, scene: 'tree', treeQuality: 'low', textureQuality: 'low',
       scale: .5, ao: false, bloom: false, shadows: false, treeOrnaments: false, lights: false, treeSnow: false, landscapeTrees: false
     }));
   });
