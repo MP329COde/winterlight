@@ -10,6 +10,8 @@ export default defineConfig({
   timeout: process.env.CI ? 240000 : 120000,
   // Rendu logiciel sur machine partagée : un test sur dix échoue au hasard du chargement.
   retries: process.env.CI ? 1 : 0,
+  // En CI, chaque test est réparti individuellement entre les machines (app.spec.js à lui seul en compte 37).
+  fullyParallel: !!process.env.CI,
   expect: { timeout: 20000 },
   use: {
     baseURL: `http://127.0.0.1:${port}`,
