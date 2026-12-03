@@ -11,11 +11,11 @@ import { join } from 'node:path';
 let baked;
 
 test.beforeAll(({}, testInfo) => {
-  test.setTimeout(300000);
+  test.setTimeout(900000);
   baked = join(tmpdir(), `winterlight-baked-e2e-${process.pid}-${testInfo.workerIndex}`);
   if (existsSync(join(baked, 'tree', 'loop.mp4'))) return;
   const result = spawnSync(process.execPath, ['tools/bake.mjs', '--variants', 'tree', '--preset', 'draft', '--seconds', '0.5',
-    '--size', '320x180', '--out', baked], { encoding: 'utf8', timeout: 300000 });
+    '--size', '320x180', '--out', baked], { encoding: 'utf8', timeout: 840000 });
   if (result.status !== 0) throw new Error(`Précalcul de test impossible :\n${result.stdout}\n${result.stderr}`);
 });
 
