@@ -15,7 +15,7 @@ on:
     inputs:
       shards:
         description: Machines en parallèle (au plus)
-        default: '7'
+        default: '22'
       force:
         description: Tout recalculer, même les boucles à jour
         type: boolean
