@@ -30,14 +30,14 @@ jobs:
           test -s test-results/baked-smoke/tree/loop.mp4 && test -s test-results/baked-smoke/tree/poster.webp
           "$(node -p "require('ffmpeg-static')")" -v error -i test-results/baked-smoke/tree/loop.mp4 -f null -
 
-  # Les tests e2e rendent en logiciel (SwiftShader) : répartis sur 6 machines pour tenir en un quart d'heure.
+  # Les tests e2e rendent en logiciel (SwiftShader) : répartis sur 8 machines pour tenir en un quart d'heure.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +46,7 @@ jobs:
           cache: npm
       - run: node tools/ci-install.mjs
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/6
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -9,12 +9,14 @@ import { join } from 'node:path';
 // diffuse sans jamais rien précalculer elle-même. Un dossier par worker, hors de
 // test-results/ que Playwright nettoie.
 let baked;
+// Un seul worker précalcule la boucle de test (deux en parallèle doublaient le temps de rendu logiciel).
+test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(({}, testInfo) => {
   test.setTimeout(900000);
   baked = join(tmpdir(), `winterlight-baked-e2e-${process.pid}-${testInfo.workerIndex}`);
   if (existsSync(join(baked, 'tree', 'loop.mp4'))) return;
-  const result = spawnSync(process.execPath, ['tools/bake.mjs', '--variants', 'tree', '--preset', 'draft', '--seconds', '0.5',
+  const result = spawnSync(process.execPath, ['tools/bake.mjs', '--variants', 'tree', '--preset', 'draft', '--seconds', '0.25',
     '--size', '320x180', '--out', baked], { encoding: 'utf8', timeout: 840000 });
   if (result.status !== 0) throw new Error(`Précalcul de test impossible :\n${result.stdout}\n${result.stderr}`);
 });
@@ -100,7 +102,7 @@ test('le mode photographique diffuse la boucle livrée, cadencée par la vidéo'
   expect(played.source).toBe('ci');
   expect(played.exact).toBe(true);
   expect(played.states).not.toContain('baking');
-  expect(played.manifest).toMatchObject({ camera: 'fixed', video: 'loop.mp4', codec: 'avc1', frames: 12 });
+  expect(played.manifest).toMatchObject({ camera: 'fixed', video: 'loop.mp4', codec: 'avc1', frames: 6 });
   expect(played.stats).toMatchObject({ state: 'ready', source: 'ci', exact: true, width: played.manifest.width });
   expect(played.lit).toBe(true);
   expect(played.timeMoved).toBe(true);
