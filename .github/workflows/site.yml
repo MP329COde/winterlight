@@ -1,0 +1,32 @@
+name: Site
+
+# Construit le site (pages, médias, démo de l'application) et le publie sur GitHub Pages
+# (branche gh-pages du dépôt de distribution), sans rien construire en local.
+# Lancement : Actions → Site → Run workflow (ou `gh workflow run site.yml`).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WINTERLIGHT_SKIP_BAKE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node tools/ci-install.mjs
+      # Boucles précalculées de la démo : celles de la Release « baked-loops », même périmées.
+      - run: node tools/bake-release.mjs pull --out baked --stale-ok
+      - name: Construction et publication
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: node tools/deploy-site.mjs

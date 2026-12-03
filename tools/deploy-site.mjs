@@ -19,7 +19,7 @@ try {
   run('git', ['init', '-q', '-b', 'gh-pages'], work);
   run('git', ['add', '-A'], work);
   run('git', ['-c', 'user.name=Winterlight', '-c', 'user.email=site@winterlight.invalid', 'commit', '-q', '-m', 'Site Winterlight'], work);
-  run('git', ['push', '-q', '--force', `https://github.com/${repo}.git`, 'gh-pages'], work);
+  run('git', ['push', '-q', '--force', process.env.RELEASES_TOKEN ? `https://x-access-token:${process.env.RELEASES_TOKEN}@github.com/${repo}.git` : `https://github.com/${repo}.git`, 'gh-pages'], work);
   // Active GitHub Pages sur gh-pages (sans effet s'il l'est déjà).
   spawnSync('gh', ['api', '-X', 'POST', `repos/${repo}/pages`, '-f', 'source[branch]=gh-pages', '-f', 'source[path]=/'], { stdio: 'ignore' });
   const [owner, name] = repo.split('/');
