@@ -619,7 +619,9 @@ function fineTuneControl(family, key, rule) {
     reset.addEventListener('click', () => setDecorOverride(family, key, undefined));
     head.append(input, reset);
     entry.input = input; entry.reset = reset;
-    entry.sync = () => { input.value = current(); reset.disabled = !(key in (settings.decorOverrides?.[family] ?? {})); };
+    // Le bouton « Valeur d'origine » suit l'état réel même quand le sélecteur garde le focus (sinon il restait grisé).
+    entry.syncReset = () => { reset.disabled = !(key in (settings.decorOverrides?.[family] ?? {})); };
+    entry.sync = () => { input.value = current(); entry.syncReset(); };
   } else if (rule.integer) {
     const input = document.createElement('input');
     input.type = 'number'; input.min = rule.min; input.max = rule.max; input.step = 1;
@@ -670,7 +672,7 @@ function renderFineTune(visible) {
     const overridden = Object.keys(settings.decorOverrides?.[family] ?? {}).length > 0;
     reset.disabled = !overridden;
     for (const entry of controls) {
-      if (document.activeElement !== entry.input) entry.sync();
+      if (document.activeElement !== entry.input) entry.sync(); else entry.syncReset?.();
     }
   }
 }
