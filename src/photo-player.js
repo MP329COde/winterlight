@@ -235,12 +235,22 @@ export class PhotoPlayer {
   }
 
   // Présente brièvement la vidéo (muette) pour forcer le décodage de la première image, puis revient au début.
+  // La pause a lieu DANS le rappel de l'image présentée, avant que ready() ne rende la main : sinon elle pouvait
+  // survenir après le démarrage de la lecture et figer la boucle.
   async firstFrame(video, index) {
     if (!canFrameCallback) return;
     await new Promise(resolve => {
-      const timer = setTimeout(resolve, 4000);
-      video.requestVideoFrameCallback(() => { clearTimeout(timer); this.presented[index] = true; resolve(); });
-      video.play().then(() => { video.pause(); video.currentTime = 0; }).catch(() => {});
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        video.pause();
+        try { video.currentTime = 0; } catch { /* vidéo pas encore positionnable */ }
+        resolve();
+      };
+      const timer = setTimeout(finish, 4000);
+      video.requestVideoFrameCallback(() => { this.presented[index] = true; finish(); });
+      video.play().catch(finish);
     });
   }
 

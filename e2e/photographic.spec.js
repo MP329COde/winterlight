@@ -112,14 +112,15 @@ test('le mode photographique diffuse la boucle livrée, cadencée par la vidéo'
   expect(played.pausedAfterStop).toBe(true);
 });
 
-test('des réglages non livrés diffusent la boucle la plus proche et le signalent', async ({ page }) => {
+test('des réglages absents de la boucle livrée passent en temps réel et le signalent', async ({ page }) => {
   test.setTimeout(120000);
   await serveBaked(page);
   await openFixture(page);
+  // Une boucle précalculée ne peut pas montrer ce réglage : le rendu bascule en temps réel (jamais d'image qui l'ignore).
   const played = await playIn(page, { ornamentPalette: 'nordic' });
-  expect(played.state).toBe('ready');
-  expect(played.exact).toBe(false);
-  expect(played.stats.exact).toBe(false);
+  expect(played.state).toBe('unavailable');
+  expect(played.stats.reason).toBe('custom');
+  expect(played.realtimeAdvanced).toBe(true);
 });
 
 test('sans boucle livrée, l’application reste en temps réel sans rien précalculer', async ({ page }) => {

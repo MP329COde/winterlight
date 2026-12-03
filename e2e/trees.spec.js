@@ -3,7 +3,7 @@ import { showAllPages } from './all-pages.js';
 import { writeFile } from 'node:fs/promises';
 
 test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU', async ({ page }, testInfo) => {
-  test.setTimeout(240000);
+  test.setTimeout(720000); // 42 sapins rendus en logiciel (SwiftShader) : lent sur une machine partagée
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
