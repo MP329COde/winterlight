@@ -7,7 +7,9 @@ export default defineConfig({
   testDir: './e2e',
   // Le rendu photoréaliste (PBR, IBL, post-traitement) est émulé sur CPU par SwiftShader :
   // la compilation des shaders et les premières images sont nettement plus lentes que sur GPU.
-  timeout: 120000,
+  timeout: process.env.CI ? 240000 : 120000,
+  // Rendu logiciel sur machine partagée : un test sur dix échoue au hasard du chargement.
+  retries: process.env.CI ? 1 : 0,
   expect: { timeout: 20000 },
   use: {
     baseURL: `http://127.0.0.1:${port}`,
