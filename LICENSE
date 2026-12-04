@@ -1,59 +1,95 @@
-Licence Winterlight — code consultable, usage personnel
-Version 1.0 — décembre 2026
+Required Notice: Copyright (c) 2026 MP329COde (https://github.com/MP329COde/winterlight)
 
-Copyright (c) 2026 MP329COde. Tous droits réservés, sous réserve des autorisations ci-dessous.
+Winterlight est publié sous la licence PolyForm Noncommercial 1.0.0 (texte officiel ci-dessous, inchangé).
+En résumé (le texte anglais ci-dessous fait foi) :
+  - vous pouvez utiliser, copier, modifier et partager Winterlight, et vous en servir comme base de
+    développement, à toute fin NON COMMERCIALE (usage personnel, étude, loisir, recherche, associations,
+    établissements d'enseignement, organisations à but non lucratif) ;
+  - vous ne pouvez PAS le vendre, le louer, l'intégrer à un produit, un service ou une offre payants,
+    ni en tirer un revenu (abonnement, publicité, dons conditionnant l'accès) sans accord écrit préalable ;
+  - toute personne à qui vous le transmettez doit recevoir cette licence et la mention « Required Notice » ci-dessus.
+Autorisation commerciale : https://github.com/MP329COde/winterlight-releases/issues
 
-Le « Logiciel » désigne le code source, les scènes, modèles, textures, sons, images, polices
-modifiées, la documentation et les installateurs de Winterlight publiés par MP329COde, ainsi que
-toute œuvre qui en est dérivée, en tout ou partie.
+Éléments sous d'autres licences : three.js (MIT), Tauri (MIT / Apache-2.0), polices Inter, Cormorant Garamond
+et JetBrains Mono (SIL Open Font License). Les créations de la bibliothèque partagée sont sous CC-BY-4.0 ou
+CC0-1.0, au choix de leur auteur.
 
-1. Ce qui est autorisé
-   a. Télécharger, installer et utiliser gratuitement le Logiciel, à titre personnel ou
-      professionnel interne.
-   b. Consulter, étudier et modifier le code source pour son propre usage, sur ses propres
-      appareils, sans le communiquer à des tiers.
-   c. Créer une copie (« fork ») sur GitHub dans le seul but de proposer des modifications au
-      dépôt officiel (demande de fusion). En proposant une contribution, vous accordez à MP329COde
-      une licence perpétuelle, mondiale, gratuite et irrévocable de l'utiliser, la modifier, la
-      publier et la concéder sous toute licence, et vous garantissez en avoir le droit.
-
-2. Ce qui est interdit, sauf accord écrit préalable de MP329COde
-   a. Publier, republier, distribuer, héberger ou mettre à disposition le Logiciel ou une
-      version modifiée, en tout ou partie, sous forme de code source ou compilée, hors du dépôt
-      officiel et des copies prévues à l'article 1.c.
-   b. Vendre, louer, concéder sous licence, monnayer le Logiciel ou une version modifiée, ou
-      l'intégrer à un produit, une application, un service ou une offre payants, y compris
-      par abonnement, publicité ou dons conditionnant l'accès.
-   c. Publier sous un autre nom une application, un site ou un service qui reprend le
-      Logiciel, ses scènes, ses modèles, son interface ou son identité visuelle.
-   d. Retirer ou modifier les mentions de droits d'auteur et la présente licence.
-
-3. Éléments sous d'autres licences
-   Les bibliothèques et ressources de tiers (par exemple three.js, Tauri, les polices sous
-   licence SIL Open Font License) restent régies par leur propre licence. Les créations
-   publiées dans la bibliothèque partagée le sont sous la licence choisie par leur auteur
-   (CC-BY-4.0 ou CC0-1.0).
-
-4. Fin des droits
-   Toute violation de la présente licence met fin automatiquement aux autorisations qu'elle
-   accorde. Vous devez alors cesser d'utiliser et supprimer les copies modifiées du Logiciel.
-
-5. Absence de garantie
-   Le Logiciel est fourni « tel quel », sans garantie d'aucune sorte. MP329COde ne saurait être
-   tenu responsable d'aucun dommage lié à son utilisation.
-
-6. Droit applicable
-   La présente licence est régie par le droit français.
-
-Pour toute demande d'autorisation (redistribution, usage commercial) : ouvrez un ticket sur
-https://github.com/MP329COde/winterlight-releases/issues
+Contributions : en proposant une modification au dépôt officiel, vous accordez à MP329COde une licence
+perpétuelle, mondiale, gratuite et irrévocable de l'utiliser, la modifier, la publier et la concéder sous
+toute licence, et vous garantissez en avoir le droit.
 
 ---------------------------------------------------------------------------------------------
-English summary (the French text above prevails)
 
-Source-available, personal-use licence. You may download and use Winterlight for free, read
-and modify its source code for your own private use, and fork it on GitHub only to propose
-changes to the official repository (contributions are licensed to MP329COde). You may NOT
-publish, redistribute, host, sell, rent, sublicense or otherwise commercialise the software or
-any modified version, in whole or in part, nor release it under another name, without prior
-written permission. Third-party components keep their own licences. No warranty.
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

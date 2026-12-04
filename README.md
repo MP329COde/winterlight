@@ -48,7 +48,7 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 | **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
 | **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
 | **Confidentialité** | Ni compte, ni publicité, ni mesure d’audience. Seules la recherche de mise à jour et la bibliothèque contactent GitHub. |
-| **Licence** | Code consultable, modifiable pour un usage personnel ; republication et revente interdites ([LICENSE](LICENSE)). |
+| **Licence** | PolyForm Noncommercial 1.0.0 : utilisable, modifiable et réutilisable sans but lucratif ; vente et usage commercial interdits ([LICENSE](LICENSE)). |
 
 ## Aperçu
 
@@ -423,15 +423,14 @@ Pour signaler un problème : dans l’application, **À propos › Assistance et
 
 ## Licence
 
-Copyright © 2026 MP329COde. Winterlight est publié sous une **licence de code consultable** ([LICENSE](LICENSE)) :
+Copyright © 2026 MP329COde. Winterlight est publié sous la licence **[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)** ([LICENSE](LICENSE)) :
 
 - ✅ utiliser l’application gratuitement ;
-- ✅ lire et modifier le code pour son usage personnel ;
-- ✅ créer un fork sur GitHub pour proposer des contributions au dépôt officiel ;
-- ❌ republier, redistribuer ou héberger le logiciel ou une version modifiée ;
-- ❌ le vendre, le louer ou l’intégrer à une offre payante ;
-- ❌ le publier sous un autre nom.
+- ✅ lire, modifier, copier et partager le code, et s’en servir comme base de développement, **sans but lucratif** ;
+- ✅ proposer des contributions au dépôt officiel ;
+- ❌ le vendre, le louer ou l’intégrer à un produit, un service ou une offre payants (abonnement, publicité, dons conditionnant l’accès) ;
+- ❌ retirer la mention de droits d’auteur et la licence.
 
-Pour toute autorisation (redistribution, usage commercial) : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
+Il s’agit d’une licence « source disponible » et non d’une licence open source au sens de l’OSI, puisqu’elle exclut l’usage commercial. Pour toute autorisation commerciale : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
 
 Les composants tiers gardent leur licence : three.js (MIT), Tauri (MIT / Apache-2.0), polices Inter, Cormorant Garamond et JetBrains Mono (SIL Open Font License ; Cormorant Garamond légèrement modifiée, voir `tools/fonts/`). Les créations de la bibliothèque partagée sont sous CC-BY-4.0 ou CC0-1.0, au choix de leur auteur.
