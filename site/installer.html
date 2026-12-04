@@ -51,10 +51,13 @@
       <article class="platform" id="windows" data-os="windows">
         <div class="os"><h2>Windows</h2><span class="you">Votre système</span></div>
         <ol>
-          <li><span>Téléchargez l’installateur <code>.exe</code> (ou <code>.msi</code>) et lancez-le.</span></li>
-          <li><span>SmartScreen affiche « Windows a protégé votre ordinateur » : cliquez sur <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</span></li>
+          <li><span>Téléchargez <code>Winterlight_…_x64-setup.exe</code> (ou le <code>.msi</code>). Si le navigateur signale un fichier « peu téléchargé », choisissez <strong>Conserver</strong>.</span></li>
+          <li><span>Double-cliquez dessus. Si Windows affiche « Windows a protégé votre ordinateur » : cliquez sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>.</span></li>
+          <li><span>Pas de bouton « Exécuter quand même » ? Faites un clic droit sur le fichier › <strong>Propriétés</strong>, cochez <strong>Débloquer</strong> en bas de l’onglet Général, validez, puis relancez-le.</span></li>
+          <li><span>Autre possibilité, dans PowerShell : <code>Unblock-File "$HOME\Downloads\Winterlight*.exe"</code>, puis lancez l’installateur.</span></li>
           <li><span>Winterlight démarre dans la zone de notification ; activez le fond depuis l’application.</span></li>
         </ol>
+        <p class="muted" style="margin:10px 0 0;font-size:.9em">Windows 11 avec « Contrôle intelligent des applications » activé peut refuser tout fichier non signé : désactivez-le dans Sécurité Windows › Contrôle des applications et du navigateur, ou utilisez l’installation par <code>winget</code> quand elle sera disponible.</p>
         <a class="button ghost" href="https://github.com/MP329COde/winterlight-releases/releases/latest" data-download-os="windows">Télécharger pour Windows <small class="muted"></small></a>
       </article>
       <article class="platform" id="linux" data-os="linux">
