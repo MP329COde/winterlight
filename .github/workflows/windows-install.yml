@@ -1,0 +1,59 @@
+name: Installation Windows
+run-name: Installation Windows ${{ inputs.tag }}
+
+# Installe réellement l'installateur publié sur un Windows propre : installation silencieuse,
+# démarrage de l'application, désinstallation. Appelé par la Publication, ou lancé à la main.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Étiquette de la version à tester (par exemple v0.4.1)
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows-install-test:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Télécharger l'installateur publié
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          gh release download $env:TAG -R MP329COde/winterlight-releases -p "Winterlight_${version}_x64-setup.exe" -D installer
+          Get-FileHash installer\*.exe -Algorithm SHA256 | Format-List
+      - name: Installer en silence
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem installer\*.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "L'installateur a quitté avec le code $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Winterlight" -Filter *.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'uninst' } | Select-Object -First 1
+          if (-not $exe) { throw 'Aucun exécutable installé dans %LOCALAPPDATA%\Winterlight' }
+          "Installé : $($exe.FullName)"
+          "APP_EXE=$($exe.FullName)" | Out-File -Append $env:GITHUB_ENV
+      - name: Démarrer l'application
+        shell: pwsh
+        run: |
+          $proc = Start-Process $env:APP_EXE -PassThru
+          Start-Sleep -Seconds 20
+          if ($proc.HasExited) { throw "L'application s'est arrêtée au démarrage (code $($proc.ExitCode))" }
+          "L'application tourne (PID $($proc.Id))"
+          Stop-Process -Id $proc.Id -Force
+      - name: Désinstaller
+        shell: pwsh
+        run: |
+          $un = Get-ChildItem "$env:LOCALAPPDATA\Winterlight" -Filter 'uninstall*.exe' -Recurse | Select-Object -First 1
+          if (-not $un) { throw 'Désinstallateur introuvable' }
+          Start-Process $un.FullName -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+          if (Test-Path $env:APP_EXE) { throw "L'application est toujours présente après la désinstallation" }
