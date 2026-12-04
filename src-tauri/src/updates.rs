@@ -41,8 +41,29 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin_update
     tauri_plugin_updater::Builder::new().build()
 }
 
-/// Linux : seules les AppImage peuvent se remplacer elles-mêmes.
+/// Windows : vrai si l'application tourne dans un paquet MSIX (Microsoft Store). Le Store gère alors
+/// seul les mises à jour, et le dossier d'installation est en lecture seule.
+#[cfg(windows)]
+fn packaged() -> bool {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
+    }
+    // APPMODEL_ERROR_NO_PACKAGE (15700) : processus sans identité de paquet, c'est-à-dire installé classiquement.
+    let mut length: u32 = 0;
+    unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) != 15700 }
+}
+
+#[cfg(not(windows))]
+fn packaged() -> bool {
+    false
+}
+
+/// Linux : seules les AppImage peuvent se remplacer elles-mêmes. Version du Microsoft Store : mise à jour par le Store.
 pub fn available() -> bool {
+    if packaged() {
+        return false;
+    }
     !cfg!(target_os = "linux") || std::env::var_os("APPIMAGE").is_some()
 }
 

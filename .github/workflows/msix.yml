@@ -1,0 +1,130 @@
+name: Paquet Microsoft Store
+run-name: Paquet MSIX ${{ inputs.tag }}
+
+# Fabrique le paquet MSIX du Microsoft Store à partir de l'installateur déjà publié (aucune recompilation),
+# puis l'installe pour de vrai sur un Windows propre (paquet signé par un certificat de test) :
+# installation, démarrage, désinstallation. Le paquet NON signé, à déposer dans le Centre des partenaires,
+# est le fichier du livrable « winterlight-msix-store » : Microsoft le signe lui-même, donc Windows ne le bloque pas.
+#
+# Variables du dépôt (Settings › Variables) à renseigner avec les valeurs du Centre des partenaires :
+#   MSIX_IDENTITY_NAME       ex. 12345MP329COde.Winterlight   (Gestion des produits › Identité du produit)
+#   MSIX_PUBLISHER           ex. CN=XXXXXXXX-XXXX-...          (idem)
+#   MSIX_PUBLISHER_DISPLAY   ex. MP329COde
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Étiquette de la version à empaqueter (par exemple v0.4.1)
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag }}
+      IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME || 'MP329COde.Winterlight' }}
+      PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=MP329COde' }}
+      PUBLISHER_DISPLAY: ${{ vars.MSIX_PUBLISHER_DISPLAY || 'MP329COde' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraire l'application de l'installateur publié
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          gh release download $env:TAG -R MP329COde/winterlight-releases -p "Winterlight_${version}_x64-setup.exe" -D installer
+          & "C:\Program Files\7-Zip\7z.exe" x (Get-ChildItem installer\*.exe).FullName -oextract -y | Out-Null
+          Get-ChildItem extract -Recurse | Select-Object -First 60 | ForEach-Object { $_.FullName.Substring((Resolve-Path extract).Path.Length) }
+          $exe = Get-ChildItem extract -Recurse -Filter winterlight.exe | Select-Object -First 1
+          if (-not $exe) { throw 'winterlight.exe introuvable dans l''installateur' }
+          $root = $exe.DirectoryName
+          New-Item -ItemType Directory pkg\Assets -Force | Out-Null
+          Get-ChildItem $root | Where-Object { $_.Name -notmatch '^(\$PLUGINSDIR|\[NSIS\]\.nsi|uninstall\.exe)$' } | Copy-Item -Destination pkg -Recurse -Force
+          Copy-Item src-tauri\icons\Square*.png, src-tauri\icons\StoreLogo.png pkg\Assets
+          "VERSION=$version.0" | Out-File -Append $env:GITHUB_ENV
+      - name: Manifeste du paquet
+        shell: pwsh
+        run: |
+          $v = $env:VERSION
+          if ($v -notmatch '^\d+\.\d+\.\d+\.0$') { throw "Version MSIX invalide : $v (la 4e partie doit être 0)" }
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+                   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+                   IgnorableNamespaces="uap rescap">
+            <Identity Name="$env:IDENTITY_NAME" Publisher="$env:PUBLISHER" Version="$v" ProcessorArchitecture="x64" />
+            <Properties>
+              <DisplayName>Winterlight</DisplayName>
+              <PublisherDisplayName>$env:PUBLISHER_DISPLAY</PublisherDisplayName>
+              <Logo>Assets\StoreLogo.png</Logo>
+            </Properties>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+            </Dependencies>
+            <Resources>
+              <Resource Language="fr-FR" />
+              <Resource Language="en-US" />
+            </Resources>
+            <Applications>
+              <Application Id="Winterlight" Executable="winterlight.exe" EntryPoint="Windows.FullTrustApplication">
+                <uap:VisualElements DisplayName="Winterlight" Description="Fonds d'écran d'hiver animés en 3D"
+                                    BackgroundColor="transparent"
+                                    Square150x150Logo="Assets\Square150x150Logo.png"
+                                    Square44x44Logo="Assets\Square44x44Logo.png" />
+              </Application>
+            </Applications>
+            <Capabilities>
+              <rescap:Capability Name="runFullTrust" />
+            </Capabilities>
+          </Package>
+          "@ | Set-Content pkg\AppxManifest.xml -Encoding utf8
+      - name: Empaqueter
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          "makeappx : $($makeappx.FullName)"
+          New-Item -ItemType Directory out -Force | Out-Null
+          & $makeappx.FullName pack /d pkg /p out\Winterlight_store.msix /o
+          if ($LASTEXITCODE -ne 0) { throw 'makeappx a échoué' }
+          "SIGNTOOL=$((Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1).FullName)" | Out-File -Append $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winterlight-msix-store
+          path: out/Winterlight_store.msix
+          retention-days: 90
+      - name: Signer avec un certificat de test
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $env:PUBLISHER -KeyUsage DigitalSignature -FriendlyName 'Winterlight test' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+          Copy-Item out\Winterlight_store.msix out\Winterlight_test.msix
+          & $env:SIGNTOOL sign /fd SHA256 /sha1 $cert.Thumbprint out\Winterlight_test.msix
+          if ($LASTEXITCODE -ne 0) { throw 'signtool a échoué' }
+      - name: Installer et démarrer le paquet
+        shell: pwsh
+        run: |
+          Add-AppxPackage -Path out\Winterlight_test.msix
+          $pkg = Get-AppxPackage -Name $env:IDENTITY_NAME
+          if (-not $pkg) { throw 'Paquet non installé' }
+          "Installé : $($pkg.PackageFullName)"
+          Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Winterlight"
+          Start-Sleep -Seconds 25
+          $proc = Get-Process winterlight -ErrorAction SilentlyContinue
+          if (-not $proc) { throw "L'application ne tourne pas après le démarrage du paquet" }
+          "L'application tourne dans le paquet (PID $($proc.Id))"
+          $proc | Stop-Process -Force
+      - name: Désinstaller
+        shell: pwsh
+        run: |
+          Get-AppxPackage -Name $env:IDENTITY_NAME | Remove-AppxPackage
+          if (Get-AppxPackage -Name $env:IDENTITY_NAME) { throw 'Le paquet est toujours installé' }
