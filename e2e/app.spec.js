@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { showAllPages } from './all-pages.js';
 
 test.beforeEach(async ({ page }) => {
+  await showAllPages(page);
+  // Sans animation, le rendu logiciel ne sature plus le fil principal (les vérifications de Playwright n'aboutissaient pas) ;
+  // les tests qui ont besoin du mouvement le réactivent explicitement.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     let settings = {};
     try { settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {}; } catch {}
