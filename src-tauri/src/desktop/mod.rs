@@ -328,8 +328,8 @@ pub fn span_rect(rects: &[Rect]) -> Option<Rect> {
 pub fn wallpaper_query(info: &MonitorInfo, span: Rect) -> String {
     let screen = Rect::of(info);
     format!(
-        "wallpaper=1&monitor={}&screen={}&vx={:.2}&vy={:.2}&vw={:.2}&vh={:.2}&sx={:.2}&sy={:.2}&sw={:.2}&sh={:.2}",
-        info.index,
+        "wallpaper=1&platform={}&monitor={}&screen={}&vx={:.2}&vy={:.2}&vw={:.2}&vh={:.2}&sx={:.2}&sy={:.2}&sw={:.2}&sh={:.2}",
+        std::env::consts::OS, info.index,
         percent_encode(&info.id),
         screen.x, screen.y, screen.w, screen.h,
         span.x, span.y, span.w, span.h
@@ -488,7 +488,7 @@ mod tests {
         let query = wallpaper_query(&second, span);
         assert_eq!(
             query,
-            "wallpaper=1&monitor=1&screen=%C3%89cran%20%232&vx=1920.00&vy=-200.00&vw=1920.00&vh=1080.00&sx=0.00&sy=-200.00&sw=3200.00&sh=1280.00"
+            format!("wallpaper=1&platform={}&monitor=1&screen=%C3%89cran%20%232&vx=1920.00&vy=-200.00&vw=1920.00&vh=1080.00&sx=0.00&sy=-200.00&sw=3200.00&sh=1280.00", std::env::consts::OS)
         );
     }
 }

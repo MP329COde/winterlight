@@ -242,6 +242,7 @@ fn main() {
         .plugin(updates::plugin())
         .manage(Desktop::default())
         .manage(sync::WallpaperSettings::default())
+        .manage(still::StillState::default())
         .manage(updates::Pending::default())
         .manage(screensaver::Screensaver::default())
         .setup(move |app| {

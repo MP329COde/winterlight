@@ -4,14 +4,14 @@
 use super::Support;
 use std::ptr::null_mut;
 use tauri::{AppHandle, Monitor, WebviewWindow};
-use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, TRUE};
+use windows_sys::Win32::Foundation::{GetLastError, SetLastError, HWND, LPARAM, POINT, TRUE};
 use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::UI::Shell::{
     SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowExW, FindWindowW, GetWindowLongPtrW, SendMessageTimeoutW, SetParent,
+    EnumWindows, FindWindowExW, FindWindowW, GetParent, GetWindowLongPtrW, SendMessageTimeoutW, SetParent,
     SetWindowLongPtrW, SetWindowPos, SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE, SMTO_NORMAL,
     SPI_GETDESKWALLPAPER, SPI_SETDESKWALLPAPER, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW,
     WS_CAPTION, WS_CHILD, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
@@ -81,7 +81,8 @@ pub fn attach(window: &WebviewWindow, _monitor: &Monitor) -> Result<(), String> 
         let ex = GetWindowLongPtrW(handle, GWL_EXSTYLE) as u32;
         let ex = (ex & !WS_EX_APPWINDOW) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         SetWindowLongPtrW(handle, GWL_EXSTYLE, ex as isize);
-        if SetParent(handle, layer).is_null() {
+        SetLastError(0);
+        if SetParent(handle, layer).is_null() && GetLastError() != 0 {
             return Err("Impossible d’attacher la fenêtre au bureau.".into());
         }
     }
@@ -91,7 +92,10 @@ pub fn attach(window: &WebviewWindow, _monitor: &Monitor) -> Result<(), String> 
 /// Coordonnées physiques converties dans le repère du calque parent.
 pub fn place(window: &WebviewWindow, monitor: &Monitor) -> Result<(), String> {
     let handle = hwnd(window)?;
-    let parent = desktop_layer()?;
+    let parent = unsafe { GetParent(handle) };
+    if parent.is_null() {
+        return Err("La fenêtre n'est plus attachée au bureau.".into());
+    }
     let mut origin = POINT { x: monitor.position().x, y: monitor.position().y };
     unsafe {
         ScreenToClient(parent, &mut origin);

@@ -74,7 +74,7 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard, avec une scène différente par écran si on le souhaite (`wallpaperScenes`).
 - **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
 - **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
-- **Image fixe sur l’écran verrouillé** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation.
+- **Image fixe** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation. Sous Windows, l’image de l’écran verrouillé est distincte et n’est pas modifiée.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).

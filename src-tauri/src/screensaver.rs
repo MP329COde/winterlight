@@ -90,7 +90,8 @@ pub fn begin(app: &AppHandle, standalone: bool) -> Result<(), String> {
         let scale = monitor.scale_factor();
         let position = monitor.position().to_logical::<f64>(scale);
         let size = monitor.size().to_logical::<f64>(scale);
-        let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html?screensaver=1".into()))
+        let url = format!("index.html?screensaver=1&platform={}", std::env::consts::OS);
+        let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
             .title("Winterlight")
             .decorations(false)
             .resizable(false)

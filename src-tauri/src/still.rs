@@ -7,9 +7,13 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 const MAX_BYTES: usize = 40 << 20;
+
+#[derive(Default)]
+pub struct StillState(Mutex<Option<String>>);
 
 fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("still");
@@ -65,10 +69,18 @@ pub fn decode_data_url(url: &str) -> Result<Vec<u8>, String> {
 
 /// Pose l'image (fichier au nom changeant : macOS garde en cache un chemin déjà utilisé).
 #[tauri::command]
-pub fn set_still_wallpaper(app: AppHandle, window: tauri::WebviewWindow, image: String) -> Result<(), String> {
+pub async fn set_still_wallpaper(app: AppHandle, window: tauri::WebviewWindow, image: String, key: String) -> Result<(), String> {
     // Une seule source : la fenêtre du fond de l'écran principal.
     let primary = crate::desktop::primary_wallpaper(&app).map(|w| w.label().to_string());
     if primary.as_deref() != Some(window.label()) {
+        return Ok(());
+    }
+    if key.len() > 4096 {
+        return Err("Clé d'image invalide.".into());
+    }
+    let state = app.state::<StillState>();
+    let mut last_key = state.0.lock().map_err(|e| e.to_string())?;
+    if last_key.as_deref() == Some(&key) {
         return Ok(());
     }
     let bytes = decode_data_url(&image)?;
@@ -87,7 +99,11 @@ pub fn set_still_wallpaper(app: AppHandle, window: tauri::WebviewWindow, image: 
         .unwrap_or(0);
     let path = dir.join(format!("winterlight-{stamp}.jpg"));
     fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-    let result = apply(&app, &path);
+    if let Err(error) = apply(&app, &path) {
+        let _ = fs::remove_file(&path);
+        return Err(error);
+    }
+    *last_key = Some(key);
     // Les anciennes images sont retirées une fois la nouvelle en place.
     if let Ok(entries) = fs::read_dir(&dir) {
         for entry in entries.flatten() {
@@ -97,12 +113,15 @@ pub fn set_still_wallpaper(app: AppHandle, window: tauri::WebviewWindow, image: 
             }
         }
     }
-    result
+    Ok(())
 }
 
 /// Rétablit le fond d'écran d'avant Winterlight.
 #[tauri::command]
-pub fn restore_still_wallpaper(app: AppHandle) -> Result<(), String> {
+pub async fn restore_still_wallpaper(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<StillState>();
+    let mut last_key = state.0.lock().map_err(|e| e.to_string())?;
+    *last_key = None;
     let dir = folder(&app)?;
     let original = dir.join("original.txt");
     let Ok(previous) = fs::read_to_string(&original) else {
