@@ -16,6 +16,7 @@
     "release": "node tools/release.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "bake": "node tools/bake.mjs",
+    "bake:local": "node tools/bake-local.mjs",
     "bake:check": "node tools/bake.mjs --check",
     "bake:pull": "node tools/bake-release.mjs pull",
     "bake:push": "node tools/bake-release.mjs push",
