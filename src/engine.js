@@ -48,13 +48,16 @@ function flakeLook(settings) {
 }
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
-// Textures de la première scène (cheminée, qualité basse, affichage compact) : générées dans les workers
-// pendant que l'interface s'affiche, au lieu de bloquer le fil principal pendant la construction de la
-// scène. Le manifeste (src/startup-textures.json) relève les demandes de texture de cette scène ; s'il ne
-// correspond plus au réglage, les textures absentes sont générées à la construction, comme avant.
+// Textures de la première scène (cheminée, scène par défaut) : générées dans les workers pendant que
+// l'interface s'affiche, au lieu de bloquer le fil principal pendant la construction de la scène (plus
+// d'une seconde au lancement, davantage sur un portable). Le manifeste (src/startup-textures.json) relève
+// les demandes de texture de cette scène en qualité basse ; pour une autre qualité elles sont transposées
+// (planTextures). Ce qui ne correspond pas au réglage est simplement généré à la construction, comme avant.
 export function prefetchStartupTextures(settings) {
-  if (!compactDisplay() || settings.scene !== 'fireplace' || settings.textureQuality !== startupManifest.textureQuality) return Promise.resolve();
-  return prefetchTextures(startupManifest.requests).catch(() => {});
+  if (settings.scene !== 'fireplace') return Promise.resolve();
+  const plan = settings.textureQuality === startupManifest.textureQuality ? startupManifest.requests
+    : planTextures(startupManifest.requests, startupManifest.size, settings.textureQuality);
+  return prefetchTextures(plan).catch(() => {});
 }
 // Réglages de modèle : leur changement peut créer des matériaux (donc des programmes) nouveaux.
 const MODEL_KEYS = [...Object.keys(decorModels), 'treeModel', 'treeStandModel'];
@@ -138,8 +141,11 @@ export class Engine {
   // Les forêts extérieures dépendent du détail des arbres : leur changement reconstruit la scène.
   buildKey(settings) {
     const kind = sceneKind(settings);
-    // Intérieurs : seule la qualité basse change la géométrie (boules, pelage du chat) ; le reste se règle sans reconstruire.
-    const trees = ['forest', 'night', 'cabin'].includes(kind) ? settings.treeQuality : settings.treeQuality === 'low' ? 'low' : '';
+    // Intérieurs : seul le rendu allégé (qualité basse sans post-traitement ni ombres : profils télé, économie,
+    // minimal) change la géométrie (boules, pelage du chat) ; un réglage isolé de la qualité des arbres se règle
+    // sans reconstruire.
+    const trees = ['forest', 'night', 'cabin'].includes(kind) ? settings.treeQuality
+      : settings.treeQuality === 'low' && liteRendering(settings) ? 'lite' : '';
     return [settings.scene, settings.scene === 'photo' ? settings.photoIndex : '', settings.textureQuality, trees].join('|');
   }
 
@@ -1048,13 +1054,15 @@ export class Engine {
     let sum = 0, count = 0;
     for (let i = 0; i < pixels.length; i += 4 * 211) { sum += pixels[i] + pixels[i + 1] + pixels[i + 2]; count += 3; }
     if (sum / count < 4) return null;
-    // Lignes retournées (WebGL part du bas), opacité forcée.
-    const image = new ImageData(width, height), row = width * 4;
-    for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
-    for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
-    // OffscreenCanvas absent avant Safari 16.4 : canevas ordinaire, encodé par toBlob.
-    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
-    canvas.getContext('2d').putImageData(image, 0, 0);
+    // Lignes retournées (WebGL part du bas) par le processeur graphique du canevas 2D plutôt que par une
+    // boucle JavaScript (sur un écran 4K : 8 millions de pixels, un à-coup visible du fond animé), sur fond noir
+    // qui rend l'image opaque. OffscreenCanvas absent avant Safari 16.4 : canevas ordinaire, encodé par toBlob.
+    const make = () => typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
+    const raw = make();
+    raw.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), width, height), 0, 0);
+    const canvas = make(), flip = canvas.getContext('2d');
+    flip.fillStyle = '#000'; flip.fillRect(0, 0, width, height);
+    flip.translate(0, height); flip.scale(1, -1); flip.drawImage(raw, 0, 0);
     const blob = canvas.convertToBlob ? await canvas.convertToBlob({ type: 'image/jpeg', quality })
       : await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (!this.running) this.renderStill();

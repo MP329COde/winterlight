@@ -580,6 +580,8 @@
  "Installation… Winterlight va redémarrer.": "正在安装… Winterlight 将重新启动。",
  "Impossible d’ouvrir la page de téléchargement.": "无法打开下载页面。",
  "Image fixe sur l’écran verrouillé": "锁屏静态图像",
+ "Image fixe du bureau": "桌面静态图像",
+ "Sous Windows, l’écran de verrouillage utilise une image distincte, non modifiée par Winterlight.": "在 Windows 上，锁屏使用独立的图像，Winterlight 不会更改它。",
  "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "场景画面将成为系统壁纸：在锁屏、启动和睡眠时显示。关闭即可恢复原来的壁纸。",
  "Rotation des favoris": "收藏轮换",
  "Désactivée": "关闭",

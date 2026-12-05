@@ -168,7 +168,7 @@ app.innerHTML = `
             <label class="setting-row"><span><strong>Tous les écrans</strong><small>Inclut automatiquement les écrans branchés plus tard.</small></span><input id="all-monitors" type="checkbox" role="switch" /></label>
             <div id="monitor-list" class="monitor-list" role="group" aria-label="Écrans"></div>
             <label id="layout-field" class="field" hidden>Répartition sur plusieurs écrans<select id="wallpaperLayout"><option value="duplicate">Dupliquer</option><option value="span">Étendre</option><option value="perScreen">Une scène par écran</option></select><span class="hint">Étendre : une même scène panoramique couvre tous les écrans choisis.</span></label>
-            <label class="setting-row"><span><strong>Image fixe sur l’écran verrouillé</strong><small>Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.</small></span><input id="stillWallpaper" type="checkbox" role="switch" /></label>
+            <label class="setting-row"><span><strong id="still-wallpaper-title">Image fixe sur l’écran verrouillé</strong><small id="still-wallpaper-description">Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.</small><small id="still-wallpaper-windows" hidden>Sous Windows, l’écran de verrouillage utilise une image distincte, non modifiée par Winterlight.</small></span><input id="stillWallpaper" type="checkbox" role="switch" /></label>
             <label class="setting-row"><span><strong>Lancer à l’ouverture de session</strong><small>Winterlight démarre dans la zone de notification et rétablit le fond animé actif.</small></span><input id="autostart" type="checkbox" role="switch" /></label>
             <label class="field">Images par seconde du bureau <output id="wallpaperFps-value"></output><input id="wallpaperFps" type="range" min="5" max="144" step="1" /></label>
             <label class="field">Résolution du bureau <output id="wallpaperScale-value"></output><input id="wallpaperScale" type="range" min="0.25" max="1.5" step="0.05" /><span class="hint">Chaque écran actif utilise son propre rendu : réduisez ces valeurs avec plusieurs écrans.</span></label>
@@ -394,6 +394,13 @@ let previewOverride = false;
 let updateWallpaperControls = () => {};
 let syncRevision = 0;
 const syncSession = native ? invoke('begin_wallpaper_sync') : null;
+// Rétablir le bureau sans attendre la construction de l'aperçu 3D.
+const restoreDesktop = native && settings.wallpaperEnabled
+  ? syncSession.then(generation => invoke('sync_wallpaper_settings', {
+    generation, revision: ++syncRevision, settings: JSON.stringify(settings)
+  })).then(() => invoke('set_wallpaper', { enabled: true, monitors: settings.wallpaperMonitors }))
+    .catch(error => { console.warn('Rétablissement du bureau impossible :', error); })
+  : Promise.resolve();
 let hostState = null;
 let desktopState = null;
 const media = matchMedia('(prefers-color-scheme: light)');
@@ -830,6 +837,11 @@ function updateLanguage() {
   if (!$('pause').disabled) $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
   if (desktopState) {
     $('platform-note').textContent = nativeText(desktopState.reason);
+    if (desktopState.platform === 'windows') {
+      $('still-wallpaper-title').textContent = 'Image fixe du bureau';
+      $('still-wallpaper-description').hidden = true;
+      $('still-wallpaper-windows').hidden = false;
+    }
     $('desktop-intro').textContent = t('Animez le bureau sur un ou plusieurs écrans, réglez les pauses automatiques et l’écran de veille.');
   }
   $('tree-compare').textContent = t('Comparer les {n} silhouettes', { n: interiorModels.length });
@@ -886,7 +898,8 @@ followHash();
 // téléphone) : sans cette pause, le premier affichage attend la fin de la construction.
 await Promise.all([
   new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 150); }),
-  prefetchStartupTextures(settings)
+  // Au plus 4 s d'attente : un worker lent ne retarde jamais la scène, qui génère alors elle-même ce qui manque.
+  Promise.race([prefetchStartupTextures(settings), new Promise(resolve => setTimeout(resolve, 4000))])
 ]);
 try {
   engine = new Engine($('scene'), settings, message => handleContextLost(message), stats => {
@@ -1853,5 +1866,5 @@ function openOnboarding() {
 }
 
 updateLanguage();
-const desktopReady = native ? initializeDesktop() : Promise.resolve();
+const desktopReady = native ? restoreDesktop.then(() => initializeDesktop()) : Promise.resolve();
 if (!settings.onboarded) desktopReady.finally(() => openOnboarding());

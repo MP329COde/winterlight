@@ -1,4 +1,4 @@
-import { Engine } from './engine.js';
+import { Engine, prefetchStartupTextures } from './engine.js';
 import { SCENES } from './scene-registry.js';
 import { createAmbientView } from './ambient-view.js';
 import { loadSettings, validateSettings } from './settings.js';
@@ -71,6 +71,17 @@ function effective() {
   return wallpaperSettings(screenSettings(screensaverSettings(settings)), host, memoryStep);
 }
 
+// Réglages déjà appliqués au moteur : l'hôte envoie son état toutes les 3 s, et chaque apply() recalcule les
+// ombres, la neige et les cibles de rendu. Sans changement des réglages effectifs, rien n'est refait
+// (c'était un à-coup toutes les 3 s sur le fond animé).
+let appliedKey = '';
+function applyEffective() {
+  const next = effective(), key = JSON.stringify(next);
+  if (key === appliedKey) return;
+  appliedKey = key;
+  engine.apply(next);
+}
+
 function syncRunning() {
   if (!engine) return;
   pause = pauseReasons(host, settings, pause);
@@ -97,7 +108,7 @@ function scheduleStill() {
       const image = await engine?.captureStill();
       // Scène pas encore prête (image noire refusée) : nouvel essai un peu plus tard.
       if (!image) { stillKey = null; setTimeout(scheduleStill, 15000); return; }
-      await invoke('set_still_wallpaper', { image });
+      await invoke('set_still_wallpaper', { image, key });
       stillKey = key;
     } catch (error) { console.warn('Image fixe du bureau indisponible', error); }
   }, 9000);
@@ -109,7 +120,7 @@ function applySettings(next) {
     const before = settings.stillWallpaper;
     settings = validateSettings(next);
     ambient?.set({ drift: settings.screensaverDrift, clock: settings.screensaverClock });
-    engine.apply(effective());
+    applyEffective();
     engine.setViewSpan(spanFor(settings));
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
@@ -124,17 +135,29 @@ function applySettings(next) {
 // Économiseur d'écran : léger travelling et horloge discrète (réglables dans l'application).
 const ambient = screensaver ? createAmbientView(document.body, canvas, { drift: settings.screensaverDrift, clock: settings.screensaverClock,
   locale: settings.language === 'auto' ? undefined : settings.language }) : null;
+// Textures de la scène générées dans les workers avant la construction (qui les générait sur le fil principal),
+// sans attendre plus de 3 s : un échec ou un worker lent ne retarde jamais le fond.
+await Promise.race([prefetchStartupTextures(effective()), new Promise(done => setTimeout(done, 3000))]);
 try {
+  appliedKey = JSON.stringify(effective());
   engine = new Engine(canvas, effective(), message => fail(message), stats => {
     if (stats.fps !== null) canvas.dataset.fps = String(Math.round(stats.fps));
   });
   engine.setViewSpan(spanFor(settings));
   canvas.dataset.scene = engine.sceneId;
   syncRunning();
+  scheduleStill();
   reducedMotion.addEventListener('change', syncRunning);
 } catch (error) {
   fail(String(error), error);
 }
+
+canvas.addEventListener('webglcontextrestored', () => {
+  if (canvas.dataset.error !== 'Le contexte graphique a été perdu.') return;
+  delete canvas.dataset.error;
+  syncRunning();
+  scheduleStill();
+});
 
 // Mesures natives : pauses automatiques et palier de mémoire.
 window.__winterlightHostState = state => {
@@ -146,7 +169,7 @@ window.__winterlightHostState = state => {
     if (step !== memoryStep) { memoryStep = step; canvas.dataset.memoryStep = String(step); }
   }
   if (engine) {
-    try { engine.apply(effective()); } catch (error) { fail('Réduction du rendu impossible', error); }
+    try { applyEffective(); } catch (error) { fail('Réduction du rendu impossible', error); }
   }
   syncRunning();
 };
@@ -156,7 +179,7 @@ window.__winterlightSuspend = value => { suspended = !!value; syncRunning(); };
 // (bande verte pixelisée vue sur certains démarrages et après un changement de taille), les cibles de
 // rendu sont d'abord recréées sur place ; si la bande persiste, la fenêtre se recharge (deux fois par
 // session au plus). Contrôle à 6 s, 25 s, puis toutes les 45 s, et après chaque changement de taille.
-if (native) {
+if (native && params.get('platform') === 'macos') {
   let checking = false, lastSize = '';
   const bad = () => (engine?.corruptedFraction?.() ?? 0) >= .04;
   const wait = ms => new Promise(done => setTimeout(done, ms));

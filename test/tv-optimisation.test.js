@@ -46,13 +46,6 @@ test('l’adaptation baisse la cadence par paliers en dernier recours, puis la r
   assert.ok(FPS_TIERS.includes(state.fps));
 });
 
-test('très en dessous de la cible, la définition baisse deux fois plus vite', () => {
-  const limits = { scale: .7, particles: 0, snow: false, fps: 30 };
-  let state = { scale: .7, particles: 0, fps: 30, slowSamples: 0, fastSamples: 0 };
-  for (let i = 0; i < 2; i++) state = adaptPerformance(state, 8, 30, limits);
-  assert.equal(state.scale, .5);
-});
-
 test('le mode télé ne s’active que sur demande explicite', () => {
   assert.ok(isTvUrl('', '#tv'));
   assert.ok(!isTvUrl('', ''));

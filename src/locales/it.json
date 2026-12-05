@@ -580,6 +580,8 @@
  "Installation… Winterlight va redémarrer.": "Installazione… Winterlight si riavvierà.",
  "Impossible d’ouvrir la page de téléchargement.": "Impossibile aprire la pagina di download.",
  "Image fixe sur l’écran verrouillé": "Immagine fissa sulla schermata di blocco",
+ "Image fixe du bureau": "Immagine fissa del desktop",
+ "Sous Windows, l’écran de verrouillage utilise une image distincte, non modifiée par Winterlight.": "Su Windows, la schermata di blocco usa un'immagine distinta che Winterlight non modifica.",
  "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "Un'immagine della scena diventa lo sfondo di sistema: visibile sulla schermata di blocco, all'avvio e in stop. Disattiva per ripristinare lo sfondo originale.",
  "Rotation des favoris": "Rotazione dei preferiti",
  "Désactivée": "Disattivata",

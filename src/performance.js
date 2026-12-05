@@ -12,9 +12,7 @@ export function adaptPerformance(state, fps, target, limits) {
   const adaptsFps = state.fps !== undefined && limits.fps !== undefined;
   if (slowSamples >= 2) {
     next.slowSamples = 0;
-    // Très en dessous de la cible : la définition baisse deux fois plus vite.
-    const step = adaptsFps && fps < target * .5 ? .2 : .1;
-    if (state.scale > .35) next.scale = Math.max(.35, Math.round((state.scale - step) * 100) / 100);
+    if (state.scale > .35) next.scale = Math.max(.35, Math.round((state.scale - .1) * 100) / 100);
     else if (limits.snow && state.particles > 0) next.particles = Math.max(0, state.particles - 40);
     else if (adaptsFps && lowerTier(state.fps)) next.fps = Math.max(15, lowerTier(state.fps));
   } else if (fastSamples >= 6) {

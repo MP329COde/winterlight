@@ -580,6 +580,8 @@
  "Installation… Winterlight va redémarrer.": "インストール中… Winterlight が再起動します。",
  "Impossible d’ouvrir la page de téléchargement.": "ダウンロードページを開けませんでした。",
  "Image fixe sur l’écran verrouillé": "ロック画面の静止画",
+ "Image fixe du bureau": "デスクトップの静止画",
+ "Sous Windows, l’écran de verrouillage utilise une image distincte, non modifiée par Winterlight.": "Windows のロック画面は別の画像を使用し、Winterlight は変更しません。",
  "Une image de la scène devient le fond du système : visible sur l’écran verrouillé, au démarrage et en veille. Désactivez pour rétablir votre fond d’origine.": "シーンの画像がシステムの壁紙になり、ロック画面、起動時、スリープ中に表示されます。オフにすると元の壁紙に戻ります。",
  "Rotation des favoris": "お気に入りのローテーション",
  "Désactivée": "オフ",
