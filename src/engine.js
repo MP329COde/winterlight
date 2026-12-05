@@ -26,7 +26,8 @@ import { sceneDataFor } from './scene-registry.js';
 import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
 import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
-import { compactDisplay } from './settings.js';
+import { compactDisplay, liteRendering } from './settings.js';
+import { mergeStaticMeshes } from './static-merge.js';
 import startupManifest from './startup-textures.json' with { type: 'json' };
 
 // Identité de chaque neige intégrée (facteurs sur les réglages ; « flakes » = rendu de référence) :
@@ -137,7 +138,8 @@ export class Engine {
   // Les forêts extérieures dépendent du détail des arbres : leur changement reconstruit la scène.
   buildKey(settings) {
     const kind = sceneKind(settings);
-    const trees = ['forest', 'night', 'cabin'].includes(kind) ? settings.treeQuality : '';
+    // Intérieurs : seule la qualité basse change la géométrie (boules, pelage du chat) ; le reste se règle sans reconstruire.
+    const trees = ['forest', 'night', 'cabin'].includes(kind) ? settings.treeQuality : settings.treeQuality === 'low' ? 'low' : '';
     return [settings.scene, settings.scene === 'photo' ? settings.photoIndex : '', settings.textureQuality, trees].join('|');
   }
 
@@ -191,6 +193,11 @@ export class Engine {
     if (recipe) this.reference = createReferenceElements(this.scene, this.textures, recipe, {
       quality: settings.treeQuality, fireplace: this.fireplace
     });
+    // Rendu allégé : la cabane lointaine (plus de 150 appels de dessin, vue par la fenêtre ou au fond de la
+    // clairière) est assemblée en quelques maillages. Jamais dans l'éditeur, où ses parties se sélectionnent.
+    if (settings.treeQuality === 'low' && !this.editing) {
+      this.scene.traverse(object => { if (object.name === 'life-distant-cabin' && !object.isInstancedMesh && !object.userData.mergedStatic) { object.userData.mergedStatic = true; mergeStaticMeshes(object); } });
+    }
     // Scène décrite en données (content/scenes) : éléments ajoutés, masqués ou déplacés.
     this.createOverlay(settings);
     this.createSnow();
@@ -293,6 +300,8 @@ export class Engine {
     if (interim) settings = resolveDecorSettings({ ...requested, ...interim });
     const previous = this.settings;
     const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
+    // Un changement de scène seul (rotation du mode télé) garde ce que l'adaptation a appris de la machine.
+    const learned = this.settings && this.adaptive && ['scale', 'particles', 'fps', 'automatic'].every(key => settings[key] === this.settings[key]) ? this.adaptive : null;
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
       this.retainPrograms();
       this.disposeScene();
@@ -304,7 +313,7 @@ export class Engine {
     }
     this.settings = settings;
     if (resetAdaptive || !this.adaptive) {
-      this.adaptive = { scale: settings.scale, particles: settings.particles, slowSamples: 0, fastSamples: 0 };
+      this.adaptive = learned ? { ...learned, slowSamples: 0, fastSamples: 0 } : { scale: settings.scale, particles: settings.particles, fps: settings.fps, slowSamples: 0, fastSamples: 0 };
       this.sampleStart = 0; this.sampleFrames = 0;
       this.measuredFps = null;
     }
@@ -353,6 +362,7 @@ export class Engine {
     // Prénom sur un cadeau et photo dans le cadre (src/personal.js) ; la photo arrive en différé.
     this.personalizer ??= createPersonalizer();
     this.personalizer.apply(this.scene, settings, () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); });
+    this.applyLite(settings);
     this.post.apply(this.scene, this.camera, settings);
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
@@ -491,6 +501,22 @@ export class Engine {
       if (!settings.shadows && object.shadow.map) { object.shadow.map.dispose(); object.shadow.map = null; }
     });
   }
+  // Rendu allégé (télé, téléphone) : chaque lumière ponctuelle visible est évaluée par pixel dans tous les
+  // matériaux standard. Les bougies (une lueur de .18) et les halos du sapin n'apportent presque rien à cette
+  // distance ; les masquer garde le feu, la lune et la lampe, soit trois à six lumières de moins.
+  applyLite(settings) {
+    const lite = liteRendering(settings);
+    let changed = false;
+    this.scene.traverse(object => {
+      if (!object.isPointLight) return;
+      const skip = lite && (object.userData.liteSkip || object.name.startsWith('candle-light'));
+      if (skip && object.visible) { object.userData.liteHidden = true; object.visible = false; changed = true; }
+      else if (!skip && object.userData.liteHidden) { object.userData.liteHidden = false; object.visible = true; changed = true; }
+    });
+    // Le nombre de lumières change la clé de tous les programmes : compilation en tâche de fond.
+    if (changed && this.lite !== undefined && this.lite !== lite) this.needsWarmup = true;
+    this.lite = lite;
+  }
   applyFireplace(settings) {
     this.fireplace.settings = settings;
     this.fireplace.applyDecor(settings);
@@ -517,7 +543,8 @@ export class Engine {
     }
     const uniforms = this.fireMaterial.uniforms;
     // Départ des rayons tramé par pixel : 32 pas suffisent sans bandes visibles.
-    uniforms.steps.value = { low: 12, medium: 20, high: 32 }[settings.fireQuality];
+    // Rendu allégé : 8 pas (le tramage par pixel masque la différence en mouvement).
+    uniforms.steps.value = liteRendering(settings) && settings.fireQuality === 'low' ? 8 : { low: 12, medium: 20, high: 32 }[settings.fireQuality];
     uniforms.smokeEnabled.value = settings.smoke ? 1 : 0;
     uniforms.strength.value = settings.fireStrength * this.combustion;
     uniforms.wind.value = settings.wind;
@@ -689,7 +716,7 @@ export class Engine {
   tick(now) {
     this.frame = 0;
     if (!this.running || !this.visible) return;
-    const dt = this.pacer.frame(now, this.settings.fps);
+    const dt = this.pacer.frame(now, this.adaptive.fps);
     if (dt > 0) {
       if (this.photo.state === 'ready') return;
       this.advance(dt);
@@ -699,10 +726,11 @@ export class Engine {
       if (this.work.size) this.work.run();
       if (!this.sampleStart) this.sampleStart = now;
       this.sampleFrames++;
-      if (now - this.sampleStart >= 5000) {
+      // Adaptation automatique : mesures sur 3 s (5 s sinon), pour réagir vite sur une machine à la peine.
+      if (now - this.sampleStart >= (this.settings.automatic ? 3000 : 5000)) {
         const fps = this.sampleFrames * 1000 / (now - this.sampleStart);
         if (this.settings.automatic) {
-          this.adaptive = adaptPerformance(this.adaptive, fps, this.pacer.targetFps(this.settings.fps), { ...this.settings, snow: this.fallingSnowEnabled() });
+          this.adaptive = adaptPerformance(this.adaptive, fps, this.pacer.targetFps(this.adaptive.fps), { ...this.settings, snow: this.fallingSnowEnabled() });
           this.setSnowDensity(this.adaptive.particles);
           this.resize();
         }
@@ -771,7 +799,7 @@ export class Engine {
     this.fireMaterial.uniforms.loopPeriod.value = this.baking ? this.bakeLoopSeconds || 0 : 0;
     this.fireMaterial.uniforms.strength.value = this.settings.fireStrength * this.combustion;
     if (this.fireSimulation) {
-      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind, !this.baking);
+      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind, !this.baking, !!this.lite);
       this.fireMaterial.uniforms.fluid.value = this.fireSimulation.texture;
     }
     this.embers?.update(dt, this.settings.fireStrength * this.combustion, this.settings.wind);
@@ -837,7 +865,19 @@ export class Engine {
       if (obj.isInstancedMesh) obj.dispose();
       if (obj.isLight && obj.shadow) obj.shadow.dispose();
     });
+    // Textures portées par les matériaux (maps, uniforms de ShaderMaterial) : celles créées hors de la
+    // bibliothèque de textures n'étaient jamais libérées, la mémoire graphique montait à chaque changement
+    // de scène (rotation automatique du mode télé). dispose() est sans danger sur une texture partagée :
+    // elle est simplement renvoyée au GPU à sa prochaine utilisation.
+    const textures = new Set();
+    const collect = value => { if (value?.isTexture) textures.add(value); };
+    materials.forEach(material => {
+      for (const key in material) collect(material[key]);
+      if (material.uniforms) for (const key in material.uniforms) collect(material.uniforms[key]?.value);
+    });
+    collect(this.scene.background);
     geometries.forEach(g => g.dispose()); materials.forEach(m => this.retire(m));
+    textures.forEach(texture => { if (texture !== this.envTarget?.texture) this.retire(texture); });
     this.textures?.dispose(); this.textures = null;
     this.scene.environment = null;
     this.scene.clear();

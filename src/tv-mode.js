@@ -136,8 +136,9 @@ export function initTvMode() {
     if (on) return;
     on = true;
     saved = { profile: quickProfile?.value, scene: quickScene.value };
-    if (quickProfile && quickProfile.querySelector('option[value="balanced"]') && quickProfile.value !== 'balanced') {
-      quickProfile.value = 'balanced';
+    // Profil « télé » : le navigateur d'un téléviseur n'a pas le GPU d'un ordinateur (30 i/s, définition réduite).
+    if (quickProfile && quickProfile.querySelector('option[value="tv"]') && quickProfile.value !== 'tv') {
+      quickProfile.value = 'tv';
       quickProfile.dispatchEvent(new Event('change', { bubbles: true }));
     }
     preview.classList.add('tv-mode');

@@ -107,9 +107,11 @@ export class FireSimulation {
   // semi-lagrangienne diffuse un peu à chaque pas, un pas par image rendrait le feu plus flou
   // et deux fois plus coûteux à 144 i/s. Au plus 4 pas par image après un ralentissement.
   // Le précalcul (fixed = false) garde son propre pas, déjà fin et régulier.
-  step(dt, time, strength, wind = 0, fixed = true) {
-    const STEP = fixed ? 1 / 60 : Math.min(Math.max(dt, 1e-4), .1);
-    this.pending = fixed ? Math.min((this.pending ?? STEP) + Math.max(0, dt), STEP * 4) : STEP;
+  // Rendu allégé (lite) : pas de 1/30 s et deux pas au plus par image. Sur une machine lente, quatre passes
+  // par image aggravaient le retard (plus l'image tarde, plus il faut de pas pour rattraper).
+  step(dt, time, strength, wind = 0, fixed = true, lite = false) {
+    const STEP = fixed ? (lite ? 1 / 30 : 1 / 60) : Math.min(Math.max(dt, 1e-4), .1);
+    this.pending = fixed ? Math.min((this.pending ?? STEP) + Math.max(0, dt), STEP * (lite ? 2 : 4)) : STEP;
     const uniforms = this.material.uniforms;
     uniforms.strength.value = strength;
     uniforms.wind.value = wind;

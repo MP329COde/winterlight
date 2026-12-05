@@ -17,6 +17,11 @@ export const profiles = {
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
   economy: { fps: 15, scale: 0.5, maxPixels: .9, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
     bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
+  // Télé (navigateur d'un téléviseur, dont le processeur et le GPU sont ceux d'un petit boîtier) : 30 i/s
+  // réguliers, définition modeste (la télé agrandit l'image), adaptation automatique active qui baisse
+  // la définition puis la cadence (30 → 20 → 15 i/s) plutôt que de saccader.
+  tv: { fps: 30, scale: .7, maxPixels: 1.1, particles: 80, shadows: false, fireQuality: 'low', treeQuality: 'low',
+    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low', automatic: true },
   // Équilibré et Élevé rendent à la définition native d'un écran Retina courant (≈ 5 Mpx) :
   // une image agrandie paraît floue ou pixelisée. SMAA, plus net que FXAA, pour les bords.
   // 60 i/s : à 30 i/s, la neige qui tombe paraît saccadée ; l'adaptation automatique allège
@@ -46,7 +51,7 @@ const schema = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, choice(...Object.keys(spec.choices))])),
   scene: { type: 'enum', values: SCENES },
   photoIndex: range(0, 15, true),
-  profile: choice('minimal', 'economy', 'balanced', 'high', 'ultra', 'custom'),
+  profile: choice('minimal', 'economy', 'tv', 'balanced', 'high', 'ultra', 'custom'),
   fps: range(5, 144, true),
   scale: range(0.25, 1.5),
   maxPixels: range(.3, 8.3),
@@ -216,10 +221,21 @@ export function compactDisplay(env = globalThis) {
   return matches('(max-width: 640px)') || matches('(pointer: coarse) and (max-width: 1024px)');
 }
 
+// Rendu allégé : ni post-traitement, ni ombres, ni anticrénelage (profils minimal, économie et télé). Le moteur
+// y réduit aussi ce qui ne dépend pas de la définition : lumières d'appoint, pas de lancer du feu, simulation.
+export const liteRendering = settings => !settings.bloom && !settings.ao && !settings.shadows && settings.antialias === 'off';
+
+// Navigateur d'un téléviseur ou d'un boîtier (Tizen, webOS, Android TV, Fire TV, Roku, Chromecast, HbbTV…).
+export function tvDevice(env = globalThis) {
+  const agent = env.navigator?.userAgent ?? '';
+  return /SMART-?TV|SmartTV|Tizen|Web0S|webOS|HbbTV|NetCast|VIDAA|Roku|CrKey|BRAVIA|AFT[A-Z]|GoogleTV|Android[^)]*\bTV\b|AppleTV|Large Screen/i.test(agent);
+}
+
 export function loadSettings(storage) {
   try {
     const stored = storage.getItem('winterlight.settings.v1');
-    // Aucun réglage enregistré : profil « économie » sur affichage compact.
+    // Aucun réglage enregistré : profil « télé » sur un téléviseur, « économie » sur affichage compact.
+    if (stored === null && tvDevice()) return validateSettings({ ...defaults, profile: 'tv', ...profiles.tv });
     if (stored === null && compactDisplay()) return validateSettings({ ...defaults, profile: 'economy', ...profiles.economy });
     return validateSettings(JSON.parse(stored));
   }

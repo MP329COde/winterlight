@@ -239,7 +239,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh);
     return mesh;
   }
-  const fluted = new THREE.SphereGeometry(1, 48, 24);
+  // Qualité basse (télé, téléphone) : boules et douilles à moitié moins de facettes, à peine visibles à cette distance.
+  const lod = quality === 'low' ? .5 : 1, seg = n => Math.max(6, Math.round(n * lod));
+  const fluted = new THREE.SphereGeometry(1, seg(48), seg(24));
   const fp = fluted.attributes.position;
   for (let i = 0; i < fp.count; i++) {
     const factor = 1 + .055 * Math.cos(Math.atan2(fp.getX(i), fp.getZ(i)) * 16);
@@ -247,7 +249,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   }
   fluted.computeVertexNormals();
   const drop = new THREE.LatheGeometry([[0, -1.35], [.32, -.95], [.65, -.4], [.7, .12], [.48, .65], [.16, .94], [0, 1]]
-    .map(([x, y]) => new THREE.Vector2(x, y)), 32);
+    .map(([x, y]) => new THREE.Vector2(x, y)), seg(32));
   // Finitions supplémentaires : verre miroir (argenture intérieure, reflets nets), mat (craie,
   // velours) et pailleté (facettes de paillettes orientées au hasard qui scintillent).
   const mirror = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: .045, clearcoat: 1, clearcoatRoughness: .02 });
@@ -263,7 +265,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       normal = normalize(normal + (glitterHash(floor(vGlitter * 42.)) - .5) * 1.1);`);
   };
   glitter.customProgramCacheKey = () => 'tree-glitter';
-  const sphere = new THREE.SphereGeometry(1, 32, 24);
+  const sphere = new THREE.SphereGeometry(1, seg(32), seg(24));
   const balls = [
     instances('tree-baubles:lacquer', sphere, decor.lacquer, perFinish),
     instances('tree-baubles:satin', fluted, decor.satin, perFinish),
@@ -274,7 +276,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   ];
   balls[2].userData.noAO = true;
   const ornamentCount = balls.reduce((n, mesh) => n + mesh.count, 0);
-  const capGeometry = new THREE.CylinderGeometry(.17, .24, .19, 32);
+  const capGeometry = new THREE.CylinderGeometry(.17, .24, .19, seg(32));
   const cp = capGeometry.attributes.position;
   for (let i = 0; i < cp.count; i++) {
     const factor = 1 + .09 * Math.cos(Math.atan2(cp.getX(i), cp.getZ(i)) * 16);
@@ -314,9 +316,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   topperSocket.position.y = height * .988; ornaments.add(topperSocket);
 
   const bulbMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const bulbs = instances('tree-led-filaments', new THREE.SphereGeometry(height * .0015, 8, 6).scale(1, 2, 1).translate(0, height * .006, 0), bulbMaterial, bulbCount, lights);
+  const bulbs = instances('tree-led-filaments', new THREE.SphereGeometry(height * .0015, seg(8), seg(6)).scale(1, 2, 1).translate(0, height * .006, 0), bulbMaterial, bulbCount, lights);
   bulbs.userData.noAO = true; bulbs.castShadow = false;
-  const glassBulbs = instances('tree-led-glass', new THREE.SphereGeometry(height * .003, 10, 8).scale(1, 1.65, 1).translate(0, height * .006, 0),
+  const glassBulbs = instances('tree-led-glass', new THREE.SphereGeometry(height * .003, seg(10), seg(8)).scale(1, 1.65, 1).translate(0, height * .006, 0),
     new THREE.MeshPhysicalMaterial({ color: 0xfff9e7, roughness: .12, clearcoat: 1, transparent: true, opacity: .3, depthWrite: false }), bulbCount, lights);
   glassBulbs.userData.noAO = true; glassBulbs.castShadow = false;
   const sockets = instances('tree-led-sockets', new THREE.CylinderGeometry(height * .0024, height * .003, height * .004, 8), decor.socket, bulbCount, lights);
@@ -327,6 +329,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const wire = new THREE.Mesh(new THREE.BufferGeometry(), decor.cable); wire.name = 'tree-cable'; lights.add(wire);
   const glowLights = [0, 1].map(i => {
     const light = new THREE.PointLight(0xffb46b, 2.2, 7, 2);
+    light.userData.liteSkip = true; // masquée en rendu allégé (voir Engine.applyLite)
     light.position.set(i ? .55 : -.45, height * (i ? .62 : .32), height * .3); lights.add(light);
     return light;
   });
@@ -495,6 +498,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     root, lights, ornaments, snowBranches, star,
     apply(settings) {
       setAppearance(treeDetail(settings), settings.treeModel);
+      // Le cache d'ombre n'écrit ni couleur ni profondeur : sans ombres, le dessiner ne sert à rien.
+      if (shadowProxy) shadowProxy.visible = settings.shadows && quality_ !== 'ultra';
       // Pied (treeStandModel) : appliqué à chaque réglage, sans toucher à la position du tronc.
       bases.setStand(decorBase('treeStandModel', settings.treeStandModel), decorParams(settings, 'treeStandModel'),
         TREE_MODELS.find(item => item.id === settings.treeModel)?.base);

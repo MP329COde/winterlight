@@ -87,9 +87,10 @@ export function createWinterNightScene(scene, options = {}) {
   rock.customProgramCacheKey = () => `${enhancedKey.call(rock)}|snowline`;
   const rockSnowColor = rock.userData.enhanced.snowColor.value.clone();
   const ranges = new THREE.Group(); ranges.name = 'mountain-ranges';
+  const ridgeDetail = options.quality === 'low' ? .55 : 1;
   const rangeSpecs = [[0, -62, 150, 34, 15, 3], [-20, -48, 90, 22, 9, 11], [28, -50, 80, 20, 8, 19]];
   rangeSpecs.forEach(([x, z, w, d, h, seed]) => {
-    const mesh = new THREE.Mesh(mountainGeometry(w, d, h, seed), rock);
+    const mesh = new THREE.Mesh(mountainGeometry(w, d, h, seed, 1, ridgeDetail), rock);
     mesh.position.set(x, -.3, z);
     mesh.receiveShadow = true; mesh.name = `mountain-range-${ranges.children.length + 1}`;
     ranges.add(mesh);
@@ -121,7 +122,7 @@ export function createWinterNightScene(scene, options = {}) {
       ranges.children.forEach((range, i) => {
         const [, , w, d, h, seed] = rangeSpecs[i];
         const previous = range.geometry;
-        range.geometry = mountainGeometry(w, d, h, seed, params.roughness);
+        range.geometry = mountainGeometry(w, d, h, seed, params.roughness, ridgeDetail);
         previous.dispose();
       });
       ridgeRoughness = params.roughness;

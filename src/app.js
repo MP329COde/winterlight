@@ -265,7 +265,7 @@ app.innerHTML = `
         </section>
         <section id="performances" class="panel" data-advanced>
           <p class="eyebrow">MAÎTRISER LES RESSOURCES</p><h2>Performances</h2><p class="intro">Réduisez la résolution, les images par seconde et les détails pour alléger le rendu.</p>
-          <label class="field">Profil graphique<select id="profile"><option value="minimal">Minimal</option><option value="economy">Économie</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="ultra">Ultra</option><option value="custom">Personnalisé</option></select></label>
+          <label class="field">Profil graphique<select id="profile"><option value="minimal">Minimal</option><option value="economy">Économie</option><option value="tv">Télé</option><option value="balanced">Équilibré</option><option value="high">Élevé</option><option value="ultra">Ultra</option><option value="custom">Personnalisé</option></select></label>
           <label class="field">Images par seconde <output id="fps-value"></output><input id="fps" type="range" min="5" max="144" step="1" /><span class="hint">Au-delà de 60 i/s, un écran 120 Hz ou plus est nécessaire.</span></label>
           <label class="field">Échelle de résolution <output id="scale-value"></output><input id="scale" type="range" min="0.25" max="1.5" step="0.05" /></label>
           <label class="field">Plafond de pixels <output id="maxPixels-value"></output><input id="maxPixels" type="range" min="0.3" max="8.3" step="0.1" /><span class="hint">Limite la mémoire graphique, même sur un écran 4K ou 5K.</span></label>
@@ -506,7 +506,7 @@ const formats = {
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
   vignette: percent, grain: percent, chromaticAberration: percent
 };
-const labels = { minimal: 'Minimal', economy: 'Économie', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
+const labels = { minimal: 'Minimal', economy: 'Économie', tv: 'Télé', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
 const scenes = {
   fireplace: { name: 'Cheminée d’hiver', title: 'Au coin du feu', description: 'Un intérieur chaleureux, inspiré de vos ressources.' },
   forest: { name: 'Forêt enchantée', title: 'Sous les aurores', description: 'Une forêt enneigée sous le ciel nocturne.' },

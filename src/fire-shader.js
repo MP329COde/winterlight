@@ -104,7 +104,7 @@ export const fireFragment = `
     if (exit <= start) discard;
     float stepSize = (exit - start) / float(steps);
     start += stepSize * (interleaved(gl_FragCoord.xy + fract(time * 7.0) * 113.0) - .5);
-    int octaves = steps >= 30 ? 3 : 2;
+    int octaves = steps >= 30 ? 3 : steps <= 8 ? 1 : 2;
     float t = time * flameShape.z;
     bool looping = loopPeriod > 0.0;
     float tp = loopPeriod * flameShape.z; // période de la boucle, en unités de t

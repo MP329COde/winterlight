@@ -99,12 +99,13 @@ function earInnerGeometry(side) {
   return inner;
 }
 
-export function createSleepingCat(time, { scale = 1 } = {}) {
+export function createSleepingCat(time, { scale = 1, shells: shellCount = 9 } = {}) {
   const group = new THREE.Group();
   group.name = 'sleeping-cat';
   // Fourrure : la peau (couche 0) puis FUR_SHELLS coques gonflées le long de la normale, dont les
   // poils sont découpés par un motif de mèches (discard) : volume et bord duveteux à la lumière du feu.
-  const FUR_SHELLS = 9, FUR_LENGTH = .011;
+  // Chaque coque redessine tout le chat (5 pièces) : en qualité basse, trois suffisent à garder un bord duveteux.
+  const FUR_SHELLS = Math.max(1, shellCount), FUR_LENGTH = .011;
   const makeMaterial = shell => {
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xa8683a, roughness: .9, sheen: .6, sheenRoughness: .6, sheenColor: 0x7a5a40

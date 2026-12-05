@@ -207,11 +207,12 @@ function smoothHeights(attribute, columns, rows, passes) {
 
 // roughness : découpage des crêtes (1 = inchangé) ; règle la décroissance des octaves en
 // conservant l'amplitude totale.
-export function mountainGeometry(width, depth, peak, seed, roughness = 1) {
+// detail : finesse de la grille (1 = complète ; qualité basse : ≈ 0,55, soit trois fois moins de triangles).
+export function mountainGeometry(width, depth, peak, seed, roughness = 1, detail = 1) {
   const gain = Math.min(.85, .5 * roughness);
   const sum = g => 1 + g + g*g + g**3 + g**4;
   const norm = sum(.5) / sum(gain);
-  const segmentsX = 220, segmentsZ = 90;
+  const segmentsX = Math.round(220 * detail), segmentsZ = Math.round(90 * detail);
   const geometry = new THREE.PlaneGeometry(width, depth, segmentsX, segmentsZ);
   geometry.rotateX(-Math.PI/2);
   const p = geometry.attributes.position;
@@ -296,13 +297,18 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     const z = -22 - row * 4.5 - Math.abs(Math.sin(i * 3.3)) * 3;
     if (Math.abs(x) < 3 && row === 0 && night) continue;
     const scale = 1.1 + Math.abs(Math.sin(i * 1.9)) * .9;
-    backTrees.push({ x, z, y: forestGroundHeight(x, z) - .1 - .3 * scale, scale, rotation: i, seed: 100 + i });
+    // Qualité basse : un arbre sur deux au fond, un peu plus grand pour garder la densité de la lisière.
+    if (quality === 'low' && i % 2) continue;
+    const grown = quality === 'low' ? scale * 1.14 : scale;
+    backTrees.push({ x, z, y: forestGroundHeight(x, z) - .1 - .3 * grown, scale: grown, rotation: i, seed: 100 + i });
   }
 
   // Sol : relief, cuvettes au pied des troncs (le pied de l'arbre est au fond de la sienne) et
   // couleur de sommet : neige plus sombre et bleutée sous les couronnes, qui fond le bord de la
   // clairière dans la lisière au lieu d'une ligne nette entre neige claire et troncs noirs.
-  const groundGeometry = new THREE.PlaneGeometry(90, 90, 180, 180);
+  // Qualité basse : grille du sol à 120 × 120 (30 k triangles au lieu de 65 k), le relief est très doux.
+  const groundSegments = quality === 'low' ? 120 : 180;
+  const groundGeometry = new THREE.PlaneGeometry(90, 90, groundSegments, groundSegments);
   const vertices = groundGeometry.attributes.position;
   // Grille de 5 m : chaque sommet ne consulte que les arbres des cases voisines.
   const CELL = 5, buckets = new Map(), cellKey = (cx, cz) => cx * 1000 + cz;
@@ -340,8 +346,9 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   ground.name = 'snow-ground';
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
   const forest = createConiferForest({ textures, hidden: hiddenKeys(hiddenBase), stands: [
-    { trees, quality, foreground: true },
-    { trees: backTrees, quality: quality === 'high' ? 'medium' : 'low' }
+    { trees, quality, foreground: true, lite: quality === 'low' },
+    // Le fond reste en géométrie basse hors haute qualité ; seule la qualité basse réduit aussi les essences.
+    { trees: backTrees, quality: quality === 'high' ? 'medium' : 'low', lite: quality === 'low' }
   ] });
   scene.add(...forest.meshes, ground);
 
@@ -542,7 +549,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     const farRock = aerialPerspective(enhanceMaterial(new THREE.MeshStandardMaterial({
       ...textures.pbr('stone', { tone: [.2, .21, .24], cells: 10, seed: 51 }, [18, 6]), roughness: .95
     }), { snowCover: 1, snowColor: 0xd2dcea, glints: 0 }), { lift: .62, from: 3, to: 16 });
-    farRange = new THREE.Mesh(mountainGeometry(210, 40, 17, 7, 1.1), farRock);
+    farRange = new THREE.Mesh(mountainGeometry(210, 40, 17, 7, 1.1, quality === 'low' ? .55 : 1), farRock);
     farRange.name = 'far-range';
     farRange.position.set(0, -1, -84);
     scene.add(farRange);

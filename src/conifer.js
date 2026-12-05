@@ -554,13 +554,17 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), tint = new THREE.Color();
   // Relu à chaque construction : l'éditeur met TREE_MODELS à jour à chaud.
   const outdoorModels = TREE_MODELS.filter(model => model.outdoor);
-  for (const [standIndex, { trees, quality, foreground = false }] of stands.entries()) {
+  for (const [standIndex, { trees, quality, foreground = false, lite = quality === 'low' }] of stands.entries()) {
     const random = rng(trees[0]?.seed ?? 1);
-    const offset = Math.floor(random() * outdoorModels.length);
+    // Qualité basse : six espèces au plus, réparties dans la liste. Chaque espèce est un maillage instancié à quatre
+    // matériaux, donc quatre appels de dessin : une trentaine d'espèces coûtaient plus de 250 appels par scène.
+    const species = lite && outdoorModels.length > 6
+      ? Array.from({ length: 6 }, (_, k) => outdoorModels[Math.floor(k * outdoorModels.length / 6)]) : outdoorModels;
+    const offset = Math.floor(random() * species.length);
     const batches = new Map();
     trees.forEach((tree, i) => {
       // Arbre d'une espèce imposée (élément « conifer ») ; sinon le tirage habituel de la forêt.
-      const model = TREE_MODELS.find(item => item.id === tree.model) ?? outdoorModels[(i + offset) % outdoorModels.length];
+      const model = TREE_MODELS.find(item => item.id === tree.model) ?? species[(i + offset) % species.length];
       if (!batches.has(model)) batches.set(model, []);
       batches.get(model).push(tree);
     });

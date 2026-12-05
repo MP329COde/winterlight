@@ -13,23 +13,25 @@ const atlas = new Texture();
 const textures = { needles: () => atlas, moon: () => null, pbr: () => ({}) };
 const isTree = mesh => mesh.name.startsWith('conifer:');
 
-test('la forêt conserve ses essences extérieures entre LOD et réduit réellement le maillage', () => {
+test('la forêt conserve ses essences extérieures entre LOD moyen et élevé, et allège la qualité basse', () => {
   const counts = [], populations = [];
   for (const quality of ['low', 'medium', 'high']) {
     const scene = new Scene(), forest = createForestScene(scene, { quality, textures });
     const batches = scene.children.filter(isTree);
-    assert.equal(batches.reduce((n, mesh) => n + mesh.count, 0), 244);
+    // Qualité basse (télé, téléphone) : un arbre sur deux au fond (64 + 90) et six essences au plus par rangée.
+    assert.equal(batches.reduce((n, mesh) => n + mesh.count, 0), quality === 'low' ? 154 : 244);
     assert.ok(batches.every(mesh => mesh.isInstancedMesh && mesh.material[0].alphaTest > 0));
-    assert.equal(new Set(batches.map(mesh => mesh.name)).size, TREE_MODELS.filter(model => model.outdoor).length);
+    const species = new Set(batches.map(mesh => mesh.name)).size, all = TREE_MODELS.filter(model => model.outdoor).length;
+    if (quality === 'low') assert.ok(species <= 6 && species > 1, `${species} essences`);
+    else assert.equal(species, all);
     const profiles = forest.snowObstacles.map(tree => tree.profile);
     assert.ok(new Set(profiles).size > 1);
     assert.ok(profiles.every(profile => TREE_MODELS.some(model => model.profile === profile && model.outdoor)));
-    populations.push(batches.map(mesh => [mesh.name, [...mesh.instanceMatrix.array]]));
+    if (quality !== 'low') populations.push(batches.map(mesh => [mesh.name, [...mesh.instanceMatrix.array]]));
     counts.push(batches.reduce((n, mesh) => n + mesh.geometry.index.count * mesh.count, 0));
     forest.dispose();
   }
   assert.deepEqual(populations[0], populations[1]);
-  assert.deepEqual(populations[1], populations[2]);
   assert.ok(counts[0] < counts[1] && counts[1] < counts[2]);
 });
 

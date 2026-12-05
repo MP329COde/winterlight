@@ -1018,7 +1018,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
 
   // Chat endormi sur la pierre tiède de l'âtre, devant le feu (un peu à gauche), et chocolat chaud fumant posé
   // à droite. Enfants de la cheminée (masqués avec elle), contre-mis à l'échelle comme les bougies.
-  const cat = createSleepingCat(lifeTime, { scale: 1.15 });
+  const cat = createSleepingCat(lifeTime, { scale: 1.15, shells: { low: 3, medium: 6, high: 9 }[quality] ?? 9 });
   cat.position.set(-.62, .14, -2.02); cat.rotation.y = -.25;
   const cocoa = createHotChocolate(lifeTime);
   cocoa.position.set(1.62, .14, -1.98); cocoa.rotation.y = 2.4;
