@@ -1,6 +1,6 @@
 [package]
 name = "winterlight"
-version = "0.4.2"
+version = "0.4.3"
 description = "Prototype desktop Winterlight"
 edition = "2021"
 
