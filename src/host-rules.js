@@ -65,6 +65,13 @@ export const MEMORY_DOWN_AFTER = 8;      // mesures consécutives sous 60 % du b
 export const MEMORY_MIN_GAP_MS = 60000;  // délai minimal entre deux changements de palier
 export const MEMORY_FLAP_MS = 10 * 60000; // une remontée aussi rapide après une descente verrouille le palier
 
+// Ancien budget par défaut (1 024 Mio) : trop bas pour Winterlight + WebView2, il dégradait le fond en boucle. Les
+// réglages enregistrés avec cette valeur (la valeur d'origine, rarement choisie) passent à 2 048 Mio. Fait ici et non
+// dans settings.js : ce fichier entre dans l'empreinte de rendu, et ce réglage n'a aucun effet sur l'image.
+export const LEGACY_MEMORY_LIMIT = 1024;
+export const DEFAULT_MEMORY_BUDGET = 2048;
+export const memoryBudget = limit => limit === LEGACY_MEMORY_LIMIT ? DEFAULT_MEMORY_BUDGET : limit;
+
 export function createMemoryGovernor() {
   const state = { step: 0, over: 0, under: 0, changedAt: -Infinity, loweredAt: -Infinity, locked: false };
   return {

@@ -5,7 +5,7 @@ import { Engine, prefetchStartupTextures } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
-import { pauseReasons } from './host-rules.js';
+import { pauseReasons, memoryBudget } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
@@ -182,7 +182,7 @@ app.innerHTML = `
             <label class="field" data-advanced>Limite du CPU<output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
             <label class="setting-row"><span><strong>Processeur très sollicité</strong><small>Pause quand d’autres applications occupent le processeur.</small></span><input id="pauseOnLoad" type="checkbox" role="switch" /></label>
             <label class="field" data-advanced>Seuil de charge du CPU<output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
-            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="512" max="8192" step="128" /><div id="memory-gauge" class="budget-gauge" hidden><div class="budget-track" aria-hidden="true"><span id="memory-gauge-fill"></span></div><span id="memory-gauge-text" class="hint"></span></div><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
+            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><div id="memory-gauge" class="budget-gauge" hidden><div class="budget-track" aria-hidden="true"><span id="memory-gauge-fill"></span></div><span id="memory-gauge-text" class="hint"></span></div><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
           </div>
           <div>
             <h3>Système</h3>
@@ -503,7 +503,7 @@ const signed = (value, warm, cold) => Math.abs(value) < .001 ? t('neutre') : `${
 const fpsLabel = value => t('{n} i/s', { n: value });
 const desktopFormats = {
   wallpaperFps: fpsLabel, wallpaperScale: percent, gpuTempLimit: v => `${v} °C`, cpuTempLimit: v => `${v} °C`,
-  cpuLoadLimit: v => percent(v / 100), memoryLimit: v => v >= 1024 ? `${number(v / 1024, { maximumFractionDigits: 2 })} ${unit('Gio')}` : `${v} ${unit('Mio')}`,
+  cpuLoadLimit: v => percent(v / 100), memoryLimit: v => (v = memoryBudget(v)) >= 1024 ? `${number(v / 1024, { maximumFractionDigits: 2 })} ${unit('Gio')}` : `${v} ${unit('Mio')}`,
   maxPixels: v => `${number(v, { maximumFractionDigits: 1 })} Mpx`
 };
 const formats = {
@@ -1321,11 +1321,11 @@ function updatePerfAdvice(stats) {
   else lowSince ||= performance.now();
   const slowLongEnough = lowSince && performance.now() - lowSince > 8000;
   // Mémoire : seule la mesure du bureau (Tauri) existe ; sans elle, ce critère est ignoré.
-  const memoryOver = hostState?.memoryMb != null && hostState.memoryMb > settings.memoryLimit;
+  const memoryOver = hostState?.memoryMb != null && hostState.memoryMb > memoryBudget(settings.memoryLimit);
   if (perfAdviceDismissed || !(slowLongEnough || memoryOver)) { banner.hidden = true; perfAdvice = null; return; }
   const cause = probableCause();
   const lines = [];
-  if (memoryOver) lines.push(t('La mémoire utilisée atteint {used} {unit}, au-delà de la limite de {limit} {unit}.', { used: hostState.memoryMb, limit: settings.memoryLimit, unit: unit('Mio') }));
+  if (memoryOver) lines.push(t('La mémoire utilisée atteint {used} {unit}, au-delà de la limite de {limit} {unit}.', { used: hostState.memoryMb, limit: memoryBudget(settings.memoryLimit), unit: unit('Mio') }));
   if (slowLongEnough) lines.push(t('Le rendu tient {fps} i/s pour {target} visés.', { fps: Math.round(stats.fps), target: settings.fps }));
   if (cause) lines.push(t('Cause probable : {cause}.', { cause: t(cause.label) }), t('Conseil : {advice}.', { advice: t(cause.advice) }));
   perfAdvice = cause ? { patch: { ...cause.patch, profile: 'custom' } } : null;
@@ -1342,10 +1342,10 @@ $('perf-advice-ignore').addEventListener('click', () => { perfAdviceDismissed = 
 function updateMemoryGauge() {
   const gauge = $('memory-gauge');
   if (hostState?.memoryMb == null) { gauge.hidden = true; return; }
-  const ratio = Math.min(1, hostState.memoryMb / settings.memoryLimit);
+  const ratio = Math.min(1, hostState.memoryMb / memoryBudget(settings.memoryLimit));
   $('memory-gauge-fill').style.width = `${Math.round(ratio * 100)}%`;
-  $('memory-gauge-fill').className = hostState.memoryMb > settings.memoryLimit ? 'over' : '';
-  $('memory-gauge-text').textContent = t('Mémoire utilisée : {used} {unit} sur {limit} {unit}', { used: hostState.memoryMb, limit: settings.memoryLimit, unit: unit('Mio') });
+  $('memory-gauge-fill').className = hostState.memoryMb > memoryBudget(settings.memoryLimit) ? 'over' : '';
+  $('memory-gauge-text').textContent = t('Mémoire utilisée : {used} {unit} sur {limit} {unit}', { used: hostState.memoryMb, limit: memoryBudget(settings.memoryLimit), unit: unit('Mio') });
   gauge.hidden = false;
 }
 let pauseView = { reasons: [], since: 0 };
@@ -1367,7 +1367,7 @@ function updateHostView() {
   list.replaceChildren(...rows.flatMap(([label, value]) => {
     const term = document.createElement('dt'); term.textContent = t(label);
     const detail = document.createElement('dd'); detail.textContent = value;
-    if (label === 'Mémoire de Winterlight' && hostState.memoryMb > settings.memoryLimit) detail.className = 'warning';
+    if (label === 'Mémoire de Winterlight' && hostState.memoryMb > memoryBudget(settings.memoryLimit)) detail.className = 'warning';
     return [term, detail];
   }));
   pauseView = pauseReasons(hostState, settings, pauseView);

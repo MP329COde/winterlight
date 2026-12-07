@@ -81,11 +81,10 @@ test('le palier mémoire ne oscille pas : dépassement soutenu, descente lente, 
   assert.ok(MEMORY_MIN_GAP_MS >= 60000);
 });
 
-test('le budget mémoire par défaut tient compte de WebView2 et migre l’ancien réglage', async () => {
-  const { loadSettings, defaults: d } = await import('../src/settings.js');
-  assert.ok(d.memoryLimit >= 2048);
-  const store = value => ({ getItem: () => value });
-  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1024 }))).memoryLimit, 2048);
-  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1536, memoryMigrated: true }))).memoryLimit, 1536);
-  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1024, memoryMigrated: true }))).memoryLimit, 1024);
+test('le budget mémoire tient compte de WebView2 : l’ancien défaut de 1 Gio passe à 2 Gio', async () => {
+  const { memoryBudget, LEGACY_MEMORY_LIMIT, DEFAULT_MEMORY_BUDGET } = await import('../src/host-rules.js');
+  assert.equal(memoryBudget(LEGACY_MEMORY_LIMIT), DEFAULT_MEMORY_BUDGET);
+  assert.equal(memoryBudget(1536), 1536);
+  assert.equal(memoryBudget(512), 512);
+  assert.ok(DEFAULT_MEMORY_BUDGET >= 2048);
 });
