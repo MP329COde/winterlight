@@ -5,7 +5,8 @@
 //   node tools/build-site.mjs [dossier]      (défaut : dist-site)
 //   node tools/build-site.mjs --no-demo      sans reconstruire la démo
 import { spawnSync } from 'node:child_process';
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { loadSiteDictionaries, siteStrings } from './site-strings.mjs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -65,10 +66,17 @@ const ICONS = {
   github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   tree: '<path d="M12 2 6 10h3l-4 6h5v5h4v-5h5l-4-6h3z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',
   sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
 };
 const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(ICONS).map(([k, v]) =>
   `<symbol id="i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${v}</symbol>`).join('')}</svg>`;
+
+const LANGS = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['zh', '中文'], ['ja', '日本語']];
+// Thème appliqué avant le premier affichage (pas d'éclair clair/sombre) : choix mémorisé, sinon réglage du système.
+const THEME_SCRIPT = `<script>(function(){try{var c=localStorage.getItem('winterlight.site.theme'),d=document.documentElement;if(c!=='light'&&c!=='dark')c='auto';var t=c==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):c;d.dataset.theme=t;d.dataset.themeChoice=c;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f3ea':'#071713'}catch(e){}})()</script>`;
 
 const header = (page, prefix) => `${sprite}
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -79,6 +87,8 @@ const header = (page, prefix) => `${sprite}
     ${PAGES.slice(1).map(([id, href, label]) => `<a href="${prefix}${href}"${id === page ? ' aria-current="page"' : ''}>${label}</a>`).join('\n    ')}
   </nav>
   <div class="top-actions">
+    <select id="lang" data-no-i18n aria-label="Langue" title="Langue">${LANGS.map(([code, name]) => `<option value="${code}">${name}</option>`).join('')}</select>
+    <button class="icon-btn" id="theme-toggle" type="button" data-choice="auto" aria-label="Thème : automatique" title="Thème : automatique"><svg class="auto"><use href="#i-auto"/></svg><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
     <button class="icon-btn" id="snow-toggle" type="button" aria-pressed="true" aria-label="Neige animée" title="Neige animée"><svg><use href="#i-snow"/></svg></button>
     <a class="button primary small" href="${prefix}installer.html" data-download><svg><use href="#i-download"/></svg><span>Télécharger</span></a>
     <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
@@ -106,11 +116,23 @@ cpSync(join(root, 'site'), out, { recursive: true });
 for (const file of readdirSync(out).filter(f => f.endsWith('.html'))) {
   const path = join(out, file), prefix = file === '404.html' ? SITE : '';
   const html = readFileSync(path, 'utf8')
+    .replace('</head>', `  ${THEME_SCRIPT}\n</head>`)
     // La page 404 est servie à n'importe quelle adresse : ses liens sont absolus.
     .replace(/<!--#header (\w+)-->/, (_, page) => header(page, prefix))
     .replace('<!--#footer-->', footer(prefix))
     .replaceAll('{{site}}', SITE).replaceAll('{{version}}', version).replaceAll('{{marquee}}', marquee).replace('{{gallery}}', gallery);
   writeFileSync(path, html);
+}
+// Dictionnaires de langues : i18n/<langue>.json (clé = texte français). Un texte manquant reste en français.
+{
+  const dictionaries = loadSiteDictionaries(root);
+  mkdirSync(join(out, 'i18n'), { recursive: true });
+  const strings = siteStrings(out, version);
+  for (const [lang, dictionary] of Object.entries(dictionaries)) {
+    writeFileSync(join(out, 'i18n', `${lang}.json`), JSON.stringify(dictionary));
+    const missing = strings.filter(text => !dictionary[text]);
+    if (missing.length) console.warn(`i18n ${lang} : ${missing.length} texte(s) sans traduction`);
+  }
 }
 if (!args.includes('--no-demo')) {
   const result = spawnSync('npx', ['vite', 'build', '--base', './', '--outDir', join(out, 'demo'), '--emptyOutDir'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_DEMO: '1' } });

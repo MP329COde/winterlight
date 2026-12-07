@@ -10,6 +10,99 @@ const store = {
 const $ =(s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const REPO = 'MP329COde/winterlight-releases';
 
+// ——— Thème : automatique (réglage du système), clair ou sombre. Appliqué avant l'affichage par un script de <head>. ———
+const THEMES = ['auto', 'light', 'dark'];
+const themeButton = $('#theme-toggle');
+const systemLight = matchMedia('(prefers-color-scheme: light)');
+function applyTheme(choice) {
+  const theme = choice === 'auto' ? (systemLight.matches ? 'light' : 'dark') : choice;
+  document.documentElement.dataset.theme = theme; document.documentElement.dataset.themeChoice = choice;
+  $('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f6f3ea' : '#071713');
+  if (themeButton) {
+    themeButton.dataset.choice = choice;
+    const label = `${tr('Thème')} : ${tr({ auto: 'automatique', light: 'clair', dark: 'sombre' }[choice])}`;
+    themeButton.setAttribute('aria-label', label); themeButton.title = label;
+  }
+}
+const themeChoice = () => { const c = document.documentElement.dataset.themeChoice; return THEMES.includes(c) ? c : 'auto'; };
+themeButton?.addEventListener('click', () => {
+  const next = THEMES[(THEMES.indexOf(themeChoice()) + 1) % THEMES.length];
+  store.set('winterlight.site.theme', next); applyTheme(next);
+});
+systemLight.addEventListener?.('change', () => { if (themeChoice() === 'auto') applyTheme('auto'); });
+
+// ——— Langue : mêmes langues que l'application. Le français est le texte d'origine des pages ; les autres
+// langues viennent de i18n/<langue>.json (clé = texte français). Un texte sans traduction reste en français. ———
+const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
+const langSelect = $('#lang');
+let dictionary = {}, language = 'fr';
+const normalize = text => text.replace(/\s+/g, ' ').trim();
+function tr(text, vars) {
+  let out = dictionary[text] ?? text;
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.replaceAll(`{${k}}`, v);
+  return out;
+}
+function detectLanguage() {
+  const saved = store.get('winterlight.site.lang');
+  if (LANGUAGES.includes(saved)) return saved;
+  for (const tag of navigator.languages ?? [navigator.language]) {
+    const base = String(tag).toLowerCase().split('-')[0];
+    if (LANGUAGES.includes(base)) return base;
+  }
+  return 'en'; // langue du système non prise en charge : anglais, comme dans l'application
+}
+const sources = new WeakMap(), attrSources = new WeakMap();
+const ATTRS = ['alt', 'aria-label', 'title', 'placeholder', 'content'];
+function translateTree(root = document) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+    n.parentElement?.closest('script,style,pre,svg,[data-no-i18n]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const key = sources.get(n) ?? normalize(n.nodeValue);
+    if (!key || !/[A-Za-zÀ-ÿ]/.test(key)) continue;
+    if (!sources.has(n)) sources.set(n, key);
+    const text = dictionary[key];
+    if (text !== undefined || n.nodeValue !== key) {
+      const lead = n.nodeValue.match(/^\s*/)[0], trail = n.nodeValue.match(/\s*$/)[0];
+      n.nodeValue = lead + (text ?? key) + trail;
+    }
+  }
+  for (const el of (root.querySelectorAll ? root.querySelectorAll('[alt],[aria-label],[title],[placeholder]') : [])) {
+    const saved = attrSources.get(el) ?? {};
+    for (const attr of ATTRS.slice(0, 4)) {
+      if (!el.hasAttribute(attr)) continue;
+      saved[attr] ??= el.getAttribute(attr);
+      el.setAttribute(attr, dictionary[saved[attr]] ?? saved[attr]);
+    }
+    attrSources.set(el, saved);
+  }
+}
+const pageMeta = { title: document.title, description: $('meta[name=description]')?.content ?? '', ogTitle: $('meta[property="og:title"]')?.content ?? '', ogDescription: $('meta[property="og:description"]')?.content ?? '' };
+async function setLanguage(code, { persist = true } = {}) {
+  if (!LANGUAGES.includes(code)) code = 'fr';
+  dictionary = {};
+  if (code !== 'fr') {
+    try {
+      const response = await fetch(new URL(`i18n/${code}.json`, document.baseURI), { cache: 'force-cache' });
+      if (response.ok) dictionary = await response.json();
+    } catch { /* hors ligne : le français reste affiché */ }
+  }
+  language = code;
+  document.documentElement.lang = code;
+  if (langSelect) langSelect.value = code;
+  if (persist) store.set('winterlight.site.lang', code);
+  document.title = dictionary[pageMeta.title] ?? pageMeta.title;
+  $('meta[name=description]')?.setAttribute('content', dictionary[pageMeta.description] ?? pageMeta.description);
+  $('meta[property="og:title"]')?.setAttribute('content', dictionary[pageMeta.ogTitle] ?? pageMeta.ogTitle);
+  $('meta[property="og:description"]')?.setAttribute('content', dictionary[pageMeta.ogDescription] ?? pageMeta.ogDescription);
+  translateTree(document.body);
+  applyTheme(themeChoice());
+  document.dispatchEvent(new CustomEvent('winterlight:language', { detail: code }));
+}
+langSelect?.addEventListener('change', () => setLanguage(langSelect.value));
+applyTheme(themeChoice());
+const startLanguage = detectLanguage();
+if (startLanguage !== 'fr') setLanguage(startLanguage, { persist: false }); else if (langSelect) langSelect.value = 'fr';
+
 // En-tête : fond au défilement, menu mobile.
 const top = $('.top');
 const onScroll = () => top?.classList.toggle('scrolled', scrollY > 30);
@@ -160,7 +253,7 @@ $$('[data-tag-input]').forEach(input => {
   const show = n => {
     index = (n + list.length) % list.length; const card = list[index];
     video.poster = $('img', card).src; video.src = card.dataset.video; video.play().catch(() => {});
-    name.textContent = card.dataset.name; meta.textContent = card.dataset.meta || '';
+    name.textContent = card.dataset.name; meta.textContent = tr(card.dataset.meta || '');
   };
   const open = card => { opener = document.activeElement; list = cards.filter(c => !c.classList.contains('hidden')); box.classList.add('open'); box.removeAttribute('aria-hidden'); show(list.indexOf(card)); $('.close', box).focus(); document.body.style.overflow = 'hidden'; };
   const close = () => { box.classList.remove('open'); box.setAttribute('aria-hidden', 'true'); video.pause(); document.body.style.overflow = ''; opener?.focus(); };
@@ -199,8 +292,8 @@ $$('.code pre[data-lang]').forEach(pre => { const raw = pre.textContent; pre.dat
 $$('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
   const pre = $('pre', btn.closest('.code'));
   const text = (pre.dataset.raw ?? pre.textContent).replace(/^\$ /gm, '');
-  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copié'; } catch { btn.textContent = 'Sélectionnez le texte'; }
-  setTimeout(() => { btn.textContent = 'Copier'; }, 1800);
+  try { await navigator.clipboard.writeText(text); btn.textContent = tr('Copié'); } catch { btn.textContent = tr('Sélectionnez le texte'); }
+  setTimeout(() => { btn.textContent = tr('Copier'); }, 1800);
 }));
 
 // Téléchargement adapté au système : dernière version publiée (API publique GitHub).
@@ -216,7 +309,7 @@ $$('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
     // Dépôt de distribution d'abord, puis dépôt du code (la publication s'y replie si besoin).
     let response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
     if (response.status === 404) response = await fetch('https://api.github.com/repos/MP329COde/winterlight/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-    if (!response.ok) { if (response.status === 404) hints.forEach(h => { h.textContent = 'Première version en préparation : revenez très bientôt.'; }); return; }
+    if (!response.ok) { if (response.status === 404) hints.forEach(h => { h.textContent = tr('Première version en préparation : revenez très bientôt.'); }); return; }
     const release = await response.json(), assets = release.assets ?? [], version = release.tag_name.replace(/^v/, '');
     const pick = {
       macos: assets.find(a => /\.dmg$/i.test(a.name)),
@@ -225,7 +318,7 @@ $$('.code .copy').forEach(btn => btn.addEventListener('click', async () => {
     };
     $$('[data-download-os]').forEach(b => { const a = pick[b.dataset.downloadOs]; if (a) { b.href = a.browser_download_url; b.querySelector('small') && (b.querySelector('small').textContent = `${(a.size / 1048576).toFixed(0)} Mo`); } });
     const asset = os && pick[os];
-    $$('[data-download]').forEach(b => { if (asset) { b.href = asset.browser_download_url; const label = $('span', b); if (label) label.textContent = `Télécharger pour ${names[os]}`; } });
+    $$('[data-download]').forEach(b => { if (asset) { b.href = asset.browser_download_url; const label = $('span', b); if (label) label.textContent = tr('Télécharger pour {os}', { os: names[os] }); } });
     $$('[data-version]').forEach(el => { el.textContent = version; });
     hints.forEach(h => { h.innerHTML = asset
       ? `Version ${version} · ${(asset.size / 1048576).toFixed(0)} Mo · gratuit · <a href="installer.html#${os}">installation</a> · <a href="${release.html_url}">autres systèmes</a>`
