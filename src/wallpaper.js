@@ -2,7 +2,7 @@ import { Engine, prefetchStartupTextures } from './engine.js';
 import { SCENES } from './scene-registry.js';
 import { createAmbientView } from './ambient-view.js';
 import { loadSettings, validateSettings } from './settings.js';
-import { pauseReasons, wallpaperSettings, nextMemoryStep } from './host-rules.js';
+import { pauseReasons, wallpaperSettings, createMemoryGovernor } from './host-rules.js';
 import { rotationPool } from './rotation.js';
 import { referenceScenes } from './reference-scenes.js';
 import { spanViewOffset } from './span-layout.js';
@@ -30,6 +30,7 @@ let host = null;
 let suspended = false;
 let pause = { reasons: [], since: 0 };
 let memoryStep = 0;
+const memoryGovernor = createMemoryGovernor();
 let memoryCheckedAt = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -165,7 +166,7 @@ window.__winterlightHostState = state => {
   const now = Date.now();
   if (now - memoryCheckedAt > 15000) {
     memoryCheckedAt = now;
-    const step = nextMemoryStep(memoryStep, state?.memoryMb, settings.memoryLimit);
+    const step = memoryGovernor.observe(state?.memoryMb, settings.memoryLimit, now);
     if (step !== memoryStep) { memoryStep = step; canvas.dataset.memoryStep = String(step); }
   }
   if (engine) {

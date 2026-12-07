@@ -93,7 +93,8 @@ const schema = {
   cpuTempLimit: range(55, 105, true),
   pauseOnLoad: bool,
   cpuLoadLimit: range(40, 100, true),
-  memoryLimit: range(256, 4096, true),
+  memoryLimit: range(512, 8192, true),
+  memoryMigrated: bool,
   screensaverMinutes: range(0, 240, true),
   // Rendu photoréaliste ; « photographic » : caméra fixe, images précalculées puis diffusées.
   renderMode: choice('photographic', 'realtime'),
@@ -144,7 +145,7 @@ export const defaults = {
   automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
-  pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
+  pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 2048, memoryMigrated: true, screensaverMinutes: 0,
   treeModel: 'nordmann', landscapeTrees: true,
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
@@ -237,7 +238,10 @@ export function loadSettings(storage) {
     // Aucun réglage enregistré : profil « télé » sur un téléviseur, « économie » sur affichage compact.
     if (stored === null && tvDevice()) return validateSettings({ ...defaults, profile: 'tv', ...profiles.tv });
     if (stored === null && compactDisplay()) return validateSettings({ ...defaults, profile: 'economy', ...profiles.economy });
-    return validateSettings(JSON.parse(stored));
+    const parsed = JSON.parse(stored);
+    // Ancien budget par défaut (1 024 Mio) : trop bas pour Winterlight + WebView2, il dégradait le fond en boucle.
+    if (parsed && typeof parsed === 'object' && !parsed.memoryMigrated) { if (parsed.memoryLimit === 1024) parsed.memoryLimit = 2048; parsed.memoryMigrated = true; }
+    return validateSettings(parsed);
   }
   catch { return validateSettings(defaults); }
 }

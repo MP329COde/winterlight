@@ -404,6 +404,7 @@ Le site ([mp329code.github.io/winterlight-releases](https://mp329code.github.io/
 | Linux NVIDIA : fenêtres vides | `WEBKIT_DISABLE_DMABUF_RENDERER=1` (appliqué automatiquement) |
 | Linux : pas d’icône dans la zone de notification | Dépend du bureau et de sa prise en charge des indicateurs ; la fenêtre reste utilisable |
 | Linux : vidéo noire en mode photographique | Installer `gstreamer1.0-libav` et `gstreamer1.0-plugins-good` |
+| Windows : le fond se relance toutes les 15 s avec un message de surconsommation | Corrigé en 0.4.5 : le budget mémoire (2 Gio par défaut, l’ancien réglage de 1 Gio est migré) ne déclenche plus de paliers qu’après un dépassement soutenu, et un palier ne redescend plus en boucle |
 | Développement : scène en temps réel au lieu de la boucle | Aucune boucle locale : `npm run bake:pull` ou `npm run bake` |
 | Build : « boucle périmée » | Le rendu a changé : `npm run bake`, puis `npm run bake:push` |
 | CI : `Failed to download ffmpeg` (statut 618) | Géré par `tools/ci-install.mjs` (nouvelles tentatives) ; la publication n’installe pas ffmpeg |

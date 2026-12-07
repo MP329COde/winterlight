@@ -54,3 +54,36 @@ export function nextMemoryStep(step, memoryMb, limit, perWindowShare = 1) {
   if (share < limit * .75 && step > 0) return step - 1;
   return step;
 }
+
+// Gouverneur de palier mémoire. La mesure englobe Winterlight et tous ses processus WebView2 : elle fluctue
+// et un palier change les réglages de rendu, donc reconstruit le fond. Sans garde-fou, le franchissement du
+// budget faisait monter puis redescendre le palier toutes les 15 s (fond relancé en boucle, bannière de
+// surconsommation). Règles : montée seulement si le dépassement dure, descente lente et nettement sous le
+// budget, un seul changement par minute, et verrouillage du palier haut si la descente a provoqué une remontée.
+export const MEMORY_UP_AFTER = 3;        // mesures consécutives au-dessus du budget (≈ 45 s)
+export const MEMORY_DOWN_AFTER = 8;      // mesures consécutives sous 60 % du budget (≈ 2 min)
+export const MEMORY_MIN_GAP_MS = 60000;  // délai minimal entre deux changements de palier
+export const MEMORY_FLAP_MS = 10 * 60000; // une remontée aussi rapide après une descente verrouille le palier
+
+export function createMemoryGovernor() {
+  const state = { step: 0, over: 0, under: 0, changedAt: -Infinity, loweredAt: -Infinity, locked: false };
+  return {
+    get step() { return state.step; },
+    get locked() { return state.locked; },
+    /** Prend une mesure (Mio) et renvoie le palier à appliquer. */
+    observe(memoryMb, limit, now = Date.now()) {
+      if (memoryMb == null || !(limit > 0)) return state.step;
+      if (memoryMb > limit) { state.over++; state.under = 0; }
+      else if (memoryMb < limit * .6) { state.under++; state.over = 0; }
+      else { state.over = 0; state.under = 0; }
+      if (now - state.changedAt < MEMORY_MIN_GAP_MS) return state.step;
+      if (state.over >= MEMORY_UP_AFTER && state.step < 3) {
+        if (now - state.loweredAt < MEMORY_FLAP_MS) state.locked = true;
+        state.step++; state.over = 0; state.changedAt = now;
+      } else if (!state.locked && state.under >= MEMORY_DOWN_AFTER && state.step > 0) {
+        state.step--; state.under = 0; state.changedAt = now; state.loweredAt = now;
+      }
+      return state.step;
+    }
+  };
+}

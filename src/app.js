@@ -182,7 +182,7 @@ app.innerHTML = `
             <label class="field" data-advanced>Limite du CPU<output id="cpuTempLimit-value"></output><input id="cpuTempLimit" type="range" min="55" max="105" step="1" /></label>
             <label class="setting-row"><span><strong>Processeur très sollicité</strong><small>Pause quand d’autres applications occupent le processeur.</small></span><input id="pauseOnLoad" type="checkbox" role="switch" /></label>
             <label class="field" data-advanced>Seuil de charge du CPU<output id="cpuLoadLimit-value"></output><input id="cpuLoadLimit" type="range" min="40" max="100" step="5" /></label>
-            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="256" max="4096" step="64" /><div id="memory-gauge" class="budget-gauge" hidden><div class="budget-track" aria-hidden="true"><span id="memory-gauge-fill"></span></div><span id="memory-gauge-text" class="hint"></span></div><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
+            <label class="field" data-advanced>Budget mémoire<output id="memoryLimit-value"></output><input id="memoryLimit" type="range" min="512" max="8192" step="128" /><div id="memory-gauge" class="budget-gauge" hidden><div class="budget-track" aria-hidden="true"><span id="memory-gauge-fill"></span></div><span id="memory-gauge-text" class="hint"></span></div><span class="hint">Au-delà, la qualité du bureau baisse par paliers puis remonte.</span></label>
           </div>
           <div>
             <h3>Système</h3>

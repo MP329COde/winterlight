@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pauseReasons, wallpaperSettings, nextMemoryStep } from '../src/host-rules.js';
+import { pauseReasons, wallpaperSettings, nextMemoryStep, createMemoryGovernor, MEMORY_MIN_GAP_MS } from '../src/host-rules.js';
 import { defaults, validateSettings } from '../src/settings.js';
 
 const settings = validateSettings({ ...defaults, pauseOnHeat: true, gpuTempLimit: 85, pauseOnLoad: true, cpuLoadLimit: 90 });
@@ -58,4 +58,34 @@ test('la langue suit le réglage puis celle du système', async () => {
   assert.equal(t('{n} écrans', { n: 3 }), '3 displays');
   setLanguage('fr');
   assert.equal(t('{n} écrans', { n: 3 }), '3 écrans');
+});
+
+test('le palier mémoire ne oscille pas : dépassement soutenu, descente lente, verrou anti-boucle', () => {
+  const g = createMemoryGovernor();
+  let t = 0;
+  const tick = mb => g.observe(mb, 2048, t += 15000);
+  // Un pic isolé ne change rien.
+  assert.equal(tick(2600), 0); assert.equal(tick(1500), 0);
+  // Dépassement soutenu (3 mesures) : un palier.
+  tick(2600); tick(2600); assert.equal(tick(2600), 1);
+  // Pas de nouveau changement avant une minute, même si ça dépasse encore.
+  assert.equal(tick(2600), 1);
+  // Mémoire basse longtemps : redescente d'un palier seulement.
+  for (let i = 0; i < 20; i++) tick(900);
+  assert.equal(g.step, 0);
+  // Remontée juste après la descente : verrouillé au palier haut, plus de va-et-vient.
+  for (let i = 0; i < 6; i++) tick(2600);
+  assert.equal(g.step, 1); assert.equal(g.locked, true);
+  for (let i = 0; i < 40; i++) tick(500);
+  assert.equal(g.step, 1);
+  assert.ok(MEMORY_MIN_GAP_MS >= 60000);
+});
+
+test('le budget mémoire par défaut tient compte de WebView2 et migre l’ancien réglage', async () => {
+  const { loadSettings, defaults: d } = await import('../src/settings.js');
+  assert.ok(d.memoryLimit >= 2048);
+  const store = value => ({ getItem: () => value });
+  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1024 }))).memoryLimit, 2048);
+  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1536, memoryMigrated: true }))).memoryLimit, 1536);
+  assert.equal(loadSettings(store(JSON.stringify({ memoryLimit: 1024, memoryMigrated: true }))).memoryLimit, 1024);
 });
