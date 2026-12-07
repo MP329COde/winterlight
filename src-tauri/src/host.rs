@@ -88,7 +88,20 @@ struct Sampler {
     components: Option<Components>,
     gpus: Option<Gpus>,
     has_nvidia: bool,
+    /// Dernière mesure nvidia-smi (processus lancé au plus toutes les 30 s).
+    nvidia_last: Option<(f32, f32)>,
     tick: u32,
+}
+
+/// Cadences des mesures, en cycles de 3 s. L'inventaire de tous les processus (mémoire) et le lancement de
+/// nvidia-smi sont les mesures les plus coûteuses, surtout sous Windows : ils n'ont pas besoin d'être
+/// aussi fréquents que la charge CPU (la mémoire n'alimente que le palier de réduction, évalué toutes les 15 s).
+const SENSORS_EVERY: u32 = 2; // températures et charge GPU : 6 s
+const MEMORY_EVERY: u32 = 5; // mémoire du processus et de ses descendants : 15 s
+const NVIDIA_EVERY: u32 = 10; // nvidia-smi : 30 s
+
+fn due(tick: u32, every: u32) -> bool {
+    tick % every == 1 % every
 }
 
 impl Sampler {
@@ -101,7 +114,8 @@ impl Sampler {
             system,
             components: Components::new_with_refreshed_list().ok(),
             gpus: Gpus::new_with_refreshed_list().ok(),
-            has_nvidia: nvidia().is_some(),
+            has_nvidia: false,
+            nvidia_last: None,
             tick: 0,
         }
     }
@@ -132,11 +146,15 @@ impl Sampler {
 
     fn sample(&mut self, app: &AppHandle, previous: &HostState, need_idle: bool) -> HostState {
         self.tick = self.tick.wrapping_add(1);
-        let slow = self.tick % 2 == 1; // mesures coûteuses toutes les 6 s
+        let slow = due(self.tick, SENSORS_EVERY);
         let cpu_load = self.system.as_mut().map(|system| {
             system.refresh_cpu_usage();
             system.global_cpu_usage()
         });
+        if self.tick == 1 {
+            self.nvidia_last = nvidia();
+            self.has_nvidia = self.nvidia_last.is_some();
+        }
         let mut state = HostState {
             on_battery: crate::desktop::on_battery(),
             fullscreen: crate::desktop::fullscreen_app(app),
@@ -164,7 +182,10 @@ impl Sampler {
                 gpu_load = gpus.iter().filter_map(|g| g.usage()).fold(None, |acc: Option<f32>, v| Some(acc.map_or(v, |a| a.max(v))));
             }
             if self.has_nvidia {
-                if let Some((temp, load)) = nvidia() {
+                if due(self.tick, NVIDIA_EVERY) || self.nvidia_last.is_none() {
+                    self.nvidia_last = nvidia();
+                }
+                if let Some((temp, load)) = self.nvidia_last {
                     gpu = Some(gpu.map_or(temp, |g| g.max(temp)));
                     gpu_load = Some(gpu_load.map_or(load, |g| g.max(load)));
                 }
@@ -172,6 +193,8 @@ impl Sampler {
             state.cpu_temp = cpu;
             state.gpu_temp = gpu;
             state.gpu_load = gpu_load;
+        }
+        if due(self.tick, MEMORY_EVERY) {
             state.memory_mb = self.memory();
         }
         state
@@ -216,7 +239,18 @@ pub fn spawn_watch(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::classify;
+    use super::{classify, due, MEMORY_EVERY, NVIDIA_EVERY, SENSORS_EVERY};
+
+    #[test]
+    fn expensive_samples_are_spaced_out() {
+        let count = |every| (1..=30u32).filter(|tick| due(*tick, every)).count();
+        assert_eq!(count(SENSORS_EVERY), 15);
+        assert_eq!(count(MEMORY_EVERY), 6);
+        assert_eq!(count(NVIDIA_EVERY), 3);
+        // Première mesure dès le premier cycle, quelle que soit la cadence.
+        assert!(due(1, SENSORS_EVERY) && due(1, MEMORY_EVERY) && due(1, NVIDIA_EVERY));
+        assert!(!due(2, MEMORY_EVERY));
+    }
 
     #[test]
     fn sensors_are_classified() {
