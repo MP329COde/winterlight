@@ -5,6 +5,7 @@
   "app.js",
   "audio.js",
   "creator-logic.js",
+  "creator-panel.css",
   "creator-panel.js",
   "diagnostics.js",
   "host-rules.js",

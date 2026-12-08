@@ -1,0 +1,59 @@
+/* Page « Créer » : onglets, liste d'éléments, inspecteur, atelier de modèles. Complète les règles de base de style.css. */
+.creator-body h3 { margin: 4px 0 0; font-size: 15px; }
+.creator-body h3 small, .creator-count { font-weight: 400; color: var(--text-muted); font-size: 12px; }
+.creator-status { min-height: 1.4em; margin: 0; }
+.creator-bar .field { margin: 0; min-width: 240px; }
+
+.creator-errors { border: 1px solid #e5484d; border-left-width: 4px; border-radius: 10px; padding: 10px 14px; background: rgba(229, 72, 77, .1); font-size: 13px; line-height: 1.5; }
+.creator-errors[hidden] { display: none; }
+.creator-errors ul { margin: 6px 0 0; padding-left: 20px; }
+
+.creator-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+.creator-tabs [role=tab] { background: transparent; color: var(--text-muted); border: 0; border-bottom: 3px solid transparent; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px 8px 0 0; }
+.creator-tabs [role=tab]:hover { color: var(--text-primary); }
+.creator-tabs [role=tab][aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent-primary); }
+.creator-tabs [role=tab]:focus-visible, .creator-pick:focus-visible { outline: 2px solid var(--focus, var(--accent-primary)); outline-offset: 2px; }
+.creator-tabpanel { display: grid; gap: 14px; }
+.creator-tabpanel:focus { outline: none; }
+
+/* Liste : une ligne par élément, choisie d'un clic ou aux flèches. */
+.creator-item { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border-subtle); border-radius: 12px; padding: 6px 8px 6px 6px; background: rgba(var(--surface-rgb), .6); }
+.creator-item.is-selected { border-color: var(--accent-primary); box-shadow: inset 3px 0 0 var(--accent-primary); }
+.creator-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.creator-pick small { color: var(--text-muted); font-size: 11px; }
+.creator-pick-name { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.creator-pick-name small { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+.creator-preset-item .creator-pick-name { flex: 1; padding: 8px 10px; min-width: 0; }
+.creator-item .button { padding: 7px 11px; font-size: 13px; }
+.creator-rename { flex: 1; min-width: 160px; }
+.creator-rename input { width: 100%; }
+
+/* Inspecteur et champs générés. */
+.creator-inspector { border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px 16px; background: rgba(var(--surface-rgb), .6); display: grid; gap: 12px; }
+.creator-group { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 8px 14px 12px; margin: 0; min-width: 0; }
+.creator-group legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.creator-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 20px; align-items: start; }
+.creator-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
+.creator-field > label { font-weight: 600; }
+.creator-field input[type=text], .creator-field input[type=number], .creator-field select { width: 100%; min-width: 0; }
+.creator-help { color: var(--text-muted); font-size: 12px; line-height: 1.45; font-weight: 400; }
+.creator-range { display: flex; align-items: center; gap: 10px; }
+.creator-range input[type=range] { flex: 1; min-width: 0; }
+.creator-range output { min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.creator-check > label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.creator-color { display: flex; align-items: center; gap: 10px; }
+.creator-color input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--border-control); border-radius: 6px; background: transparent; cursor: pointer; }
+.creator-color code { color: var(--text-muted); font-size: 12px; }
+
+.creator-scatter { border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.creator-scatter summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; }
+.creator-scatter summary:focus-visible { outline: 2px solid var(--focus, var(--accent-primary)); outline-offset: 2px; border-radius: 6px; }
+.creator-scatter .creator-sliders { margin: 10px 0; }
+
+.creator-body .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 600px) {
+  .creator-item { flex-wrap: wrap; }
+  .creator-pick { flex-basis: 100%; }
+  .creator-sliders { grid-template-columns: 1fr; }
+}
