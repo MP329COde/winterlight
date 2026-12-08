@@ -22,8 +22,8 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
-      allow_stale:
-        description: Publication de secours — accepter les boucles précalculées même périmées
+      strict_baked:
+        description: Mode strict — refuser les boucles précalculées périmées
         type: boolean
         default: false
   # Enchaîne seul après un « Précalcul » lancé à la main et réussi (rien à faire en local).
@@ -67,19 +67,26 @@ jobs:
             echo "::error title=Clé de signature manquante::Ajoutez le secret TAURI_SIGNING_PRIVATE_KEY (contenu de ~/.tauri/winterlight.key) : sans elle, les mises à jour ne peuvent pas être vérifiées."
             exit 1
           fi
-      - name: Boucles publiées par le précalcul manuel, toutes à jour
+      - name: Boucles publiées par le précalcul (périmées tolérées, absentes refusées)
         env:
-          ALLOW_STALE: ${{ inputs.allow_stale }}
+          STRICT: ${{ inputs.strict_baked }}
         run: |
-          if [ "$ALLOW_STALE" = "true" ]; then
-            echo "::warning::Publication de secours : boucles précalculées reprises même si périmées."
-            node tools/bake-release.mjs pull --out baked --stale-ok
-            exit 0
-          fi
-          if ! node tools/bake-release.mjs pull --out baked || ! node tools/bake.mjs --check; then
-            echo "::error title=Précalcul manquant::Lancez d'abord le workflow « Précalcul » (Actions → Précalcul → Run workflow), puis relancez la publication."
+          # Une modification du moteur ou des éléments ne bloque plus la publication : l'application embarque
+          # les dernières boucles précalculées, même si le rendu a changé depuis (elles sont signalées ici).
+          # Le « Précalcul » (GPU local : npm run bake:local) les met à jour sans attendre une version.
+          node tools/bake-release.mjs pull --out baked --stale-ok
+          stale=$(node tools/bake.mjs --stale --manifests-only --out baked | tr '\n' ' ')
+          missing=""
+          for id in $(node tools/bake.mjs --list); do [ -f "baked/$id/manifest.json" ] || missing="$missing $id"; done
+          if [ -n "$missing" ]; then
+            echo "::error title=Boucle absente::Aucune boucle précalculée pour :$missing. Lancez « npm run bake:local » (ou le workflow « Précalcul ») au moins une fois."
             exit 1
           fi
+          if [ -n "$stale" ]; then
+            echo "::warning title=Boucles périmées::Embarquées telles quelles (rendu modifié depuis leur précalcul) : $stale"
+            [ "$STRICT" = "true" ] && { echo "::error::Mode strict : relancez le précalcul."; exit 1; }
+          fi
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: baked
