@@ -1,0 +1,280 @@
+{
+  "format": 1,
+  "id": "sapin-famille",
+  "base": "tree",
+  "label": {
+    "fr": "Sapin : tous les cadeaux"
+  },
+  "elements": [
+    {
+      "id": "cadeau-1",
+      "type": "gift",
+      "position": [
+        -1.6,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "parcel",
+        "width": 0.3,
+        "height": 0.25,
+        "depth": 0.3,
+        "paper": 0
+      },
+      "name": "cadeau-1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [
+        -1.1400000000000001,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        23,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "hatbox",
+        "width": 0.36,
+        "height": 0.32,
+        "depth": 0.38,
+        "paper": 1
+      },
+      "name": "cadeau-2"
+    },
+    {
+      "id": "cadeau-3",
+      "type": "gift",
+      "position": [
+        -0.68,
+        0,
+        2.1
+      ],
+      "rotation": [
+        0,
+        46,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "pouch",
+        "width": 0.42,
+        "height": 0.39,
+        "depth": 0.3,
+        "paper": 2
+      },
+      "name": "cadeau-3"
+    },
+    {
+      "id": "cadeau-4",
+      "type": "gift",
+      "position": [
+        -0.21999999999999997,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        69,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "parcel",
+        "width": 0.48,
+        "height": 0.25,
+        "depth": 0.38,
+        "paper": 3
+      },
+      "name": "cadeau-4"
+    },
+    {
+      "id": "cadeau-5",
+      "type": "gift",
+      "position": [
+        0.24,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        92,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "hatbox",
+        "width": 0.3,
+        "height": 0.32,
+        "depth": 0.3,
+        "paper": 0
+      },
+      "name": "cadeau-5"
+    },
+    {
+      "id": "cadeau-6",
+      "type": "gift",
+      "position": [
+        0.7000000000000002,
+        0,
+        2.1
+      ],
+      "rotation": [
+        0,
+        115,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "pouch",
+        "width": 0.36,
+        "height": 0.39,
+        "depth": 0.38,
+        "paper": 1
+      },
+      "name": "cadeau-6"
+    },
+    {
+      "id": "cadeau-7",
+      "type": "gift",
+      "position": [
+        1.1600000000000001,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        138,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.25,
+        "depth": 0.3,
+        "paper": 2
+      },
+      "name": "cadeau-7"
+    },
+    {
+      "id": "cadeau-8",
+      "type": "gift",
+      "position": [
+        1.62,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        161,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "hatbox",
+        "width": 0.48,
+        "height": 0.32,
+        "depth": 0.38,
+        "paper": 3
+      },
+      "name": "cadeau-8"
+    },
+    {
+      "id": "bougie-1",
+      "type": "candle",
+      "position": [
+        -2.2,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.16,
+        "radius": 0.03,
+        "wax": "#f3e6c8",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-1"
+    },
+    {
+      "id": "bougie-2",
+      "type": "candle",
+      "position": [
+        2.2,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.2,
+        "radius": 0.03,
+        "wax": "#b0262f",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-2"
+    }
+  ]
+}

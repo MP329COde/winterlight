@@ -1,0 +1,192 @@
+{
+  "format": 1,
+  "id": "nuit-lanternes",
+  "base": "night",
+  "label": {
+    "fr": "Nuit : sentier aux lanternes"
+  },
+  "elements": [
+    {
+      "id": "lanterne-1",
+      "type": "lantern",
+      "position": [
+        -3,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.5,
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lanterne-1"
+    },
+    {
+      "id": "lanterne-2",
+      "type": "lantern",
+      "position": [
+        -1.2,
+        0,
+        1.15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.54,
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lanterne-2"
+    },
+    {
+      "id": "lanterne-3",
+      "type": "lantern",
+      "position": [
+        0.6,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.58,
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lanterne-3"
+    },
+    {
+      "id": "lanterne-4",
+      "type": "lantern",
+      "position": [
+        2.4,
+        0,
+        0.4500000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.62,
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lanterne-4"
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [
+        3.2,
+        0,
+        -1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "scarf": "blue",
+        "headwear": "beanie",
+        "nose": "carrot",
+        "buttons": 2,
+        "lean": 4,
+        "seed": 6
+      },
+      "name": "bonhomme"
+    },
+    {
+      "id": "traces-bottes",
+      "type": "tracks",
+      "position": [
+        -3.5,
+        0,
+        2.4
+      ],
+      "rotation": [
+        0,
+        -8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "boots",
+        "length": 10,
+        "curve": -15,
+        "density": 2,
+        "seed": 2
+      },
+      "name": "traces-bottes"
+    },
+    {
+      "id": "congere",
+      "type": "snowdrift",
+      "position": [
+        -1,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 4,
+        "depth": 1.8,
+        "height": 0.55,
+        "seed": 9
+      },
+      "name": "congere"
+    }
+  ]
+}

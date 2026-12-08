@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "id": "foret-traces",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : traces dans la neige"
+  },
+  "elements": [
+    {
+      "id": "traces-cerf",
+      "type": "tracks",
+      "position": [
+        -3,
+        0,
+        2
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "deer",
+        "length": 9,
+        "curve": 25,
+        "density": 2,
+        "seed": 3
+      },
+      "name": "traces-cerf"
+    },
+    {
+      "id": "traces-renard",
+      "type": "tracks",
+      "position": [
+        2,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "fox",
+        "length": 7,
+        "curve": -40,
+        "density": 2,
+        "seed": 8
+      },
+      "name": "traces-renard"
+    },
+    {
+      "id": "traces-lievre",
+      "type": "tracks",
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "rotation": [
+        0,
+        70,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "hare",
+        "length": 6,
+        "curve": 60,
+        "density": 3,
+        "seed": 5
+      },
+      "name": "traces-lievre"
+    },
+    {
+      "id": "congere-1",
+      "type": "snowdrift",
+      "position": [
+        -2.2,
+        0,
+        -1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 3,
+        "depth": 1.6,
+        "height": 0.5,
+        "seed": 4
+      },
+      "name": "congere-1"
+    },
+    {
+      "id": "congere-2",
+      "type": "snowdrift",
+      "position": [
+        3,
+        0,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 2.4,
+        "depth": 1.4,
+        "height": 0.4,
+        "seed": 11
+      },
+      "name": "congere-2"
+    },
+    {
+      "id": "lanterne",
+      "type": "lantern",
+      "position": [
+        0.8,
+        0,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.45,
+        "lit": true,
+        "glow": 1.4
+      },
+      "name": "lanterne"
+    }
+  ]
+}

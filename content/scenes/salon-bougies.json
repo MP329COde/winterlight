@@ -1,0 +1,251 @@
+{
+  "format": 1,
+  "id": "salon-bougies",
+  "base": "fireplace",
+  "label": {
+    "fr": "Salon : veillée aux bougies"
+  },
+  "elements": [
+    {
+      "id": "bougie-1",
+      "type": "candle",
+      "position": [
+        -1.4,
+        0,
+        0.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.14,
+        "radius": 0.03,
+        "wax": "#b0262f",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-1"
+    },
+    {
+      "id": "bougie-2",
+      "type": "candle",
+      "position": [
+        -1.1,
+        0,
+        1.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.2,
+        "radius": 0.03,
+        "wax": "#f3e6c8",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-2"
+    },
+    {
+      "id": "bougie-3",
+      "type": "candle",
+      "position": [
+        -0.8,
+        0,
+        0.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.1,
+        "radius": 0.03,
+        "wax": "#b0262f",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-3"
+    },
+    {
+      "id": "bougie-4",
+      "type": "candle",
+      "position": [
+        1.1,
+        0,
+        1.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.18,
+        "radius": 0.03,
+        "wax": "#f3e6c8",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-4"
+    },
+    {
+      "id": "bougie-5",
+      "type": "candle",
+      "position": [
+        1.4,
+        0,
+        0.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.12,
+        "radius": 0.03,
+        "wax": "#b0262f",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie-5"
+    },
+    {
+      "id": "cadeau-1",
+      "type": "gift",
+      "position": [
+        -2,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "parcel",
+        "width": 0.4,
+        "height": 0.3,
+        "depth": 0.4,
+        "paper": 1
+      },
+      "name": "cadeau-1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [
+        -1.5,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "hatbox",
+        "width": 0.35,
+        "height": 0.3,
+        "depth": 0.35,
+        "paper": 2
+      },
+      "name": "cadeau-2"
+    },
+    {
+      "id": "cadeau-3",
+      "type": "gift",
+      "position": [
+        2,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "pouch",
+        "width": 0.3,
+        "height": 0.35,
+        "depth": 0.3,
+        "paper": 0
+      },
+      "name": "cadeau-3"
+    },
+    {
+      "id": "lanterne",
+      "type": "lantern",
+      "position": [
+        1.8,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.3,
+        "lit": true,
+        "glow": 1.2
+      },
+      "name": "lanterne"
+    }
+  ]
+}

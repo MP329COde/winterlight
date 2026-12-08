@@ -1,0 +1,172 @@
+{
+  "format": 1,
+  "id": "colline-luge",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : colline et luge"
+  },
+  "elements": [
+    {
+      "id": "luge-1",
+      "type": "sled",
+      "position": [
+        -1.5,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        -20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 1,
+        "wood": "#8a5a32",
+        "runners": "wood",
+        "rope": true,
+        "snow": false
+      },
+      "name": "luge-1"
+    },
+    {
+      "id": "luge-2",
+      "type": "sled",
+      "position": [
+        1.8,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 1.3,
+        "wood": "#a03a2a",
+        "runners": "metal",
+        "rope": true,
+        "snow": true
+      },
+      "name": "luge-2"
+    },
+    {
+      "id": "traces-ski",
+      "type": "tracks",
+      "position": [
+        -3,
+        0,
+        2.8
+      ],
+      "rotation": [
+        0,
+        25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "ski",
+        "length": 12,
+        "curve": -35,
+        "density": 2,
+        "seed": 6
+      },
+      "name": "traces-ski"
+    },
+    {
+      "id": "traces-luge",
+      "type": "tracks",
+      "position": [
+        3,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        -15,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "sled",
+        "length": 10,
+        "curve": 30,
+        "density": 2,
+        "seed": 1
+      },
+      "name": "traces-luge"
+    },
+    {
+      "id": "congere-1",
+      "type": "snowdrift",
+      "position": [
+        0,
+        0,
+        -1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 5,
+        "depth": 2,
+        "height": 0.6,
+        "seed": 12
+      },
+      "name": "congere-1"
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [
+        3.4,
+        0,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.6,
+        "scarf": "green",
+        "headwear": "tophat",
+        "nose": "carrot",
+        "buttons": 3,
+        "seed": 10
+      },
+      "name": "bonhomme"
+    }
+  ]
+}

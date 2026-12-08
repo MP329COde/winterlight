@@ -194,6 +194,42 @@
       "scene": "cabane-veillee",
       "settings": {},
       "label": "Veillée à la cabane"
+    },
+    {
+      "id": "foret-traces",
+      "scene": "foret-traces",
+      "settings": {},
+      "label": "Forêt : traces dans la neige"
+    },
+    {
+      "id": "nuit-lanternes",
+      "scene": "nuit-lanternes",
+      "settings": {},
+      "label": "Nuit : sentier aux lanternes"
+    },
+    {
+      "id": "salon-bougies",
+      "scene": "salon-bougies",
+      "settings": {},
+      "label": "Salon : veillée aux bougies"
+    },
+    {
+      "id": "sapin-famille",
+      "scene": "sapin-famille",
+      "settings": {},
+      "label": "Sapin : tous les cadeaux"
+    },
+    {
+      "id": "chalet-bucher",
+      "scene": "chalet-bucher",
+      "settings": {},
+      "label": "Chalet : bûcher et traîneau"
+    },
+    {
+      "id": "colline-luge",
+      "scene": "colline-luge",
+      "settings": {},
+      "label": "Forêt : colline et luge"
     }
   ]
 }

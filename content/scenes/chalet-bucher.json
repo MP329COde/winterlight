@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "id": "chalet-bucher",
+  "base": "cabin",
+  "label": {
+    "fr": "Chalet : bûcher et traîneau"
+  },
+  "elements": [
+    {
+      "id": "buches-1",
+      "type": "logpile",
+      "position": [
+        2.2,
+        0,
+        -0.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 0.55,
+        "width": 1.6,
+        "rows": 5,
+        "snow": true,
+        "seed": 3
+      },
+      "name": "buches-1"
+    },
+    {
+      "id": "buches-2",
+      "type": "logpile",
+      "position": [
+        3.2,
+        0,
+        0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 0.5,
+        "width": 1,
+        "rows": 3,
+        "snow": true,
+        "seed": 7
+      },
+      "name": "buches-2"
+    },
+    {
+      "id": "luge",
+      "type": "sled",
+      "position": [
+        -2.2,
+        0,
+        1.6
+      ],
+      "rotation": [
+        0,
+        30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 1.1,
+        "wood": "#7a4a28",
+        "runners": "metal",
+        "rope": true,
+        "snow": true
+      },
+      "name": "luge"
+    },
+    {
+      "id": "traces-luge",
+      "type": "tracks",
+      "position": [
+        -2,
+        0,
+        2.4
+      ],
+      "rotation": [
+        0,
+        160,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "sled",
+        "length": 8,
+        "curve": 20,
+        "density": 2,
+        "seed": 4
+      },
+      "name": "traces-luge"
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [
+        -3.4,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.3,
+        "scarf": "plaid",
+        "headwear": "bucket",
+        "nose": "pinecone",
+        "buttons": 3,
+        "lean": -3,
+        "seed": 2
+      },
+      "name": "bonhomme"
+    },
+    {
+      "id": "lanterne",
+      "type": "lantern",
+      "position": [
+        0.2,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.4,
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lanterne"
+    },
+    {
+      "id": "congere",
+      "type": "snowdrift",
+      "position": [
+        1,
+        0,
+        -1.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 3.5,
+        "depth": 1.5,
+        "height": 0.45,
+        "seed": 5
+      },
+      "name": "congere"
+    }
+  ]
+}
