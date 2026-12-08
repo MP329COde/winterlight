@@ -41,3 +41,7 @@ Les installations existantes voient la nouvelle version dans les 24 heures.
 - **macOS** : sans certificat *Developer ID* ni notarisation Apple, Gatekeeper bloque l'application au premier lancement (clic droit → Ouvrir). Pour l'éviter, ajouter un compte Apple Developer et les secrets `APPLE_CERTIFICATE`, `APPLE_ID`, etc., pris en charge par tauri-action.
 - **Windows** : sans certificat de signature de code, SmartScreen affiche un avertissement au premier téléchargement.
 - **Linux** : seule l'AppImage se met à jour elle-même. Les `.deb` et `.rpm` passent par le gestionnaire de paquets.
+
+## Suivre un précalcul local
+
+`npm run bake:detached` lance le précalcul en arrière-plan. `npm run bake:watch` ouvre un tableau de bord dans le terminal : progression globale et par boucle, durée moyenne, temps restant estimé, échecs avec la commande pour les relancer. Il ne fait que lire `bake-detached.log` et `bake-detached.status` : `q` ou Ctrl+C le ferme sans toucher au précalcul, et on peut le rouvrir plus tard. `npm run bake:watch -- --once` affiche une seule image (utile dans un script).

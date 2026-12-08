@@ -39,3 +39,4 @@ const child = spawn(process.execPath, [import.meta.filename, '--worker', ...args
 child.unref(); closeSync(out);
 console.log(`Précalcul lancé en arrière-plan (processus ${child.pid}). Vous pouvez fermer ce terminal.`);
 console.log(`Suivi : ${log}   |   état : ${status}`);
+console.log('Tableau de bord (se ferme sans rien arrêter) : npm run bake:watch');

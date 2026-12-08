@@ -18,6 +18,7 @@
     "bake": "node tools/bake.mjs",
     "bake:local": "node tools/bake-local.mjs",
     "bake:detached": "node tools/bake-detached.mjs",
+    "bake:watch": "node tools/bake-watch.mjs",
     "bake:check": "node tools/bake.mjs --check",
     "bake:pull": "node tools/bake-release.mjs pull",
     "bake:push": "node tools/bake-release.mjs push",
