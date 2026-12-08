@@ -1,0 +1,30 @@
+{
+ "_note": "Fichiers de src/ qui ne changent aucune image précalculée : exclus de l'empreinte de rendu. Ce fichier n'est PAS lui-même dans l'empreinte : y ajouter un fichier d'interface ne périme aucune boucle.",
+ "files": [
+  "ambient-view.js",
+  "app.js",
+  "audio.js",
+  "creator-logic.js",
+  "creator-panel.js",
+  "diagnostics.js",
+  "host-rules.js",
+  "i18n.js",
+  "icons.js",
+  "library-panel.js",
+  "library-runtime.js",
+  "main.js",
+  "onboarding.js",
+  "page-customize.css",
+  "page-customize.js",
+  "page-layout.js",
+  "performance.js",
+  "photo-player.js",
+  "photo-store.js",
+  "presets.js",
+  "recommend.js",
+  "rotation.js",
+  "style.css",
+  "theme.css",
+  "wallpaper.js"
+ ]
+}

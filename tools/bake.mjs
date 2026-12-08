@@ -27,7 +27,7 @@
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { existsSync, rmdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -42,10 +42,8 @@ const root = resolve(import.meta.dirname, '..');
 // Les fichiers d'interface (panneaux, langues, lecteur, système) n'en font pas partie, ni le
 // contenu propre à chaque variante (scènes, modèles, sapins, composants) : celui-ci entre dans
 // l'empreinte de contenu de la seule variante qui en dépend (variantContentHash).
-const UI_ONLY = new Set(['app.js', 'main.js', 'onboarding.js', 'i18n.js', 'icons.js', 'style.css', 'theme.css', 'diagnostics.js',
-  'host-rules.js', 'audio.js', 'wallpaper.js', 'photo-player.js', 'photo-store.js', 'performance.js',
-  // Interface seulement : ne changent aucune image précalculée (page Créer, bibliothèque, préréglages, recommandations).
-  'creator-panel.js', 'library-panel.js', 'library-runtime.js', 'presets.js', 'recommend.js', 'rotation.js', 'ambient-view.js']);
+// Fichiers d'interface exclus de l'empreinte : liste dans tools/bake-ui-only.json (hors empreinte, donc modifiable sans périmer les boucles).
+const UI_ONLY = new Set(JSON.parse(readFileSync(join(import.meta.dirname, 'bake-ui-only.json'), 'utf8')).files);
 const PER_VARIANT = new Set(['scenes', 'models', 'trees', 'components']);
 const normalize = (path, bytes) => /\.(js|mjs|json|glsl|css|svg|txt|md|gltf)$/.test(path) ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n')) : bytes;
 async function files(dir, skip = () => false) {

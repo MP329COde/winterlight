@@ -1,7 +1,7 @@
 // Liste les textes français de l'interface (gabarits, attributs, appels t()).
 import { readFileSync } from 'node:fs';
 // src/component-models.js : libellés intégrés du décor (choix, familles, paramètres) ; sans gabarit HTML.
-const files = ['src/app.js', 'src/onboarding.js', 'src/decor-models.js', 'src/component-models.js', 'src/reference-scenes.js'];
+const files = ['src/app.js', 'src/onboarding.js', 'src/page-customize.js', 'src/decor-models.js', 'src/component-models.js', 'src/reference-scenes.js'];
 const found = new Set();
 const add = text => {
   text = text.replace(/\s+/g, ' ').trim();

@@ -25,6 +25,7 @@ import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
+import { initPageCustomize } from './page-customize.js';
 
 const app = document.querySelector('#app');
 // Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
@@ -875,6 +876,7 @@ function updateSection() {
 const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], creer: ['accueil', 'creer'], bureau: ['bureau'],
   personnalisation: ['personnalisation'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
   apparence: ['apparence', 'backup'], apropos: ['apropos'] };
+let pageCustomize = null; // Personnalisation locale des pages (src/page-customize.js).
 const pageOf = id => {
   const owner = section => Object.keys(pages).find(page => pages[page].includes(section)) ?? null;
   return owner(id) ?? owner(document.getElementById(id)?.closest('main section[id]')?.id);
@@ -892,6 +894,7 @@ function showPage(page, { focus = false } = {}) {
   document.documentElement.dataset.section = page;
   if (currentSection !== page) { currentSection = page; scrollTo({ top: 0, behavior: 'instant' }); }
   updateSection();
+  pageCustomize?.onPage(page);
   if (focus) document.querySelector('main h1, main h2:not([hidden])')?.focus?.();
 }
 function followHash() {
@@ -903,6 +906,8 @@ function followHash() {
 }
 addEventListener('hashchange', followHash);
 followHash();
+pageCustomize = initPageCustomize({ pages, storage });
+pageCustomize.onPage(currentSection);
 // L'interface est peinte avant la construction de la scène 3D (synchrone, plusieurs secondes sur
 // téléphone) : sans cette pause, le premier affichage attend la fin de la construction.
 await Promise.all([

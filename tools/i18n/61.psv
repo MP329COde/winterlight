@@ -1,0 +1,49 @@
+Personnaliser cette page|Customize this page|Personalizar esta página|Diese Seite anpassen|Personalizza questa pagina|Personalizar esta página|自定义此页面|このページをカスタマイズ
+PERSONNALISATION|CUSTOMIZATION|PERSONALIZACIÓN|ANPASSUNG|PERSONALIZZAZIONE|PERSONALIZAÇÃO|自定义|カスタマイズ
+Terminé|Done|Hecho|Fertig|Fatto|Concluído|完成|完了
+Blocs|Blocks|Bloques|Blöcke|Blocchi|Blocos|区块|ブロック
+Blocs de la page|Page blocks|Bloques de la página|Blöcke der Seite|Blocchi della pagina|Blocos da página|页面区块|ページのブロック
+Masquez un bloc ou changez son ordre avec les flèches. Rien n’est supprimé : vous pouvez tout réafficher.|Hide a block or change its order with the arrows. Nothing is deleted: you can show everything again.|Oculte un bloque o cambie su orden con las flechas. No se elimina nada: puede volver a mostrarlo todo.|Blenden Sie einen Block aus oder ändern Sie seine Reihenfolge mit den Pfeilen. Nichts wird gelöscht: Sie können alles wieder einblenden.|Nascondi un blocco o cambia l’ordine con le frecce. Nulla viene eliminato: puoi riattivare tutto.|Oculte um bloco ou altere a ordem com as setas. Nada é apagado: pode voltar a mostrar tudo.|隐藏区块,或用箭头调整顺序。不会删除任何内容,可随时重新显示。|ブロックを非表示にしたり、矢印で順序を変えたりできます。何も削除されず、いつでも元に戻せます。
+Cette page n’a pas de bloc à personnaliser.|This page has no blocks to customize.|Esta página no tiene bloques que personalizar.|Diese Seite hat keine anpassbaren Blöcke.|Questa pagina non ha blocchi da personalizzare.|Esta página não tem blocos para personalizar.|此页面没有可自定义的区块。|このページにはカスタマイズできるブロックがありません。
+Densité|Density|Densidad|Dichte|Densità|Densidade|密度|密度
+Compacte|Compact|Compacta|Kompakt|Compatta|Compacta|紧凑|コンパクト
+Normale|Normal|Normal|Normal|Normale|Normal|标准|標準
+Aérée|Spacious|Amplia|Großzügig|Ariosa|Espaçosa|宽松|ゆったり
+Couleur d’accent de la page|Page accent colour|Color de acento de la página|Akzentfarbe der Seite|Colore di accento della pagina|Cor de destaque da página|页面强调色|ページのアクセントカラー
+Couleur par défaut|Default colour|Color predeterminado|Standardfarbe|Colore predefinito|Cor predefinida|默认颜色|既定の色
+Choisir une autre couleur|Choose another colour|Elegir otro color|Andere Farbe wählen|Scegli un altro colore|Escolher outra cor|选择其他颜色|別の色を選ぶ
+Autre|Other|Otro|Andere|Altro|Outro|其他|その他
+Givre|Frost|Escarcha|Frost|Brina|Geada|霜白|霜
+Menthe|Mint|Menta|Minze|Menta|Menta|薄荷|ミント
+Rose|Pink|Rosa|Rosa|Rosa|Rosa|粉红|ピンク
+Lavande|Lavender|Lavanda|Lavendel|Lavanda|Lavanda|薰衣草|ラベンダー
+Corail|Coral|Coral|Koralle|Corallo|Coral|珊瑚|コーラル
+Or|Gold|Oro|Gold|Oro|Ouro|金色|ゴールド
+Démarrage|Startup|Inicio|Start|Avvio|Arranque|启动|起動時
+Ouvrir cette page au lancement|Open this page at launch|Abrir esta página al iniciar|Diese Seite beim Start öffnen|Apri questa pagina all’avvio|Abrir esta página ao iniciar|启动时打开此页面|起動時にこのページを開く
+La vue d’ensemble est la page de démarrage par défaut.|The overview is the default start page.|La vista general es la página de inicio predeterminada.|Die Übersicht ist die Standard-Startseite.|La panoramica è la pagina iniziale predefinita.|A visão geral é a página inicial predefinida.|概览是默认的启动页面。|概要が既定の起動ページです。
+Winterlight s’ouvrira directement sur cette page.|Winterlight will open directly on this page.|Winterlight se abrirá directamente en esta página.|Winterlight öffnet direkt diese Seite.|Winterlight si aprirà direttamente su questa pagina.|O Winterlight abrirá diretamente nesta página.|Winterlight 将直接打开此页面。|Winterlight はこのページを直接開きます。
+Cette page s’ouvrira au lancement.|This page will open at launch.|Esta página se abrirá al iniciar.|Diese Seite wird beim Start geöffnet.|Questa pagina si aprirà all’avvio.|Esta página abrirá ao iniciar.|此页面将在启动时打开。|このページが起動時に開きます。
+La vue d’ensemble s’ouvrira au lancement.|The overview will open at launch.|La vista general se abrirá al iniciar.|Die Übersicht wird beim Start geöffnet.|La panoramica si aprirà all’avvio.|A visão geral abrirá ao iniciar.|概览将在启动时打开。|概要が起動時に開きます。
+Sauvegarde de la disposition|Layout backup|Copia de la disposición|Layout sichern|Backup della disposizione|Cópia da disposição|布局备份|レイアウトのバックアップ
+Fichier local : rien n’est envoyé en ligne.|Local file: nothing is sent online.|Archivo local: no se envía nada en línea.|Lokale Datei: Es wird nichts online gesendet.|File locale: nulla viene inviato online.|Ficheiro local: nada é enviado online.|本地文件:不会上传任何内容。|ローカルファイルです。オンラインには何も送信されません。
+Exporter|Export|Exportar|Exportieren|Esporta|Exportar|导出|書き出す
+Importer|Import|Importar|Importieren|Importa|Importar|导入|読み込む
+Réinitialiser cette page|Reset this page|Restablecer esta página|Diese Seite zurücksetzen|Reimposta questa pagina|Repor esta página|重置此页面|このページをリセット
+Page réinitialisée.|Page reset.|Página restablecida.|Seite zurückgesetzt.|Pagina reimpostata.|Página reposta.|页面已重置。|ページをリセットしました。
+Disposition exportée.|Layout exported.|Disposición exportada.|Layout exportiert.|Disposizione esportata.|Disposição exportada.|布局已导出。|レイアウトを書き出しました。
+Disposition importée.|Layout imported.|Disposición importada.|Layout importiert.|Disposizione importata.|Disposição importada.|布局已导入。|レイアウトを読み込みました。
+Le fichier dépasse la limite de 64 Ko. La disposition actuelle est inchangée.|The file exceeds the 64 KB limit. The current layout is unchanged.|El archivo supera el límite de 64 KB. La disposición actual no ha cambiado.|Die Datei überschreitet das Limit von 64 KB. Das aktuelle Layout bleibt unverändert.|Il file supera il limite di 64 KB. La disposizione attuale è invariata.|O ficheiro excede o limite de 64 KB. A disposição atual não foi alterada.|文件超过 64 KB 限制。当前布局保持不变。|ファイルが 64 KB の上限を超えています。現在のレイアウトは変更されません。
+Fichier JSON invalide. La disposition actuelle est inchangée.|Invalid JSON file. The current layout is unchanged.|Archivo JSON no válido. La disposición actual no ha cambiado.|Ungültige JSON-Datei. Das aktuelle Layout bleibt unverändert.|File JSON non valido. La disposizione attuale è invariata.|Ficheiro JSON inválido. A disposição atual não foi alterada.|JSON 文件无效。当前布局保持不变。|JSON ファイルが無効です。現在のレイアウトは変更されません。
+Enregistrement local impossible : la disposition ne sera pas conservée.|Local saving is not possible: the layout will not be kept.|No se puede guardar localmente: la disposición no se conservará.|Lokales Speichern nicht möglich: Das Layout wird nicht gespeichert.|Salvataggio locale impossibile: la disposizione non verrà conservata.|Não é possível guardar localmente: a disposição não será conservada.|无法在本地保存:布局不会被保留。|ローカルに保存できません。レイアウトは保持されません。
+Avancé|Advanced|Avanzado|Erweitert|Avanzato|Avançado|高级|詳細
+Toujours affiché|Always shown|Siempre visible|Immer sichtbar|Sempre visibile|Sempre visível|始终显示|常に表示
+Résumé de la scène|Scene summary|Resumen de la escena|Szenenübersicht|Riepilogo della scena|Resumo da cena|场景概要|シーンの概要
+Conseil de performance|Performance tip|Consejo de rendimiento|Leistungstipp|Consiglio sulle prestazioni|Sugestão de desempenho|性能建议|パフォーマンスのヒント
+Suggestions pour vous|Suggestions for you|Sugerencias para usted|Vorschläge für Sie|Suggerimenti per te|Sugestões para si|为您推荐|おすすめ
+Réglages de la scène|Scene settings|Ajustes de la escena|Szeneneinstellungen|Impostazioni della scena|Definições da cena|场景设置|シーンの設定
+Bloc {n}|Block {n}|Bloque {n}|Block {n}|Blocco {n}|Bloco {n}|区块 {n}|ブロック {n}
+Afficher : {name}|Show: {name}|Mostrar: {name}|Anzeigen: {name}|Mostra: {name}|Mostrar: {name}|显示:{name}|表示:{name}
+Monter : {name}|Move up: {name}|Subir: {name}|Nach oben: {name}|Sposta su: {name}|Subir: {name}|上移:{name}|上へ:{name}
+Descendre : {name}|Move down: {name}|Bajar: {name}|Nach unten: {name}|Sposta giù: {name}|Descer: {name}|下移:{name}|下へ:{name}
+Thème et langue|Theme and language|Tema e idioma|Design und Sprache|Tema e lingua|Tema e idioma|主题和语言|テーマと言語
