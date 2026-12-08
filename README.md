@@ -80,6 +80,9 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
 - **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul, atelier des modèles) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
 - **Recommandations** : après une mise à jour, les modèles nouveaux proches de ceux que vous utilisez le plus sont proposés (`src/recommend.js`, données locales uniquement).
+- **Page « Créer »** (0.5.0) : composer une scène directement dans l’application, sans outil de développement. Palette de dix éléments, réglages générés pour chaque élément, ateliers de modèles enregistrés localement, annuler/rétablir, dispersion, réglages de scène (caméra, ciel, neige, vent, brume), aperçu en direct sur le fond et enregistrement dans la bibliothèque locale (application de bureau).
+- **Personnaliser chaque page** (0.5.0) : afficher ou masquer les blocs, les réordonner, densité, couleur d’accent, page de départ, réinitialisation, export et import JSON. Tout reste sur l’appareil (`winterlight.layout.v1`).
+- **Un profil par moniteur** (0.5.0) : ambiance, qualité, luminosité, images par seconde, résolution, particules, pause et rotation propres à chaque écran, copiables vers les autres. Les limites batterie et mémoire s’appliquent toujours par-dessus. Stockage local (`winterlight.screens.v1`), transmis aux fonds par la synchronisation native.
 - **Plusieurs écrans** : dupliquer la scène, l'étendre en panorama sur tous les écrans choisis, ou une scène par écran (`wallpaperLayout`).
 - **Avant / après** dans l'éditeur : maintenir la touche B pour voir l'état enregistré.
 - **Faune** : chat, chien ou lapin près du feu, hibou ou rouge-gorge à la fenêtre, renard en forêt (`pet`, `windowBird`, `wildlife`).
@@ -420,6 +423,7 @@ Pour signaler un problème : dans l’application, **À propos › Assistance et
 - La mémoire totale du processus et du GPU n’est pas mesurée sur macOS (processus WebKit non rattachés) ; les températures n’apparaissent que si le système les expose.
 - Le fond animé sous Windows et Linux doit encore être validé sur davantage de machines réelles.
 - L’audio est synthétique, pas enregistré.
+- Les profils par écran n’ont pas de volume : les fenêtres de fond n’ont pas de moteur audio. Leur effet sur un vrai poste multi-écrans reste à valider.
 - Les installateurs ne sont pas signés par un certificat Apple ou Microsoft.
 
 ## Licence

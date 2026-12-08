@@ -70,6 +70,9 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 - [x] 🟠 Un fond différent par écran (scène choisie écran par écran).
 - [x] 🟢 Mode « étendre » : une même scène panoramique répartie sur plusieurs écrans (à valider sur un vrai poste multi-écrans).
 - [x] 🟠 Mises à jour : vérification une ou plusieurs fois par jour, installation automatique si validée, **canal bêta**.
+- [x] 🟠 Un profil complet par moniteur (qualité, ambiance, images par seconde, résolution, particules, pause, rotation), local (0.5.0).
+- [x] 🟠 Personnalisation de chaque page de l’application, locale, avec export et import (0.5.0).
+- [x] 🟠 Éditeur de scènes intégré (page « Créer ») pour les non-initiés (0.5.0).
 - [x] 🟢 Nouveaux modèles livrés par une mise à jour : proposer ceux qui ressemblent aux modèles les plus utilisés.
 
 ## Lot 7 — Démo en ligne, mobile, télé et Safari
