@@ -30,7 +30,7 @@ export async function loadInstalledLibrary() {
             scene: manifest.scene ?? item.id, settings: manifest.settings ?? variant.settings ?? {},
             width: manifest.width, height: manifest.height, frames: manifest.frames });
         }
-        installed.push({ id: item.id, name: item.meta.name, author: item.meta.author, license: item.meta.license, date: item.meta.date });
+        installed.push({ id: item.id, name: item.meta.name, author: item.meta.author, license: item.meta.license, date: item.meta.date, local: item.meta.local === true });
       } catch (error) { console.warn(`Création « ${item?.id} » ignorée : ${error.message}`); }
     }
     if (trees.length) addLibraryTrees(trees);

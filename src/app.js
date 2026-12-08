@@ -8,6 +8,7 @@ import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoade
 import { pauseReasons, memoryBudget } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
+import { mountCreatorPanel } from './creator-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
 import { createAmbientView } from './ambient-view.js';
 import { posterUrls } from './photo-store.js';
@@ -23,7 +24,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
-import { SCENES, customScenes, sceneLabel } from './scene-registry.js';
+import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
 
 const app = document.querySelector('#app');
 // Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
@@ -80,6 +81,7 @@ app.innerHTML = `
       <a href="#accueil" aria-label="Vue d’ensemble">${icon('home')}<span>Vue d’ensemble</span></a>
       <a href="#scenes" aria-label="Scènes">${icon('scenes')}<span>Scènes</span></a>
       <a href="#bibliotheque" aria-label="Bibliothèque">${icon('library')}<span>Bibliothèque</span></a>
+      <a href="#creer" aria-label="Créer">${icon('decor')}<span>Créer</span></a>
       <a href="#bureau" aria-label="Bureau et écrans">${icon('display')}<span>Bureau et écrans</span></a>
       <a href="#personnalisation" aria-label="Personnalisation">${icon('decor')}<span>Personnalisation</span></a>
       <a href="#rendu" aria-label="Rendu photoréaliste">${icon('effects')}<span>Rendu photoréaliste</span></a>
@@ -158,6 +160,12 @@ app.innerHTML = `
         <h3 class="library-builtin-title">Éléments intégrés</h3>
         <p class="hint">Tous les modèles livrés avec Winterlight, rangés par famille. Choisissez-en un pour l’appliquer à la scène (les familles absentes de la scène en cours sont grisées).</p>
         <div id="library-builtin" class="library-builtin"></div>
+      </section>
+      <section id="creer" class="panel creator-panel">
+        <p class="eyebrow">À VOTRE MANIÈRE</p>
+        <h2>Créer une scène</h2>
+        <p class="lede">Choisissez un décor, ajoutez des éléments en un clic et placez-les avec des curseurs : l’aperçu se met à jour en direct. Aucune compétence technique n’est nécessaire.</p>
+        <div id="creer-body" class="creator-body"></div>
       </section>
       <section id="bureau" class="panel desktop-panel">
         <p class="eyebrow">INTÉGRATION AU SYSTÈME</p><h2>Bureau et écrans</h2>
@@ -852,7 +860,7 @@ function updateLanguage() {
   } }).catch(() => {});
 }
 // Navigation : le lien actif et le fil d'Ariane suivent la section visible.
-const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bibliotheque: 'BIBLIOTHÈQUE', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
+const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bibliotheque: 'BIBLIOTHÈQUE', creer: 'CRÉER', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
 let currentSection = 'accueil';
 function updateSection() {
   $('topbar-section').textContent = t(sectionNames[currentSection] || sectionNames.accueil);
@@ -864,7 +872,7 @@ function updateSection() {
 }
 // Une page par entrée du menu : seules les sections de la page choisie sont affichées. Les liens
 // internes (#performances, #bibliotheque…) et le fil d'Ariane suivent la page.
-const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], bureau: ['bureau'],
+const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], creer: ['accueil', 'creer'], bureau: ['bureau'],
   personnalisation: ['personnalisation'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
   apparence: ['apparence', 'backup'], apropos: ['apropos'] };
 const pageOf = id => {
@@ -881,6 +889,7 @@ function showPage(page, { focus = false } = {}) {
     const inner = [...box.querySelectorAll(':scope > section[id]')];
     if (inner.length) box.hidden = inner.every(section => section.hidden);
   });
+  document.documentElement.dataset.section = page;
   if (currentSection !== page) { currentSection = page; scrollTo({ top: 0, behavior: 'instant' }); }
   updateSection();
   if (focus) document.querySelector('main h1, main h2:not([hidden])')?.focus?.();
@@ -1024,6 +1033,18 @@ mountLibraryPanel({ $, native, escapeHtml, onInstalled: id => {
   update();
   setTimeout(() => location.reload(), 600);
 } });
+// Page « Créer » : aperçu en direct (le décor est reconstruit sans relancer tout le rendu), enregistrement natif.
+let creatorTimer = 0;
+mountCreatorPanel({ $, native, escapeHtml,
+  onPreview: id => {
+    clearTimeout(creatorTimer);
+    const label = sceneLabel(sceneData(id), sceneLanguage) || id;
+    scenes[id] = { name: label, title: label, description: t('Fond personnalisé') };
+    creatorTimer = setTimeout(() => {
+      if (settings.scene !== id) { settings = { ...settings, scene: id }; update(); } else engine?.createOverlay(settings);
+    }, 150);
+  },
+  onSaved: () => {} });
 // « Éléments intégrés » de la bibliothèque : chaque famille du décor et ses modèles, appliqués en un clic.
 function renderBuiltinLibrary() {
   const host = $('library-builtin');

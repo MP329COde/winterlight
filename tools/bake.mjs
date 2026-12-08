@@ -43,7 +43,9 @@ const root = resolve(import.meta.dirname, '..');
 // contenu propre à chaque variante (scènes, modèles, sapins, composants) : celui-ci entre dans
 // l'empreinte de contenu de la seule variante qui en dépend (variantContentHash).
 const UI_ONLY = new Set(['app.js', 'main.js', 'onboarding.js', 'i18n.js', 'icons.js', 'style.css', 'theme.css', 'diagnostics.js',
-  'host-rules.js', 'audio.js', 'wallpaper.js', 'photo-player.js', 'photo-store.js', 'performance.js']);
+  'host-rules.js', 'audio.js', 'wallpaper.js', 'photo-player.js', 'photo-store.js', 'performance.js',
+  // Interface seulement : ne changent aucune image précalculée (page Créer, bibliothèque, préréglages, recommandations).
+  'creator-panel.js', 'library-panel.js', 'library-runtime.js', 'presets.js', 'recommend.js', 'rotation.js', 'ambient-view.js']);
 const PER_VARIANT = new Set(['scenes', 'models', 'trees', 'components']);
 const normalize = (path, bytes) => /\.(js|mjs|json|glsl|css|svg|txt|md|gltf)$/.test(path) ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n')) : bytes;
 async function files(dir, skip = () => false) {

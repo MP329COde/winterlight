@@ -225,6 +225,27 @@ pub fn library_installed(app: AppHandle) -> Result<Value, String> {
     Ok(json!(items))
 }
 
+/// Enregistre une création faite dans l'application (page « Créer ») : même dossier et même format qu'une
+/// création installée, donc rechargée au démarrage et supprimable depuis la Bibliothèque.
+#[tauri::command]
+pub fn creation_save(app: AppHandle, id: String, name: String, scene: Value) -> Result<(), String> {
+    if !safe_id(&id) {
+        return Err("Identifiant invalide.".into());
+    }
+    if scene["id"].as_str() != Some(id.as_str()) {
+        return Err("La scène ne correspond pas à l'identifiant.".into());
+    }
+    let text = serde_json::to_vec_pretty(&scene).map_err(|e| e.to_string())?;
+    if text.len() > 512 * 1024 {
+        return Err("Création trop volumineuse.".into());
+    }
+    let dir = folder(&app)?.join(&id);
+    fs::create_dir_all(dir.join("content/scenes")).map_err(|e| e.to_string())?;
+    fs::write(dir.join(format!("content/scenes/{id}.json")), text).map_err(|e| e.to_string())?;
+    let meta = json!({ "format": 1, "id": id, "name": name.chars().take(80).collect::<String>(), "author": "", "license": "", "files": [], "local": true });
+    fs::write(dir.join("winterlight-item.json"), serde_json::to_vec_pretty(&meta).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn library_remove(app: AppHandle, id: String) -> Result<(), String> {
     if !safe_id(&id) {

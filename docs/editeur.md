@@ -109,3 +109,8 @@ Types d'éléments : `tree`, `gift`, `candle`, `light`, `primitive`, `model`, et
 ## Sécurité
 
 Le serveur de l'éditeur écoute sur 127.0.0.1. Ses écritures exigent un en-tête propre à l'éditeur et une origine locale, et restent confinées au dossier `content/` : identifiants limités à `[a-z0-9-]`, noms de modèles assainis, extensions `.glb` et `.gltf` uniquement, contenu glTF vérifié. La variable `WINTERLIGHT_CONTENT_DIR` redirige ce dossier (utilisée par les tests).
+
+## Page « Créer » de l'application
+
+L'application de bureau contient une version simplifiée de l'éditeur (page **Créer**, [`src/creator-panel.js`](../src/creator-panel.js)) pour les personnes qui ne veulent pas du code : on choisit un décor, on ajoute des éléments (cadeau, bougie, lumière, sapin, bonhomme de neige, lanterne, bûches, luge, congère, traces) et on les place avec quatre curseurs (gauche/droite, avant/arrière, orientation, taille). L'aperçu se met à jour en direct. « Enregistrer » appelle la commande native `creation_save` ([`src-tauri/src/library.rs`](../src-tauri/src/library.rs)) : la création est écrite dans le dossier des créations installées, comme une création de la bibliothèque, rechargée au démarrage et supprimable. L'éditeur complet (`npm run editor`) reste l'outil des modèles, matériaux, dispersions et du précalcul.
+Limites actuelles : pas de glisser-déposer dans l'aperçu, pas de modèles 3D importés, pas de précalcul depuis l'application (le fond se rend en temps réel).
