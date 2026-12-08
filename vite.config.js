@@ -55,6 +55,15 @@ export default defineConfig({
     configureServer(server) { server.middlewares.use(bakedMiddleware); },
     configurePreviewServer(server) { server.middlewares.use(bakedMiddleware); }
   }],
+  build: {
+    rollupOptions: { output: {
+      // three.js à part : un fichier stable (mis en cache d'une version à l'autre) que le navigateur charge en
+      // parallèle de l'interface, au lieu d'être noyé dans le chunk des scènes (qui changeait à chaque retouche).
+      manualChunks(id) { if (id.includes('/node_modules/three/')) return 'three'; }
+    } },
+    // three.js minifié pèse ~750 ko et ne se découpe pas ; le reste des chunks reste sous 300 ko.
+    chunkSizeWarningLimit: 800
+  },
   // Tests de bout en bout : ni rechargement à chaud ni surveillance des fichiers, pour qu'une
   // modification pendant la suite ne recharge pas les pages en cours de test.
   ...(process.env.WINTERLIGHT_E2E ? { server: { hmr: false, watch: null } } : {})

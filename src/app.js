@@ -1,7 +1,6 @@
 import './style.css';
 import './theme.css';
 import { icon } from './icons.js';
-import { Engine, prefetchStartupTextures } from './engine.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
@@ -45,6 +44,9 @@ const screenProfiles = initScreenProfiles({
 });
 // Mes préréglages : liste enregistrée dans le stockage local (voir src/presets.js).
 let presets = loadPresets(storage);
+// Moteur 3D et textures de la première scène : chargés en parallèle de la langue et de l'interface.
+const engineModule = import('./engine.js');
+const startupTextures = engineModule.then(module => module.prefetchStartupTextures(settings)).catch(() => {});
 await ensureLanguage(resolveLanguage(settings.language));
 setLanguage(resolveLanguage(settings.language));
 // Fonds créés avec l'éditeur (content/scenes) : ajoutés à la galerie et au sélecteur rapide.
@@ -395,7 +397,7 @@ const $ = id => document.getElementById(id);
 const native = !!window.__TAURI_INTERNALS__;
 $('quick-look').innerHTML = $('look').innerHTML;
 $('quick-profile').innerHTML = $('profile').innerHTML;
-let engine;
+let engine, EngineClass;
 // État de l'avertissement de surconsommation (lu dès le premier rapport du moteur, voir updatePerfAdvice).
 let lowSince = 0;
 let perfAdviceDismissed = false;
@@ -903,6 +905,7 @@ function showPage(page, { focus = false } = {}) {
   if (currentSection !== page) { currentSection = page; scrollTo({ top: 0, behavior: 'instant' }); }
   updateSection();
   pageCustomize?.onPage(page);
+  syncPreviewRunning();
   if (focus) document.querySelector('main h1, main h2:not([hidden])')?.focus?.();
 }
 function followHash() {
@@ -918,30 +921,53 @@ pageCustomize = initPageCustomize({ pages, storage });
 pageCustomize.onPage(currentSection);
 // L'interface est peinte avant la construction de la scène 3D (synchrone, plusieurs secondes sur
 // téléphone) : sans cette pause, le premier affichage attend la fin de la construction.
-await Promise.all([
-  new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 150); }),
-  // Au plus 4 s d'attente : un worker lent ne retarde jamais la scène, qui génère alors elle-même ce qui manque.
-  Promise.race([prefetchStartupTextures(settings), new Promise(resolve => setTimeout(resolve, 4000))])
-]);
-try {
-  engine = new Engine($('scene'), settings, message => handleContextLost(message), stats => {
-    const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
-    $('stats').textContent = `${cadence} · ${t('résolution effective')}${colon()}${percent(stats.scale)} · ${t('flocons')}${colon()}${stats.particles}.`;
-    updatePerfAdvice(stats);
-    $('preview-fps').hidden = stats.fps === null;
-    if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
-    const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('Kio')}`;
-    $('photo-status').textContent = photoStatus(stats.photo);
-    updateLoadCard(stats.photo);
-    $('resource-stats').textContent = `${t('Neige')}${colon()}${kib(stats.snowBytes)} · ${t('Sapin')}${colon()}${kib(stats.treeBytes)} · ${t('Feu')}${colon()}${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript${colon()}${Math.round(performance.memory.usedJSHeapSize / 1048576)} ${unit('Mio')}` : ''}.`;
-  });
-  if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
-} catch {
-  showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
-  $('pause').disabled = true;
+// Le moteur 3D (three.js et les scènes, l'essentiel du code) est construit après l'interface : les écouteurs
+// sont posés et html[data-app-ready] est levé sans attendre ni son chargement, ni les textures, ni la
+// construction de la scène ; data-engine-ready indique que l'aperçu a démarré (ou échoué).
+(async () => {
+  try {
+    // Au plus 4 s d'attente : un worker lent ne retarde jamais la scène, qui génère alors elle-même ce qui manque.
+    await Promise.all([
+      new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 150); }),
+      Promise.race([startupTextures, new Promise(resolve => setTimeout(resolve, 4000))])
+    ]);
+    ({ Engine: EngineClass } = await engineModule);
+    engine = new EngineClass($('scene'), settings, message => handleContextLost(message), reportEngineStats);
+    if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
+    else if (paused) engine.setRunning(false);
+    else syncPreviewRunning();
+  } catch {
+    showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
+    $('pause').disabled = true;
+  }
+  update(false);
+  document.documentElement.dataset.engineReady = 'true';
+})();
+function reportEngineStats(stats) {
+  const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
+  $('stats').textContent = `${cadence} · ${t('résolution effective')}${colon()}${percent(stats.scale)} · ${t('flocons')}${colon()}${stats.particles}.`;
+  updatePerfAdvice(stats);
+  $('preview-fps').hidden = stats.fps === null;
+  if (stats.fps !== null) $('preview-fps').textContent = fpsLabel(Math.round(stats.fps));
+  const kib = bytes => `${number(bytes / 1024, { maximumFractionDigits: 1 })} ${unit('Kio')}`;
+  $('photo-status').textContent = photoStatus(stats.photo);
+  updateLoadCard(stats.photo);
+  $('resource-stats').textContent = `${t('Neige')}${colon()}${kib(stats.snowBytes)} · ${t('Sapin')}${colon()}${kib(stats.treeBytes)} · ${t('Feu')}${colon()}${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript${colon()}${Math.round(performance.memory.usedJSHeapSize / 1048576)} ${unit('Mio')}` : ''}.`;
 }
 update(false);
 media.addEventListener('change', updateTheme);
+// Aperçu hors écran (autre page du menu : la section Vue d'ensemble est masquée) : le moteur s'arrête au lieu de
+// dessiner pour rien ; il repart dès que l'aperçu réapparaît. La page Performances garde l'aperçu actif :
+// la cadence qu'elle affiche vient de ce rendu. Une pause demandée par l'utilisateur prime toujours.
+let previewOnScreen = true;
+function syncPreviewRunning() {
+  if (!engine || paused) return;
+  const wanted = previewOnScreen || currentSection === 'performances';
+  if (engine.running !== wanted) engine.setRunning(wanted);
+}
+if (typeof IntersectionObserver === 'function') {
+  new IntersectionObserver(entries => { previewOnScreen = entries[entries.length - 1].isIntersecting; syncPreviewRunning(); }).observe($('preview'));
+}
 reducedMotion.addEventListener('change', event => {
   if (event.matches && !paused) {
     previewPausedForWallpaper = false;
@@ -1509,14 +1535,15 @@ wireDesktopControls();
 wireLoadPanel();
 
 /** Recrée l'aperçu (le choix du GPU n'est lu qu'à la création du contexte). */
-let previewStats = engine?.onStats ?? (() => {});
+let previewStats = engine?.onStats ?? reportEngineStats;
 function createPreview(running, { quiet = false } = {}) {
   const old = $('scene');
   const fresh = old.cloneNode(false);
   old.replaceWith(fresh);
   try {
-    engine = new Engine(fresh, settings, message => handleContextLost(message), previewStats);
+    engine = new EngineClass(fresh, settings, message => handleContextLost(message), previewStats);
     engine.setRunning(running);
+    syncPreviewRunning();
     $('pause').disabled = false;
   } catch (error) {
     console.error('Création de l’aperçu en échec :', error);
