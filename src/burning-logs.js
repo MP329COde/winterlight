@@ -259,7 +259,7 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
   function setModel(id, params = {}) {
     const n = Math.max(1, Math.round(params.count || count));
     const length = params.length ?? 1, thickness = params.thickness ?? 1;
-    emberFactor = params.embers ?? 1;
+    emberFactor = (params.embers ?? 1) * (id === 'yulelog' ? 1.6 : 1);
     const next = [id, n, length, thickness, params.barkTint ?? '#ffffff'].join('|');
     if (key === next) return;
     // yulelog : une seule grosse bûche, au centre du foyer (les autres restent cachées).
@@ -274,14 +274,14 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
       geomStyle = style;
       root.children.forEach((log, i) => { const mesh = log.children[0]; mesh.geometry.dispose(); mesh.geometry = logGeometry(i*1.7, burning, style); });
     }
-    const fat = yule ? 1.9 : 1;
+    const fat = yule ? 1.7 : 1;
     root.children.forEach((log, i) => {
       log.visible = i < shown;
       if (i >= shown) return;
       const { x, row, z, tilt } = yule ? { x: 0, row: 0, z: -2.2, tilt: 0 } : layout(n, i);
       log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : 0, Math.PI/2 + tilt * (id === 'driftwood' ? 1.6 : 1));
       // Repère local : y = longueur, x/z = diamètre (la bûche est couchée). Bois fendu : quartiers plus plats.
-      log.scale.set(thickness * fat, length * (yule ? .8 : 1), thickness * fat * (id === 'split' ? .82 : 1));
+      log.scale.set(thickness * fat, length * (yule ? .68 : 1), thickness * fat * (id === 'split' ? .82 : 1));
       if (kindling) log.scale.multiply(new THREE.Vector3(.5, .75, .48));
       const [y0, step, radius] = kindling ? [.34, .075, .075] : [.42, .12, .15];
       log.position.set(x, y0 - radius*(1 - thickness * fat) + row*step*(n === count ? 1 : 2)*thickness, z);

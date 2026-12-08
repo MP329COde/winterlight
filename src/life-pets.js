@@ -156,40 +156,40 @@ export function createDog() {
 // Repère : face vers −x, pattes arrière sous le corps. Hauteur ≈ 0,28 m.
 export function createRabbit() {
   const group = new THREE.Group(); group.name = 'pet-rabbit';
-  const fur = furMaterial(0xa68f7a, { repeat: [3, 3] });
+  const fur = furMaterial(0xaa957f, { repeat: [3, 3] });
   const belly = furMaterial(0xe2d6c4);
   const pink = skinMaterial(0xd9928c);
   const dark = furMaterial(0x4a3d33);
   // Corps en poire, plus haut que long, assis sur les pattes arrière.
-  const body = blob(.1, .14, .11, [0, .13, 0], fur);
-  body.geometry = paintVertices(body.geometry, 0xa68f7a, (x, y) => (y < .06 && x < .02 ? [0xe2d6c4, .6] : null), 3);
+  const body = pblob(.1, .14, .11, [0, .13, 0], fur);
+  body.geometry = paintVertices(body.geometry, 0xffffff, (x, y) => (y < .06 && x < .02 ? [0xf2ece0, .6] : null), 3);
   group.add(body);
-  group.add(blob(.07, .09, .075, [-.03, .1, 0], belly));
+  group.add(pblob(.068, .088, .08, [-.05, .1, 0], belly));
   // Pattes arrière : grosses cuisses repliées, pied allongé vers l'avant.
   for (const z of [.065, -.065]) {
-    group.add(blob(.07, .055, .05, [.02, .045, z], fur));
-    group.add(blob(.065, .02, .03, [-.05, .018, z], fur));
+    group.add(pblob(.07, .055, .05, [.02, .045, z], fur));
+    group.add(pblob(.065, .02, .03, [-.05, .018, z], fur));
   }
   // Pattes avant droites, appuyées au sol.
-  for (const z of [.035, -.035]) group.add(limb(new THREE.Vector3(-.07, .085, z), new THREE.Vector3(-.09, .01, z), .014, .011, fur));
+  for (const z of [.035, -.035]) group.add(plimb(new THREE.Vector3(-.07, .085, z), new THREE.Vector3(-.09, .01, z), .014, .011, fur));
   // Tête arrondie, joues et museau ; yeux noirs, nez rose.
   const head = new THREE.Group(); head.position.set(-.03, .26, 0); group.add(head);
-  head.add(blob(.07, .065, .065, [0, 0, 0], fur));
-  head.add(blob(.035, .03, .03, [-.058, -.025, 0], belly));
-  const nose = blob(.011, .009, .011, [-.07, -.01, 0], pink);
+  head.add(pblob(.07, .065, .065, [0, 0, 0], fur));
+  head.add(pblob(.035, .03, .03, [-.058, -.025, 0], belly));
+  const nose = pblob(.011, .009, .011, [-.07, -.01, 0], pink);
   head.add(nose);
-  for (const z of [.035, -.035]) head.add(blob(.009, .009, .009, [-.04, .015, z], dark));
+  for (const z of [.035, -.035]) head.add(pblob(.009, .009, .009, [-.04, .015, z], dark));
   // Oreilles longues, droites, à l'intérieur rose. Chaque oreille pivote à sa base.
   const ears = [];
   for (const side of [1, -1]) {
     const pivot = new THREE.Group(); pivot.position.set(.0, .05, side * .03); head.add(pivot);
-    const ear = blob(.022, .09, .012, [0, .09, 0], fur);
-    const inner = blob(.0095, .075, .006, [-.002, .09, 0], pink);
+    const ear = pblob(.022, .09, .012, [0, .09, 0], fur);
+    const inner = pblob(.0095, .075, .006, [-.002, .09, 0], pink);
     pivot.add(ear, inner); pivot.rotation.z = -.08 * side; ears.push(pivot);
     if (side > 0) pivot.rotation.x = .1; else pivot.rotation.x = -.1;
   }
   // Queue : petit pompon blanc à l'arrière.
-  group.add(blob(.04, .04, .04, [.11, .05, 0], furMaterial(0xf4f1ea)));
+  group.add(pblob(.04, .04, .04, [.11, .05, 0], furMaterial(0xf4f1ea)));
   group.scale.setScalar(1.5);
   addShadow(group, .3, .22, .45);
   grounded(group);
@@ -224,20 +224,18 @@ export function createOwl() {
   // Tête : grosse, le disque facial est un ellipsoïde clair à l'avant.
   const head = new THREE.Group(); head.position.set(0, .25, 0); group.add(head);
   head.add(pblob(.085, .075, .08, [0, 0, 0], brown));
-  head.add(pblob(.066, .068, .02, [-.052, 0, 0], pale));
-  // Disque facial en deux lobes, sourcils sombres et bordure plus foncée.
-  const rim = furMaterial(0x5a4630);
+  // Disque facial en cœur : deux lobes clairs qui se rejoignent au-dessus du bec, bien enfoncés dans la
+  // tête (aucune arête en « rayures ») ; les yeux sont logés dans le disque, à peine saillants.
   for (const side of [1, -1]) {
-    head.add(pblob(.034, .06, .012, [-.06, -.002, side * .036], pale));
-    head.add(pblob(.02, .006, .016, [-.078, .036, side * .034], rim));
+    const lobe = pblob(.036, .056, .046, [-.05, .006, side * .029], pale); lobe.rotation.x = side * .3; head.add(lobe);
   }
-  head.add(pblob(.008, .03, .012, [-.074, 0, 0], rim));
+  head.add(pblob(.032, .036, .036, [-.052, -.03, 0], pale));
   for (const side of [1, -1]) {
-    head.add(pblob(.027, .027, .014, [-.083, .015, side * .032], amber));
-    head.add(pblob(.012, .012, .01, [-.093, .015, side * .032], black));
+    head.add(pblob(.024, .024, .012, [-.07, .015, side * .031], amber));
+    head.add(pblob(.011, .011, .008, [-.077, .015, side * .031], black));
     // Aigrettes : petites plumes pointues au sommet.
-    const tuft = new THREE.Mesh(new THREE.ConeGeometry(.018, .05, 8).translate(0, .025, 0), brown);
-    solid(tuft); tuft.position.set(.0, .07, side * .04); tuft.rotation.z = side * .15; tuft.castShadow = true; head.add(tuft);
+    const tuft = solid(new THREE.Mesh(new THREE.ConeGeometry(.018, .05, 8).translate(0, .025, 0), brown));
+    tuft.position.set(.0, .07, side * .04); tuft.rotation.z = side * .15; tuft.castShadow = true; head.add(tuft);
   }
   const beakMesh = new THREE.Mesh(new THREE.ConeGeometry(.011, .026, 8).rotateZ(Math.PI / 2).translate(-.094, -.016, 0), beak);
   head.add(beakMesh);

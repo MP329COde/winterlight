@@ -84,6 +84,6 @@ Légende : 🔴 bug visible · 🟠 manque important · 🟢 amélioration
 ## À vérifier
 
 - Tests e2e Playwright : specs mis à jour (vague 9) ; restent des délais d’attente sous rendu logiciel (profils, réduction des animations, bureau, export/restauration, préréglage) à diagnostiquer.
-- Neige « découpée » hors de l’éditeur : symptôme à préciser.
-- Bûche de Noël, hibou et lapin encore à affiner.
-- Sapins de base des scènes forêt et nuit : sélection encore par lot d'espèce dans l'éditeur.
+- Neige « découpée » hors de l’éditeur : non reproduit au rendu normal (flocons ronds, non tronqués ; volume de chute sans bord visible depuis la caméra par défaut) ; symptôme encore à préciser.
+- Bûche de Noël (raccourcie, braises renforcées), hibou (disque facial en cœur) et lapin (pelage éclairci, ventre visible) : première passe faite, à affiner.
+- Sapins de base des scènes forêt et nuit : rendu vérifié (ancrés au sol, neige présente) ; sélection encore par lot d'espèce dans l'éditeur.
