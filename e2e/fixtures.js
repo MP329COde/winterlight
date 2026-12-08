@@ -8,6 +8,9 @@ const test = base.extend({
     const goto = page.goto.bind(page);
     page.goto = async (url, options) => {
       const response = await goto(url, options);
+      // Un test qui demande explicitement waitUntil 'commit' ou 'domcontentloaded' pilote lui-même l'initialisation
+      // (ex. : dictionnaire de langue retenu par page.route) : attendre ici l'interface le ferait attendre à jamais.
+      if (options?.waitUntil === 'commit' || options?.waitUntil === 'domcontentloaded') return response;
       if (/[?&](wallpaper|screensaver)\b/.test(String(url)) || /editor\.html/.test(String(url))) return response;
       await page.waitForFunction(() => !document.querySelector('#app') || document.documentElement.dataset.appReady === 'true', null, { timeout: 90000 });
       return response;

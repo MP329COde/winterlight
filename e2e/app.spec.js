@@ -14,6 +14,17 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// Rendu allégé : sous SwiftShader, le rendu photoréaliste complet affame les captures d'écran de Playwright
+// (attente de stabilité de l'élément) et fait dépasser le délai des tests qui enchaînent plusieurs scènes. Les réglages sont lus depuis le stockage local.
+async function lightRendering(page) {
+  await page.addInitScript(() => {
+    let settings = {};
+    try { settings = JSON.parse(localStorage.getItem('winterlight.settings.v1')) ?? {}; } catch {}
+    localStorage.setItem('winterlight.settings.v1', JSON.stringify({ ...settings,
+      textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false, shadows: false, ao: false, dof: false }));
+  });
+}
+
 test('les profils réduisent le rendu et les choix persistent', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -329,12 +340,14 @@ test('le changement de scène libère les ressources et reste stable', async ({ 
 });
 
 test('les changements de scène sont transmis à la fenêtre de bureau', async ({ page, context }) => {
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   // Les deux pages partagent le processus de rendu : on laisse la page principale compiler ses
   // shaders (SwiftShader) avant d'ouvrir le fond de bureau, qui sinon ne démarre qu'après elle.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const wallpaper = await context.newPage();
+  await lightRendering(wallpaper);
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
   await wallpaper.goto('/?wallpaper');
   await expect(wallpaper.locator('canvas')).toBeVisible({ timeout: 60000 });
@@ -342,8 +355,8 @@ test('les changements de scène sont transmis à la fenêtre de bureau', async (
   await page.bringToFront();
   await page.locator('[data-scene="forest"]').click();
   await wallpaper.bringToFront();
-  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'forest');
-  await expect.poll(async () => (await wallpaper.locator('canvas').screenshot()).equals(before)).toBe(false);
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-scene', 'forest', { timeout: 90000 });
+  await expect.poll(async () => (await wallpaper.locator('canvas').screenshot()).equals(before), { timeout: 90000 }).toBe(false);
   await expect(wallpaper.locator('canvas')).not.toHaveAttribute('data-error', /.+/);
 });
 
@@ -651,6 +664,7 @@ test('les budgets de neige et de feu affichés correspondent aux ressources du m
 });
 
 test('le fond de bureau se suspend indépendamment et respecte le mouvement réduit', async ({ page, context }) => {
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   // Sous SwiftShader, toutes les pages partagent un même GPU logiciel : l'aperçu principal en pause
@@ -658,9 +672,10 @@ test('le fond de bureau se suspend indépendamment et respecte le mouvement réd
   await page.locator('#pause').click();
   await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
   const wallpaper = await context.newPage();
+  await lightRendering(wallpaper);
   await wallpaper.emulateMedia({ reducedMotion: 'no-preference' });
   await wallpaper.goto('/?wallpaper');
-  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true');
+  await expect(wallpaper.locator('canvas')).toHaveAttribute('data-running', 'true', { timeout: 90000 });
   // Les premières images (compilation des shaders) bloquent le fil principal : on les laisse passer
   // avant de mesurer la réaction à la pause.
   await wallpaper.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -691,6 +706,9 @@ test('le fond de bureau se suspend indépendamment et respecte le mouvement réd
 test('le journal local se télécharge et peut être effacé', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-scene="forest"]').click();
+  // Le journal est rangé dans un volet repliable « Assistance et journal technique » : on l'ouvre d'abord.
+  await page.locator('#diagnostics > summary').click();
+  await expect(page.locator('#export-diagnostics')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#export-diagnostics').click()
@@ -951,10 +969,8 @@ test('la collection affiche les seize décors 3D et conserve la sélection', asy
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('winterlight.settings.v1')) localStorage.setItem('winterlight.settings.v1',
-      JSON.stringify({ textureQuality: 'low', treeQuality: 'low', scale: .5, bloom: false, shadows: false }));
-  });
+  // (le beforeEach a déjà écrit les réglages : l'ancien garde « si absents » n'allégeait jamais le rendu)
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const backgrounds = [];
@@ -1020,6 +1036,7 @@ test('le chalet possède un feu réglable et se synchronise avec le bureau', asy
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const fireplace = await page.locator('#scene').screenshot();
@@ -1118,6 +1135,8 @@ test('la fenêtre principale retrouve un bureau macOS déjà actif après son re
       }
     };
   });
+  // Le mouvement réduit (beforeEach) affiche « En pause · mouvement réduit » : on le désactive pour retrouver « Actif ».
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await expect(page.locator('#wallpaper')).toHaveText('Désactiver le bureau');
   await expect(page.locator('#wallpaper-status')).toContainText('Actif');

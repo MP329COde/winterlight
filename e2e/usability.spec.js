@@ -23,7 +23,10 @@ test('les réglages rapides proposent les cinq ambiances et les seize décors no
   test.setTimeout(240000);
   await page.goto('/');
   const quick = page.locator('#quick-scene');
-  await expect(quick.locator('option')).toHaveCount(21);
+  // 5 ambiances + 16 décors de référence + les fonds personnalisés livrés avec l'application (content/scenes).
+  const custom = await page.evaluate(async () => (await import('/src/scene-registry.js')).customScenes().length);
+  expect(custom).toBeGreaterThan(0);
+  await expect(quick.locator('option')).toHaveCount(21 + custom);
   const recipes = await page.evaluate(async () => {
     const { referenceScenes } = await import('/src/reference-scenes.js');
     return referenceScenes.map(({ name, mood }) => ({ name, mood }));
@@ -226,6 +229,8 @@ test('le chargement de langue ne publie pas une interface sans listeners', async
     releaseDictionary();
   }
   await expect(page.locator('#scene')).toBeVisible();
+  // goto() ne l'a pas attendue (waitUntil explicite) : on attend ici que l'interface ait posé ses écouteurs.
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === 'true', null, { timeout: 90000 });
   await page.evaluate(() => { window.initialPreviewCanvas = document.getElementById('scene'); });
   await page.locator('#filter-favorites').click();
   await expect(page.locator('#favorites-empty')).toBeVisible();
