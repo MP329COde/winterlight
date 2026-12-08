@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "id": "sapin-cadeaux",
+  "base": "tree",
+  "label": {
+    "fr": "Sapin et cadeaux"
+  },
+  "elements": [
+    {
+      "id": "cadeau-1",
+      "type": "gift",
+      "position": [-0.6, 0, 0.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "cadeau-1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [0.55, 0, 0.45],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "hatbox",
+        "width": 0.3,
+        "height": 0.26,
+        "depth": 0.3,
+        "paper": 1
+      },
+      "name": "cadeau-2"
+    },
+    {
+      "id": "cadeau-3",
+      "type": "gift",
+      "position": [0.1, 0, 0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "pouch",
+        "width": 0.24,
+        "height": 0.3,
+        "depth": 0.24,
+        "paper": 2
+      },
+      "name": "cadeau-3"
+    },
+    {
+      "id": "bougie",
+      "type": "candle",
+      "position": [-1.4, 0, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.22,
+        "radius": 0.04,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "bougie"
+    },
+    {
+      "id": "lumiere",
+      "type": "light",
+      "position": [-1.2, 1.6, 1.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 40,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "lumiere"
+    }
+  ]
+}

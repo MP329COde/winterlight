@@ -26,7 +26,7 @@ Option : `gh variable set RELEASES_REPO --body autre/depot` pour publier ailleur
 
 ## Publier une version
 
-1. Si le rendu a changé, lancer **`npm run bake:local`** (GPU de la machine : ~3 min par boucle ; les boucles sont publiées automatiquement dans la Release `baked-loops`) ou, à défaut, **Actions → Précalcul → Run workflow** et attendre la fin. La publication n'est plus bloquée par un rendu modifié : elle embarque les dernières boucles précalculées et signale celles qui sont périmées (elles seront remplacées à la prochaine mise à jour du précalcul). Elle ne refuse que si une boucle manque tout à fait ; l'option `strict_baked` du déclenchement manuel exige des boucles à jour.
+1. Si le rendu a changé, lancer **`npm run bake:local`** (GPU de la machine : ~3 min par boucle ; les boucles sont publiées automatiquement dans la Release `baked-loops`) ou, à défaut, **Actions → Précalcul → Run workflow** et attendre la fin. La publication n'est plus bloquée par un rendu modifié : elle embarque les dernières boucles précalculées et signale celles qui sont périmées (elles seront remplacées à la prochaine mise à jour du précalcul). Les boucles absentes (nouveaux fonds) sont signalées de la même façon ; elle ne refuse que si aucune boucle n'existe ; l'option `strict_baked` du déclenchement manuel exige des boucles à jour.
 2. Sur `main`, lancer `npm run release -- 0.3.0`. Avec `--no-push`, la commande prépare le commit et l'étiquette sans pousser.
 3. Le workflow **Publication** :
    1. vérifie la version partout, l'étiquette, la clé de signature et les boucles ;

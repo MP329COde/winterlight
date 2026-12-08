@@ -176,6 +176,24 @@
       "scene": "cabin",
       "label": "Chalet",
       "settings": {}
+    },
+    {
+      "id": "clairiere-bonhomme",
+      "scene": "clairiere-bonhomme",
+      "settings": {},
+      "label": "Clairière et bonhomme de neige"
+    },
+    {
+      "id": "sapin-cadeaux",
+      "scene": "sapin-cadeaux",
+      "settings": {},
+      "label": "Sapin et cadeaux"
+    },
+    {
+      "id": "cabane-veillee",
+      "scene": "cabane-veillee",
+      "settings": {},
+      "label": "Veillée à la cabane"
     }
   ]
 }

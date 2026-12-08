@@ -406,7 +406,7 @@ Le site ([mp329code.github.io/winterlight-releases](https://mp329code.github.io/
 | Linux : vidéo noire en mode photographique | Installer `gstreamer1.0-libav` et `gstreamer1.0-plugins-good` |
 | Windows : le fond se relance toutes les 15 s avec un message de surconsommation | Corrigé en 0.4.5 : le budget mémoire (2 Gio par défaut, l’ancien réglage de 1 Gio est migré) ne déclenche plus de paliers qu’après un dépassement soutenu, et un palier ne redescend plus en boucle |
 | Développement : scène en temps réel au lieu de la boucle | Aucune boucle locale : `npm run bake:pull` ou `npm run bake` |
-| Build : « boucle périmée » | Le rendu a changé : `npm run bake`, puis `npm run bake:push` |
+| Publication : avertissement « boucles périmées » | Le rendu a changé depuis le précalcul : la version embarque les anciennes boucles ; `npm run bake:local` les met à jour pour la suivante |
 | CI : `Failed to download ffmpeg` (statut 618) | Géré par `tools/ci-install.mjs` (nouvelles tentatives) ; la publication n’installe pas ffmpeg |
 | Publication : `Resource not accessible by personal access token` | Le jeton `RELEASES_TOKEN` doit avoir **Contents : Read and write** sur `winterlight-releases` |
 

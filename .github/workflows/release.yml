@@ -67,7 +67,7 @@ jobs:
             echo "::error title=Clé de signature manquante::Ajoutez le secret TAURI_SIGNING_PRIVATE_KEY (contenu de ~/.tauri/winterlight.key) : sans elle, les mises à jour ne peuvent pas être vérifiées."
             exit 1
           fi
-      - name: Boucles publiées par le précalcul (périmées tolérées, absentes refusées)
+      - name: Boucles publiées par le précalcul (périmées ou absentes tolérées, signalées)
         env:
           STRICT: ${{ inputs.strict_baked }}
         run: |
@@ -76,11 +76,18 @@ jobs:
           # Le « Précalcul » (GPU local : npm run bake:local) les met à jour sans attendre une version.
           node tools/bake-release.mjs pull --out baked --stale-ok
           stale=$(node tools/bake.mjs --stale --manifests-only --out baked | tr '\n' ' ')
-          missing=""
-          for id in $(node tools/bake.mjs --list); do [ -f "baked/$id/manifest.json" ] || missing="$missing $id"; done
-          if [ -n "$missing" ]; then
-            echo "::error title=Boucle absente::Aucune boucle précalculée pour :$missing. Lancez « npm run bake:local » (ou le workflow « Précalcul ») au moins une fois."
+          missing=""; total=0; present=0
+          for id in $(node tools/bake.mjs --list); do
+            total=$((total+1))
+            if [ -f "baked/$id/manifest.json" ]; then present=$((present+1)); else missing="$missing $id"; fi
+          done
+          if [ "$present" -eq 0 ]; then
+            echo "::error title=Aucune boucle::Aucune boucle précalculée n'est publiée. Lancez « npm run bake:local » (ou le workflow « Précalcul ») au moins une fois."
             exit 1
+          fi
+          if [ -n "$missing" ]; then
+            echo "::warning title=Boucles absentes::Pas encore précalculées (rendu en temps réel pour ces fonds) :$missing"
+            [ "$STRICT" = "true" ] && { echo "::error::Mode strict : relancez le précalcul."; exit 1; }
           fi
           if [ -n "$stale" ]; then
             echo "::warning title=Boucles périmées::Embarquées telles quelles (rendu modifié depuis leur précalcul) : $stale"

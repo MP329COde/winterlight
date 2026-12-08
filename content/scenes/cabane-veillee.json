@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "cabane-veillee",
+  "base": "cabin",
+  "label": {
+    "fr": "Veillée à la cabane"
+  },
+  "elements": [
+    {
+      "id": "lanterne",
+      "type": "lantern",
+      "position": [-1.5, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.38,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      },
+      "name": "lanterne"
+    },
+    {
+      "id": "buches",
+      "type": "logpile",
+      "position": [1.8, 0, -0.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 0.5,
+        "width": 1.1,
+        "rows": 4,
+        "snow": true,
+        "seed": 1
+      },
+      "name": "buches"
+    },
+    {
+      "id": "luge",
+      "type": "sled",
+      "position": [-2.4, 0, 1.2],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 1,
+        "wood": "#8a5a32",
+        "runners": "metal",
+        "rope": true,
+        "snow": false
+      },
+      "name": "luge"
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [2.6, 0, 1.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.5,
+        "scarf": "red",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 0,
+        "arms": true,
+        "seed": 1
+      },
+      "name": "bonhomme"
+    }
+  ]
+}
