@@ -906,9 +906,11 @@ test('la nuit hivernale conserve ses effets et se synchronise avec le bureau', a
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const wallpaper = await context.newPage();
+  await lightRendering(wallpaper);
   await wallpaper.emulateMedia({ reducedMotion: 'reduce' });
   await wallpaper.goto('/?wallpaper');
   await page.bringToFront();

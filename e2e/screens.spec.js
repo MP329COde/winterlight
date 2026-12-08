@@ -139,6 +139,7 @@ test('un fond lit le profil de son écran : pause et scène propres, les autres 
   await a.goto('/?wallpaper=1&screen=A');
   await expect(a.locator('canvas')).toHaveAttribute('data-running', 'true', { timeout: 60000 });
   await expect(a.locator('canvas')).toHaveAttribute('data-scene', 'tree');
+  await a.close(); // libère le processeur logiciel avant de lancer le second fond
   const b = await context.newPage();
   await b.goto('/?wallpaper=1&screen=B');
   await expect(b.locator('canvas')).toHaveAttribute('data-running', 'false', { timeout: 60000 });
