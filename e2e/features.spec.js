@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { showAllPages } from './all-pages.js';
 
 // Fonctions ajoutées : rotation des favoris, personnalisation, mode présentation, économiseur.

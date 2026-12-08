@@ -1889,3 +1889,5 @@ function openOnboarding() {
 updateLanguage();
 const desktopReady = native ? restoreDesktop.then(() => initializeDesktop()) : Promise.resolve();
 if (!settings.onboarded) desktopReady.finally(() => openOnboarding());
+// Interface prête : tous les écouteurs sont posés (le module attend plusieurs secondes au démarrage, voir plus haut) ; les tests e2e s'en servent.
+document.documentElement.dataset.appReady = 'true';

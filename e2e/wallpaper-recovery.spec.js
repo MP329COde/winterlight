@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test('Windows reprend après perte du contexte sans lancer le garde-fou macOS', async ({ page }) => {
   await page.addInitScript(() => {

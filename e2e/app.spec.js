@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { showAllPages } from './all-pages.js';
 
 test.beforeEach(async ({ page }) => {
@@ -35,9 +35,11 @@ test('les profils réduisent le rendu et les choix persistent', async ({ page })
   await page.locator('#cameraAngle').fill('15');
   await page.locator('#fireStrength').fill('0.5');
   await page.locator('#automatic').check();
-  await page.locator('#theme').selectOption('snowlight');
-  await page.locator('#pause').click();
+  await page.locator('[data-theme-choice="snowlight"]').click();
+  // Le mouvement réduit (beforeEach) démarre l'aperçu en pause : le clic le relance.
   await expect(page.locator('#pause')).toHaveText('Reprendre l’aperçu');
+  await page.locator('#pause').click();
+  await expect(page.locator('#pause')).toHaveText('Mettre l’aperçu en pause');
   await page.reload();
   await expect(page.locator('#fps')).toHaveValue('20');
   await expect(page.locator('#snow')).not.toBeChecked();

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { existsSync } from 'node:fs';
 
 // Photoréalisme + temps réel : la boucle précalculée reste jouée, les prénoms des cadeaux et la photo du

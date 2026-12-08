@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { showAllPages } from './all-pages.js';
 
 test.beforeEach(async ({ page }) => {

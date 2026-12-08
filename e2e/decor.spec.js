@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { showAllPages } from './all-pages.js';
 
 test('changer de cheminée ou la retirer conserve les autres modèles et les décors 3D restent réglables', async ({ page }) => {
