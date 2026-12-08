@@ -221,6 +221,7 @@ export function createOwl() {
   group.add(new THREE.Mesh(bodyGeo, brown));
   // Ailes repliées le long des flancs.
   for (const side of [1, -1]) group.add(pblob(.03, .08, .02, [.005, .12, side * .075], brown));
+  const rim = furMaterial(0x5a4630); // brun foncé : moucheture du poitrail
   // Tête : grosse, le disque facial est un ellipsoïde clair à l'avant.
   const head = new THREE.Group(); head.position.set(0, .25, 0); group.add(head);
   head.add(pblob(.085, .075, .08, [0, 0, 0], brown));
