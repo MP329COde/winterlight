@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "Anzeigen: {name}",
  "Monter : {name}": "Nach oben: {name}",
  "Descendre : {name}": "Nach unten: {name}",
- "Thème et langue": "Design und Sprache"
+ "Thème et langue": "Design und Sprache",
+ "Personnaliser cet écran": "Diesen Bildschirm anpassen",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "Diese Einstellungen gelten nur für diesen Bildschirm; alles Unveränderte folgt den allgemeinen Einstellungen.",
+ "Comme le réglage général": "Wie die allgemeine Einstellung",
+ "Réglage général": "Allgemeine Einstellung",
+ "Luminosité": "Helligkeit",
+ "Images par seconde max": "Max. Bilder pro Sekunde",
+ "Résolution": "Auflösung",
+ "Particules": "Partikel",
+ "Mettre cet écran en pause": "Diesen Bildschirm pausieren",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "Der Hintergrund dieses Bildschirms hält an; die anderen laufen weiter.",
+ "Désactivée sur cet écran (garde la scène actuelle)": "Auf diesem Bildschirm aus (behält die aktuelle Szene)",
+ "Copier vers les autres écrans": "Auf die anderen Bildschirme kopieren",
+ "Réinitialiser cet écran": "Diesen Bildschirm zurücksetzen",
+ "Aucun autre écran à qui copier ce profil.": "Es gibt keinen anderen Bildschirm, auf den dieses Profil kopiert werden könnte.",
+ "Profil copié vers {n} autre(s) écran(s).": "Profil auf {n} weitere(n) Bildschirm(e) kopiert.",
+ "Profil de l’écran réinitialisé.": "Bildschirmprofil zurückgesetzt."
 }

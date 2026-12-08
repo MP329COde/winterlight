@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "显示:{name}",
  "Monter : {name}": "上移:{name}",
  "Descendre : {name}": "下移:{name}",
- "Thème et langue": "主题和语言"
+ "Thème et langue": "主题和语言",
+ "Personnaliser cet écran": "自定义此屏幕",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "这些设置仅适用于此屏幕；未更改的项目沿用通用设置。",
+ "Comme le réglage général": "与通用设置相同",
+ "Réglage général": "通用设置",
+ "Luminosité": "亮度",
+ "Images par seconde max": "最大每秒帧数",
+ "Résolution": "分辨率",
+ "Particules": "粒子",
+ "Mettre cet écran en pause": "暂停此屏幕",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "此屏幕的壁纸停止，其他屏幕继续播放。",
+ "Désactivée sur cet écran (garde la scène actuelle)": "此屏幕上关闭（保持当前场景）",
+ "Copier vers les autres écrans": "复制到其他屏幕",
+ "Réinitialiser cet écran": "重置此屏幕",
+ "Aucun autre écran à qui copier ce profil.": "没有其他屏幕可复制此配置。",
+ "Profil copié vers {n} autre(s) écran(s).": "已将配置复制到另外 {n} 个屏幕。",
+ "Profil de l’écran réinitialisé.": "屏幕配置已重置。"
 }

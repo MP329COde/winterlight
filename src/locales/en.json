@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "Show: {name}",
  "Monter : {name}": "Move up: {name}",
  "Descendre : {name}": "Move down: {name}",
- "Thème et langue": "Theme and language"
+ "Thème et langue": "Theme and language",
+ "Personnaliser cet écran": "Customize this screen",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "These settings apply to this screen only; anything you leave unchanged follows the general settings.",
+ "Comme le réglage général": "Same as general setting",
+ "Réglage général": "General setting",
+ "Luminosité": "Brightness",
+ "Images par seconde max": "Max frames per second",
+ "Résolution": "Resolution",
+ "Particules": "Particles",
+ "Mettre cet écran en pause": "Pause this screen",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "This screen’s wallpaper stops; the others keep running.",
+ "Désactivée sur cet écran (garde la scène actuelle)": "Off on this screen (keeps the current scene)",
+ "Copier vers les autres écrans": "Copy to the other screens",
+ "Réinitialiser cet écran": "Reset this screen",
+ "Aucun autre écran à qui copier ce profil.": "There is no other screen to copy this profile to.",
+ "Profil copié vers {n} autre(s) écran(s).": "Profile copied to {n} other screen(s).",
+ "Profil de l’écran réinitialisé.": "Screen profile reset."
 }

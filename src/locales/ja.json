@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "表示:{name}",
  "Monter : {name}": "上へ:{name}",
  "Descendre : {name}": "下へ:{name}",
- "Thème et langue": "テーマと言語"
+ "Thème et langue": "テーマと言語",
+ "Personnaliser cet écran": "この画面をカスタマイズ",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "これらの設定はこの画面にだけ適用されます。変更しない項目は全般設定に従います。",
+ "Comme le réglage général": "全般設定と同じ",
+ "Réglage général": "全般設定",
+ "Luminosité": "明るさ",
+ "Images par seconde max": "最大フレームレート",
+ "Résolution": "解像度",
+ "Particules": "パーティクル",
+ "Mettre cet écran en pause": "この画面を一時停止",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "この画面の壁紙だけが止まり、ほかの画面は動き続けます。",
+ "Désactivée sur cet écran (garde la scène actuelle)": "この画面ではオフ（現在のシーンを維持）",
+ "Copier vers les autres écrans": "他の画面にコピー",
+ "Réinitialiser cet écran": "この画面をリセット",
+ "Aucun autre écran à qui copier ce profil.": "このプロファイルのコピー先となる他の画面がありません。",
+ "Profil copié vers {n} autre(s) écran(s).": "プロファイルを他の {n} 台の画面にコピーしました。",
+ "Profil de l’écran réinitialisé.": "画面のプロファイルをリセットしました。"
 }

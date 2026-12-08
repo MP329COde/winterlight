@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "Mostrar: {name}",
  "Monter : {name}": "Subir: {name}",
  "Descendre : {name}": "Descer: {name}",
- "Thème et langue": "Tema e idioma"
+ "Thème et langue": "Tema e idioma",
+ "Personnaliser cet écran": "Personalizar este ecrã",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "Estas definições aplicam-se apenas a este ecrã; o que não alterar segue as definições gerais.",
+ "Comme le réglage général": "Igual à definição geral",
+ "Réglage général": "Definição geral",
+ "Luminosité": "Brilho",
+ "Images par seconde max": "Imagens por segundo máx.",
+ "Résolution": "Resolução",
+ "Particules": "Partículas",
+ "Mettre cet écran en pause": "Pausar este ecrã",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "O fundo deste ecrã para; os outros continuam.",
+ "Désactivée sur cet écran (garde la scène actuelle)": "Desativada neste ecrã (mantém a cena atual)",
+ "Copier vers les autres écrans": "Copiar para os outros ecrãs",
+ "Réinitialiser cet écran": "Repor este ecrã",
+ "Aucun autre écran à qui copier ce profil.": "Não há outro ecrã para onde copiar este perfil.",
+ "Profil copié vers {n} autre(s) écran(s).": "Perfil copiado para {n} outro(s) ecrã(s).",
+ "Profil de l’écran réinitialisé.": "Perfil do ecrã reposto."
 }

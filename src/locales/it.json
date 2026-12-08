@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "Mostra: {name}",
  "Monter : {name}": "Sposta su: {name}",
  "Descendre : {name}": "Sposta giù: {name}",
- "Thème et langue": "Tema e lingua"
+ "Thème et langue": "Tema e lingua",
+ "Personnaliser cet écran": "Personalizza questo schermo",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "Queste impostazioni valgono solo per questo schermo; ciò che non modifichi segue le impostazioni generali.",
+ "Comme le réglage général": "Come l’impostazione generale",
+ "Réglage général": "Impostazione generale",
+ "Luminosité": "Luminosità",
+ "Images par seconde max": "Fotogrammi al secondo max",
+ "Résolution": "Risoluzione",
+ "Particules": "Particelle",
+ "Mettre cet écran en pause": "Metti in pausa questo schermo",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "Lo sfondo di questo schermo si ferma; gli altri continuano.",
+ "Désactivée sur cet écran (garde la scène actuelle)": "Disattivata su questo schermo (mantiene la scena attuale)",
+ "Copier vers les autres écrans": "Copia sugli altri schermi",
+ "Réinitialiser cet écran": "Reimposta questo schermo",
+ "Aucun autre écran à qui copier ce profil.": "Nessun altro schermo su cui copiare questo profilo.",
+ "Profil copié vers {n} autre(s) écran(s).": "Profilo copiato su {n} altro/i schermo/i.",
+ "Profil de l’écran réinitialisé.": "Profilo dello schermo reimpostato."
 }

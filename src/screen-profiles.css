@@ -1,0 +1,24 @@
+/* Profils par écran : bloc « Personnaliser cet écran » sous chaque moniteur (src/screen-profiles-ui.js). */
+.monitor-row { display: grid; gap: var(--space-2); }
+.sp { border: 1px solid var(--border-subtle); border-radius: var(--radius-card); background: var(--surface-1); }
+.sp > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min, 44px); padding: 0 var(--space-3); cursor: pointer; font-weight: 600; font-size: 13px; list-style: none; border-radius: var(--radius-card); }
+.sp > summary::-webkit-details-marker { display: none; }
+.sp > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; margin-right: 4px; }
+.sp[open] > summary::before { transform: rotate(45deg); }
+.sp > summary:focus-visible, .sp button:focus-visible, .sp select:focus-visible, .sp input:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.sp.sp-custom > summary::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-primary); margin-left: auto; }
+.sp-owner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp-body { padding: 0 var(--space-3) var(--space-3); display: grid; gap: var(--space-1); }
+.sp-body .hint { margin: 0 0 var(--space-1); }
+.sp-field { margin: var(--space-2) 0; }
+.sp-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-subtle); }
+.sp-check { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.sp-check input { width: 18px; height: 18px; accent-color: var(--accent-primary); }
+.sp-range input[type=range] { grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; margin: 0; }
+.sp-range input[type=range]:disabled { opacity: .45; }
+.sp-range output { grid-column: 2; grid-row: 1; float: none; text-align: right; color: var(--accent-primary); font: 12px var(--font-mono); }
+.sp-switch { padding: var(--space-2) 0; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.sp-status:empty { display: none; }
+.sp-status { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .sp > summary::before { transition: none; } }

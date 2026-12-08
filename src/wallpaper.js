@@ -6,6 +6,7 @@ import { pauseReasons, wallpaperSettings, createMemoryGovernor, memoryBudget } f
 import { rotationPool } from './rotation.js';
 import { referenceScenes } from './reference-scenes.js';
 import { spanViewOffset } from './span-layout.js';
+import { applyScreenProfile, extractScreens, loadScreens, SCREENS_KEY } from './screen-profiles.js';
 import { invoke } from '@tauri-apps/api/core';
 
 // Fenêtre de rendu sans interface : fond animé (sous les icônes) ou écran de
@@ -25,6 +26,9 @@ document.body.replaceChildren(canvas);
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
 let settings = loadSettings(storage);
+// Profil de cet écran (src/screen-profiles.js) : lu dans le stockage partagé au démarrage, puis tenu à jour par la
+// synchronisation native (champ joint aux réglages) ou, dans un navigateur, par l'événement « storage ».
+let screenProfiles = screen ? loadScreens(storage) : {};
 let engine = null;
 let host = null;
 let suspended = false;
@@ -68,8 +72,19 @@ function spanFor(next) {
   return !screensaver && next.wallpaperLayout === 'span' ? spanViewOffset(params) : null;
 }
 
+// Profil de l'écran (ambiance, cadence, résolution, particules, qualité, rotation) appliqué avant wallpaperSettings :
+// les économies automatiques (batterie, mémoire) continuent de borner le résultat.
+function profiled(next) {
+  if (screensaver || !screen) return next;
+  const profile = screenProfiles[screen], result = applyScreenProfile(next, profile);
+  if (result !== next && result.scene === 'photo' && profile.rotation === 'off' && profile.pinnedPhoto !== null) {
+    return { ...result, skyMood: referenceScenes[result.photoIndex]?.mood ?? result.skyMood };
+  }
+  return result;
+}
+
 function effective() {
-  return wallpaperSettings(screenSettings(screensaverSettings(settings)), host, memoryStep);
+  return wallpaperSettings(screenSettings(profiled(screensaverSettings(settings))), host, memoryStep);
 }
 
 // Réglages déjà appliqués au moteur : l'hôte envoie son état toutes les 3 s, et chaque apply() recalcule les
@@ -87,7 +102,7 @@ function syncRunning() {
   if (!engine) return;
   pause = pauseReasons(host, settings, pause);
   const running = !reducedMotion.matches && !suspended && !canvas.dataset.error &&
-    (screensaver || !settings.wallpaperPaused) && pause.reasons.length === 0;
+    (screensaver || !settings.wallpaperPaused) && !(screen && !screensaver && screenProfiles[screen]?.paused) && pause.reasons.length === 0;
   if (engine.running !== running) engine.setRunning(running);
   canvas.dataset.running = String(running);
   canvas.dataset.reducedMotion = String(reducedMotion.matches);
@@ -101,7 +116,8 @@ const STILL_KEYS = ['scene', 'wallpaperLayout', 'look', 'snow', 'snowAmount', 'l
 let stillKey = null, stillTimer = 0;
 function scheduleStill() {
   if (!native || screensaver || !engine || !settings.stillWallpaper) return;
-  const key = JSON.stringify([...STILL_KEYS.map(name => settings[name]), screenSettings(settings).scene]);
+  const shown = profiled(settings);
+  const key = JSON.stringify([...STILL_KEYS.map(name => shown[name]), screenSettings(shown).scene]);
   if (key === stillKey) return;
   clearTimeout(stillTimer);
   stillTimer = setTimeout(async () => {
@@ -119,6 +135,7 @@ function applySettings(next) {
   if (!engine) return;
   try {
     const before = settings.stillWallpaper;
+    screenProfiles = extractScreens(next) ?? screenProfiles;
     settings = validateSettings(next);
     ambient?.set({ drift: settings.screensaverDrift, clock: settings.screensaverClock });
     applyEffective();
@@ -238,6 +255,7 @@ if (native) {
 } else {
   window.addEventListener('storage', event => {
     if (event.key === 'winterlight.settings.v1') applySettings(loadSettings(storage));
+    else if (event.key === SCREENS_KEY || event.key === null) { screenProfiles = screen ? loadScreens(storage) : {}; if (engine) applySettings(settings); }
   });
 }
 

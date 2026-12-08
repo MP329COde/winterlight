@@ -24,6 +24,9 @@
   "presets.js",
   "recommend.js",
   "rotation.js",
+  "screen-profiles-ui.js",
+  "screen-profiles.css",
+  "screen-profiles.js",
   "style.css",
   "theme.css",
   "wallpaper.js"

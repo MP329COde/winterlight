@@ -26,6 +26,8 @@ import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
 import { initPageCustomize } from './page-customize.js';
+import { initScreenProfiles } from './screen-profiles-ui.js';
+import { embedScreens } from './screen-profiles.js';
 
 const app = document.querySelector('#app');
 // Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
@@ -35,6 +37,12 @@ try { storage = window.localStorage; } catch { storage = null; }
 const diagnostics = new Diagnostics(storage);
 diagnostics.record('startup');
 let settings = loadSettings(storage);
+// Profils par écran (src/screen-profiles.js) : stockés à part des réglages, joints à leur synchronisation vers le bureau.
+const screenProfiles = initScreenProfiles({
+  storage, settings: () => settings, onChange: () => update(),
+  scenes: { get: () => settings.wallpaperScenes, set: wallpaperScenes => { settings = { ...settings, wallpaperScenes }; } },
+  rerender: () => renderMonitors()
+});
 // Mes préréglages : liste enregistrée dans le stockage local (voir src/presets.js).
 let presets = loadPresets(storage);
 await ensureLanguage(resolveLanguage(settings.language));
@@ -406,7 +414,7 @@ const syncSession = native ? invoke('begin_wallpaper_sync') : null;
 // Rétablir le bureau sans attendre la construction de l'aperçu 3D.
 const restoreDesktop = native && settings.wallpaperEnabled
   ? syncSession.then(generation => invoke('sync_wallpaper_settings', {
-    generation, revision: ++syncRevision, settings: JSON.stringify(settings)
+    generation, revision: ++syncRevision, settings: embedScreens(settings, screenProfiles.screens())
   })).then(() => invoke('set_wallpaper', { enabled: true, monitors: settings.wallpaperMonitors }))
     .catch(error => { console.warn('Rétablissement du bureau impossible :', error); })
   : Promise.resolve();
@@ -810,7 +818,7 @@ function update(save = true) {
     success = false;
   }
   if (native) {
-    const revision = ++syncRevision, snapshot = JSON.stringify(settings);
+    const revision = ++syncRevision, snapshot = embedScreens(settings, screenProfiles.screens());
     syncSession.then(generation => invoke('sync_wallpaper_settings', { generation, revision, settings: snapshot }))
       .catch(() => showError('La synchronisation du bureau a échoué.', 'render-update-failed'));
   }
@@ -1411,6 +1419,8 @@ function renderMonitors() {
   $('all-monitors').checked = all;
   list.hidden = all || monitors.length < 2;
   $('layout-field').hidden = all || monitors.length < 2;
+  screenProfiles.beforeRender();
+  const everyId = () => monitors.map(monitor => monitor.id);
   list.replaceChildren(...monitors.map(monitor => {
     const row = document.createElement('div');
     row.className = 'monitor-row';
@@ -1435,9 +1445,9 @@ function renderMonitors() {
     detail.textContent = `${monitor.width} × ${monitor.height}${monitor.primary ? ` · ${t('principal')}` : ''}${monitor.active ? ` · ${t('actif')}` : ''}`;
     text.append(name, detail);
     label.append(input, text);
-    row.append(label, scene);
+    row.append(label, scene, screenProfiles.block(monitor, everyId));
     return row;
-  }));
+  }), screenProfiles.status);
 }
 function chooseScreenScene(screen, scene) {
   const wallpaperScenes = { ...settings.wallpaperScenes };

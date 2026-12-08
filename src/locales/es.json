@@ -1460,5 +1460,21 @@
  "Afficher : {name}": "Mostrar: {name}",
  "Monter : {name}": "Subir: {name}",
  "Descendre : {name}": "Bajar: {name}",
- "Thème et langue": "Tema e idioma"
+ "Thème et langue": "Tema e idioma",
+ "Personnaliser cet écran": "Personalizar esta pantalla",
+ "Ces réglages ne s’appliquent qu’à cet écran ; ce qui n’est pas modifié suit les réglages généraux.": "Estos ajustes solo se aplican a esta pantalla; lo que no cambie sigue los ajustes generales.",
+ "Comme le réglage général": "Igual que el ajuste general",
+ "Réglage général": "Ajuste general",
+ "Luminosité": "Brillo",
+ "Images par seconde max": "Fotogramas por segundo máx.",
+ "Résolution": "Resolución",
+ "Particules": "Partículas",
+ "Mettre cet écran en pause": "Pausar esta pantalla",
+ "Le fond de cet écran s’arrête ; les autres continuent.": "El fondo de esta pantalla se detiene; las demás continúan.",
+ "Désactivée sur cet écran (garde la scène actuelle)": "Desactivada en esta pantalla (mantiene la escena actual)",
+ "Copier vers les autres écrans": "Copiar a las demás pantallas",
+ "Réinitialiser cet écran": "Restablecer esta pantalla",
+ "Aucun autre écran à qui copier ce profil.": "No hay otra pantalla a la que copiar este perfil.",
+ "Profil copié vers {n} autre(s) écran(s).": "Perfil copiado a {n} pantalla(s) más.",
+ "Profil de l’écran réinitialisé.": "Perfil de la pantalla restablecido."
 }
