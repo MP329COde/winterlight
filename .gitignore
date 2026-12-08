@@ -13,3 +13,5 @@ baked/*
 .claude/worktrees/
 .winterlight/
 dist-site/
+bake-detached.log
+bake-detached.status
