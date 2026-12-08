@@ -82,6 +82,7 @@ test('la réduction des animations démarre le rendu en pause', async ({ page })
 test('le feu volumétrique est rendu et peut être désactivé', async ({ page }) => {
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await lightRendering(page);
   await page.goto('/#personnalisation');
   await page.waitForTimeout(500);
   await page.locator('#pause').click();
