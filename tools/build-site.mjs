@@ -139,6 +139,16 @@ if (!args.includes('--no-demo')) {
   if (result.status !== 0) { console.error('La construction de la démo a échoué.'); process.exit(1); }
   const demo = join(out, 'demo', 'index.html');
   if (!existsSync(demo)) { console.error('Démo absente.'); process.exit(1); }
+  // Boucles précalculées de la démo : vite ne les copie pas (l'application de bureau les embarque à part).
+  // Sans elles, la démo perd ses vidéos et le panneau « Scènes à télécharger » : on refuse de publier.
+  const loops = ['baked-slim', 'baked'].map(dir => join(root, dir)).find(dir => existsSync(join(dir, 'index.json')));
+  const entries = loops ? JSON.parse(readFileSync(join(loops, 'index.json'), 'utf8')).entries ?? [] : [];
+  if (!entries.length) { console.error('Boucles précalculées absentes : node tools/bake-release.mjs pull --out baked'); process.exit(1); }
+  const baked = join(out, 'demo', 'baked');
+  mkdirSync(baked, { recursive: true });
+  cpSync(join(loops, 'index.json'), join(baked, 'index.json'));
+  for (const { dir, video, poster } of entries) for (const file of [video, poster, 'manifest.json']) cpSync(join(loops, dir, file), join(baked, dir, file));
+  console.log(`${entries.length} boucle(s) dans la démo.`);
   // Lien discret vers le site : la démo est l'application telle quelle, sans autre ajout.
   const back = `<style>.wl-back{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:2147483000;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 13px;border-radius:999px;background:rgba(7,23,19,.86);border:1px solid #45675a;color:#f4f3ea;font:500 13px/1 Inter,system-ui,sans-serif;text-decoration:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:.9}.wl-back:hover{opacity:1}@media (max-width:900px),(max-height:500px){.wl-back span{display:none}.wl-back{width:36px;height:36px;padding:0;justify-content:center;font-size:16px}}.tv-mode-on .wl-back{display:none}@media (orientation:landscape) and (max-height:500px){.wl-back{left:50%;transform:translateX(-50%)}}</style><a class="wl-back" href="../index.html" aria-label="Retour au site Winterlight">←<span> Site Winterlight · démo en ligne</span></a>`;
   writeFileSync(demo, readFileSync(demo, 'utf8').replace('</body>', `${back}</body>`));
