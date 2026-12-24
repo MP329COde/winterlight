@@ -4,8 +4,9 @@ name: Publication
 # fichier latest.json lu par le système de mise à jour intégré de l'application.
 #
 # Déclenchement : `npm run release -- 0.3.0` (met la version à jour, commite, étiquette
-# v0.3.0 et pousse) → Release publiée aussitôt, visible par les mises à jour.
-# Lancement manuel (Actions → Publication) → Release en brouillon, à publier à la main.
+# v0.3.0 et pousse) → Release en BROUILLON, installée et démarrée par les tests ci-dessous.
+# Personne ne la voit tant que le bouton « Publish release » n'a pas été cliqué. Ensuite, lancer
+# « Après publication » (apres-publication.yml) : canal bêta et winget.
 #
 # Où : le dépôt du code est privé, or l'application installée lit latest.json sans
 # authentification. Les Releases vont donc dans le dépôt PUBLIC de distribution
@@ -123,6 +124,7 @@ jobs:
       use_token: ${{ steps.dest.outputs.use_token }}
       release_id: ${{ steps.rel.outputs.release_id }}
     steps:
+      - uses: actions/checkout@v4
       - name: Dépôt de distribution
         id: dest
         env:
@@ -159,19 +161,26 @@ jobs:
           TARGET: ${{ steps.dest.outputs.target }}
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.baked.outputs.version) }}
           COMMITISH: ${{ steps.dest.outputs.use_token == 'true' && 'gh-pages' || github.sha }}
-          DRAFT: ${{ github.ref_type != 'tag' }}
           PRERELEASE: ${{ contains(github.ref_name, '-beta') }}
         run: |
           set -e
           ids=$(gh api --paginate "repos/$TARGET/releases?per_page=100" --jq ".[] | select(.tag_name==\"$TAG\") | .id")
           keep=$(echo "$ids" | head -1)
+          # Une version déjà publiée ne se reconstruit pas : ses fichiers sont chez les utilisateurs.
+          if [ -n "$keep" ] && [ "$(gh api "repos/$TARGET/releases/$keep" --jq .draft)" != "true" ]; then
+            echo "::error title=Version déjà publiée::$TAG est déjà publiée dans $TARGET : choisissez un nouveau numéro."
+            exit 1
+          fi
+          notes="docs/notes/$TAG.md"
+          [ -f "$notes" ] || { echo "::error title=Notes absentes::Écrivez $notes avant de publier."; exit 1; }
           for extra in $(echo "$ids" | tail -n +2); do gh api -X DELETE "repos/$TARGET/releases/$extra"; done
           if [ -z "$keep" ]; then
             keep=$(gh api "repos/$TARGET/releases" -f tag_name="$TAG" -f target_commitish="$COMMITISH" -f name="Winterlight $TAG" \
-              -F draft="$DRAFT" -F prerelease="$PRERELEASE" --jq .id)
+              -F draft=true -F prerelease="$PRERELEASE" -F body=@"$notes" --jq .id)
+          else
+            gh api -X PATCH "repos/$TARGET/releases/$keep" -F body=@"$notes" --jq .id > /dev/null
           fi
           echo "release_id=$keep" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -298,58 +307,61 @@ jobs:
           done
           gh release upload "$TAG" complet/* -R "$TARGET" --clobber
 
-  # Flux du canal bêta : la Release « beta » du dépôt du code porte le latest.json de la dernière
-  # version publiée, préversion ou non (les testeurs bêta reçoivent aussi les versions stables).
-  beta-feed:
-    needs: publish
-    if: github.ref_type == 'tag'
+  # Le brouillon est-il complet, et latest.json pointe-t-il vers les adresses définitives ? (Celles d'un
+  # brouillon, « untagged-… », disparaissent au clic : les mises à jour automatiques échoueraient.)
+  controle:
+    needs: [baked, release, publish]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ needs.release.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+      TARGET: ${{ needs.release.outputs.owner }}/${{ needs.release.outputs.repo }}
+      ID: ${{ needs.release.outputs.release_id }}
+      VERSION: ${{ needs.baked.outputs.version }}
     steps:
-      - name: Copier latest.json vers la Release beta
+      - uses: actions/checkout@v4
+      - name: Contenu du brouillon
         run: |
           set -e
-          mkdir feed && cd feed
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json \
-            || gh release download "$TAG" -R MP329COde/winterlight-releases -p latest.json
-          gh release view beta -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
-            || gh release create beta -R "$GITHUB_REPOSITORY" --prerelease --title "Canal bêta" \
-                 --notes "Flux de mise à jour du canal bêta (latest.json). Les installateurs sont dans les Releases versionnées."
-          gh release upload beta latest.json -R "$GITHUB_REPOSITORY" --clobber
+          asset=$(gh api --paginate "repos/$TARGET/releases/$ID/assets?per_page=100" --jq '.[] | select(.name=="latest.json") | .id')
+          [ -n "$asset" ] || { echo "::error::latest.json absent du brouillon."; exit 1; }
+          gh api -H "Accept: application/octet-stream" "repos/$TARGET/releases/assets/$asset" > latest.json
+          gh api --paginate "repos/$TARGET/releases/$ID/assets?per_page=100" --jq '.[].name' > fichiers.txt
+          node tools/check-draft.mjs --version "$VERSION" --repo "$TARGET" --latest latest.json --files fichiers.txt
+          if ! cmp -s latest.json latest.fixed.json; then
+            gh api -X DELETE "repos/$TARGET/releases/assets/$asset"
+            mkdir -p envoi && cp latest.fixed.json envoi/latest.json
+            curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+              --data-binary @envoi/latest.json "https://uploads.github.com/repos/$TARGET/releases/$ID/assets?name=latest.json" > /dev/null
+            echo "latest.json corrigé."
+          fi
+          echo "### Brouillon à valider : $(gh api "repos/$TARGET/releases/$ID" --jq .html_url)" >> "$GITHUB_STEP_SUMMARY"
 
-  # Contrôle réel sous Windows de l'installateur publié (voir windows-install.yml).
+  # Installation, démarrage et désinstallation réels, avant toute mise en ligne.
   windows-install-test:
-    needs: publish
-    if: github.ref_type == 'tag'
+    needs: [baked, publish]
     uses: ./.github/workflows/windows-install.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: v${{ needs.baked.outputs.version }}
+    secrets: inherit
 
-  # Soumet la nouvelle version au catalogue winget (pull request vers microsoft/winget-pkgs).
-  # Il faut le secret WINGET_TOKEN : un jeton classique avec la portée public_repo, et un fork
-  # MP329COde/winget-pkgs. Sans lui, ou tant que le premier paquet n'est pas accepté, l'étape est sans effet.
-  winget:
-    needs: [publish, windows-install-test]
-    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
-    runs-on: windows-latest
-    continue-on-error: true
+  linux-install-test:
+    needs: [baked, release, publish]
+    runs-on: ubuntu-22.04
     env:
-      HAS_WINGET_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+      GH_TOKEN: ${{ needs.release.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+      TARGET: ${{ needs.release.outputs.owner }}/${{ needs.release.outputs.repo }}
+      VERSION: ${{ needs.baked.outputs.version }}
     steps:
-      - name: Jeton winget absent
-        if: env.HAS_WINGET_TOKEN != 'true'
-        run: echo "::warning::Secret WINGET_TOKEN absent, la version n'est pas soumise à winget."
-      - name: Soumettre à winget
-        if: env.HAS_WINGET_TOKEN == 'true'
-        uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: MP329COde.Winterlight
-          release-repository: MP329COde/winterlight-releases
-          release-tag: ${{ github.ref_name }}
-          installers-regex: '_x64-setup\.exe$'
-          token: ${{ secrets.WINGET_TOKEN }}
-          fork-user: MP329COde
+      - name: Installer le paquet .deb du brouillon
+        run: |
+          gh release download "v$VERSION" -R "$TARGET" -p "Winterlight_${VERSION}_amd64.deb" -D installer
+          sudo apt-get update && sudo apt-get install -y xvfb ./installer/*.deb
+      - name: Démarrer l'application
+        run: |
+          exe=$(dpkg -L winterlight | grep '^/usr/bin/' | head -1)
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$exe" > journal.txt 2>&1 &
+          pid=$!; sleep 25
+          kill -0 "$pid" 2>/dev/null || { cat journal.txt; echo "::error::L'application s'est arrêtée au démarrage."; exit 1; }
+          pkill -f "$exe" || true
+      - name: Désinstaller
+        run: sudo apt-get remove -y winterlight && ! command -v winterlight

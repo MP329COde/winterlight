@@ -1,0 +1,76 @@
+name: Après publication
+run-name: Après publication ${{ inputs.tag }}
+
+# À lancer une fois la version publiée (bouton « Publish release » du brouillon) :
+#   gh workflow run apres-publication.yml -f tag=v0.6.0
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Étiquette de la version publiée (par exemple v0.6.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Rien ne part vers le canal bêta ou winget tant que la version n'est pas publique.
+  publiee:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: La version est bien publique
+        run: |
+          curl -sSfL "https://github.com/MP329COde/winterlight-releases/releases/download/$TAG/latest.json" -o latest.json \
+            || { echo "::error::$TAG n'est pas encore publiée."; exit 1; }
+          for url in $(jq -r '.platforms[].url' latest.json | sort -u); do
+            curl -sSfIL "$url" > /dev/null || { echo "::error::Adresse de mise à jour injoignable : $url"; exit 1; }
+          done
+
+  # Flux du canal bêta : la Release « beta » du dépôt du code porte le latest.json de la dernière
+  # version publiée, préversion ou non (les testeurs bêta reçoivent aussi les versions stables).
+  beta-feed:
+    needs: publiee
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Copier latest.json vers la Release beta
+        run: |
+          set -e
+          mkdir feed && cd feed
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json \
+            || gh release download "$TAG" -R MP329COde/winterlight-releases -p latest.json
+          gh release view beta -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create beta -R "$GITHUB_REPOSITORY" --prerelease --title "Canal bêta" \
+                 --notes "Flux de mise à jour du canal bêta (latest.json). Les installateurs sont dans les Releases versionnées."
+          gh release upload beta latest.json -R "$GITHUB_REPOSITORY" --clobber
+
+  # Soumet la nouvelle version au catalogue winget (pull request vers microsoft/winget-pkgs).
+  # Il faut le secret WINGET_TOKEN : un jeton classique avec la portée public_repo, et un fork
+  # MP329COde/winget-pkgs. Sans lui, ou tant que le premier paquet n'est pas accepté, l'étape est sans effet.
+  winget:
+    needs: publiee
+    if: ${{ !contains(inputs.tag, '-') }}
+    runs-on: windows-latest
+    continue-on-error: true
+    env:
+      HAS_WINGET_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: Jeton winget absent
+        if: env.HAS_WINGET_TOKEN != 'true'
+        run: echo "::warning::Secret WINGET_TOKEN absent, la version n'est pas soumise à winget."
+      - name: Soumettre à winget
+        if: env.HAS_WINGET_TOKEN == 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: MP329COde.Winterlight
+          release-repository: MP329COde/winterlight-releases
+          release-tag: ${{ inputs.tag }}
+          installers-regex: '_x64-setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: MP329COde

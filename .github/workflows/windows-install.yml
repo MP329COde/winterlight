@@ -22,7 +22,8 @@ jobs:
   windows-install-test:
     runs-on: windows-latest
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Un brouillon n'est lisible qu'avec le jeton du dépôt de distribution.
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
       TAG: ${{ inputs.tag }}
     steps:
       - name: Télécharger l'installateur publié
