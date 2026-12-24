@@ -80,10 +80,6 @@ Deux ateliers créent des modèles réutilisables ; un modèle enregistré est a
 
 Dans les deux ateliers : « Avant / après » affiche la version de référence (enregistrée, ou modèle de départ) pour comparer ; « Varier » tire une variante plausible ; « Recadrer » (ou double-clic dans l'aperçu) recentre ; annuler et rétablir (Ctrl+Z, Ctrl+Maj+Z) sont propres à l'atelier ; « Tout annuler » abandonne les modifications. La liste propose Nouveau, Dupliquer, Renommer et, pour un modèle intégré remplacé, « Rétablir l'original » ; un point • signale un modèle non enregistré.
 
-## Assistant IA
-
-Le bouton **Assistant** (Ctrl+J) ouvre une discussion avec une IA (locale ou par API) qui travaille dans la scène : voir [assistant-ia.md](assistant-ia.md), qui couvre aussi le serveur MCP et Blender.
-
 ## Créer un nouveau fond
 
 Bouton « + Nouveau fond », ou en ligne de commande :
@@ -150,7 +146,7 @@ Le serveur de l'éditeur écoute sur 127.0.0.1. Ses écritures exigent un en-tê
 
 ## Éditeur complet dans l'application
 
-L'application de bureau ouvre le même éditeur dans sa propre fenêtre (Bibliothèque ou page Créer → « Ouvrir l'éditeur complet »). Il travaille sur **l'atelier**, un dossier des données de l'application (`studio/content/…`), sans serveur de développement ni dépôt : [`src/studio/editor-api.js`](../src/studio/editor-api.js) remplace les appels HTTP, avec les mêmes validations ([`src/studio/content-store.js`](../src/studio/content-store.js)) et des accès fichiers limités côté natif ([`src-tauri/src/studio.rs`](../src-tauri/src/studio.rs)).
+L'éditeur dans l'application de bureau est prévu pour une prochaine version.
 
 | Dans l'application | Au lieu de |
 |---|---|

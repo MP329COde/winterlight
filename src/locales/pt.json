@@ -3071,5 +3071,19 @@
  "Panier à barreaux": "Cesto de barras",
  "Couleur du métal.": "Cor do metal.",
  "Petit tas de neige au pied.": "Montinho de neve na base.",
- "Neige posée sur les branches.": "Neve pousada nas pontas."
+ "Neige posée sur les branches.": "Neve pousada nas pontas.",
+ "Scènes à télécharger": "Cenas para transferir",
+ "Lancer": "Reproduzir",
+ "En attente": "Em espera",
+ "Arrêter": "Parar",
+ "Tout télécharger ({size})": "Transferir tudo ({size})",
+ "Prêtes sans connexion : {count} sur {total} · {size}": "Prontas sem ligação: {count} de {total} · {size}",
+ "« {name} » est prête.": "«{name}» está pronta.",
+ "Téléchargement arrêté.": "Transferência parada.",
+ "Plus assez de place sur cet appareil. Supprimez une scène, puis réessayez.": "Não há espaço suficiente neste dispositivo. Elimine uma cena e tente novamente.",
+ "Téléchargement impossible. Vérifiez la connexion, puis réessayez.": "Falha na transferência. Verifique a ligação e tente novamente.",
+ "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "Cenas transferidas. A aplicação continuará a precisar de ligação para abrir.",
+ "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "Transfira as cenas com antecedência: começam de imediato, mesmo sem ligação.",
+ "Les créations enregistrées rejoignent vos scènes.": "As criações guardadas juntam-se às suas cenas.",
+ "Rien pour le moment : ouvrez la page Créer.": "Nada por enquanto: abra a página Criar."
 }

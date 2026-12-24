@@ -4,6 +4,7 @@
 import { t } from './i18n.js';
 import { installed } from './library-runtime.js';
 import { assetUrls, invoke, nativeFs, openStudio, store } from './studio/native.js';
+import { featureReleased } from './release-gate.js';
 import { KINDS, filterItems, remix } from './studio/packaging.js';
 import { CHANGED_KEY, markChanged } from './studio/editor-api.js';
 import './library-panel.css';
@@ -15,6 +16,9 @@ const ERRORS = {
 };
 const message = error => t(ERRORS[String(error)] ?? 'Opération impossible : {message}', { message: String(error?.message ?? error) });
 const size = bytes => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+
+// Éditeur dans l'application : version à venir (src/release-gate.js) ; sans lui, rien ne s'ouvre ni ne se remixe.
+const studio = featureReleased('editeur');
 
 export function mountLibraryPanel({ $, native, onInstalled, escapeHtml }) {
   const list = $('library-list'), status = $('library-status'), refresh = $('library-refresh');
@@ -33,7 +37,7 @@ export function mountLibraryPanel({ $, native, onInstalled, escapeHtml }) {
   status.before(tools);
   const mine = document.createElement('div');
   mine.className = 'library-mine';
-  refresh.parentElement.insertAdjacentHTML('afterbegin', `${button('editor', t('Ouvrir l’éditeur complet'), 'primary')}
+  refresh.parentElement.insertAdjacentHTML('afterbegin', `${studio ? button('editor', t('Ouvrir l’éditeur complet'), 'primary') : ''}
     <label class="button secondary library-import">${esc(t('Importer un fichier'))}<input type="file" accept=".gz,.tgz,application/gzip" hidden></label>`);
   refresh.parentElement.after(mine);
 
@@ -61,11 +65,11 @@ export function mountLibraryPanel({ $, native, onInstalled, escapeHtml }) {
         [item.author && `${t('par')} ${item.author}`, item.license, item.bytes && size(item.bytes), item.date && new Date(item.date).toLocaleDateString(),
           item.derivedFrom && t('d’après « {name} »', { name: item.derivedFrom.name })],
         item.notes, [button('install', t(here ? 'Mettre à jour' : 'Installer'), here ? 'secondary' : 'primary', data),
-          here ? button('remix', t('Remixer'), 'secondary', data) : '', here ? button('uninstall', t('Retirer'), 'secondary', data) : '',
+          here && studio ? button('remix', t('Remixer'), 'secondary', data) : '', here ? button('uninstall', t('Retirer'), 'secondary', data) : '',
           button('report', t('Signaler'), 'secondary library-report', data)],
         [item.official ? t('Officielle') : t('Communauté'), ...(here ? [t('Installée')] : [])]);
     }), ...withdrawn.map(item => card(item.kind ?? 'scene', item.name ?? item.id, [item.author && `${t('par')} ${item.author}`], t('Cette création n’est plus publiée dans la bibliothèque.'),
-      [button('remix', t('Remixer'), 'secondary', `data-id="${esc(item.id)}"`), button('uninstall', t('Retirer'), 'secondary', `data-id="${esc(item.id)}"`)], [t('Retirée')]))].join('');
+      [studio ? button('remix', t('Remixer'), 'secondary', `data-id="${esc(item.id)}"`) : '', button('uninstall', t('Retirer'), 'secondary', `data-id="${esc(item.id)}"`)], [t('Retirée')]))].join('');
     if (loaded) status.textContent = shown.length || withdrawn.length ? t('{count} création(s) disponible(s).', { count: shown.length })
       : items.length ? t('Aucune création ne correspond à votre recherche.') : t('Aucune création publiée pour le moment.');
   }
@@ -83,10 +87,10 @@ export function mountLibraryPanel({ $, native, onInstalled, escapeHtml }) {
   }
   function renderMine() {
     const shown = filterItems(own, { query: filters.query, kind: filters.kind });
-    mine.innerHTML = `<h3>${esc(t('Mes créations'))}</h3>${own.length ? '' : `<p class="hint">${esc(t('Rien pour le moment : ouvrez l’éditeur, ou la page Créer.'))}</p>`}
+    mine.innerHTML = `<h3>${esc(t('Mes créations'))}</h3>${own.length ? '' : `<p class="hint">${esc(t(studio ? 'Rien pour le moment : ouvrez l’éditeur, ou la page Créer.' : 'Rien pour le moment : ouvrez la page Créer.'))}</p>`}
       <ul class="library-list">${shown.map(item => {
         const data = `data-id="${esc(item.id)}" data-kind="${item.kind}" data-family="${esc(item.family)}"`;
-        return card(item.kind, item.name, [], '', [button('open', t('Modifier'), 'primary', data),
+        return card(item.kind, item.name, [], '', [studio ? button('open', t('Modifier'), 'primary', data) : '',
           item.kind === 'scene' ? button('render', t('Rendre'), 'secondary', data) : '',
           button('export', t('Exporter'), 'secondary', data), button('propose', t('Proposer'), 'secondary', data),
           button('delete', t('Supprimer'), 'secondary', data)], [], item.poster);

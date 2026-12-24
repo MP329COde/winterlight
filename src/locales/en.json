@@ -3071,5 +3071,19 @@
  "Panier à barreaux": "Barred basket",
  "Couleur du métal.": "Metal color.",
  "Petit tas de neige au pied.": "Small heap of snow at the base.",
- "Neige posée sur les branches.": "Snow resting on the points."
+ "Neige posée sur les branches.": "Snow resting on the points.",
+ "Scènes à télécharger": "Scenes to download",
+ "Lancer": "Play",
+ "En attente": "Waiting",
+ "Arrêter": "Stop",
+ "Tout télécharger ({size})": "Download all ({size})",
+ "Prêtes sans connexion : {count} sur {total} · {size}": "Ready offline: {count} of {total} · {size}",
+ "« {name} » est prête.": "“{name}” is ready.",
+ "Téléchargement arrêté.": "Download stopped.",
+ "Plus assez de place sur cet appareil. Supprimez une scène, puis réessayez.": "Not enough space on this device. Delete a scene, then try again.",
+ "Téléchargement impossible. Vérifiez la connexion, puis réessayez.": "Download failed. Check the connection, then try again.",
+ "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "Scenes downloaded. The app itself will still need a connection to open.",
+ "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "Download scenes in advance: they start right away, even offline.",
+ "Les créations enregistrées rejoignent vos scènes.": "Saved creations join your scenes.",
+ "Rien pour le moment : ouvrez la page Créer.": "Nothing yet: open the Create page."
 }

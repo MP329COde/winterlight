@@ -94,7 +94,10 @@ export default defineConfig({
         else if (/[\\/](src|content)[\\/]/.test(path)) codeHash = undefined;
       });
     },
-    generateBundle() {
+    generateBundle(_, bundle) {
+      // Fichiers à garder pour ouvrir la démo sans connexion (public/sw.js) ; les textures suivent à l'usage.
+      const shell = Object.keys(bundle).filter(file => /\.(js|css|woff2)$/.test(file) && !/editor/.test(file));
+      this.emitFile({ type: 'asset', fileName: 'offline-files.json', source: JSON.stringify(['./', 'render-hash.json', ...shell]) });
       codeHash = undefined;
       this.emitFile({ type: 'asset', fileName: 'render-hash.json', source: JSON.stringify({ codeHash: renderHash() }) });
     },

@@ -365,3 +365,33 @@ jobs:
           pkill -f "$exe" || true
       - name: Désinstaller
         run: sudo apt-get remove -y winterlight && ! command -v winterlight
+
+  # Attend le clic sur « Publish release » (cinq heures au plus), sans rien publier soi-même.
+  validation:
+    needs: [baked, controle, windows-install-test, linux-install-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      publiee: ${{ steps.attente.outputs.publiee }}
+    env:
+      TAG: v${{ needs.baked.outputs.version }}
+    steps:
+      - id: attente
+        run: |
+          for _ in $(seq 600); do
+            if curl -sfIL -o /dev/null "https://github.com/MP329COde/winterlight-releases/releases/download/$TAG/latest.json"; then
+              echo "publiee=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            sleep 30
+          done
+          echo "::notice::$TAG n'est pas encore publiée. Après le clic : gh workflow run apres-publication.yml -f tag=$TAG"
+
+  apres-publication:
+    needs: [baked, validation]
+    if: needs.validation.outputs.publiee == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/apres-publication.yml
+    with:
+      tag: v${{ needs.baked.outputs.version }}
+    secrets: inherit

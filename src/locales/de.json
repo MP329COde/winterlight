@@ -3071,5 +3071,19 @@
  "Panier à barreaux": "Gitterkorb",
  "Couleur du métal.": "Farbe des Metalls.",
  "Petit tas de neige au pied.": "Kleiner Schneehaufen am Fuß.",
- "Neige posée sur les branches.": "Schnee auf den Zacken."
+ "Neige posée sur les branches.": "Schnee auf den Zacken.",
+ "Scènes à télécharger": "Szenen zum Herunterladen",
+ "Lancer": "Starten",
+ "En attente": "Wartet",
+ "Arrêter": "Anhalten",
+ "Tout télécharger ({size})": "Alle herunterladen ({size})",
+ "Prêtes sans connexion : {count} sur {total} · {size}": "Offline bereit: {count} von {total} · {size}",
+ "« {name} » est prête.": "„{name}“ ist bereit.",
+ "Téléchargement arrêté.": "Download angehalten.",
+ "Plus assez de place sur cet appareil. Supprimez une scène, puis réessayez.": "Nicht genug Platz auf diesem Gerät. Löschen Sie eine Szene und versuchen Sie es erneut.",
+ "Téléchargement impossible. Vérifiez la connexion, puis réessayez.": "Download fehlgeschlagen. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+ "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "Szenen heruntergeladen. Die App selbst braucht zum Öffnen weiterhin eine Verbindung.",
+ "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "Laden Sie Szenen im Voraus herunter: Sie starten sofort, auch ohne Verbindung.",
+ "Les créations enregistrées rejoignent vos scènes.": "Gespeicherte Kreationen erscheinen bei Ihren Szenen.",
+ "Rien pour le moment : ouvrez la page Créer.": "Noch nichts: Öffnen Sie die Seite „Erstellen“."
 }

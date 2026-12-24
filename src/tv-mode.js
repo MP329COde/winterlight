@@ -69,6 +69,7 @@ export function initTvMode() {
     <button type="button" class="tv-btn" data-tv="next" aria-label="Scène suivante">${icon('next')} <span>Suivante</span></button>
     <button type="button" class="tv-btn" data-tv="mute" aria-pressed="false" aria-label="Couper ou rétablir le son">${icon('audio')} <span>Son</span></button>
     <label class="tv-field"><span>Défilement</span><select data-tv="auto"><option value="off">Désactivé</option><option value="60">Toutes les 60 s</option></select></label>
+    <button type="button" class="tv-btn" data-tv="loops" aria-label="Scènes à télécharger" hidden>${icon('download')} <span>Télécharger</span></button>
     ${canCast ? '<button type="button" class="tv-btn" data-tv="cast">Diffuser sur la télé</button>' : ''}
     <button type="button" class="tv-btn" data-tv="help" aria-expanded="false" aria-controls="tv-help">Aide</button>
     <button type="button" class="tv-btn" data-tv="quit" aria-label="Quitter le mode télé">Quitter</button>
@@ -92,6 +93,25 @@ export function initTvMode() {
   entry.textContent = 'Mode télé';
   pauseButton.after(entry);
   translateTree(entry);
+
+  // Démo web : scènes précalculées à télécharger à l'avance (src/loop-downloads.js).
+  const loopsButton = document.createElement('button');
+  loopsButton.type = 'button'; loopsButton.id = 'loops-button'; loopsButton.className = 'button light'; loopsButton.hidden = true;
+  loopsButton.textContent = 'Scènes à télécharger';
+  entry.after(loopsButton);
+  translateTree(loopsButton);
+  let loops = null;
+  import('./loop-downloads.js').then(async module => {
+    loops = await module.createLoopDownloads(loop => {
+      const mode = document.getElementById('renderMode');
+      if (mode && mode.value !== 'photographic') { mode.value = 'photographic'; mode.dispatchEvent(new Event('change', { bubbles: true })); }
+      selectSceneValue(module.sceneValue(loop));
+      if (paused()) pauseButton.click();
+      if (on) wake(); else enter();
+    });
+    if (loops) loopsButton.hidden = q('loops').hidden = false;
+  }).catch(error => console.warn('Scènes à télécharger indisponibles', error));
+  loopsButton.addEventListener('click', () => loops?.open());
 
   const q = sel => bar.querySelector(`[data-tv="${sel}"]`);
   const status = bar.querySelector('.tv-status');
@@ -190,8 +210,10 @@ export function initTvMode() {
     wake();
   }
   function onKey(event) {
-    if (!on) return;
+    if (!on || loops?.isOpen) return;
     wake();
+    if (event.key === 'Tab') return;
+    if ((event.key === 'Enter' || event.key === ' ') && bar.contains(document.activeElement)) return; // le bouton visé agit lui-même
     if (event.key in KEY_SCENE) { event.preventDefault(); step(KEY_SCENE[event.key]); }
     else if (event.key === 'Enter' || event.key === ' ' || event.key === 'MediaPlayPause') { event.preventDefault(); togglePause(); }
     else if (event.key === 'MediaTrackNext') step(1);
@@ -207,6 +229,7 @@ export function initTvMode() {
     else if (control === 'next') step(1);
     else if (control === 'pause') togglePause();
     else if (control === 'mute') toggleMute();
+    else if (control === 'loops') loops?.open();
     else if (control === 'quit') exit();
     else if (control === 'help') { const help = bar.querySelector('#tv-help'); help.hidden = !help.hidden; q('help').setAttribute('aria-expanded', String(!help.hidden)); }
     else if (control === 'cast') {

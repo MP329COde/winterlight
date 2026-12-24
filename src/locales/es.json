@@ -3071,5 +3071,19 @@
  "Panier à barreaux": "Cesta de barrotes",
  "Couleur du métal.": "Color del metal.",
  "Petit tas de neige au pied.": "Montoncito de nieve al pie.",
- "Neige posée sur les branches.": "Nieve posada sobre las puntas."
+ "Neige posée sur les branches.": "Nieve posada sobre las puntas.",
+ "Scènes à télécharger": "Escenas para descargar",
+ "Lancer": "Reproducir",
+ "En attente": "En espera",
+ "Arrêter": "Detener",
+ "Tout télécharger ({size})": "Descargar todo ({size})",
+ "Prêtes sans connexion : {count} sur {total} · {size}": "Listas sin conexión: {count} de {total} · {size}",
+ "« {name} » est prête.": "«{name}» está lista.",
+ "Téléchargement arrêté.": "Descarga detenida.",
+ "Plus assez de place sur cet appareil. Supprimez une scène, puis réessayez.": "No queda espacio en este dispositivo. Elimina una escena e inténtalo de nuevo.",
+ "Téléchargement impossible. Vérifiez la connexion, puis réessayez.": "No se pudo descargar. Comprueba la conexión e inténtalo de nuevo.",
+ "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "Escenas descargadas. La aplicación seguirá necesitando conexión para abrirse.",
+ "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "Descarga las escenas con antelación: se inician al momento, incluso sin conexión.",
+ "Les créations enregistrées rejoignent vos scènes.": "Las creaciones guardadas se añaden a tus escenas.",
+ "Rien pour le moment : ouvrez la page Créer.": "Nada por ahora: abre la página Crear."
 }

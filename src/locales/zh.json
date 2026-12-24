@@ -3071,5 +3071,19 @@
  "Panier à barreaux": "栅栏火篮",
  "Couleur du métal.": "金属的颜色。",
  "Petit tas de neige au pied.": "底部的小雪堆。",
- "Neige posée sur les branches.": "落在星角上的积雪。"
+ "Neige posée sur les branches.": "落在星角上的积雪。",
+ "Scènes à télécharger": "可下载的场景",
+ "Lancer": "播放",
+ "En attente": "等待中",
+ "Arrêter": "停止",
+ "Tout télécharger ({size})": "全部下载（{size}）",
+ "Prêtes sans connexion : {count} sur {total} · {size}": "可离线播放：{count} / {total} · {size}",
+ "« {name} » est prête.": "“{name}”已就绪。",
+ "Téléchargement arrêté.": "下载已停止。",
+ "Plus assez de place sur cet appareil. Supprimez une scène, puis réessayez.": "此设备空间不足。请删除一个场景后重试。",
+ "Téléchargement impossible. Vérifiez la connexion, puis réessayez.": "下载失败。请检查网络连接后重试。",
+ "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "场景已下载。但打开应用本身仍需联网。",
+ "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "提前下载场景：即使离线也能立即播放。",
+ "Les créations enregistrées rejoignent vos scènes.": "保存的作品会加入你的场景。",
+ "Rien pour le moment : ouvrez la page Créer.": "暂无内容：请打开“创建”页面。"
 }

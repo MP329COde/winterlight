@@ -1,13 +1,19 @@
 name: Après publication
 run-name: Après publication ${{ inputs.tag }}
 
-# À lancer une fois la version publiée (bouton « Publish release » du brouillon) :
+# Lancé tout seul par la Publication dès le clic sur « Publish release » : site, démo, canal bêta, winget.
+# Si le clic arrive plus de cinq heures après le brouillon, à lancer à la main :
 #   gh workflow run apres-publication.yml -f tag=v0.6.0
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: Étiquette de la version publiée (par exemple v0.6.0)
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
         required: true
 
 permissions:
@@ -74,3 +80,10 @@ jobs:
           installers-regex: '_x64-setup\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
           fork-user: MP329COde
+
+  # Pages et démo en ligne, construites à partir de la version publiée.
+  site:
+    needs: publiee
+    if: ${{ !contains(inputs.tag, '-') }}
+    uses: ./.github/workflows/site.yml
+    secrets: inherit

@@ -5,6 +5,8 @@ name: Site
 # Lancement : Actions → Site → Run workflow (ou `gh workflow run site.yml`).
 on:
   workflow_dispatch:
+  # Appelé après la mise en ligne d'une version (apres-publication.yml).
+  workflow_call:
 
 permissions:
   contents: read

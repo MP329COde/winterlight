@@ -133,10 +133,8 @@
             <tr><td><code>tracks</code></td><td>Traces dans la neige</td><td class="muted">kind (bottes, chevreuil, renard, lièvre, luge, ski), length, curve, density, depth, seed</td></tr>
             <tr><td><code>snowdrift</code> <code>snowman</code></td><td>Congère, bonhomme de neige</td><td class="muted">dimensions, écharpe, chapeau, bras, graine</td></tr>
             <tr><td><code>lantern</code> <code>logpile</code> <code>sled</code></td><td>Lanterne, tas de bûches, luge</td><td class="muted">hauteur, métal, rangées, bois, patins, neige</td></tr>
-            <tr><td><code>lightarch</code> <code>candycane</code> <code>lightstar</code> <code>frontdoor</code></td><td>Arche lumineuse, sucre d’orge, étoile, porte d’entrée</td><td class="muted">dimensions, couleurs, ampoules, couronne, guirlande</td></tr>
-            <tr><td><code>mailbox</code> <code>bench</code> <code>brazier</code> <code>icicles</code> <code>marketstall</code></td><td>Boîte aux lettres, banc, braséro, stalactites, étal de marché</td><td class="muted">dimensions, couleurs, neige, feu, lumières</td></tr>
-            <tr><td><code>santasleigh</code> <code>carousel</code> <code>bandstand</code> <code>woodbridge</code> <code>icepond</code></td><td>Traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé</td><td class="muted">dimensions, couleurs, lumières, neige, chevaux, traces de patins</td></tr>
-            <tr><td><code>cobblepath</code> <code>drystonewall</code> <code>icesculpture</code> <code>frozenfountain</code> <code>campfire</code></td><td>Allée pavée, muret, sculpture de glace, fontaine gelée, feu de camp</td><td class="muted">dimensions, courbure, forme sculptée, éclairage, neige</td></tr>
+            <tr><td><code>candycane</code> <code>lightstar</code> <code>stringlights</code> <code>wreath</code> <code>stocking</code> <code>nutcracker</code></td><td>Sucre d’orge, étoile, guirlande, couronne, chaussette, casse-noisette</td><td class="muted">dimensions, couleurs, ampoules, décors, neige</td></tr>
+            <tr><td><code>mailbox</code> <code>bench</code> <code>brazier</code> <code>fence</code> <code>streetlamp</code> <code>campfire</code> <code>timber</code></td><td>Boîte aux lettres, banc, braséro, clôture, réverbère, feu de camp, poutre</td><td class="muted">style, dimensions, couleurs, neige, feu, lumières</td></tr>
           </tbody>
         </table>
       </div>
@@ -153,7 +151,7 @@
       <div class="tour reveal-scale" data-ms="7000">
         <div class="tour-tabs" role="tablist" aria-label="Vues de l’éditeur">
           <button role="tab" data-shot="ed-scene" data-title="Éditeur — Scène"><strong>Scène</strong><span>Ajouter, sélectionner, déplacer ; régler l’ambiance propre à la scène ; définir la caméra du précalcul.</span></button>
-          <button role="tab" data-shot="ed-modeles" data-title="Éditeur — Modèles"><strong>Atelier des modèles</strong><span>Un seul atelier pour tous les modèles : 72 sapins dessinés point par point, cheminées, bougies, bûches, sols, murs, plinthes, pieds de sapin. Recherche par nom, touche M. Visible dès le mode Avancé.</span></button>
+          <button role="tab" data-shot="ed-modeles" data-title="Éditeur — Modèles"><strong>Atelier des modèles</strong><span>Un seul atelier pour tous les modèles : 42 sapins dessinés point par point, cheminées, bougies, bûches, sols, murs, plinthes, pieds de sapin. Recherche par nom, touche M. Visible dès le mode Avancé.</span></button>
         </div>
         <div class="app-window editor">
           <div class="chrome"><i></i><i></i><i></i><span>Éditeur</span></div>
@@ -163,9 +161,6 @@
           </div>
         </div>
       </div>
-      <p class="lede reveal">Catalogue de modèles : plus de 1 800 modèles prêts à poser en 18 catégories, des sapins et des arbres d’hiver aux maisons, avec vignettes et recherche. Chaque forme se décline en bois, couleurs et métaux, puis se règle dans l’inspecteur.</p>
-      <p class="lede reveal">Assistant intégré : décrivez un fond ou joignez une photo, et une IA locale (Ollama, LM Studio) ou par API le compose sous vos yeux, qui cherche d’abord un modèle existant (bibliothèques libres) et le construit dans Blender s’il manque. Les mêmes outils sont ouverts aux clients MCP : <code>npm run mcp</code>.</p>
-      <p class="lede reveal">Atelier 3D : composez vos objets pièce par pièce, sans Blender ou avec lui, laissez l’IA les créer et les retoucher, puis regroupez-les en bibliothèques de modèles à exporter ou à partager.</p>
     </div>
   </section>
 
@@ -201,7 +196,7 @@ $ npm test && npm run test:e2e   # tests unitaires et Playwright</pre>
         <h2 class="reveal">Trois portes d’entrée.</h2>
       </div>
       <div class="features" data-stagger>
-        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Proposer une création</h3><p>Une scène, un sapin, un décor : proposez-la depuis l’éditeur, intégré à l’application. Elle est contrôlée automatiquement, examinée, puis publiée si elle respecte <a href="regles.html">les règles</a>.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Proposer une création</h3><p>Une scène, un sapin, un décor : proposez-la à la bibliothèque partagée. Elle est contrôlée automatiquement, examinée, puis publiée si elle respecte <a href="regles.html">les règles</a>.</p></article>
         <article class="feature"><div class="ico"><svg><use href="#i-flask"/></svg></div><h3>Tester et signaler</h3><p>Essayez la démo et les versions publiées sur votre matériel. Un ticket avec le journal exporté depuis « Assistance » aide beaucoup.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new">Ouvrir un ticket</a></p></article>
         <article class="feature"><div class="ico"><svg><use href="#i-github"/></svg></div><h3>Modifier le code</h3><p>Le dépôt est public. Clonez-le, installez les dépendances (<code>npm install</code>), lancez <code>npm run dev</code> ou <code>npm run desktop</code>, puis proposez une demande de fusion.</p><p class="muted" style="font-size:14px">Licence PolyForm Noncommercial 1.0.0 : réutilisation et modification libres, y compris comme base de développement, à but non lucratif ; vente et usage commercial interdits (<a href="https://github.com/MP329COde/winterlight/blob/main/LICENSE">LICENSE</a>).</p><p><a href="https://github.com/MP329COde/winterlight">Dépôt du code sur GitHub</a></p></article>
       </div>

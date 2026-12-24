@@ -15,7 +15,7 @@
   "icons.js",
   "library-panel.css",
   "library-panel.js",
-  "library-runtime.js",
+  "library-runtime.js", "loop-cache.js", "loop-downloads.js", "loop-geometry.js", "loop-downloads.css",
   "machine-plan.js",
   "main.js",
   "mobile.css",

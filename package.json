@@ -26,15 +26,11 @@
     "bake:status": "node tools/bake-release.mjs status",
     "predesktop": "node tools/bake.mjs --reindex",
     "editor": "node tools/editor.mjs",
-    "packs": "node tools/model-packs.mjs",
-    "mcp": "node tools/mcp-server.mjs",
     "new-scene": "node tools/new-scene.mjs"
   },
   "dependencies": {
-    "@dgreenheck/ez-tree": "^1.1.0",
     "@tauri-apps/api": "^2.9.0",
-    "three": "^0.180.0",
-    "three-fenestra": "^0.3.0"
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

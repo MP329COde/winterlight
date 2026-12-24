@@ -43,7 +43,7 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 | | |
 | --- | --- |
 | **Ce que c’est** | Une application de bureau qui affiche des scènes d’hiver animées en fond d’écran, en économiseur ou en plein écran. |
-| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) et 16 décors reconstruits en 3D, soit 21 boucles livrées. |
+| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) 16 décors reconstruits en 3D et 11 scènes composées, soit 32 boucles précalculées. |
 | **Rendu** | Boucles photographiques précalculées en 2560 × 1440, ou rendu temps réel Three.js dès qu’on personnalise. |
 | **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
 | **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
@@ -75,11 +75,11 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Ambiance vivante** (facultative, désactivée par défaut) : heure réelle, fondu entre scènes, traîneau, renne, étoile filante, horloge, enregistrements et musiques.
 - **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard, avec une scène différente par écran si on le souhaite (`wallpaperScenes`).
 - **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
+- **Démo web et télé** : les scènes précalculées se téléchargent à l’avance, puis se lancent d’un appui, même sans connexion (bouton « Scènes à télécharger », `src/loop-downloads.js`).
 - **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
 - **Image fixe** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation. Sous Windows, l’image de l’écran verrouillé est distincte et n’est pas modifiée.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
-- **Studio de lumière** (page Éclairage) : dix ambiances en un clic, puis puissance, température, couleur et animation de chaque famille de lumières (ambiante, lune, feu, bougies, lampes, guirlandes, fenêtres), direction et hauteur de la lune, douceur et profondeur des ombres, halo. Jusqu’à six lampes personnelles par scène, posées d’un clic dans l’aperçu (`lightRig`, `src/light-rig.js`). Un éclairage modifié passe la scène en temps réel.
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
 - **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul, atelier des modèles) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
 - **Recommandations** : après une mise à jour, les modèles nouveaux proches de ceux que vous utilisez le plus sont proposés (`src/recommend.js`, données locales uniquement).
@@ -87,7 +87,6 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Personnaliser chaque page** (0.5.0) : afficher ou masquer les blocs, les réordonner, densité, couleur d’accent, page de départ, réinitialisation, export et import JSON. Tout reste sur l’appareil (`winterlight.layout.v1`).
 - **Un profil par moniteur** (0.5.0) : ambiance, qualité, luminosité, images par seconde, résolution, particules, pause et rotation propres à chaque écran, copiables vers les autres. Les limites batterie et mémoire s’appliquent toujours par-dessus. Stockage local (`winterlight.screens.v1`), transmis aux fonds par la synchronisation native.
 - **Plusieurs écrans** : dupliquer la scène, l'étendre en panorama sur tous les écrans choisis, ou une scène par écran (`wallpaperLayout`).
-- **Catalogue de modèles** dans l'éditeur : plus de 1 800 modèles prêts à poser (formes déclinées en finitions), en 18 catégories, dont des arbres d’hiver (chêne, bouleau, saule, pommier, sorbier, houx, pin…), avec vignettes et recherche.
 - **Avant / après** dans l'éditeur : maintenir la touche B pour voir l'état enregistré.
 - **Faune** : chat, chien ou lapin près du feu, hibou ou rouge-gorge à la fenêtre, renard en forêt (`pet`, `windowBird`, `wildlife`).
 - **Neige** : accumulation progressive (`snowAccumulation`, `snowDepthMax`) et styles de flocons (`snowStyle`). Paillettes, lumière diffusée sous la surface et voile rasant sont calculés pour chaque lumière, ombres comprises ; les flocons se posent sur les toits et les objets ajoutés.
@@ -96,7 +95,6 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Sol et murs** : 17 sols (parquet à lames, à chevrons, Versailles ou à damier, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 22 revêtements muraux (badigeon, rayures, toile de Jouy, tartan, flocons, sapins, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
 - **Bougies qui se consument** au fil de la journée (option `candleBurn`) : pleines à 6 h, au quart de leur hauteur à minuit.
 - **Mode Simple / Avancé** (`uiMode`) : le mode Simple masque l’étalonnage, les performances et les limites du bureau.
-- **Page Décor** : guirlandes tracées dans l’aperçu, 18 préréglages, treize essences végétales, quatorze décors, douze formes d’ampoules ; chaque élément d’une scène se règle, s’ajoute, se masque, se déplace ou se recolore (avec ou sans texture) sans éditeur ; guirlandes sur le sapin et la cheminée.
 - **Guirlandes** : 10 palettes (dont sucre d’orge, glace, rétro) ou jusqu’à six couleurs personnelles réparties ampoule par ampoule (`lightColor: 'custom'`, `lightCustomColors`).
 - **Cadeaux** : jusqu’à 40 paquets (`giftModel.count`), motif de papier (`paperStyle`) et nœuds bouffants (`bows`).
 - **Avertissement de surconsommation** : si la cadence reste sous 60 % de la cible plus de 8 s, ou si la mémoire mesurée dépasse la limite, une bannière nomme le réglage le plus coûteux et propose de le baisser d’un cran.
@@ -304,20 +302,14 @@ Une scène est un fichier `content/scenes/<id>.json` validé par [`src/scene-dat
 | `tracks` | Traces dans la neige | `kind` (bottes, chevreuil, renard, lièvre, luge, ski), `length`, `curve`, `density`, `depth`, `seed` |
 | `snowdrift`, `snowman` | Congère, bonhomme de neige | dimensions, écharpe, chapeau, bras, graine |
 | `lantern`, `logpile`, `sled` | Lanterne, tas de bûches, luge | hauteur, métal, rangées, bois, patins, neige |
-| `lightarch`, `candycane`, `lightstar`, `frontdoor` | Arche lumineuse, sucre d’orge géant, étoile lumineuse, porte d’entrée | dimensions, couleurs, ampoules, couronne, guirlande |
-| `mailbox`, `bench`, `brazier`, `icicles`, `marketstall` | Boîte aux lettres, banc, braséro, stalactites, étal de marché | dimensions, couleurs, neige, feu, lumières |
-| `santasleigh`, `carousel`, `bandstand`, `woodbridge`, `icepond` | Traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé | dimensions, couleurs, lumières, neige, chevaux, traces de patins |
-| `cobblepath`, `drystonewall`, `icesculpture`, `frozenfountain`, `campfire` | Allée pavée, muret, sculpture de glace, fontaine gelée, feu de camp | dimensions, courbure, forme sculptée, éclairage, neige |
+| `candycane`, `lightstar`, `stringlights`, `wreath`, `stocking`, `nutcracker` | Sucre d’orge géant, étoile lumineuse, guirlande, couronne, chaussette, casse-noisette | dimensions, couleurs, ampoules, décors, neige |
+| `mailbox`, `bench`, `brazier`, `fence`, `streetlamp`, `campfire`, `timber` | Boîte aux lettres, banc, braséro, clôture, réverbère, feu de camp, poutre | style, dimensions, couleurs, neige, feu, lumières |
 
 Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque erreur en français. Les modèles de sapins (`content/trees/`) et de décors (`content/components/<famille>/`) suivent le même principe.
 
 ### Éditeur visuel
 
 `npm run editor` ouvre l’éditeur (développement uniquement, jamais inclus dans l’application) : bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+Z, Ctrl+Maj+Z, Ctrl+S ; « Disperser… » pour placer de nombreux éléments. L’onglet **Modèles** contient l’atelier des sapins (silhouette dessinée point par point) et celui des décors. Guide complet : [docs/editeur.md](docs/editeur.md).
-
-### Assistant IA, MCP et Blender
-
-Dans l’éditeur, le bouton **<img src="docs/icons/sparkle.svg" alt="étincelle" width="16" height="16"> Assistant** ouvre une discussion avec un modèle local (Ollama, LM Studio) ou une API : joignez une photo, l’IA compose le fond sous vos yeux, modélise au besoin avec Blender, et compare son rendu à la photo. Les mêmes outils sont offerts à Claude, Cursor et aux autres clients MCP (`npm run mcp`). Détails : [docs/assistant-ia.md](docs/assistant-ia.md).
 
 ## Bibliothèque partagée
 

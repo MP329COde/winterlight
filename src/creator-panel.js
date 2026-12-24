@@ -4,6 +4,7 @@
 // « Scène » règle la caméra et l'ambiance. L'enregistrement passe par la commande native creation_save.
 // La logique pure (historique, modèles, champs, erreurs, dispersion) est dans creator-logic.js ; ici : l'interface.
 // Pour aller plus loin (hiérarchie, matériaux, précalcul), l'éditeur complet reste `npm run editor`.
+import { featureReleased } from './release-gate.js';
 import './creator-panel.css';
 import { t } from './i18n.js';
 import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, SceneDataError, createSceneData, uniqueId, validateSceneData } from './scene-data.js';
@@ -196,10 +197,10 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <button type="button" class="button secondary" data-act="discard" data-fk="discard">${t('Oublier')}</button></div>` : ''}<div class="creator-start">
       <label class="field">${t('Partir de')}<select data-base data-fk="base">${NEW_SCENE_BASES.map(base => `<option value="${base}">${esc(t(BASE_LABELS[base] ?? base))}</option>`).join('')}</select></label>
       <button type="button" class="button primary" data-act="new" data-fk="new">${t('Nouvelle création')}</button>
-      ${native ? `<button type="button" class="button secondary" data-act="studio" data-fk="studio">${t('Ouvrir l’éditeur complet')}</button>` : ''}</div>
+      ${native && featureReleased('editeur') ? `<button type="button" class="button secondary" data-act="studio" data-fk="studio">${t('Ouvrir l’éditeur complet')}</button>` : ''}</div>
       ${mine.length ? `<h3>${t('Mes créations')}</h3><ul class="library-list">${mine.map(data => `<li class="library-item"><div class="library-text"><strong>${esc(data.label?.fr || data.id)}</strong></div>
         <div class="library-actions"><button type="button" class="button secondary" data-act="edit" data-id="${esc(data.id)}" data-fk="edit:${esc(data.id)}">${t('Modifier')}</button></div></li>`).join('')}</ul>` : ''}
-      <p class="hint">${native ? t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet ajoute les modèles 3D, les matériaux, les ateliers et le rendu vidéo.') : t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.')}</p>`;
+      <p class="hint">${native && !featureReleased('editeur') ? t('Les créations enregistrées rejoignent vos scènes.') : native ? t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet ajoute les modèles 3D, les matériaux, les ateliers et le rendu vidéo.') : t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.')}</p>`;
   }
 
   function renderEditor() {

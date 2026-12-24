@@ -1,3 +1,4 @@
+import { indexWithFallback, keptUrl } from './loop-cache.js';
 import { INDEX_FORMAT, pickVariant, validManifest } from './photo-bake.js';
 
 // Boucles photographiques livrées avec l'application. Elles sont toutes précalculées
@@ -43,8 +44,8 @@ const validEntry = entry => !!entry && typeof entry.dir === 'string' && SAFE.tes
 
 // Index des boucles livrées ; vide (et non une erreur) si l'application a été construite sans précalcul.
 export async function shippedEntries() {
-  shipped ||= bakedUrl('index.json').then(url => fetch(url, { cache: 'no-cache' }))
-    .then(response => response.ok ? response.json() : null)
+  shipped ||= indexWithFallback(() => bakedUrl('index.json').then(url => fetch(url, { cache: 'no-cache' }))
+    .then(response => response.ok ? response.json() : null))
     .then(index => index?.format === INDEX_FORMAT && Array.isArray(index.entries) ? index.entries.filter(validEntry) : [])
     .catch(() => []);
   return shipped;
@@ -96,9 +97,17 @@ export function registerLibraryLoop(entry) {
   if (index >= 0) libraryLoops.splice(index, 1);
   libraryLoops.push(entry);
 }
-const urlFor = (entry, path) => entry.base ? Promise.resolve(`${entry.base}${path}`) : bakedUrl(path);
+// Une boucle téléchargée à l'avance (src/loop-cache.js) passe avant le réseau.
+const urlFor = async (entry, path) => entry.base ? `${entry.base}${path}`
+  : await keptUrl(entry, path.slice(entry.dir.length + 1)) ?? bakedUrl(path);
 
-export async function findShipped(settings) {
+// Les profils légers (télé, économie, minimal) coupent le halo pour ménager le rendu 3D. Dans une boucle,
+// il est déjà calculé : ce choix de performance n'écarte pas la vidéo, bien plus légère à afficher.
+const LIGHT_PROFILES = new Set(['tv', 'economy', 'minimal']);
+export const loopSettings = settings => LIGHT_PROFILES.has(settings.profile) && settings.bloom === false ? { ...settings, bloom: true } : settings;
+
+export async function findShipped(wanted) {
+  const settings = loopSettings(wanted);
   const entries = [...await shippedEntries(), ...libraryLoops];
   for (let attempt = 0; attempt < 4; attempt++) {
     const choice = pickVariant(entries.filter(entry => !broken.has(entry.dir)), settings);
