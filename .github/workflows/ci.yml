@@ -15,7 +15,13 @@ jobs:
       - run: node tools/ci-install.mjs
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # Les paquets système (apt) prenaient jusqu’à 20 minutes selon le miroir, alors que les machines
+      # GitHub ont déjà ceux de Chromium : ils ne sont installés que s’il refuse de démarrer.
+      - name: Navigateur de test
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(browser => browser.close())" \
+            || npx playwright install-deps chromium
       # Fumée du pipeline de précalcul : une courte boucle du sapin, encodée en H.264 puis indexée.
       - run: npm run bake -- --variants tree --preset draft --seconds 0.25 --size 320x180 --out test-results/baked-smoke
       - name: Contrôle de la boucle encodée
@@ -45,7 +51,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: node tools/ci-install.mjs
-      - run: npx playwright install --with-deps chromium
+      # Les paquets système (apt) prenaient jusqu’à 20 minutes selon le miroir, alors que les machines
+      # GitHub ont déjà ceux de Chromium : ils ne sont installés que s’il refuse de démarrer.
+      - name: Navigateur de test
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(browser => browser.close())" \
+            || npx playwright install-deps chromium
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
       - uses: actions/upload-artifact@v4
         if: failure()

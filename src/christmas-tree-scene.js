@@ -7,6 +7,7 @@ import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createLifeClock, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSillSnow } from './life-outdoor.js';
+import { createDustMotes } from './motion-fx.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
@@ -248,7 +249,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   stiles.name = 'wainscot-stiles'; rails.name = 'wainscot-rails';
   for (const m of [stiles, rails]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
-  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; rail.name = 'chair-rail'; scene.add(rail);
+  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = rail.receiveShadow = true; rail.name = 'chair-rail'; scene.add(rail);
   // Ombre portée sous la cimaise (lumière venant d'en haut), plaquée sur le lambris.
   const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
   railShade.rotation.x = Math.PI / 2; railShade.position.set(0, WAINSCOT - .08, wallZ + .067); scene.add(railShade);
@@ -526,7 +527,8 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
       { lamp: [-8.7, 3.45, 10.9] }] });
   const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true,
     lifeTime: clock.time, reflections });
-  onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer); });
+  onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer, clock.time.value); });
+  if (initialQuality !== 'low') scene.add(createDustMotes(clock.time, [-3.5, .3, -2.5], [3.5, 3.6, 2.5]));
   const painting = createPainting();
   painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);

@@ -46,7 +46,9 @@ export const BUILTIN_DECOR_MODELS = {
     cierges: 'Cierges d’église', warmers: 'Bougies chauffe-plat', lantern: 'Lanterne vitrée', threearm: 'Chandelier à trois branches'
   } },
   garlandModel: { label: 'Guirlande du manteau', scenes: hearths, choices: {
-    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
+    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', eucalyptus: 'Eucalyptus argenté', citrus: 'Sapin, oranges et cannelle',
+    velvet: 'Sapin et nœuds de velours', bells: 'Sapin et clochettes', baubles: 'Sapin et boules de verre', snowy: 'Sapin enneigé',
+    wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
   } },
   logModel: { label: 'Bois dans le foyer', scenes: hearths, choices: {
     stack: 'Bûches empilées', crossed: 'Rondins croisés', kindling: 'Petit bois', birch: 'Bouleau à écorce blanche',
@@ -441,6 +443,16 @@ const onError = (family, id, error) => console.error(`content/components/${famil
 
 export const COMPONENT_PRESETS = mergeComponentPresets(customFiles, { onError });
 
+// Décors des créations installées depuis la bibliothèque ([famille, id, JSON brut]), conservés quand
+// l'éditeur recharge les siens.
+const libraryComponents = new Map();
+export function addLibraryComponents(files) {
+  for (const [family, id, raw] of files) if (isComponentFamily(family)) libraryComponents.set(`${family}/${id}`, [family, id, raw]);
+  const next = mergeComponentPresets([...customFiles, ...libraryComponents.values()], { onError });
+  for (const [family, list] of Object.entries(next)) COMPONENT_PRESETS[family].splice(0, Infinity, ...list);
+  return COMPONENT_PRESETS;
+}
+
 // Mise à jour à chaud (éditeur) : remplace les modèles personnalisés par files ([famille, id, JSON brut])
 // ou par la réponse de GET /__editor/components ({ famille: { presets } }). Les listes de
 // COMPONENT_PRESETS sont modifiées en place. Les tables dérivées de decor-models.js se
@@ -452,7 +464,7 @@ export function setCustomComponents(files) {
         .map(({ id, name, base, params }) => [family, id, { id, name, base, ...(params && Object.keys(params).length ? { params } : {}) }])
       : []);
   }
-  const next = mergeComponentPresets(files, { onError });
+  const next = mergeComponentPresets([...libraryComponents.values(), ...files], { onError });
   for (const [family, list] of Object.entries(next)) COMPONENT_PRESETS[family].splice(0, Infinity, ...list);
   return COMPONENT_PRESETS;
 }

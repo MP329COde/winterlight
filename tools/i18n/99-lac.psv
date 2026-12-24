@@ -1,0 +1,19 @@
+Lac|Lake|Lago|See|Lago|Lago|湖|湖
+Étendue de glace ou d’eau calme qui reflète la scène : maison, arbres et lumières.|Expanse of ice or calm water that reflects the scene: house, trees and lights.|Extensión de hielo o agua en calma que refleja la escena: casa, árboles y luces.|Eis- oder ruhige Wasserfläche, die die Szene spiegelt: Haus, Bäume und Lichter.|Distesa di ghiaccio o acqua calma che riflette la scena: casa, alberi e luci.|Extensão de gelo ou água calma que reflete a cena: casa, árvores e luzes.|映照场景的冰面或平静水面：房屋、树木和灯光。|家、木々、明かりを映す氷または穏やかな水面。
+Surface|Surface|Superficie|Oberfläche|Superficie|Superfície|表面|表面
+Glace vive ou eau calme.|Clear ice or calm water.|Hielo vivo o agua en calma.|Blankes Eis oder ruhiges Wasser.|Ghiaccio vivo o acqua calma.|Gelo vivo ou água calma.|光滑冰面或平静水面。|透明な氷または穏やかな水。
+Forme de la rive.|Shape of the shore.|Forma de la orilla.|Form des Ufers.|Forma della riva.|Forma da margem.|湖岸的形状。|岸の形。
+Largeur du lac.|Width of the lake.|Anchura del lago.|Breite des Sees.|Larghezza del lago.|Largura do lago.|湖的宽度。|湖の幅。
+Profondeur du lac.|Depth of the lake.|Profundidad del lago.|Tiefe des Sees.|Profondità del lago.|Profundidade do lago.|湖的纵深。|湖の奥行き。
+Couleur de la glace ou de l’eau.|Colour of the ice or water.|Color del hielo o del agua.|Farbe des Eises oder des Wassers.|Colore del ghiaccio o dell’acqua.|Cor do gelo ou da água.|冰或水的颜色。|氷または水の色。
+Reflet|Reflection|Reflejo|Spiegelung|Riflesso|Reflexo|反射|反射
+0 : surface mate ; 1 : miroir.|0: matte surface; 1: mirror.|0: superficie mate; 1: espejo.|0: matte Oberfläche; 1: Spiegel.|0: superficie opaca; 1: specchio.|0: superfície fosca; 1: espelho.|0：哑光表面；1：镜面。|0：つや消し、1：鏡面。
+Neige sur la glace|Snow on the ice|Nieve sobre el hielo|Schnee auf dem Eis|Neve sul ghiaccio|Neve sobre o gelo|冰上积雪|氷の上の雪
+Plaques de neige soufflée (glace).|Patches of wind-blown snow (ice).|Placas de nieve arrastrada por el viento (hielo).|Verwehte Schneeflecken (Eis).|Chiazze di neve portata dal vento (ghiaccio).|Manchas de neve soprada pelo vento (gelo).|被风吹积的雪斑（冰面）。|風で吹き寄せられた雪（氷）。
+Trouble les reflets.|Blurs the reflections.|Difumina los reflejos.|Trübt die Spiegelungen.|Sfoca i riflessi.|Desfoca os reflexos.|使反射变模糊。|反射をぼかします。
+Rayures laissées par les patineurs (glace).|Scratches left by skaters (ice).|Rayas dejadas por los patinadores (hielo).|Von Schlittschuhläufern hinterlassene Kratzer (Eis).|Graffi lasciati dai pattinatori (ghiaccio).|Riscos deixados pelos patinadores (gelo).|滑冰者留下的划痕（冰面）。|スケーターが残した傷（氷）。
+Rides|Ripples|Ondas|Kräuselung|Increspature|Ondulações|涟漪|さざ波
+Force des rides, avec le vent (eau).|Strength of the ripples, with the wind (water).|Fuerza de las ondas, con el viento (agua).|Stärke der Kräuselung, mit dem Wind (Wasser).|Forza delle increspature, con il vento (acqua).|Força das ondulações, com o vento (água).|涟漪强度，随风变化（水面）。|風によるさざ波の強さ（水）。
+Eau|Water|Agua|Wasser|Acqua|Água|水|水
+Rectangle|Rectangle|Rectángulo|Rechteck|Rettangolo|Retângulo|矩形|長方形
+Ovale|Oval|Óvalo|Oval|Ovale|Oval|椭圆|楕円

@@ -1,0 +1,56 @@
+Éclairage|Lighting|Iluminación|Beleuchtung|Illuminazione|Iluminação|灯光|照明
+ÉCLAIRAGE|LIGHTING|ILUMINACIÓN|BELEUCHTUNG|ILLUMINAZIONE|ILUMINAÇÃO|灯光|照明
+STUDIO DE LUMIÈRE|LIGHT STUDIO|ESTUDIO DE LUZ|LICHTSTUDIO|STUDIO DELLA LUCE|ESTÚDIO DE LUZ|灯光工作室|ライトスタジオ
+Choisissez une ambiance, puis réglez chaque lumière de la scène. L’aperçu suit vos gestes.|Pick a mood, then adjust each light in the scene. The preview follows as you go.|Elija un ambiente y ajuste cada luz de la escena. La vista previa sigue sus gestos.|Wählen Sie eine Stimmung und stellen Sie dann jedes Licht der Szene ein. Die Vorschau folgt sofort.|Scegliete un’atmosfera, poi regolate ogni luce della scena. L’anteprima segue i vostri gesti.|Escolha um ambiente e ajuste cada luz da cena. A pré-visualização acompanha os seus gestos.|选择一种氛围，再调节场景中的每处灯光。预览会实时跟随。|雰囲気を選び、シーンの光をひとつずつ調整します。プレビューはすぐに反映されます。
+Ambiances|Moods|Ambientes|Stimmungen|Atmosfere|Ambientes|氛围|雰囲気
+Lumières de la scène|Lights in the scene|Luces de la escena|Lichter der Szene|Luci della scena|Luzes da cena|场景灯光|シーンの光
+Lune, ombres et halo|Moon, shadows and glow|Luna, sombras y halo|Mond, Schatten und Lichthof|Luna, ombre e alone|Lua, sombras e halo|月亮、阴影与光晕|月、影、光の輪
+Mes lampes|My lamps|Mis lámparas|Meine Lampen|Le mie lampade|As minhas lâmpadas|我的灯|マイランプ
+Poser une lampe|Place a lamp|Colocar una lámpara|Lampe platzieren|Posare una lampada|Colocar uma lâmpada|放置一盏灯|ランプを置く
+Lampe {n}|Lamp {n}|Lámpara {n}|Lampe {n}|Lampada {n}|Lâmpada {n}|灯 {n}|ランプ {n}
+Cliquez dans l’aperçu à l’endroit voulu. Échap pour annuler.|Click where you want it in the preview. Press Esc to cancel.|Haga clic en la vista previa donde la quiera. Esc para cancelar.|Klicken Sie in der Vorschau auf die gewünschte Stelle. Esc zum Abbrechen.|Cliccate nell’anteprima nel punto desiderato. Esc per annullare.|Clique na pré-visualização no local pretendido. Esc para cancelar.|在预览中单击所需位置。按 Esc 取消。|プレビューの置きたい場所をクリックします。Esc で取り消し。
+Six lampes au plus par scène.|Six lamps at most per scene.|Seis lámparas como máximo por escena.|Höchstens sechs Lampen pro Szene.|Al massimo sei lampade per scena.|No máximo seis lâmpadas por cena.|每个场景最多六盏灯。|ランプは 1 シーンにつき 6 個までです。
+Une lampe se pose d’un clic sur un mur, un meuble ou le sol.|Click a wall, a piece of furniture or the floor to place a lamp.|Una lámpara se coloca con un clic en una pared, un mueble o el suelo.|Eine Lampe wird per Klick auf Wand, Möbel oder Boden gesetzt.|Una lampada si posa con un clic su un muro, un mobile o il pavimento.|Uma lâmpada coloca-se com um clique numa parede, num móvel ou no chão.|单击墙面、家具或地面即可放置灯。|壁、家具、床をクリックするとランプを置けます。
+Rien à cet endroit : visez un mur, un meuble ou le sol.|Nothing there: aim at a wall, a piece of furniture or the floor.|No hay nada ahí: apunte a una pared, un mueble o el suelo.|Dort ist nichts: Zielen Sie auf Wand, Möbel oder Boden.|Non c’è nulla lì: puntate un muro, un mobile o il pavimento.|Não há nada aí: aponte para uma parede, um móvel ou o chão.|此处没有物体：请瞄准墙面、家具或地面。|そこには何もありません。壁、家具、床を狙ってください。
+Lumière ambiante|Ambient light|Luz ambiental|Umgebungslicht|Luce ambientale|Luz ambiente|环境光|環境光
+Lune et ciel|Moon and sky|Luna y cielo|Mond und Himmel|Luna e cielo|Lua e céu|月亮与天空|月と空
+Lampes|Lamps|Lámparas|Lampen|Lampade|Lâmpadas|灯具|ランプ
+Guirlandes|String lights|Guirnaldas|Lichterketten|Ghirlande|Grinaldas|彩灯串|イルミネーション
+Fenêtres éclairées|Lit windows|Ventanas iluminadas|Beleuchtete Fenster|Finestre illuminate|Janelas iluminadas|亮灯的窗户|明かりの灯る窓
+D’origine|Original|Original|Original|Originale|Original|原始|オリジナル
+Flamme|Flame|Llama|Flamme|Fiamma|Chama|火焰|炎
+Battement lent|Slow pulse|Latido lento|Langsames Pulsieren|Battito lento|Pulsar lento|缓慢脉动|ゆっくりした明滅
+Vieille ampoule|Old bulb|Bombilla vieja|Alte Glühbirne|Vecchia lampadina|Lâmpada velha|旧灯泡|古い電球
+Couleurs changeantes|Shifting colors|Colores cambiantes|Wechselnde Farben|Colori cangianti|Cores mutáveis|变换色彩|移り変わる色
+Lumière seule|Light only|Solo luz|Nur Licht|Solo luce|Só luz|仅光源|光のみ
+Lanterne en papier|Paper lantern|Farolillo de papel|Papierlaterne|Lanterna di carta|Lanterna de papel|纸灯笼|紙の提灯
+Puissance|Power|Potencia|Stärke|Potenza|Potência|强度|明るさ
+Température|Warmth|Temperatura|Farbtemperatur|Temperatura|Temperatura|色温|色温度
+Animation|Animation|Animación|Animation|Animazione|Animação|动画|アニメーション
+Couleur d’origine|Original color|Color original|Originalfarbe|Colore originale|Cor original|原始颜色|元の色
+Direction de la lune|Moon direction|Dirección de la luna|Mondrichtung|Direzione della luna|Direção da lua|月光方向|月の方向
+Hauteur de la lune|Moon height|Altura de la luna|Mondhöhe|Altezza della luna|Altura da lua|月亮高度|月の高さ
+Douceur des ombres|Shadow softness|Suavidad de las sombras|Weichheit der Schatten|Morbidezza delle ombre|Suavidade das sombras|阴影柔和度|影の柔らかさ
+Profondeur des ombres|Shadow depth|Profundidad de las sombras|Tiefe der Schatten|Profondità delle ombre|Profundidade das sombras|阴影深度|影の濃さ
+Halo autour des lumières|Glow around lights|Halo alrededor de las luces|Lichthof um die Lichter|Alone intorno alle luci|Halo à volta das luzes|灯光周围的光晕|光のまわりの輪
+Aspect|Look|Aspecto|Aussehen|Aspetto|Aspeto|外观|見た目
+Portée|Reach|Alcance|Reichweite|Portata|Alcance|范围|届く距離
+Ombres portées|Cast shadows|Sombras proyectadas|Schattenwurf|Ombre proiettate|Sombras projetadas|投射阴影|落ちる影
+Plus réaliste, mais demande plus de calcul.|More realistic, but needs more computing power.|Más realista, pero exige más cálculo.|Realistischer, braucht aber mehr Rechenleistung.|Più realistico, ma richiede più calcolo.|Mais realista, mas exige mais cálculo.|更真实，但需要更多计算。|よりリアルですが、計算量が増えます。
+L’éclairage composé pour chaque scène.|The lighting composed for each scene.|La iluminación compuesta para cada escena.|Das für jede Szene komponierte Licht.|L’illuminazione composta per ogni scena.|A iluminação composta para cada cena.|为每个场景设计的灯光。|各シーンのために作られた照明。
+Veillée aux bougies|Candlelit evening|Velada a la luz de las velas|Abend bei Kerzenschein|Veglia a lume di candela|Serão à luz das velas|烛光之夜|キャンドルの夜
+Lampes éteintes, flammes vives.|Lamps off, bright flames.|Lámparas apagadas, llamas vivas.|Lampen aus, helle Flammen.|Lampade spente, fiamme vive.|Lâmpadas apagadas, chamas vivas.|关灯，烛火明亮。|ランプを消し、炎を明るく。
+Soirée dorée|Golden evening|Noche dorada|Goldener Abend|Serata dorata|Noite dourada|金色夜晚|黄金の夕べ
+Tout s’allume, chaud et enveloppant.|Everything lit, warm and cosy.|Todo encendido, cálido y envolvente.|Alles leuchtet, warm und behaglich.|Tutto acceso, caldo e avvolgente.|Tudo aceso, quente e envolvente.|灯火通明，温暖包围。|すべてを灯し、暖かく包み込む。
+La lune seule, longue et bleutée.|The moon alone, long and bluish.|Solo la luna, larga y azulada.|Nur der Mond, lang und bläulich.|Solo la luna, lunga e azzurrata.|Só a lua, longa e azulada.|只有月光，悠长微蓝。|月だけの、長く青い光。
+Nuit polaire|Polar night|Noche polar|Polarnacht|Notte polare|Noite polar|极夜|極夜
+Froid profond, lueurs rares.|Deep cold, scarce glimmers.|Frío intenso, pocos destellos.|Tiefe Kälte, wenige Lichter.|Freddo profondo, rari bagliori.|Frio profundo, raros clarões.|深寒，微光稀疏。|深い寒さ、わずかな灯り。
+Soir de fête|Party night|Noche de fiesta|Festabend|Sera di festa|Noite de festa|节日之夜|お祭りの夜
+Guirlandes en couleurs changeantes.|String lights in shifting colors.|Guirnaldas de colores cambiantes.|Lichterketten in wechselnden Farben.|Ghirlande dai colori cangianti.|Grinaldas de cores mutáveis.|彩灯串色彩变换。|色が移り変わるイルミネーション。
+Contraste chaud et froid, ombres nettes.|Warm against cold, crisp shadows.|Contraste cálido y frío, sombras nítidas.|Warm gegen kalt, scharfe Schatten.|Contrasto caldo e freddo, ombre nitide.|Contraste quente e frio, sombras nítidas.|冷暖对比，阴影清晰。|暖色と寒色の対比、くっきりした影。
+Dernières braises|Last embers|Últimas brasas|Letzte Glut|Ultime braci|Últimas brasas|余烬|残り火
+Un feu qui s’éteint, presque la nuit.|A dying fire, almost dark.|Un fuego que se apaga, casi de noche.|Ein verlöschendes Feuer, fast Nacht.|Un fuoco che si spegne, quasi notte.|Um fogo que se apaga, quase noite.|炉火将熄，几近黑夜。|消えゆく火、ほとんど闇。
+Matin doux|Soft morning|Mañana suave|Sanfter Morgen|Mattino dolce|Manhã suave|柔和清晨|やわらかな朝
+Lumière large, ombres légères.|Broad light, faint shadows.|Luz amplia, sombras ligeras.|Breites Licht, leichte Schatten.|Luce ampia, ombre leggere.|Luz ampla, sombras leves.|光线宽广，阴影轻柔。|広がる光、淡い影。
+Vieille maison|Old house|Casa antigua|Altes Haus|Vecchia casa|Casa antiga|老房子|古い家
+Des ampoules fatiguées qui vacillent.|Tired bulbs that flicker.|Bombillas cansadas que parpadean.|Müde Glühbirnen, die flackern.|Lampadine stanche che tremolano.|Lâmpadas cansadas que tremeluzem.|老旧灯泡忽明忽暗。|くたびれた電球がまたたく。

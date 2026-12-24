@@ -25,6 +25,14 @@ function bakedUrl(path) {
 
 const SAFE = /^[\w.-]+$/;
 
+// Empreinte du code de rendu de cette application (render-hash.json, écrit par vite.config.js).
+export function renderHash() {
+  return fetch(`${import.meta.env?.BASE_URL ?? '/'}render-hash.json`, { cache: 'no-cache' })
+    .then(response => response.ok ? response.json() : null)
+    .then(data => typeof data?.codeHash === 'string' ? data.codeHash : null)
+    .catch(() => null);
+}
+
 let shipped = null;
 // Boucles reconnues défectueuses pendant cette session (manifeste incohérent, vidéo absente ou
 // tronquée) : elles ne sont plus proposées, une autre boucle ou le temps réel prend le relais.

@@ -399,9 +399,10 @@ export function createDistantCabin(time, { width = 4.2, depth = 3.6, height = 2.
   const lanternX = door.x + door.w / 2 + .3, lanternY = 1.62, lanternZ = front + .2;
   lantern.object.position.set(lanternX, lanternY, lanternZ); group.add(lantern.object);
   box(.04, .04, .22, m.metal, lanternX, lanternY + .34, front + .1, { cast: false });
-  lantern.object.traverse(child => {
-    if (child.isPointLight) { child.castShadow = false; if (!high) child.parent.remove(child); else child.distance = 6; }
-  });
+  // Lumières relevées avant d'être retirées : modifier les enfants pendant le parcours le casserait.
+  const lamps = [];
+  lantern.object.traverse(child => { if (child.isPointLight) lamps.push(child); });
+  for (const lamp of lamps) { lamp.castShadow = false; if (!high) lamp.removeFromParent(); else lamp.distance = 6; }
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures().halo, color: new THREE.Color(1, .55, .2).multiplyScalar(3),
     blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   halo.scale.setScalar(1.8); halo.position.set(lanternX, lanternY + .13, lanternZ); halo.userData.noAO = true;

@@ -173,6 +173,11 @@ pub fn open_report_page(window: tauri::WebviewWindow, title: String, body: Strin
         percent_encode(&title),
         percent_encode(&body)
     );
+    open_url(&url)
+}
+
+/// Ouvre une adresse dans le navigateur de la personne.
+pub(crate) fn open_url(url: &str) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     let mut command = std::process::Command::new("open");
     #[cfg(target_os = "windows")]
@@ -183,7 +188,7 @@ pub fn open_report_page(window: tauri::WebviewWindow, title: String, body: Strin
 }
 
 /// Encodage en pourcentage : A-Z a-z 0-9 - _ . ~ restent tels quels, chaque autre octet UTF-8 devient %XX.
-fn percent_encode(text: &str) -> String {
+pub(crate) fn percent_encode(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for byte in text.bytes() {
         match byte {

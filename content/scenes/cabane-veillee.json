@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "cabane-veillee",
-  "base": "cabin",
+  "base": "forest",
   "label": {
     "fr": "Veillée à la cabane"
   },
@@ -9,9 +9,21 @@
     {
       "id": "lanterne",
       "type": "lantern",
-      "position": [-1.5, 0, 0.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.5,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 0.38,
         "metal": "#24262a",
@@ -23,9 +35,21 @@
     {
       "id": "buches",
       "type": "logpile",
-      "position": [1.8, 0, -0.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        1.8,
+        0,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "length": 0.5,
         "width": 1.1,
@@ -38,9 +62,21 @@
     {
       "id": "luge",
       "type": "sled",
-      "position": [-2.4, 0, 1.2],
-      "rotation": [0, -25, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.4,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        -25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "length": 1,
         "wood": "#8a5a32",
@@ -53,9 +89,21 @@
     {
       "id": "bonhomme",
       "type": "snowman",
-      "position": [2.6, 0, 1.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.6,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.5,
         "scarf": "red",
@@ -69,6 +117,45 @@
         "seed": 1
       },
       "name": "bonhomme"
+    },
+    {
+      "id": "lanterne-seuil",
+      "type": "lantern",
+      "position": [
+        1.1,
+        0,
+        -3.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.4,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.2
+      },
+      "name": "Lanterne du seuil"
     }
-  ]
+  ],
+  "camera": {
+    "position": [
+      0,
+      3.0,
+      8.6
+    ],
+    "target": [
+      0,
+      1.6,
+      -3
+    ],
+    "fov": 42
+  }
 }

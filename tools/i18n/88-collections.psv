@@ -1,0 +1,229 @@
+Intérieur|Indoor|Interior|Innenraum|Interni|Interior|室内|室内
+Murs, portes et charpente|Walls, doors and framing|Muros, puertas y armazón|Wände, Türen und Dachstuhl|Pareti, porte e travature|Paredes, portas e estrutura|墙体、门与木构架|壁・扉・木組み
+Table et goûter|Table and treats|Mesa y merienda|Tisch und Naschwerk|Tavola e merenda|Mesa e lanche|餐桌与点心|テーブルとおやつ
+Poutre et charpente|Beams and timber framing|Vigas y entramado de madera|Balken und Fachwerk|Travi e carpenteria|Vigas e estrutura de madeira|梁与木构架|梁と木組み
+Pièce de charpente en bois : poutres, poteaux, fermes, plafonds à solives, colombages et pergolas, avec décor de fête.|Wooden framing piece: beams, posts, trusses, joist ceilings, half-timbering and pergolas, with festive decoration.|Pieza de entramado de madera: vigas, postes, cerchas, techos de vigas, entramados y pérgolas, con decoración festiva.|Holzbauteil: Balken, Pfosten, Binder, Balkendecken, Fachwerk und Pergolen, mit festlichem Schmuck.|Elemento di carpenteria in legno: travi, pali, capriate, soffitti a travi, graticci e pergolati, con decorazioni natalizie.|Peça de estrutura em madeira: vigas, postes, asnas, tectos de vigotas, tabiques e pérgulas, com decoração festiva.|木质构件：梁、柱、桁架、梁式天花、半露木框架与花架，附节日装饰。|木造の構造材：梁、柱、トラス、根太天井、木骨の壁、パーゴラ。飾り付き。
+Modèle|Model|Modelo|Modell|Modello|Modelo|型号|モデル
+Longueur (m)|Length (m)|Longitud (m)|Länge (m)|Lunghezza (m)|Comprimento (m)|长度（米）|長さ（m）
+Hauteur (m)|Height (m)|Altura (m)|Höhe (m)|Altezza (m)|Altura (m)|高度（米）|高さ（m）
+Profondeur (m)|Depth (m)|Profundidad (m)|Tiefe (m)|Profondità (m)|Profundidade (m)|深度（米）|奥行き（m）
+Épaisseur du bois (m)|Wood thickness (m)|Grosor de la madera (m)|Holzstärke (m)|Spessore del legno (m)|Espessura da madeira (m)|木材厚度（米）|木材の厚さ（m）
+Bois|Wood|Madera|Holz|Legno|Madeira|木材|木材
+Torchis|Daub|Revoque|Lehm|Intonaco di argilla|Reboco|灰泥|漆喰
+Couleurs|Colours|Colores|Farben|Colori|Cores|颜色|色
+Type de pièce de charpente.|Type of framing piece.|Tipo de pieza de entramado.|Art des Holzbauteils.|Tipo di elemento di carpenteria.|Tipo de peça de estrutura.|木构件的类型。|木造構造材の種類。
+Longueur de la pièce, en mètres.|Length of the piece, in metres.|Longitud de la pieza, en metros.|Länge des Bauteils in Metern.|Lunghezza dell’elemento, in metri.|Comprimento da peça, em metros.|构件长度，单位为米。|部材の長さ（メートル）。
+Hauteur de la pièce ou du portique, en mètres.|Height of the piece or portal, in metres.|Altura de la pieza o del pórtico, en metros.|Höhe des Bauteils oder Portals in Metern.|Altezza dell’elemento o del portale, in metri.|Altura da peça ou do pórtico, em metros.|构件或门架的高度，单位为米。|部材または門形の高さ（メートル）。
+Profondeur de la structure, en mètres.|Depth of the framing, in metres.|Profundidad de la estructura, en metros.|Tiefe der Konstruktion in Metern.|Profondità della struttura, in metri.|Profundidade da estrutura, em metros.|结构的深度，单位为米。|構造の奥行き（メートル）。
+Épaisseur du bois de la poutre ou du poteau.|Thickness of the beam or post timber.|Grosor de la madera de la viga o del poste.|Holzstärke des Balkens oder Pfostens.|Spessore del legno della trave o del palo.|Espessura da madeira da viga ou do poste.|梁或柱的木材厚度。|梁や柱の木材の太さ。
+Essence et teinte du bois.|Wood species and tint.|Especie y tono de la madera.|Holzart und Farbton.|Essenza e tonalità del legno.|Espécie e tom da madeira.|木材的树种与色调。|木の種類と色合い。
+Couleur du torchis entre les colombages.|Colour of the daub between the timbers.|Color del revoque entre los entramados.|Farbe des Lehms zwischen den Fachwerkbalken.|Colore dell’intonaco tra i graticci.|Cor do reboco entre os tabiques.|木构架之间灰泥的颜色。|木骨の間の漆喰の色。
+Guirlande de sapin, lumières, ou les deux.|Fir garland, lights, or both.|Guirnalda de abeto, luces o ambas.|Tannengirlande, Lichter oder beides.|Ghirlanda di abete, luci o entrambe.|Grinalda de abeto, luzes ou ambas.|冷杉花环、灯串，或两者兼有。|もみの枝の飾り、ライト、またはその両方。
+Teinte des ampoules.|Bulb tint.|Tono de las bombillas.|Farbton der Glühbirnen.|Tonalità delle lampadine.|Tom das lâmpadas.|灯泡的色调。|電球の色合い。
+Neige posée sur les parties horizontales.|Snow resting on the horizontal parts.|Nieve sobre las partes horizontales.|Schnee auf den waagerechten Teilen.|Neve sulle parti orizzontali.|Neve sobre as partes horizontais.|水平部分上的积雪。|水平な部分に積もった雪。
+Poutre|Beam|Viga|Balken|Trave|Viga|梁|梁
+Poutre équarrie à la hache|Hand-hewn beam|Viga labrada a hacha|Behauener Balken|Trave squadrata a mano|Viga aparelhada à machado|斧削梁|斧で角材にした梁
+Poteau|Post|Poste|Pfosten|Palo|Poste|柱|柱
+Poteau à jambes de force|Braced post|Poste con riostras|Pfosten mit Streben|Palo con puntoni|Poste com escoras|带斜撑的柱|筋交い付きの柱
+Portique|Portal frame|Pórtico|Portal|Portale|Pórtico|门式框架|門形
+Poutre sur corbeaux|Corbelled beam|Viga sobre ménsulas|Balken auf Kragsteinen|Trave su mensole|Viga sobre mísulas|托座梁|持ち送り梁
+Plafond à solives|Joisted ceiling|Techo de vigas|Balkendecke|Soffitto a travetti|Tecto de vigotas|梁式天花|根太天井
+Plafond à caissons|Coffered ceiling|Techo artesonado|Kassettendecke|Soffitto a cassettoni|Tecto de caixotões|藻井式天花|格天井
+Ferme de charpente|Roof truss|Cercha de tejado|Dachbinder|Capriata|Asna de telhado|屋架|屋根トラス
+Ferme cintrée|Arched truss|Cercha arqueada|Bogenbinder|Capriata ad arco|Asna em arco|拱形屋架|アーチ型トラス
+Ferme en ciseaux|Scissor truss|Cercha de tijera|Scherenbinder|Capriata a forbice|Asna em tesoura|剪刀式屋架|はさみ梁トラス
+Mur à colombages|Half-timbered wall|Muro de entramado|Fachwerkwand|Parete a graticcio|Parede de tabiques|木骨墙|木骨の壁
+Croix de Saint-André|St Andrew’s cross|Cruz de San Andrés|Andreaskreuz|Croce di Sant’Andrea|Cruz de Santo André|圣安德鲁十字|聖アンデレ十字
+Poutre suspendue|Hanging beam|Viga colgante|Hängebalken|Trave sospesa|Viga suspensa|悬挂梁|吊り梁
+Pergola|Pergola|Pérgola|Pergola|Pergola|Pérgula|花架|パーゴラ
+Linteau de cheminée|Chimney lintel|Dintel de chimenea|Kaminsturz|Architrave del camino|Padieira da chaminé|烟囱过梁|暖炉の梁
+Chêne clair|Light oak|Roble claro|Helle Eiche|Quercia chiara|Carvalho claro|浅色橡木|明るいオーク
+Noyer|Walnut|Nogal|Walnuss|Noce|Nogueira|胡桃木|クルミ材
+Bois vieilli|Aged wood|Madera envejecida|Gealtes Holz|Legno invecchiato|Madeira envelhecida|做旧木材|古びた木材
+Pin miel|Honey pine|Pino miel|Honigkiefer|Pino miele|Pinho mel|蜜色松木|ハニーパイン
+Bois sombre|Dark wood|Madera oscura|Dunkles Holz|Legno scuro|Madeira escura|深色木材|濃い色の木材
+Bois blanchi|Whitewashed wood|Madera blanqueada|Weiß lasiertes Holz|Legno sbiancato|Madeira branqueada|白漆木材|白木
+Bois peint rouge|Red painted wood|Madera pintada en rojo|Rot gestrichenes Holz|Legno dipinto di rosso|Madeira pintada de vermelho|红漆木材|赤く塗った木材
+Bois peint vert|Green painted wood|Madera pintada en verde|Grün gestrichenes Holz|Legno dipinto di verde|Madeira pintada de verde|绿漆木材|緑に塗った木材
+Guirlande de sapin|Fir garland|Guirnalda de abeto|Tannengirlande|Ghirlanda di abete|Grinalda de abeto|冷杉花环|もみの枝の飾り
+Lumières|Lights|Luces|Lichter|Luci|Luzes|灯光|ライト
+Guirlande et lumières|Garland and lights|Guirnalda y luces|Girlande und Lichter|Ghirlanda e luci|Grinalda e luzes|花环与灯光|飾りとライト
+Rouge et blanc|Red and white|Rojo y blanco|Rot und Weiß|Rosso e bianco|Vermelho e branco|红白相间|赤と白
+Porte|Door|Puerta|Tür|Porta|Porta|门|扉
+Porte en bois ou peinte, avec son encadrement, sa couronne et sa lumière, entrouvrable.|Wooden or painted door, with its frame, wreath and light, can be left ajar.|Puerta de madera o pintada, con marco, corona y luz, que puede entreabrirse.|Holz- oder gestrichene Tür mit Rahmen, Kranz und Licht, kann angelehnt werden.|Porta in legno o dipinta, con cornice, corona e luce, apribile a metà.|Porta de madeira ou pintada, com caixilho, coroa e luz, pode ficar entreaberta.|木门或彩绘门，带门框、花环和灯光，可半开。|木製または塗装の扉。枠、リース、ライト付き。少し開けられる。
+Largeur (m)|Width (m)|Anchura (m)|Breite (m)|Larghezza (m)|Largura (m)|宽度（米）|幅（m）
+Ouverture (°)|Opening (°)|Apertura (°)|Öffnung (°)|Apertura (°)|Abertura (°)|开启角度（度）|開き（°）
+Peinte|Painted|Pintada|Gestrichen|Dipinta|Pintada|彩绘|塗装
+Couleur de l’encadrement|Frame colour|Color del marco|Rahmenfarbe|Colore della cornice|Cor da moldura|门框颜色|枠の色
+Lumière derrière|Light behind|Luz detrás|Licht dahinter|Luce dietro|Luz por detrás|背后的灯光|裏からの光
+Type de porte.|Type of door.|Tipo de puerta.|Türtyp.|Tipo di porta.|Tipo de porta.|门的类型。|扉の種類。
+Angle d’ouverture du battant : 0 pour une porte fermée.|Opening angle of the leaf: 0 for a closed door.|Ángulo de apertura de la hoja: 0 para una puerta cerrada.|Öffnungswinkel des Flügels: 0 für eine geschlossene Tür.|Angolo di apertura dell’anta: 0 per una porta chiusa.|Ângulo de abertura da folha: 0 para uma porta fechada.|门扇的开启角度：0 表示关闭。|扉の開き角。0 は閉じた状態。
+Essence du bois, quand la porte n’est pas peinte.|Wood species, when the door is not painted.|Especie de la madera, si la puerta no está pintada.|Holzart, wenn die Tür nicht gestrichen ist.|Essenza del legno, quando la porta non è dipinta.|Espécie da madeira, quando a porta não está pintada.|木材树种，仅在门未涂装时使用。|塗装していない場合の木材の種類。
+Peint la porte dans la couleur choisie au lieu du bois.|Paints the door in the chosen colour instead of wood.|Pinta la puerta del color elegido en lugar de la madera.|Streicht die Tür in der gewählten Farbe statt aus Holz.|Dipinge la porta del colore scelto invece del legno.|Pinta a porta na cor escolhida em vez da madeira.|用所选颜色涂装门，而不是木纹。|木目の代わりに選んだ色で塗装する。
+Peinture du battant, quand la porte est peinte.|Paint of the door leaf, when the door is painted.|Pintura de la hoja, si la puerta está pintada.|Farbe des Flügels, wenn die Tür gestrichen ist.|Vernice dell’anta, quando la porta è dipinta.|Tinta da folha, quando a porta está pintada.|门扇的涂料，仅在涂装时使用。|扉の塗料。塗装時のみ。
+Peinture du cadre et du seuil, quand la porte est peinte.|Paint of the frame and threshold, when the door is painted.|Pintura del marco y del umbral, si la puerta está pintada.|Farbe von Rahmen und Schwelle, wenn die Tür gestrichen ist.|Vernice del telaio e della soglia, quando la porta è dipinta.|Tinta da moldura e da soleira, quando a porta está pintada.|门框和门槛的涂料，仅在涂装时使用。|枠と敷居の塗料。塗装時のみ。
+Lumière chaude derrière la porte, visible par les vitres.|Warm light behind the door, visible through the glass.|Luz cálida detrás de la puerta, visible a través del cristal.|Warmes Licht hinter der Tür, durch das Glas sichtbar.|Luce calda dietro la porta, visibile dai vetri.|Luz quente por detrás da porta, visível pelos vidros.|门后的暖光，透过玻璃可见。|扉の裏からの温かい光。ガラス越しに見える。
+Couronne de sapin sur le battant.|Fir wreath on the door leaf.|Corona de abeto sobre la hoja.|Tannenkranz auf dem Flügel.|Corona di abete sull’anta.|Coroa de abeto na folha.|门扇上的冷杉花环。|扉の上のもみのリース。
+Teinte des ampoules de la guirlande.|Tint of the garland bulbs.|Tono de las bombillas de la guirnalda.|Farbton der Girlandenlämpchen.|Tonalità delle lampadine della ghirlanda.|Tom das lâmpadas da grinalda.|花环灯泡的色调。|飾りの電球の色合い。
+Neige posée sur le haut de l’encadrement.|Snow resting on the top of the frame.|Nieve sobre la parte superior del marco.|Schnee auf dem oberen Rahmen.|Neve sulla parte alta della cornice.|Neve sobre a parte superior da moldura.|门框顶部的积雪。|枠の上部に積もった雪。
+Porte à planches|Plank door|Puerta de tablas|Bretttür|Porta a tavole|Porta de tábuas|木板门|板張りの扉
+Porte de chalet en Z|Z-brace chalet door|Puerta de chalet en Z|Chalet-Tür mit Z-Verstrebung|Porta da chalet a Z|Porta de chalé em Z|Z 形支撑的小屋门|Z 字筋交いの山小屋の扉
+Porte à croix|Cross door|Puerta con cruz|Kreuztür|Porta a croce|Porta em cruz|十字门|十字の扉
+Porte à quatre panneaux|Four-panel door|Puerta de cuatro paneles|Vierfüllungstür|Porta a quattro pannelli|Porta de quatro painéis|四格门|四枚鏡板の扉
+Porte à six panneaux|Six-panel door|Puerta de seis paneles|Sechsfüllungstür|Porta a sei pannelli|Porta de seis painéis|六格门|六枚鏡板の扉
+Porte à cadre simple|Shaker door|Puerta de marco simple|Schlichte Rahmentür|Porta a telaio semplice|Porta de moldura simples|简约框门|シンプルな枠の扉
+Porte à demi vitrée|Half-glazed door|Puerta de medio cristal|Halbverglaste Tür|Porta a mezzo vetro|Porta meio envidraçada|半玻璃门|半ガラスの扉
+Porte à petits carreaux|Small-pane door|Puerta de cristales pequeños|Tür mit kleinen Scheiben|Porta a vetri piccoli|Porta de vidros pequenos|小格玻璃门|小窓の扉
+Porte à hublot|Porthole door|Puerta de ojo de buey|Bullaugentür|Porta a oblò|Porta com vigia|舷窗门|丸窓の扉
+Porte en arc|Arched door|Puerta en arco|Bogentür|Porta ad arco|Porta em arco|拱门|アーチ型の扉
+Porte de ferme coupée|Dutch door|Puerta de granja partida|Stalltür|Porta da fattoria divisa|Porta de quinta partida|农舍半开门|オランダ風の二分割ドア
+Porte coulissante de grange|Barn sliding door|Puerta corredera de granero|Scheunenschiebetür|Porta scorrevole da fienile|Porta de celeiro deslizante|谷仓推拉门|納屋の引き戸
+Porte double|Double door|Puerta doble|Doppeltür|Porta doppia|Porta dupla|双开门|両開きの扉
+Porte-fenêtre double|Double French door|Puerta-ventana doble|Doppelte Fenstertür|Porta-finestra doppia|Porta-janela dupla|双扇落地窗|両開きのフレンチドア
+Meuble|Furniture|Mueble|Möbel|Mobile|Móvel|家具|家具
+Meuble ou objet de salon : fauteuil, canapé, table, rangement, lampe, avec tissus et décor de fête.|Furniture or living-room piece: armchair, sofa, table, storage, lamp, with fabrics and festive decoration.|Mueble u objeto de salón: sillón, sofá, mesa, mueble de almacenaje, lámpara, con telas y decoración festiva.|Möbel- oder Wohnzimmerstück: Sessel, Sofa, Tisch, Schrank, Lampe, mit Stoffen und festlichem Schmuck.|Mobile o oggetto da salotto: poltrona, divano, tavolo, contenitore, lampada, con tessuti e decorazioni natalizie.|Móvel ou objeto de sala: poltrona, sofá, mesa, arrumação, candeeiro, com tecidos e decoração festiva.|家具或客厅物件：扶手椅、沙发、桌子、收纳柜、台灯，附织物与节日装饰。|ソファ、椅子、テーブル、収納、照明などのリビング家具。布地と飾り付き。
+Tissu|Fabric|Tela|Stoff|Tessuto|Tecido|面料|生地
+Couleur du tissu|Fabric colour|Color de la tela|Stofffarbe|Colore del tessuto|Cor do tecido|面料颜色|生地の色
+Décor de fête|Festive decoration|Decoración festiva|Festlicher Schmuck|Decorazione festiva|Decoração festiva|节日装饰|祝祭の飾り
+Type de meuble ou d’objet.|Type of furniture or object.|Tipo de mueble u objeto.|Art des Möbels oder Objekts.|Tipo di mobile od oggetto.|Tipo de móvel ou objeto.|家具或物件的类型。|家具や物の種類。
+Essence du bois.|Wood species.|Especie de la madera.|Holzart.|Essenza del legno.|Espécie da madeira.|木材树种。|木の種類。
+Étoffe des assises et des coussins.|Fabric of the seats and cushions.|Tela de los asientos y cojines.|Stoff der Sitze und Kissen.|Tessuto di sedute e cuscini.|Tecido dos assentos e almofadas.|座面和靠垫的面料。|座面とクッションの生地。
+Teinte principale de l’étoffe.|Main tint of the fabric.|Tono principal de la tela.|Haupttönung des Stoffs.|Tonalità principale del tessuto.|Tom principal do tecido.|面料的主色调。|生地の主な色合い。
+Couleur des coussins et des passepoils.|Colour of the cushions and piping.|Color de los cojines y las vivos.|Farbe der Kissen und Paspeln.|Colore dei cuscini e dei passepoil.|Cor das almofadas e dos vivos.|靠垫与滚边的颜色。|クッションとパイピングの色。
+Échelle du meuble.|Scale of the furniture.|Escala del mueble.|Größe des Möbels.|Scala del mobile.|Escala do móvel.|家具的比例。|家具の大きさ。
+Lampe ou bougie éclairant le meuble, quand il en a une.|Lamp or candle lighting the piece, when it has one.|Lámpara o vela que ilumina el mueble, si tiene una.|Lampe oder Kerze, die das Möbel beleuchtet, falls vorhanden.|Lampada o candela che illumina il mobile, quando ne ha una.|Candeeiro ou vela que ilumina o móvel, quando tem um.|照亮家具的灯或烛台（如有）。|家具を照らすランプやろうそく（ある場合）。
+Coussins et guirlande de Noël.|Christmas cushions and garland.|Cojines y guirnalda navideños.|Weihnachtliche Kissen und Girlande.|Cuscini e ghirlanda natalizi.|Almofadas e grinalda de Natal.|圣诞靠垫与花环。|クリスマスのクッションと飾り。
+Fauteuil|Armchair|Sillón|Sessel|Poltrona|Poltrona|扶手椅|アームチェア
+Fauteuil à oreilles|Wingback chair|Orejera|Ohrensessel|Poltrona a orecchioni|Poltrona de orelhas|翼背扶手椅|ウィングチェア
+Canapé deux places|Two-seater sofa|Sofá de dos plazas|Zweisitzer-Sofa|Divano a due posti|Sofá de dois lugares|双人沙发|2人掛けソファ
+Canapé trois places|Three-seater sofa|Sofá de tres plazas|Dreisitzer-Sofa|Divano a tre posti|Sofá de três lugares|三人沙发|3人掛けソファ
+Canapé capitonné|Chesterfield sofa|Sofá capitoné|Chesterfield-Sofa|Divano capitonné|Sofá capitonê|簇绒沙发|チェスターフィールドソファ
+Fauteuil à bascule|Rocking chair|Mecedora|Schaukelstuhl|Sedia a dondolo|Cadeira de baloiço|摇椅|ロッキングチェア
+Chaise|Chair|Silla|Stuhl|Sedia|Cadeira|椅子|椅子
+Tabouret haut|High stool|Taburete alto|Hoher Hocker|Sgabello alto|Banco alto|高脚凳|ハイスツール
+Pouf|Pouf|Puf|Sitzkissen|Pouf|Pufe|懒人凳|プーフ
+Repose-pieds|Footstool|Reposapiés|Fußbank|Poggiapiedi|Apoio para os pés|脚凳|フットスツール
+Banc d’intérieur|Indoor bench|Banco de interior|Innenbank|Panca da interno|Banco de interior|室内长凳|室内のベンチ
+Lit double|Double bed|Cama de matrimonio|Doppelbett|Letto matrimoniale|Cama de casal|双人床|ダブルベッド
+Table basse|Coffee table|Mesa baja|Couchtisch|Tavolino|Mesa de centro|茶几|ローテーブル
+Table en rondin|Log table|Mesa de troncos|Baumstammtisch|Tavolo di tronco|Mesa de troncos|原木桌|丸太のテーブル
+Table ronde|Round table|Mesa redonda|Runder Tisch|Tavolo rotondo|Mesa redonda|圆桌|丸テーブル
+Table à manger|Dining table|Mesa de comedor|Esstisch|Tavolo da pranzo|Mesa de jantar|餐桌|ダイニングテーブル
+Table et quatre chaises|Table and four chairs|Mesa y cuatro sillas|Tisch und vier Stühle|Tavolo e quattro sedie|Mesa e quatro cadeiras|餐桌与四把椅子|テーブルと椅子4脚
+Guéridon|Side table|Mesita auxiliar|Beistelltisch|Tavolino d’appoggio|Mesa lateral|边桌|サイドテーブル
+Console|Console table|Consola|Konsole|Consolle|Consola|条案|コンソールテーブル
+Bibliothèque garnie|Stocked bookcase|Librería con libros|Bücherregal mit Büchern|Libreria fornita|Estante com livros|藏书书架|本棚
+Vaisselier|Dresser|Aparador|Anrichte|Credenza|Aparador|餐具柜|食器棚
+Commode|Chest of drawers|Cómoda|Kommode|Cassettiera|Cómoda|五斗柜|チェスト
+Table de chevet|Bedside table|Mesita de noche|Nachttisch|Comodino|Mesa de cabeceira|床头柜|ナイトテーブル
+Malle ancienne|Antique trunk|Baúl antiguo|Alte Truhe|Baule antico|Baú antigo|古老的箱子|古い行李箱
+Horloge comtoise|Comtoise clock|Reloj comtoise|Comtoise-Uhr|Orologio comtoise|Relógio comtoise|孔托瓦式座钟|コントワーズ時計
+Lampadaire de salon|Floor lamp|Lámpara de pie|Stehlampe|Lampada da terra|Candeeiro de pé|落地灯|フロアランプ
+Lampe à poser|Table lamp|Lámpara de mesa|Tischlampe|Lampada da tavolo|Candeeiro de mesa|台灯|テーブルランプ
+Lustre à bougies|Candle chandelier|Candelabro de techo|Kerzenleuchter|Lampadario a candele|Lustre de velas|烛台吊灯|キャンドルのシャンデリア
+Suspension en fer|Iron pendant|Lámpara colgante de hierro|Eisenhängeleuchte|Sospensione in ferro|Suspensão em ferro|铁艺吊灯|鉄製のペンダントライト
+Échelle à plaids|Blanket ladder|Escalera de mantas|Decken-Leiter|Scala portacoperte|Escada de mantas|毛毯梯|ブランケットラダー
+Portemanteau|Coat rack|Perchero|Garderobenständer|Appendiabiti|Cabide de pé|衣帽架|コートラック
+Miroir sur pied|Standing mirror|Espejo de pie|Standspiegel|Specchio da terra|Espelho de pé|落地镜|スタンドミラー
+Paravent|Folding screen|Biombo|Paravent|Paravento|Biombo|屏风|衝立
+Poêle à bois|Wood stove|Estufa de leña|Holzofen|Stufa a legna|Salamandra|柴炉|薪ストーブ
+Lin|Linen|Lino|Leinen|Lino|Linho|亚麻|リネン
+Maille|Knit|Punto|Strick|Maglia|Malha|针织|ニット
+Cuir|Leather|Cuero|Leder|Pelle|Couro|皮革|レザー
+Cadeau à composer|Gift to compose|Regalo a componer|Geschenk zum Zusammenstellen|Regalo da comporre|Presente a compor|自选礼物|カスタム・ギフト
+Paquet cadeau dont on choisit la forme, le papier, le nœud et le ruban.|Gift parcel where you choose the shape, paper, bow and ribbon.|Paquete de regalo en el que eliges la forma, el papel, el lazo y la cinta.|Geschenkpaket, bei dem Form, Papier, Schleife und Band gewählt werden.|Pacco regalo in cui scegliere forma, carta, fiocco e nastro.|Embrulho em que escolhe a forma, o papel, o laço e a fita.|可自选形状、包装纸、蝴蝶结和缎带的礼品包装。|形・包装紙・リボン・ラッピングを選べる贈り物。
+Forme|Shape|Forma|Form|Forma|Forma|形状|形
+Papier|Paper|Papel|Papier|Carta|Papel|包装纸|包装紙
+Nœud|Bow|Lazo|Schleife|Fiocco|Laço|蝴蝶结|リボン結び
+Couleur du papier|Paper colour|Color del papel|Papierfarbe|Colore della carta|Cor do papel|包装纸颜色|包装紙の色
+Couleur du ruban|Ribbon colour|Color de la cinta|Bandfarbe|Colore del nastro|Cor da fita|缎带颜色|リボンの色
+Taille (m)|Size (m)|Tamaño (m)|Größe (m)|Dimensione (m)|Tamanho (m)|尺寸（米）|大きさ（m）
+Étiquette|Tag|Etiqueta|Anhänger|Etichetta|Etiqueta|标签|タグ
+Forme de la boîte ou du paquet.|Shape of the box or parcel.|Forma de la caja o del paquete.|Form der Schachtel oder des Pakets.|Forma della scatola o del pacco.|Forma da caixa ou do embrulho.|盒子或包裹的形状。|箱や包みの形。
+Motif du papier d’emballage.|Pattern of the wrapping paper.|Motivo del papel de envolver.|Muster des Geschenkpapiers.|Motivo della carta da regalo.|Padrão do papel de embrulho.|包装纸的图案。|ラッピングペーパーの柄。
+Décor noué sur le paquet.|Decoration tied on the parcel.|Adorno atado al paquete.|Schmuck auf dem Paket.|Decorazione annodata sul pacco.|Enfeite atado ao embrulho.|系在包裹上的装饰。|包みに結ぶ飾り。
+Couleur principale du papier.|Main colour of the paper.|Color principal del papel.|Hauptfarbe des Papiers.|Colore principale della carta.|Cor principal do papel.|包装纸的主色。|包装紙の主な色。
+Seconde couleur du motif.|Second colour of the pattern.|Segundo color del motivo.|Zweite Farbe des Musters.|Seconda colore del motivo.|Segunda cor do padrão.|图案的第二种颜色。|柄の二色目。
+Couleur du ruban et du nœud.|Colour of the ribbon and bow.|Color de la cinta y del lazo.|Farbe des Bands und der Schleife.|Colore del nastro e del fiocco.|Cor da fita e do laço.|缎带与蝴蝶结的颜色。|リボンと蝶結びの色。
+Côté du paquet, en mètres.|Side of the parcel, in metres.|Lado del paquete, en metros.|Seitenlänge des Pakets in Metern.|Lato del pacco, in metri.|Lado do embrulho, em metros.|包裹的边长，单位为米。|包みの一辺（メートル）。
+Petite étiquette attachée au ruban.|Small tag attached to the ribbon.|Pequeña etiqueta atada a la cinta.|Kleines Anhängerchen am Band.|Piccola etichetta legata al nastro.|Pequena etiqueta presa à fita.|系在缎带上的小标签。|リボンに付けた小さなタグ。
+Neige posée sur le paquet.|Snow resting on the parcel.|Nieve sobre el paquete.|Schnee auf dem Paket.|Neve sul pacco.|Neve sobre o embrulho.|包裹上的积雪。|包みに積もった雪。
+Boîte cubique|Cube box|Caja cúbica|Würfelschachtel|Scatola cubica|Caixa cúbica|立方体盒|立方体の箱
+Boîte plate|Flat box|Caja plana|Flache Schachtel|Scatola piatta|Caixa plana|扁平盒|平たい箱
+Boîte haute|Tall box|Caja alta|Hohe Schachtel|Scatola alta|Caixa alta|高盒|高い箱
+Boîte longue|Long box|Caja larga|Lange Schachtel|Scatola lunga|Caixa comprida|长盒|長い箱
+Boîte ronde|Round box|Caja redonda|Runde Schachtel|Scatola rotonda|Caixa redonda|圆盒|丸い箱
+Boîte hexagonale|Hexagonal box|Caja hexagonal|Sechseckige Schachtel|Scatola esagonale|Caixa hexagonal|六角盒|六角形の箱
+Boîte à chapeau|Hat box|Sombrerera|Hutschachtel|Cappelliera|Caixa de chapéus|帽盒|帽子箱
+Cornet surprise|Surprise cone|Cucurucho sorpresa|Überraschungstüte|Cono sorpresa|Cone surpresa|惊喜纸筒|サプライズコーン
+Papillote|Cracker|Petardo de papel|Knallbonbon|Bonbon Cracker|Cracker|拉炮|クラッカー
+Bouteille emballée|Wrapped bottle|Botella envuelta|Eingepackte Flasche|Bottiglia confezionata|Garrafa embrulhada|包装瓶|ラッピングしたボトル
+Sac cadeau|Gift bag|Bolsa de regalo|Geschenktüte|Sacchetto regalo|Saco de presente|礼品袋|ギフトバッグ
+Bourse en tissu|Fabric pouch|Bolsa de tela|Stoffbeutel|Sacchetto di stoffa|Bolsa de tecido|布袋|布の袋
+Boîte étoile|Star box|Caja estrella|Sternschachtel|Scatola a stella|Caixa estrela|星形盒|星形の箱
+Boîte cœur|Heart box|Caja corazón|Herzschachtel|Scatola a cuore|Caixa coração|心形盒|ハート形の箱
+Tour de cadeaux|Stack of gifts|Torre de regalos|Geschenketurm|Pila di regali|Torre de presentes|礼物塔|プレゼントの山
+Boîte ouverte garnie|Open box filled|Caja abierta llena|Geöffnete gefüllte Schachtel|Scatola aperta piena|Caixa aberta cheia|打开的装满礼物的盒子|中身入りの開いた箱
+Uni|Plain|Liso|Uni|Tinta unita|Liso|素色|無地
+Rayures obliques|Diagonal stripes|Rayas diagonales|Diagonale Streifen|Righe diagonali|Riscas diagonais|斜条纹|斜めストライプ
+Tartan|Tartan|Tartán|Tartan|Tartan|Tartan|格子呢|タータン
+Vichy|Gingham|Vichy|Vichy-Karo|Vichy|Xadrez vichy|维希格纹|ギンガム
+Petits sapins|Small firs|Abetos pequeños|Kleine Tannen|Abetini|Pinheirinhos|小冷杉图案|小さなもみの木
+Chevrons|Chevrons|Chevrones|Winkel|Chevron|Chevrons|人字纹|シェブロン
+Papier métallisé|Metallic paper|Papel metalizado|Metallicpapier|Carta metallizzata|Papel metalizado|金属光泽纸|メタリック紙
+Satin|Satin|Satén|Satin|Raso|Cetim|缎带结|サテンのリボン
+Rosette|Rosette|Roseta|Rosette|Rosetta|Roseta|玫瑰结|ロゼット
+Pompon|Pompom|Pompón|Pompon|Pompon|Pompom|绒球|ポンポン
+Ficelle|Twine|Cordel|Bindfaden|Spago|Cordel|麻绳|紐
+Brin de sapin|Fir sprig|Rama de abeto|Tannenzweig|Ramoscello di abete|Ramo de abeto|冷杉枝|もみの枝
+Sans nœud|No bow|Sin lazo|Ohne Schleife|Senza fiocco|Sem laço|无蝴蝶结|リボンなし
+Objet de table|Table piece|Objeto de mesa|Tischobjekt|Oggetto da tavola|Objeto de mesa|餐桌摆件|テーブルの小物
+Bougies, vaisselle, douceurs et petits objets à poser sur une table.|Candles, tableware, treats and small objects to set on a table.|Velas, vajilla, golosinas y pequeños objetos para poner en una mesa.|Kerzen, Geschirr, Naschwerk und kleine Gegenstände für den Tisch.|Candele, stoviglie, dolcetti e piccoli oggetti da posare su un tavolo.|Velas, loiça, guloseimas e pequenos objetos para pôr numa mesa.|可放在桌上的蜡烛、餐具、点心和小物件。|テーブルに置くキャンドル、食器、お菓子、小物。
+Objet|Object|Objeto|Objekt|Oggetto|Objeto|物件|小物
+Porcelaine|Porcelain|Porcelana|Porzellan|Porcellana|Porcelana|瓷器|磁器
+Cire|Wax|Cera|Wachs|Cera|Cera|蜡|ろう
+Ampoules|Bulbs|Bombillas|Lämpchen|Lampadine|Lâmpadas|灯泡|電球
+Objet posé sur la table.|Object placed on the table.|Objeto puesto sobre la mesa.|Auf den Tisch gestellter Gegenstand.|Oggetto posato sul tavolo.|Objeto pousado na mesa.|放在桌上的物件。|テーブルに置く物。
+Essence du plateau ou du support.|Wood species of the tray or base.|Especie de la bandeja o del soporte.|Holzart des Tabletts oder Untersatzes.|Essenza del vassoio o del supporto.|Espécie da bandeja ou do suporte.|托盘或底座的木材树种。|トレーや台の木の種類。
+Nature du métal des chandeliers et accessoires.|Metal of the candlesticks and accessories.|Metal de los candelabros y accesorios.|Metall der Leuchter und Zubehörteile.|Metallo dei candelabri e degli accessori.|Metal dos castiçais e acessórios.|烛台与配件的金属种类。|燭台や小物の金属の種類。
+Couleur de la vaisselle.|Colour of the tableware.|Color de la vajilla.|Farbe des Geschirrs.|Colore delle stoviglie.|Cor da loiça.|餐具的颜色。|食器の色。
+Couleur principale des nœuds, serviettes et accents.|Main colour of the bows, napkins and accents.|Color principal de lazos, servilletas y detalles.|Hauptfarbe der Schleifen, Servietten und Akzente.|Colore principale di fiocchi, tovaglioli e accenti.|Cor principal dos laços, guardanapos e detalhes.|蝴蝶结、餐巾与点缀的主色。|リボン、ナプキン、アクセントの主な色。
+Couleur des bougies.|Colour of the candles.|Color de las velas.|Farbe der Kerzen.|Colore delle candele.|Cor das velas.|蜡烛的颜色。|キャンドルの色。
+Teinte des petites ampoules de l’objet.|Tint of the small bulbs on the object.|Tono de las pequeñas bombillas del objeto.|Farbton der kleinen Lämpchen am Objekt.|Tonalità delle piccole lampadine dell’oggetto.|Tom das pequenas lâmpadas do objeto.|物件上小灯泡的色调。|小物についた小さな電球の色合い。
+Échelle de l’objet.|Scale of the object.|Escala del objeto.|Größe des Objekts.|Scala dell’oggetto.|Escala do objeto.|物件的比例。|小物の大きさ。
+Trio de bougies|Trio of candles|Trío de velas|Kerzentrio|Trio di candele|Trio de velas|三支蜡烛|3本のキャンドル
+Candélabre|Candelabra|Candelabro|Kandelaber|Candelabro|Candelabro|烛台|燭台
+Bougeoir|Candlestick|Palmatoria|Kerzenhalter|Candeliere|Castiçal|烛台|燭台
+Photophore en verre|Glass hurricane lamp|Fanal de vidrio|Glas-Windlicht|Portacandela di vetro|Fanal de vidro|玻璃烛罩|ガラスのキャンドルホルダー
+Maison photophore|House lantern|Farolillo casita|Laternenhaus|Lanterna a forma di casa|Casa-lanterna|灯屋|ランタンの家
+Centre de table en sapin|Fir table centrepiece|Centro de mesa de abeto|Tannen-Tischgesteck|Centrotavola di abete|Centro de mesa de abeto|冷杉餐桌中心装饰|もみの枝の飾り台
+Couronne de l’Avent|Advent wreath|Corona de Adviento|Adventskranz|Corona d’Avvento|Coroa do Advento|降临节花环|待降節のリース
+Cloche lumineuse|Glowing bell jar|Campana luminosa|Leuchtende Glasglocke|Campana luminosa|Campânula luminosa|发光玻璃罩|光るベルジャー
+Théière et tasses|Teapot and cups|Tetera y tazas|Teekanne und Tassen|Teiera e tazze|Bule e chávenas|茶壶与茶杯|ティーポットとカップ
+Chocolats chauds|Hot chocolates|Chocolates calientes|Heiße Schokoladen|Cioccolate calde|Chocolates quentes|热巧克力|ホットチョコレート
+Verres et carafe|Glasses and carafe|Copas y jarra|Gläser und Karaffe|Bicchieri e caraffa|Copos e garrafa|酒杯与酒壶|グラスとカラフェ
+Seau à champagne|Champagne bucket|Cubo de champán|Sektkühler|Secchiello per lo champagne|Balde de champanhe|香槟桶|シャンパンクーラー
+Couvert dressé|Place setting|Cubierto puesto|Gedeck|Coperto apparecchiato|Talher posto|摆好的餐具|セッティング
+Coupe d’oranges|Bowl of oranges|Frutero de naranjas|Schale mit Orangen|Coppa di arance|Taça de laranjas|橙子果盘|オレンジの鉢
+Assiette de biscuits|Plate of biscuits|Plato de galletas|Teller mit Keksen|Piatto di biscotti|Prato de bolachas|饼干盘|クッキーの皿
+Lait et biscuits du Père Noël|Milk and biscuits for Santa|Leche y galletas para Papá Noel|Milch und Kekse für den Weihnachtsmann|Latte e biscotti per Babbo Natale|Leite e bolachas para o Pai Natal|圣诞老人的牛奶和饼干|サンタのミルクとクッキー
+Bûche de Noël|Yule log|Tronco de Navidad|Weihnachtsbaumkuchen|Tronchetto di Natale|Bolo de Natal em forma de tronco|圣诞木桩蛋糕|ブッシュ・ド・ノエル
+Maison en pain d’épices|Gingerbread house|Casa de pan de jengibre|Lebkuchenhaus|Casa di pan di zenzero|Casa de pão de especiarias|姜饼屋|ジンジャーブレッドハウス
+Présentoir à gâteaux|Cake stand|Expositor de pasteles|Kuchenplatte|Alzatina per dolci|Expositor de bolos|蛋糕架|ケーキスタンド
+Bocal de sucres d’orge|Jar of barley sugar|Tarro de caramelos de cebada|Glas mit Zuckerstangen|Barattolo di caramelle d’orzo|Frasco de rebuçados|糖果罐|麦芽糖の瓶
+Planche de fromages|Cheese board|Tabla de quesos|Käseplatte|Tagliere di formaggi|Tábua de queijos|奶酪拼盘|チーズボード
+Bol de noix|Bowl of nuts|Cuenco de nueces|Nussschale|Ciotola di noci|Taça de nozes|坚果碗|ナッツの器
+Étoile de Noël en pot|Potted poinsettia|Flor de Pascua en maceta|Weihnachtsstern im Topf|Stella di Natale in vaso|Poinsétia em vaso|盆栽一品红|鉢植えのポインセチア
+Vase de houx|Holly vase|Jarrón de acebo|Stechpalmenvase|Vaso di agrifoglio|Vaso de azevinho|冬青花瓶|ヒイラギの花瓶
+Coupe de pommes de pin|Pinecone bowl|Cuenco de piñas|Zapfenschale|Ciotola di pigne|Taça de pinhas|松果碗|松ぼっくりの器
+Sablier|Hourglass|Reloj de arena|Sanduhr|Clessidra|Ampulheta|沙漏|砂時計
+Boîte à musique|Music box|Caja de música|Spieluhr|Carillon|Caixa de música|音乐盒|オルゴール
+Gramophone|Gramophone|Gramófono|Grammophon|Grammofono|Gramofone|留声机|蓄音機
+Lettre au Père Noël|Letter to Santa|Carta a Papá Noel|Brief an den Weihnachtsmann|Lettera a Babbo Natale|Carta ao Pai Natal|给圣诞老人的信|サンタへの手紙
+Échiquier|Chessboard|Tablero de ajedrez|Schachbrett|Scacchiera|Tabuleiro de xadrez|棋盘|チェス盤
+Village miniature|Miniature village|Pueblo en miniatura|Miniaturdorf|Villaggio in miniatura|Aldeia em miniatura|微型村庄|ミニチュアの村
+Livres et lunettes|Books and spectacles|Libros y gafas|Bücher und Brille|Libri e occhiali|Livros e óculos|书籍与眼镜|本と眼鏡
+Laiton|Brass|Latón|Messing|Ottone|Latão|黄铜|真鍮
+Argent|Silver|Plata|Silber|Argento|Prata|银|銀
+Cuivre|Copper|Cobre|Kupfer|Rame|Cobre|铜|銅
+Fer|Iron|Hierro|Eisen|Ferro|Ferro|铁|鉄

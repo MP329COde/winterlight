@@ -2,7 +2,11 @@
 // neige, lanterne, tas de bûches et luge. Chaque fabrique reçoit (spec, { textures }) et
 // renvoie { object, animate?, place?, dispose } comme les autres éléments (scene-overlay.js).
 import * as THREE from 'three';
+import { fabric, flameGeometry } from './props-kit.js';
 import { reliefSampler } from './snow-tracks.js';
+import { addSnowSurfaceDetail } from './snow-ground.js';
+import { enhanceMaterial } from './materials.js';
+import { beat, createParticles, flickerLevel, fxUpdater, scatterPoints } from './motion-fx.js';
 
 const srgb = hex => new THREE.Color().setStyle(hex, THREE.SRGBColorSpace);
 
@@ -30,9 +34,9 @@ function noise3(seed) {
   };
 }
 
-function snowMaterial(textures, repeat = 2) {
-  const set = textures?.pbr ? textures.pbr('snow', {}, [repeat, repeat]) : {};
-  return new THREE.MeshStandardMaterial({ ...set, color: 0xf2f5fa, roughness: .88 });
+// Neige façonnée (boules, congères) : grain calculé en volume, la texture à plat striait les sphères.
+function snowMaterial() {
+  return enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0xe6edf6, roughness: .88 }), { glints: .8, grain: true });
 }
 
 // Collecte des ressources à libérer.
@@ -74,11 +78,42 @@ propBuilders.snowdrift = (spec, { textures }) => {
   geometry.computeVertexNormals();
   // Hauteurs de repos (relatives au pied) : place() les recale sur le relief sous chaque sommet.
   const rest = Float32Array.from({ length: position.count }, (_, i) => position.getY(i));
-  const mesh = new THREE.Mesh(geometry, snowMaterial(textures, Math.max(1, (p.width + p.depth) / 2)));
+  // Même neige que le sol (matière, grain à la même échelle, poudrerie), et un bord qui s'y fond :
+  // une autre teinte et un contour net la détachaient comme une soucoupe posée.
+  const colors = new Float32Array(position.count * 4).fill(1), uv = geometry.attributes.uv;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    colors[i * 4 + 3] = THREE.MathUtils.smoothstep(rest[i], -.015, Math.min(.08, p.height * .22));
+    uv.setXY(i, x * .5, -z * .5);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  const snow = textures?.pbr ? textures.pbr('snow', {}, [1, 1]) : {};
+  const mesh = new THREE.Mesh(geometry, addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({
+    ...snow, color: 0xdfe8f2, roughness: .9, normalScale: new THREE.Vector2(1.2, 1.2), vertexColors: true, transparent: true
+  }), { glints: 1 }), { rise: false }));
   mesh.receiveShadow = true; mesh.castShadow = true;
+  // Dessinée avant les autres transparences : les flocons passent devant.
+  mesh.renderOrder = -1;
   const t = tracker();
+  const top = (u, v) => Math.max(0, 1 - u * u - v * v) ** 2 * p.height;
+  const glints = createParticles('glint', scatterPoints(Math.round(14 * p.width), rand => {
+    const u = (rand(1) - .5) * 1.5, v = (rand(2) - .5) * 1.3;
+    return [u / 2 * p.width, top(u, v) + .01, v / 2 * p.depth];
+  }, p.seed), { color: 0xdfeaff, boost: 1.8, size: .045 });
+  const spindrift = createParticles('spindrift', scatterPoints(Math.round(40 * p.width), rand => {
+    const u = (rand(1) - .5) * 1.2;
+    return [u / 2 * p.width, top(u, .25) + .02, .12 * p.depth];
+  }, p.seed + 3), { color: 0xeef4ff, size: .03, life: 2.6, travel: .12, drift: [.9, 0, .15], opacity: .55, additive: false });
+  mesh.add(glints, spindrift);
+  const update = fxUpdater(mesh);
   return {
     object: mesh,
+    animate(time, s) {
+      const wind = s?.wind ?? .3;
+      spindrift.material.uniforms.drift.value.x = .2 + wind * 1.4;
+      spindrift.material.uniforms.opacity.value = Math.min(.7, .15 + Math.abs(wind));
+      update(time);
+    },
     // Épouse le relief : le pied de la congère suit le sol sous elle (grille de rayons, interpolée).
     place(holder, surfaceAt) {
       const box = new THREE.Box3().setFromBufferAttribute(position);
@@ -86,6 +121,13 @@ propBuilders.snowdrift = (spec, { textures }) => {
       for (let i = 0; i < position.count; i++) position.setY(i, heightAt(position.getX(i), position.getZ(i)) + rest[i]);
       position.needsUpdate = true;
       geometry.computeVertexNormals(); geometry.computeBoundingSphere(); geometry.computeBoundingBox();
+      // Givre et neige soufflée suivent le relief sous la congère.
+      for (const points of [glints, spindrift]) {
+        const at = points.geometry.attributes.position;
+        points.userData.rest ??= Float32Array.from({ length: at.count }, (_, i) => at.getY(i));
+        for (let i = 0; i < at.count; i++) at.setY(i, heightAt(at.getX(i), at.getZ(i)) + points.userData.rest[i]);
+        at.needsUpdate = true;
+      }
     },
     dispose: () => t.dispose(mesh)
   };
@@ -131,12 +173,12 @@ const SCARF_COLORS = { red: '#a8242c', green: '#2e6b3a', blue: '#2b4f8c', plaid:
 propBuilders.snowman = (spec, { textures }) => {
   const p = spec.params, rand = random(p.seed), group = new THREE.Group();
   // Neige mate et légèrement bleutée (rugosité ≥ 0,9) pour les trois boules.
-  const snow = snowMaterial(textures, 1.5);
+  const snow = snowMaterial();
   snow.color.copy(srgb('#eef3f8')); snow.roughness = .92;
   const coal = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: .7 });
   const carrot = new THREE.MeshStandardMaterial({ color: srgb('#e0701e'), roughness: .65 });
   const wood = new THREE.MeshStandardMaterial({ color: srgb('#4a3626'), roughness: .95 });
-  const wool = new THREE.MeshStandardMaterial({ ...(textures?.pbr ? textures.pbr('wool', {}, [3, 1]) : {}), color: srgb(SCARF_COLORS[p.scarf] ?? SCARF_COLORS.red), roughness: 1 });
+  const wool = fabric(SCARF_COLORS[p.scarf] ?? SCARF_COLORS.red, 'knit', [14, 3]);
   const felt = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: .85 });
   const galvanized = new THREE.MeshStandardMaterial({ color: srgb('#b4bec6'), roughness: .4, metalness: .8 });
   const pebble = new THREE.MeshStandardMaterial({ color: srgb('#7d7f80'), roughness: .9 });
@@ -144,7 +186,7 @@ propBuilders.snowman = (spec, { textures }) => {
   const radii = [.24, .18, .13].slice(0, p.balls ?? 3), top = radii.length - 1, torso = top - 1;
   let y = 0;
   const centers = radii.map((r, i) => {
-    const center = y + r * .92 - (i ? r * .18 : r * .12);
+    const center = y + r * .92 - (i ? r * .18 : r * .2);
     const ball = snowBall(r, p.seed * 3 + i, snow);
     ball.position.set((rand() - .5) * .015, center, (rand() - .5) * .015);
     group.add(ball);
@@ -152,6 +194,7 @@ propBuilders.snowman = (spec, { textures }) => {
     return center;
   });
   const head = centers[top], headR = radii[top];
+  const arms = []; let scarfTail = null, pompomBall = null;
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 8), coal);
     eye.position.set(side * .045, head + .035, headR * .9);
@@ -184,6 +227,8 @@ propBuilders.snowman = (spec, { textures }) => {
     const tail = new THREE.Mesh(new THREE.BoxGeometry(.07, .2, .025), wool);
     tail.position.set(.07, scarf.position.y - .1, headR * .82); tail.rotation.z = .12;
     group.add(scarf, tail);
+    // Le pan pend depuis son attache : il pivote autour du cou.
+    scarfTail = tail; tail.geometry.translate(0, -.1, 0); tail.position.y += .1;
     if (p.scarf === 'plaid') {
       const stripe = new THREE.MeshStandardMaterial({ color: srgb('#2e6b3a'), roughness: 1 });
       for (const dy of [-.012, .012]) {
@@ -204,7 +249,7 @@ propBuilders.snowman = (spec, { textures }) => {
       arm.scale.x = side;  // miroir géométrique, puis inclinaison vers l'extérieur
       arm.position.set(side * radii[torso] * .85, centers[torso] + .03, 0);
       arm.rotation.z = -side * a.lean;
-      group.add(arm);
+      group.add(arm); arms.push({ arm, rest: arm.rotation.z, side });
     }
   }
   // Hauteur du corps (trois boules) : seule base de l'échelle, le chapeau ne la modifie pas.
@@ -229,7 +274,7 @@ propBuilders.snowman = (spec, { textures }) => {
     cuff.position.y = head + headR * .42;
     const pompom = new THREE.Mesh(new THREE.SphereGeometry(headR * .26, 16, 12), wool);
     pompom.position.y = head + headR * 1.08;
-    group.add(dome, cuff, pompom);
+    group.add(dome, cuff, pompom); pompomBall = pompom;
   } else if (headwear === 'bucket') {
     // Seau renversé en métal galvanisé : cylindre tronqué ouvert, bord large posé sur la tête.
     const bucket = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .13, 32, 1, true), galvanized);
@@ -244,8 +289,31 @@ propBuilders.snowman = (spec, { textures }) => {
   group.scale.setScalar(p.height / (bodyTop - bodyBottom));
   root.updateMatrixWorld(true);
   group.position.y = -new THREE.Box3().setFromObject(group).min.y;
+  const glints = createParticles('glint', scatterPoints(36, rand => {
+    const ball = Math.floor(rand(1) * centers.length), a = rand(2) * 6.2832, up = rand(3) * 1.6 - .6, r = radii[ball] * Math.sqrt(1 - Math.min(.95, up * up)) * 1.02;
+    return [Math.cos(a) * r, centers[ball] + radii[ball] * up * .9, Math.sin(a) * r];
+  }, p.seed), { color: 0xe6f0ff, boost: 1.8, size: .025 });
+  group.add(glints);
+  const update = fxUpdater(glints), phase = p.seed * .7;
   const t = tracker();
-  return { object: root, dispose: () => t.dispose(root) };
+  return {
+    object: root,
+    animate(time, s) {
+      const wind = s?.wind ?? .3;
+      update(time);
+      // Le bras gauche salue de temps en temps ; l'autre tremble à peine dans le vent.
+      for (const { arm, rest, side } of arms) {
+        const hello = side < 0 ? beat(time, 14, 3, phase) : 0;
+        arm.rotation.z = rest - side * (hello * (.75 + .22 * Math.sin(time * 9)) + .03 * wind * Math.sin(time * 2.6 + side));
+      }
+      if (scarfTail) {
+        scarfTail.rotation.z = .12 - wind * .45 + .09 * wind * Math.sin(time * 5.1);
+        scarfTail.rotation.x = -.12 * Math.abs(wind) * (1 + Math.sin(time * 3.7));
+      }
+      if (pompomBall) pompomBall.position.x = .012 * (wind + .2) * Math.sin(time * 3.3);
+    },
+    dispose: () => t.dispose(root)
+  };
 };
 
 // Lanterne : socle, quatre montants, vitres, toit pyramidal, anse ; bougie et lumière chaude.
@@ -277,7 +345,7 @@ propBuilders.lantern = (spec) => {
   add(new THREE.CylinderGeometry(.07, .072, candleH, 24), wax, 0, base + candleH / 2, 0);
   const flameMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .6, .25).multiplyScalar(6), transparent: true, opacity: .9,
     blending: THREE.AdditiveBlending, depthWrite: false });
-  const flame = add(new THREE.SphereGeometry(.022, 16, 12).scale(1, 2.6, 1).translate(0, .05, 0), flameMaterial, 0, base + candleH, 0);
+  const flame = add(flameGeometry(.022, .115).translate(0, -.008, 0), flameMaterial, 0, base + candleH, 0);
   flame.castShadow = false;
   const light = new THREE.PointLight(0xffa04a, 0, 5, 2);
   light.position.y = base + candleH + .1; group.add(light);
@@ -286,13 +354,19 @@ propBuilders.lantern = (spec) => {
   flame.visible = p.lit;
   const intensity = () => .9 * p.glow * (p.height / .38);
   light.intensity = p.lit ? intensity() : 0;
+  const halo = createParticles('halo', [[0, base + candleH + .06, 0]], { color: 0xff9a40, boost: 1.2, size: 1.15, opacity: .35 * Math.min(1.5, p.glow) });
+  if (p.lit) group.add(halo);
   const root = new THREE.Group(); root.add(group);
+  const update = fxUpdater(group);
   const t = tracker(), seed = spec.id.length * 2.3;
   return {
     object: root,
     animate(time) {
       if (!p.lit) return;
-      const flicker = .9 + .06 * Math.sin(time * 7.7 + seed) + .04 * Math.sin(time * 15.3 + seed * 2);
+      update(time);
+      const flicker = flickerLevel(time * 1.05, seed);
+      flame.rotation.z = .06 * Math.sin(time * 2.3 + seed);
+      wax.emissiveIntensity = .25 * flicker * flicker;
       flame.scale.set(.92 + .08 * flicker, flicker, .92 + .08 * flicker);
       light.intensity = intensity() * flicker;
     },
@@ -326,7 +400,7 @@ propBuilders.logpile = (spec, { textures }) => {
   const p = spec.params, rand = random(p.seed), group = new THREE.Group();
   const bark = new THREE.MeshStandardMaterial({ ...(textures?.pbr ? textures.pbr('bark', { tone: [.42, .34, .27], seed: 17 }, [1, 2]) : {}), roughness: .95 });
   const ends = new THREE.MeshStandardMaterial({ map: endGrain(), roughness: .9 });
-  const snow = snowMaterial(textures, 1);
+  const snow = snowMaterial();
   const materials = [bark, ends, ends];
   const meanR = .065;
   let y = 0, topRow = [];
@@ -368,10 +442,12 @@ propBuilders.logpile = (spec, { textures }) => {
     cap.scale.set(width / 2 + .03, .06, p.length / 2 + .02);
     cap.position.y = y - meanR * .35;
     group.add(cap);
+    group.add(createParticles('glint', scatterPoints(18, rand => [(rand(1) - .5) * width, cap.position.y + .05, (rand(2) - .5) * p.length * .8], p.seed),
+      { color: 0xdfeaff, boost: 1.8, size: .035 }));
   }
   shadowed(group);
   const t = tracker();
-  return { object: group, dispose: () => t.dispose(group) };
+  return { object: group, animate: fxUpdater(group), dispose: () => t.dispose(group) };
 };
 
 // Luge : deux patins cintrés à l'avant (−Z), traverses, lattes, corde de traction.
@@ -417,15 +493,18 @@ propBuilders.sled = (spec, { textures }) => {
       new THREE.Vector3(-half, .2, -L * .42), new THREE.Vector3(-.08, .1, -L * .6), new THREE.Vector3(.02, .01, -L * .75),
       new THREE.Vector3(.12, .008, -L * .9), new THREE.Vector3(.2, .008, -L * 1.05), new THREE.Vector3(half, .2, -L * .42 + .001)
     ]);
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, .006, 6, false), rope));
+    const cord = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, .006, 6, false), rope);
+    group.add(cord);
   }
   if (p.snow) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshStandardMaterial({ color: 0xf2f5fa, roughness: .9 }));
     cap.scale.set(half * .75, .035, L * .22);
     cap.position.set(.02, height + .03, L * .05);
     group.add(cap);
+    group.add(createParticles('glint', scatterPoints(10, rand => [(rand(1) - .5) * half, height + .07, L * (.05 + (rand(2) - .5) * .35)], 3),
+      { color: 0xdfeaff, boost: 1.8, size: .03 }));
   }
   shadowed(group);
   const t = tracker();
-  return { object: group, dispose: () => t.dispose(group) };
+  return { object: group, animate: fxUpdater(group), dispose: () => t.dispose(group) };
 };

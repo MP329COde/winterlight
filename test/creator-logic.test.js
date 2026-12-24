@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   CAMERA_CHOICES, MAX_PRESETS, PRESETS_KEY, SCENE_FIELDS, cameraChoiceOf, cameraForChoice, cleanParams, coerceParam, createHistory,
   createPresetStore, defaultParams, describeParams, duplicateElement, elementFromPreset, friendlyErrors, isDefaultParams,
-  scatterElements, seededRandom
+  scatterElements, seededRandom, DRAFT_KEY, MOODS, createDraftStore, matchesQuery, moodOf, previewInterval, randomizeParams, readPrefs,
+  sanitizePrefs, writePrefs
 } from '../src/creator-logic.js';
 import { ELEMENT_TYPES, SceneDataError, validateSceneData } from '../src/scene-data.js';
 
@@ -47,12 +48,12 @@ test('historique : les instantanés sont indépendants de l’objet modifié ens
 test('chaque type d’élément se décrit en champs bornés avec libellé', () => {
   for (const type of Object.keys(ELEMENT_TYPES)) {
     const fields = describeParams(type);
-    assert.equal(fields.length, Object.keys(ELEMENT_TYPES[type].params).length);
+    assert.equal(fields.length, Object.values(ELEMENT_TYPES[type].params).filter(rule => rule.type !== 'path').length);
     for (const field of fields) {
       assert.ok(field.label, `${type}.${field.key}`);
-      assert.ok(['number', 'bool', 'enum', 'color'].includes(field.kind), `${type}.${field.key} ${field.kind}`);
+      assert.ok(['number', 'bool', 'enum', 'color', 'set', 'colors'].includes(field.kind), `${type}.${field.key} ${field.kind}`);
       if (field.kind === 'number') assert.ok(field.min < field.max && field.step > 0);
-      if (field.kind === 'enum') assert.ok(field.options.length > 0);
+      if (field.kind === 'enum' || field.kind === 'set') assert.ok(field.options.length > 0);
     }
   }
   const [model, , palette] = describeParams('tree', { valueLabels: { classic: 'Classique' }, treeModels: [{ id: 'nordmann', label: 'Nordmann' }, { id: 'epicea', label: 'Épicéa' }] });
@@ -195,4 +196,46 @@ test('les erreurs de validation sont expliquées en français courant', () => {
   assert.match(friendlyErrors(['camera : fov doit être compris entre 10 et 100 degrés.'])[0], /champ de vision/);
   assert.deepEqual(friendlyErrors(['autre chose']), ['autre chose']);
   assert.deepEqual(friendlyErrors(undefined), []);
+});
+
+test('préférences : valeurs inconnues remplacées, stockage absent toléré', () => {
+  assert.deepEqual(sanitizePrefs({ help: false, step: 'enorme', compact: 'oui' }), { help: false, compact: false, pinPreview: true, step: 'normal' });
+  assert.equal(readPrefs(null).step, 'normal');
+  const storage = memory();
+  writePrefs(storage, { step: 'fine' });
+  assert.equal(readPrefs(storage).step, 'fine');
+});
+
+test('brouillon : relu à l’identique, refusé s’il est invalide', () => {
+  const storage = memory(), store = createDraftStore(storage);
+  assert.equal(store.load(), null);
+  store.save(scene([element()]), true);
+  assert.deepEqual(store.load(validateSceneData), { draft: scene([element()]), existing: true });
+  store.save({ ...scene([element()]), base: 'inconnue' });
+  assert.equal(store.load(validateSceneData), null);
+  storage.data.set(DRAFT_KEY, '{illisible');
+  assert.equal(store.load(), null);
+});
+
+test('ambiances : réglages acceptés par la scène et reconnus', () => {
+  for (const mood of MOODS) {
+    assert.doesNotThrow(() => validateSceneData({ ...scene([]), settings: mood.settings }));
+    assert.equal(moodOf(mood.settings), mood.id);
+  }
+  assert.equal(moodOf({}), null);
+});
+
+test('variante au hasard : valide pour chaque type, les dimensions restent', () => {
+  for (const type of Object.keys(ELEMENT_TYPES)) {
+    const params = randomizeParams(type, defaultParams(type), seededRandom(7));
+    assert.deepEqual(cleanParams(type, params), params);
+    if ('height' in params) assert.equal(params.height, defaultParams(type).height);
+  }
+});
+
+test('aperçu : intervalle borné ; recherche sans accents', () => {
+  assert.ok(previewInterval(0) > 150);
+  assert.equal(previewInterval(1000), 600);
+  assert.equal(matchesQuery('buches', 'Tas de bûches'), true);
+  assert.equal(matchesQuery('luge', 'Tas de bûches'), false);
 });

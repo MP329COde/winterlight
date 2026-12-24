@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './shadow-filter.js';
 import { adaptPerformance } from './performance.js';
 import { FramePacer } from './frame-pacing.js';
 import { createWorkQueue } from './work-queue.js';
@@ -17,12 +18,16 @@ import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
 import { firePulse } from './lighting.js';
+import { createLightRig } from './light-rig-runtime.js';
+import { advanceTravel, followWind, windAt, windUniforms } from './wind.js';
 import { hasOverlay, visualKey, withoutOverlay } from './photo-bake.js';
 import { PhotoPlayer } from './photo-player.js';
+import { releaseSceneGpu } from './scene-gpu.js';
 import { createPersonalizer } from './personal.js';
 import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
 import { sceneDataFor } from './scene-registry.js';
+import { customizedData } from './scene-custom.js';
 import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
 import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
@@ -102,6 +107,7 @@ export class Engine {
     // Tranche du panorama rendue par cette fenêtre (mode « étendre », voir setViewSpan).
     this.viewSpan = null;
     this.work = createWorkQueue();
+    this.rig = createLightRig();
     try {
       this.buildSelectedScene(settings);
       this.apply(requested);
@@ -154,7 +160,7 @@ export class Engine {
       onLoad: () => {
         this.renderer.shadowMap.needsUpdate = true;
         // En pause, l'image fixe est redessinée quand les textures arrivent (regroupées).
-        if (!this.running) { clearTimeout(this.stillTimer); this.stillTimer = setTimeout(() => this.renderStill(), 200); }
+        this.renderStillSoon();
       },
       onError: this.onError
     });
@@ -209,11 +215,30 @@ export class Engine {
     this.createSnow();
   }
 
-  createOverlay(settings, data = this.sceneDataOverride ?? sceneDataFor(settings)) {
+  // Données de scène complétées par la page « Décor » de l'application (jamais dans l'éditeur).
+  sceneOverlayData(settings) {
+    const data = this.sceneDataOverride ?? sceneDataFor(settings);
+    return this.editing ? data : customizedData(data, settings);
+  }
+
+  // Le décor personnalisé a changé sans reconstruction de la scène : seuls les éléments touchés sont refaits.
+  syncCustom(settings) {
+    const key = JSON.stringify(this.editing ? null : settings.sceneCustom ?? null);
+    if (key === this.customKey) return;
+    this.customKey = key;
+    if (this.editing) return;
+    const data = this.sceneOverlayData(settings);
+    if (!this.overlay) { if (data) this.createOverlay(settings, data); }
+    else this.overlay.sync(data);
+    this.needsWarmup = true;
+  }
+
+  createOverlay(settings, data = this.sceneOverlayData(settings)) {
+    this.customKey = JSON.stringify(this.editing ? null : settings.sceneCustom ?? null);
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
-      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); }
+      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; this.renderStillSoon(); }
     }) : null;
   }
   // Caméra fixe de la scène, ou celle définie dans ses données (tournée de cameraAngle autour de la cible).
@@ -305,9 +330,9 @@ export class Engine {
     const interim = this.deferRebuild(settings);
     if (interim) settings = resolveDecorSettings({ ...requested, ...interim });
     const previous = this.settings;
-    const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic'].some(key => settings[key] !== this.settings[key]);
+    const resetAdaptive = !this.settings || ['scene', 'photoIndex', 'scale', 'particles', 'fps', 'automatic', 'ao'].some(key => settings[key] !== this.settings[key]);
     // Un changement de scène seul (rotation du mode télé) garde ce que l'adaptation a appris de la machine.
-    const learned = this.settings && this.adaptive && ['scale', 'particles', 'fps', 'automatic'].every(key => settings[key] === this.settings[key]) ? this.adaptive : null;
+    const learned = this.settings && this.adaptive && ['scale', 'particles', 'fps', 'automatic', 'ao'].every(key => settings[key] === this.settings[key]) ? this.adaptive : null;
     if (settings.scene !== this.sceneId || this.buildKey(settings) !== this.builtKey) {
       this.retainPrograms();
       this.disposeScene();
@@ -364,13 +389,18 @@ export class Engine {
     }
     if (this.studio) this.setCamera(Math.sin(angle) * 8, 3.2, Math.cos(angle) * 8, 0, 1.2, 0);
     this.applySceneCamera(settings, angle);
+    this.syncCustom(settings);
     this.overlay?.apply(settings);
     // Prénom sur un cadeau et photo dans le cadre (src/personal.js) ; la photo arrive en différé.
     this.personalizer ??= createPersonalizer();
     this.personalizer.apply(this.scene, settings, () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); });
     this.applyLite(settings);
-    this.post.apply(this.scene, this.camera, settings);
-    this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+    // Studio de lumière : posé en dernier, il voit la scène complète.
+    if (this.rigScene !== this.scene) { this.rig.attach(this.scene); this.rigScene = this.scene; }
+    const relit = this.rig.set(settings.lightRig, settings);
+    if (relit.shaders && this.settings) this.needsWarmup = true;
+    if (relit.shadows) this.renderer.shadowMap.needsUpdate = true;
+    this.applyPost();
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
     // d'ombre ne sont recalculées qu'après un changement de réglage.
     this.renderer.shadowMap.autoUpdate = !!this.forest && settings.landscapeTrees && settings.treeMotion && settings.wind !== 0;
@@ -476,7 +506,8 @@ export class Engine {
         const texture = pending.pop();
         if (renderer.properties.get(texture).__version !== texture.version) renderer.initTexture(texture);
       }
-      if ((!pending.length && programs.every(program => program.isReady())) || performance.now() - started > 8000) {
+      // Onglet masqué : les minuteries sont bridées (jusqu'à une par minute), on n'attend pas.
+      if (document.hidden || (!pending.length && programs.every(program => program.isReady())) || performance.now() - started > 8000) {
         this.warming = false;
         if (!this.running) this.renderStill();
         return;
@@ -492,14 +523,21 @@ export class Engine {
     this.cameraTarget.set(tx, ty, tz);
     this.camera.lookAt(this.cameraTarget);
   }
+  // Post-traitement des réglages en cours, moins l'occlusion ambiante si l'adaptation l'a coupée.
+  applyPost() {
+    const settings = this.settings;
+    this.post.apply(this.scene, this.camera, this.adaptive?.ao === false && settings.adaptAo !== false ? { ...settings, ao: false } : settings);
+    this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+  }
   applyShadows(settings) {
     const size = shadowSizes[settings.shadowQuality];
     this.scene.traverse(object => {
       if (!object.isLight || !object.shadow) return;
-      // Lumière ponctuelle : carte cubique (6 faces), donc moitié de la taille… sauf le feu, dont les
-      // ombres couvrent toute la pièce : 1024 au moins hors qualité basse, sinon les bords crénelés
-      // scintillent sur les murs.
-      const target = object.name === 'fire-light' ? Math.min(1024, Math.max(512, size)) : object.isPointLight ? size / 2 : size;
+      // Lumière ponctuelle : carte cubique (6 faces), plafonnée à 1024. Lampes et feu couvrent toute la
+      // pièce : en dessous, les ombres se découpent en marches sur les murs. Les cartes sont figées
+      // (autoUpdate) : leur taille coûte de la mémoire, presque rien par image. Le feu reste à 512 au moins.
+      const target = !object.isPointLight ? size
+        : Math.min(1024, object.name === 'fire-light' ? Math.max(512, size) : size);
       if (object.shadow.mapSize.x !== target) {
         object.shadow.mapSize.set(target, target);
         object.shadow.map?.dispose(); object.shadow.map = null;
@@ -553,7 +591,11 @@ export class Engine {
     uniforms.steps.value = liteRendering(settings) && settings.fireQuality === 'low' ? 8 : { low: 12, medium: 20, high: 32 }[settings.fireQuality];
     uniforms.smokeEnabled.value = settings.smoke ? 1 : 0;
     uniforms.strength.value = settings.fireStrength * this.combustion;
-    uniforms.wind.value = settings.wind;
+    // Image fixe ou réglage modifié en pause : le vent moyen, sans attendre la prochaine image.
+    this.wind = windUniforms.windGust.value = settings.wind;
+    windUniforms.windTravel.value = 0;
+    this.live = null;
+    uniforms.wind.value = settings.wind * .5;
     uniforms.temperature.value = settings.fireColor;
     const shape = uniforms.flameShape.value;
     if (settings.flameModel === 'low') shape.set(.52, 1.18, .66);
@@ -665,16 +707,31 @@ export class Engine {
       this.scene.background = background; this.scene.fog = fog;
     }
   }
+  // Aperçu immédiat d'un éclairage pendant qu'un curseur bouge, sans repasser par tous les réglages.
+  previewLightRig(value) {
+    this.settings = { ...this.settings, lightRig: value };
+    const relit = this.rig.set(value, this.settings);
+    if (relit.shadows) this.renderer.shadowMap.needsUpdate = true;
+    if (!this.running) this.renderStillSoon();
+  }
   // Rendu de la scène 3D elle-même (temps réel ou sous-image d'un précalcul).
   renderFrame() {
+    if (this.gpuReleased) {
+      this.gpuReleased = false;
+      this.renderer.shadowMap.needsUpdate = true;
+      if (this.renderWidth) this.post.setSize(this.renderWidth, this.renderHeight, this.renderRatio);
+    }
     if (this.fire) {
       this.fire.updateWorldMatrix(true, false);
       this.fireMaterial.uniforms.localCamera.value.copy(this.camera.position);
       this.fire.worldToLocal(this.fireMaterial.uniforms.localCamera.value);
     }
     // Un rendu vers une cible explicite (tests, captures) contourne le post-traitement.
-    if (this.renderer.getRenderTarget() !== null || !this.post.composer) this.renderer.render(this.scene, this.camera);
-    else this.post.render(this.time);
+    this.rig.before(this.time);
+    try {
+      if (this.renderer.getRenderTarget() !== null || !this.post.composer) this.renderer.render(this.scene, this.camera);
+      else this.post.render(this.time);
+    } finally { this.rig.after(); }
     this.releaseRetained();
   }
   resizeSnow(count) {
@@ -738,6 +795,8 @@ export class Engine {
         if (this.settings.automatic) {
           this.adaptive = adaptPerformance(this.adaptive, fps, this.pacer.targetFps(this.adaptive.fps), { ...this.settings, snow: this.fallingSnowEnabled() });
           this.setSnowDensity(this.adaptive.particles);
+          // Chaîne reconstruite seulement si sa structure change (voir PostPipeline.apply).
+          this.applyPost();
           this.resize();
         }
         this.measuredFps = fps;
@@ -750,6 +809,12 @@ export class Engine {
   // Une étape de simulation : feu, fumée, braises, lumières, vent, ciel et neige.
   advance(dt) {
     this.time += dt;
+    // Vent de l'instant, commun à la neige, aux arbres, au foyer, à la fumée et aux objets.
+    this.wind = windAt(this.time, this.settings.wind);
+    windUniforms.windGust.value = followWind(windUniforms.windGust.value, this.wind, dt);
+    windUniforms.windTravel.value = advanceTravel(windUniforms.windTravel.value, windUniforms.windGust.value, dt);
+    const live = this.live ??= { ...this.settings };
+    live.wind = this.wind;
     if (this.fireplace) {
       this.animateFireplace(dt);
       if (this.cabin) this.cabin.sky.material.uniforms.time.value = this.time;
@@ -758,12 +823,12 @@ export class Engine {
       this.forest.starMaterial.uniforms.time.value = this.time;
       this.forest.sky.material.uniforms.time.value = this.time;
       if (this.forest.clouds?.visible) this.forest.cloudMaterial.uniforms.time.value = this.time;
-      this.forest.animateTrees(this.time, this.settings.treeMotion ? this.settings.wind : 0);
-    } else if (this.treeScene && this.settings.lights) {
+      this.forest.animateTrees(this.time, this.settings.treeMotion ? this.wind : 0);
+    } else if (this.treeScene) {
       this.treeScene.animate(this.time, this.settings.lightAnimation, 1);
     }
-    this.reference?.animate(this.time, this.settings);
-    this.overlay?.animate(this.time, this.settings);
+    this.reference?.animate(this.time, live);
+    this.overlay?.animate(this.time, live);
     if (this.fallingSnowEnabled()) this.updateSnowMotion(dt);
     // Accumulation de la neige : recalculée au plus une fois par seconde (même schéma que les bougies).
     if (this.time - (this.snowDepthAt ?? -Infinity) >= 1 || this.time < (this.snowDepthAt ?? 0)) {
@@ -799,16 +864,21 @@ export class Engine {
     uniforms.shutter.value = this.baking ? 0 : Math.min(dt, 1 / 20) * .5;
   }
   animateFireplace(dt) {
-    this.combustion = firePulse(this.time);
+    // Une rafale sur le toit augmente le tirage : le feu ronfle un peu plus fort, et la pièce
+    // abritée ne laisse passer qu'une partie du vent jusqu'aux flammes.
+    const gust = Math.max(0, Math.abs(this.wind) - Math.abs(this.settings.wind));
+    this.combustion = firePulse(this.time) * (1 + .12 * Math.min(1, gust));
+    const draught = this.wind * .5;
+    this.fireMaterial.uniforms.wind.value = draught;
     this.fireMaterial.uniforms.time.value = this.time;
     // Précalcul : feu périodique de la durée de la boucle (raccord sans flammes dédoublées).
     this.fireMaterial.uniforms.loopPeriod.value = this.baking ? this.bakeLoopSeconds || 0 : 0;
     this.fireMaterial.uniforms.strength.value = this.settings.fireStrength * this.combustion;
     if (this.fireSimulation) {
-      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, this.settings.wind, !this.baking, !!this.lite);
+      this.fireSimulation.step(dt, this.time, this.settings.fireStrength * this.combustion, draught, !this.baking, !!this.lite);
       this.fireMaterial.uniforms.fluid.value = this.fireSimulation.texture;
     }
-    this.embers?.update(dt, this.settings.fireStrength * this.combustion, this.settings.wind);
+    this.embers?.update(dt, this.settings.fireStrength * this.combustion, draught);
     this.updateFireLighting();
     updateEmberGlow(this.emberMaterial, this.time);
     updateEmberGlow(this.burningLogs?.glow, this.time);
@@ -835,6 +905,12 @@ export class Engine {
   renderStill() {
     if (this.disposed || this.running || this.baking) return;
     try { this.render(); } catch (error) { console.error(error); }
+  }
+  // Rafale d'arrivées (des dizaines de textures à l'ouverture) : une seule image pour toutes, au lieu
+  // d'un rendu complet par fichier. Minuterie et non requestAnimationFrame : une fenêtre masquée la reçoit aussi.
+  renderStillSoon() {
+    if (this.running || this.stillTimer) return;
+    this.stillTimer = setTimeout(() => { this.stillTimer = null; this.renderStill(); }, 60);
   }
   setRunning(value) {
     const wasRunning = this.running;
@@ -982,6 +1058,14 @@ export class Engine {
     this.reportStats();
     this.render();
     this.syncPhotoPlayback();
+    this.releaseHiddenScene();
+  }
+  // Boucle affichée sans élément personnalisé par-dessus : la scène 3D quitte la mémoire vidéo.
+  releaseHiddenScene() {
+    if (this.editing || this.baking || hasOverlay(this.settings)) return;
+    releaseSceneGpu(this.scene);
+    this.post.setSize(1, 1, 1);
+    this.gpuReleased = true;
   }
   // Annulation demandée par l'utilisateur pendant le chargement d'une boucle : rendu temps réel, sans relancer le chargement.
   cancelPhotoLoad() {
@@ -1031,8 +1115,7 @@ export class Engine {
       return;
     }
     this.post.disposePasses();
-    this.post.apply(this.scene, this.camera, this.settings);
-    this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+    this.applyPost();
     this.resize(true);
     this.renderer.shadowMap.needsUpdate = true;
     if (!this.running) this.renderStill();
@@ -1096,6 +1179,8 @@ export class Engine {
   dispose() {
     this.disposed = true;
     clearTimeout(this.warmTimer);
+    clearTimeout(this.stillTimer);
+    this.rig.dispose();
     this.stopPhoto();
     this.running = false; this.cancelScheduled(); clearTimeout(this.stillTimer); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);

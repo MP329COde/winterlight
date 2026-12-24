@@ -570,9 +570,9 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     auroraMaterial.uniforms.secondary.value.set(auroraParams.secondary);
     auroraMaterial.uniforms.style.value = { curtains: 0, arc: 1, ribbons: 2 }[settings.auroraModel];
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
-    sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
+    sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, dawn: 0, day: 0, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
     fog.color.setHex(mood.fog);
-    auroraMaterial.uniforms.intensity.value = ({ night: .55, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
+    auroraMaterial.uniforms.intensity.value = ({ night: .55, dawn: 0, day: 0, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
     stars.visible = settings.stars && settings.skyMood === 'night';
     moonlight.color.setHex(mood.moonLight);
     moonlight.intensity = 1.6 * settings.moonLight * (settings.skyMood === 'night' ? 1 : .8);

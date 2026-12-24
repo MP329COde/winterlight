@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { t, translateTree } from './i18n.js';
 
 // Mode télé : affichage de l'aperçu sur un téléviseur (navigateur de la télé, Chromecast,
@@ -63,10 +64,10 @@ export function initTvMode() {
   const bar = document.createElement('div');
   bar.className = 'tv-bar';
   bar.innerHTML = `
-    <button type="button" class="tv-btn" data-tv="prev" aria-label="Scène précédente">◀ <span>Précédente</span></button>
-    <button type="button" class="tv-btn" data-tv="pause" aria-label="Pause ou reprise">⏯ <span>Pause</span></button>
-    <button type="button" class="tv-btn" data-tv="next" aria-label="Scène suivante">▶ <span>Suivante</span></button>
-    <button type="button" class="tv-btn" data-tv="mute" aria-pressed="false" aria-label="Couper ou rétablir le son">♪ <span>Son</span></button>
+    <button type="button" class="tv-btn" data-tv="prev" aria-label="Scène précédente">${icon('previous')} <span>Précédente</span></button>
+    <button type="button" class="tv-btn" data-tv="pause" aria-label="Pause ou reprise">${icon('playpause')} <span>Pause</span></button>
+    <button type="button" class="tv-btn" data-tv="next" aria-label="Scène suivante">${icon('next')} <span>Suivante</span></button>
+    <button type="button" class="tv-btn" data-tv="mute" aria-pressed="false" aria-label="Couper ou rétablir le son">${icon('audio')} <span>Son</span></button>
     <label class="tv-field"><span>Défilement</span><select data-tv="auto"><option value="off">Désactivé</option><option value="60">Toutes les 60 s</option></select></label>
     ${canCast ? '<button type="button" class="tv-btn" data-tv="cast">Diffuser sur la télé</button>' : ''}
     <button type="button" class="tv-btn" data-tv="help" aria-expanded="false" aria-controls="tv-help">Aide</button>

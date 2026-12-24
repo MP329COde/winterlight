@@ -1,0 +1,56 @@
+Annuler|Undo|Deshacer|Rückgängig|Annulla|Desfazer|撤销|元に戻す
+Rétablir|Redo|Rehacer|Wiederholen|Ripristina|Refazer|重做|やり直す
+Aperçu épinglé|Pinned preview|Vista previa fija|Angeheftete Vorschau|Anteprima fissata|Prévia fixada|固定预览|プレビューを固定
+Valeur d’origine|Default value|Valor original|Standardwert|Valore originale|Valor original|默认值|初期値
+Rechercher un réglage|Search settings|Buscar un ajuste|Einstellung suchen|Cerca un’impostazione|Buscar um ajuste|搜索设置|設定を検索
+indisponible pour cette scène|not available in this scene|no disponible en esta escena|in dieser Szene nicht verfügbar|non disponibile in questa scena|indisponível nesta cena|此场景不可用|このシーンでは利用できません
+Aucun réglage trouvé.|No setting found.|No se encontró ningún ajuste.|Keine Einstellung gefunden.|Nessuna impostazione trovata.|Nenhum ajuste encontrado.|未找到设置。|設定が見つかりません。
+Ambiance vivante|Living atmosphere|Ambiente vivo|Lebendige Stimmung|Atmosfera viva|Ambiente vivo|灵动氛围|生きた雰囲気
+Facultatif : tout est désactivé tant que vous ne l’activez pas.|Optional: everything stays off until you turn it on.|Opcional: todo está desactivado hasta que lo actives.|Optional: Alles bleibt aus, bis du es einschaltest.|Facoltativo: tutto resta disattivato finché non lo attivi.|Opcional: tudo fica desativado até você ativar.|可选：开启前全部保持关闭。|任意の機能です。オンにするまではすべてオフです。
+Suivre l’heure réelle|Follow the real time|Seguir la hora real|Echter Uhrzeit folgen|Segui l’ora reale|Seguir a hora real|跟随实际时间|実際の時刻に合わせる
+Aube, jour, crépuscule et nuit. Le jour, le rendu passe en temps réel et sollicite davantage l’ordinateur.|Dawn, day, dusk and night. During the day, rendering switches to real time and uses more of your computer.|Alba, día, atardecer y noche. De día, el renderizado pasa a tiempo real y exige más al ordenador.|Morgengrauen, Tag, Dämmerung und Nacht. Tagsüber wird in Echtzeit gerendert, was den Rechner stärker fordert.|Alba, giorno, crepuscolo e notte. Di giorno il rendering passa in tempo reale e impegna di più il computer.|Alvorada, dia, crepúsculo e noite. De dia, a renderização passa a tempo real e exige mais do computador.|黎明、白天、黄昏和夜晚。白天改为实时渲染，对电脑负担更大。|夜明け、昼、夕暮れ、夜。昼間はリアルタイム描画になり、パソコンの負荷が増えます。
+Fondu entre les scènes|Crossfade between scenes|Fundido entre escenas|Überblendung zwischen Szenen|Dissolvenza tra le scene|Transição suave entre cenas|场景淡入淡出|シーン間のフェード
+L’ancienne scène s’efface en douceur, rotation des favoris comprise.|The previous scene fades out gently, including during favorite rotation.|La escena anterior se desvanece suavemente, también en la rotación de favoritos.|Die alte Szene blendet sanft aus, auch beim Favoritenwechsel.|La scena precedente sfuma dolcemente, anche nella rotazione dei preferiti.|A cena anterior desaparece suavemente, inclusive na rotação de favoritos.|旧场景柔和淡出，收藏轮换时也适用。|前のシーンがやさしく消えます。お気に入りの切り替えにも適用されます。
+Traîneau dans le ciel|Sleigh in the sky|Trineo en el cielo|Schlitten am Himmel|Slitta nel cielo|Trenó no céu|天空中的雪橇|空を飛ぶそり
+Il traverse le ciel de temps en temps.|It crosses the sky now and then.|Cruza el cielo de vez en cuando.|Er zieht ab und zu über den Himmel.|Attraversa il cielo di tanto in tanto.|Cruza o céu de vez em quando.|偶尔划过天空。|ときどき空を横切ります。
+Renne à la fenêtre|Reindeer at the window|Reno en la ventana|Rentier am Fenster|Renna alla finestra|Rena na janela|窗外的驯鹿|窓辺のトナカイ
+Dans les scènes avec une fenêtre.|In scenes with a window.|En las escenas con ventana.|In Szenen mit Fenster.|Nelle scene con una finestra.|Nas cenas com janela.|仅限带窗户的场景。|窓のあるシーンで表示されます。
+Étoile filante|Shooting star|Estrella fugaz|Sternschnuppe|Stella cadente|Estrela cadente|流星|流れ星
+Un trait de lumière, très bref.|A very brief streak of light.|Un destello muy breve.|Ein sehr kurzer Lichtstreif.|Una scia di luce brevissima.|Um risco de luz muito breve.|一道转瞬即逝的光。|ほんの一瞬の光の筋。
+Fréquence des moments rares|How often rare moments happen|Frecuencia de los momentos especiales|Häufigkeit seltener Momente|Frequenza dei momenti rari|Frequência dos momentos raros|稀有瞬间频率|レアな瞬間の頻度
+Rare (toutes les 4 à 10 minutes)|Rare (every 4 to 10 minutes)|Raro (cada 4 a 10 minutos)|Selten (alle 4 bis 10 Minuten)|Raro (ogni 4-10 minuti)|Raro (a cada 4 a 10 minutos)|稀少（每 4–10 分钟）|まれ（4～10分ごと）
+De temps en temps (2 à 4 minutes)|Sometimes (2 to 4 minutes)|De vez en cuando (2 a 4 minutos)|Gelegentlich (2 bis 4 Minuten)|Ogni tanto (2-4 minuti)|De vez em quando (2 a 4 minutos)|偶尔（2–4 分钟）|ときどき（2～4分）
+Souvent (30 à 90 secondes)|Often (30 to 90 seconds)|A menudo (30 a 90 segundos)|Oft (30 bis 90 Sekunden)|Spesso (30-90 secondi)|Frequente (30 a 90 segundos)|经常（30–90 秒）|頻繁（30～90秒）
+Voir un aperçu|Preview|Ver una muestra|Vorschau ansehen|Guarda un’anteprima|Ver uma prévia|预览|プレビュー
+Aucun ciel visible dans cette scène.|No sky is visible in this scene.|No se ve el cielo en esta escena.|In dieser Szene ist kein Himmel sichtbar.|In questa scena non si vede il cielo.|Não há céu visível nesta cena.|此场景看不到天空。|このシーンには空が見えません。
+Aube|Dawn|Alba|Morgengrauen|Alba|Alvorada|黎明|夜明け
+Plein jour|Daytime|Pleno día|Heller Tag|Pieno giorno|Pleno dia|白天|昼間
+Ambiance facultative. Aucun son ne démarre sans votre action.|Optional ambience. No sound starts without your action.|Ambiente opcional. Ningún sonido empieza sin tu acción.|Optionale Klangkulisse. Kein Ton startet ohne dein Zutun.|Atmosfera facoltativa. Nessun suono parte senza il tuo intervento.|Ambiente opcional. Nenhum som começa sem sua ação.|可选氛围音。未经操作不会播放声音。|任意の環境音です。操作しない限り音は鳴りません。
+Origine des sons|Sound source|Origen de los sonidos|Klangquelle|Origine dei suoni|Origem dos sons|声音来源|音源
+Sons synthétiques|Synthetic sounds|Sonidos sintéticos|Synthetische Klänge|Suoni sintetici|Sons sintéticos|合成声音|合成音
+Enregistrements (domaine public)|Recordings (public domain)|Grabaciones (dominio público)|Aufnahmen (gemeinfrei)|Registrazioni (pubblico dominio)|Gravações (domínio público)|录音（公有领域）|録音（パブリックドメイン）
+Horloge|Clock|Reloj|Uhr|Orologio|Relógio|时钟|時計
+Tic-tac discret.|A quiet tick-tock.|Un tictac discreto.|Leises Ticktack.|Un discreto tic tac.|Um tique-taque discreto.|轻柔的滴答声。|静かなチクタク音。
+Musique|Music|Música|Musik|Musica|Música|音乐|音楽
+Morceaux de Noël libres de droits.|Royalty-free Christmas pieces.|Piezas navideñas libres de derechos.|Gemeinfreie Weihnachtsstücke.|Brani natalizi liberi da diritti.|Peças de Natal livres de direitos.|免版税圣诞曲目。|著作権フリーのクリスマス曲。
+Morceau|Track|Pieza|Stück|Brano|Faixa|曲目|曲
+Volume de l’horloge|Clock volume|Volumen del reloj|Uhrlautstärke|Volume dell’orologio|Volume do relógio|时钟音量|時計の音量
+Volume de la musique|Music volume|Volumen de la música|Musiklautstärke|Volume della musica|Volume da música|音乐音量|音楽の音量
+Son coupé.|Sound muted.|Sonido silenciado.|Ton stumm.|Audio disattivato.|Som silenciado.|已静音。|ミュートしました。
+Son rétabli.|Sound restored.|Sonido restablecido.|Ton wieder an.|Audio ripristinato.|Som restaurado.|已恢复声音。|音を戻しました。
+Raccourcis clavier|Keyboard shortcuts|Atajos de teclado|Tastenkürzel|Scorciatoie da tastiera|Atalhos de teclado|键盘快捷键|キーボードショートカット
+Cliquez un champ puis tapez la combinaison voulue.|Click a field, then press the combination you want.|Haz clic en un campo y pulsa la combinación deseada.|Klicke auf ein Feld und drücke die gewünschte Kombination.|Fai clic su un campo e premi la combinazione voluta.|Clique em um campo e pressione a combinação desejada.|点击输入框，然后按下所需组合键。|入力欄をクリックして、使いたいキーを押してください。
+Mettre en pause ou reprendre|Pause or resume|Pausar o reanudar|Anhalten oder fortsetzen|Metti in pausa o riprendi|Pausar ou retomar|暂停或继续|一時停止／再開
+Scène suivante|Next scene|Escena siguiente|Nächste Szene|Scena successiva|Próxima cena|下一个场景|次のシーン
+Couper ou rétablir le son|Mute or unmute|Silenciar o activar el sonido|Ton aus- oder einschalten|Disattiva o riattiva l’audio|Silenciar ou restaurar o som|静音或取消静音|ミュート切り替え
+Actifs dans toutes les applications|Active in all applications|Activos en todas las aplicaciones|In allen Programmen aktiv|Attive in tutte le applicazioni|Ativos em todos os aplicativos|在所有应用中生效|すべてのアプリで有効
+Les combinaisons choisies sont réservées à Winterlight tant que l’option est active.|The chosen combinations are reserved for Winterlight while this option is on.|Las combinaciones elegidas quedan reservadas para Winterlight mientras la opción esté activa.|Die gewählten Kombinationen sind für Winterlight reserviert, solange die Option aktiv ist.|Le combinazioni scelte sono riservate a Winterlight finché l’opzione è attiva.|As combinações escolhidas ficam reservadas ao Winterlight enquanto a opção estiver ativa.|开启此选项时，所选组合键由 Winterlight 独占。|この設定がオンの間、選んだキーは Winterlight 専用になります。
+Raccourci global refusé : {error}|Global shortcut rejected: {error}|Atajo global rechazado: {error}|Globales Tastenkürzel abgelehnt: {error}|Scorciatoia globale rifiutata: {error}|Atalho global recusado: {error}|全局快捷键被拒绝：{error}|グローバルショートカットを登録できません：{error}
+Cette combinaison est déjà utilisée.|This combination is already in use.|Esta combinación ya está en uso.|Diese Kombination wird bereits verwendet.|Questa combinazione è già in uso.|Esta combinação já está em uso.|该组合键已被使用。|このキーの組み合わせは使用中です。
+Le vent reste synthétique.|Wind stays synthetic.|El viento sigue siendo sintético.|Der Wind bleibt synthetisch.|Il vento resta sintetico.|O vento continua sintético.|风声仍为合成音。|風の音は合成のままです。
+Douce nuit|Silent Night|Noche de paz|Stille Nacht|Astro del ciel|Noite feliz|平安夜|きよしこの夜
+Vive le vent|Jingle Bells|Cascabeles|Jingle Bells|Jingle Bells|Bate o sino|铃儿响叮当|ジングルベル
+Nous vous souhaitons un joyeux Noël|We Wish You a Merry Christmas|Os deseamos feliz Navidad|We Wish You a Merry Christmas|Ti auguriamo buon Natale|Desejamos um Feliz Natal|祝你圣诞快乐|おめでとうクリスマス
+Feu qui crépite.|A crackling fire.|Fuego que crepita.|Knisterndes Feuer.|Fuoco scoppiettante.|Fogo crepitante.|噼啪作响的炉火。|ぱちぱちと燃える火。
+Souffle d’hiver.|Winter wind.|Viento de invierno.|Winterwind.|Soffio d’inverno.|Sopro de inverno.|冬日风声。|冬の風。
+Brise et oiseaux, en sourdine.|A soft breeze and birds.|Brisa y pájaros, en voz baja.|Leise Brise und Vögel.|Brezza e uccelli, in sordina.|Brisa e pássaros, ao fundo.|轻柔的微风与鸟鸣。|そよ風と鳥の声。

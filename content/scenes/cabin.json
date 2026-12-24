@@ -1,0 +1,139 @@
+{
+  "format": 1,
+  "id": "cabin",
+  "base": "cabin",
+  "label": {
+    "fr": "Chalet au coin du feu"
+  },
+  "elements": [
+    {
+      "id": "chaussette-1",
+      "type": "stocking",
+      "position": [
+        -1.45,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#8f1620",
+        "cuffColor": "#fff6e6",
+        "pattern": "striped"
+      },
+      "name": "Chaussette 1"
+    },
+    {
+      "id": "chaussette-2",
+      "type": "stocking",
+      "position": [
+        -0.82,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#1f4634",
+        "cuffColor": "#fff6e6",
+        "pattern": "flake"
+      },
+      "name": "Chaussette 2"
+    },
+    {
+      "id": "chaussette-3",
+      "type": "stocking",
+      "position": [
+        0.82,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#1b2a55",
+        "cuffColor": "#fff6e6",
+        "pattern": "dotted"
+      },
+      "name": "Chaussette 3"
+    },
+    {
+      "id": "chaussette-4",
+      "type": "stocking",
+      "position": [
+        1.45,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#8f1620",
+        "cuffColor": "#fff6e6",
+        "pattern": "plain"
+      },
+      "name": "Chaussette 4"
+    },
+    {
+      "id": "casse-noisette",
+      "type": "nutcracker",
+      "position": [
+        2.0,
+        0,
+        -1.25
+      ],
+      "rotation": [
+        0,
+        -12,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.1,
+        "coatColor": "#a5141f",
+        "hatColor": "#17161a"
+      },
+      "name": "Casse-noisette"
+    }
+  ]
+}

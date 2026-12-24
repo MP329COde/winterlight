@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snowDepthUniforms } from './snow-accumulation.js';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { foliageShading } from './surface-detail.js';
@@ -331,7 +332,7 @@ function crownShell(model, quality) {
         // Silhouette irrégulière : étages plus ou moins longs, d'un côté à l'autre.
         const ragged = 1 + .1 * Math.sin(r * 1.9 + phase + p * 2.1) + .06 * Math.sin(r * 4.3 + phase * 1.7 + face);
         // De près (medium, high), la coque reste sous les rameaux, qui dessinent seuls le contour.
-        const half = Math.max(crown.at(Math.max(t, crown.base)) * ({ low: 1.12, medium: 1.04, high: .98, close: .84 }[quality]) * (r === rows ? 1 : ragged), .004);
+        const half = Math.max(crown.at(Math.max(t, crown.base)) * ({ low: 1.12, medium: 1.04, high: .98, close: .66 }[quality]) * (r === rows ? 1 : ragged), .004);
         const tv = lo + (hi - lo) * (v + wave / (waves * 6.283) * Math.sin(v * waves * 6.283 + shift));
         for (const u of [0, .5, 1]) {
           const x = (u * 2 - 1) * half;
@@ -384,8 +385,10 @@ export function createConiferGeometry(model, quality = 'medium', { crownOnly = f
 function buildConiferGeometry(model, quality, { crownOnly }) {
   // La couronne opaque porte la masse : les rameaux ne dessinent plus que les pointes et le relief.
   // close : gros plan (aperçu de l'atelier), jamais instancié en forêt.
-  const budget = { low: 120, medium: 330, high: 720, close: 1600 }[quality];
+  const budget = { low: 120, medium: 330, high: 720, close: 2400 }[quality];
   const card = createCardGeometry(quality === 'high' || quality === 'close');
+  // Gros plan : la coque est resserrée (voir crownShell), les rameaux élargis portent seuls le volume.
+  if (quality === 'close') card.scale(1.55, 1.12, 1.55);
   const foliage = [], deposits = [], branches = [];
   // Rameaux ouverts (sans bouchons) : invisibles à distance, ils doublaient le coût des arbres extérieurs.
   const twig = new THREE.CylinderGeometry(.65, 1, 1, quality === 'high' || quality === 'close' ? 5 : 3, 1, true).translate(0, .5, 0);
@@ -465,6 +468,21 @@ function buildConiferGeometry(model, quality, { crownOnly }) {
   return geometry;
 }
 
+// Charge de neige : les rameaux ploient, d'autant plus qu'ils sont longs (flexion ∝ portée²) et que
+// le manteau est épais ; ils se redressent quand la neige fond. Géométrie unitaire (y = hauteur).
+function snowLoad(material) {
+  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey.call(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    shader.uniforms.wlLoad = snowDepthUniforms.snowThickness;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float wlLoad;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.y -= min(wlLoad, 2.) * min(dot(transformed.xz, transformed.xz), .09) * .55;`);
+  };
+  material.customProgramCacheKey = () => `${previousKey}|snow-load`;
+}
+
 export function createConiferForest({ textures, stands, throughWindow = false, viewerX = 0, viewerZ = 8, hidden = null }) {
   const speciesMaterials = new Map();
   function materialsFor(species) {
@@ -530,6 +548,21 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
               vec3 wlSnow = diffuseColor.rgb * vec3(.8, .85, .93) * (1. + .14 * wlTop - .4 * wlLip);
               diffuseColor.rgb = mix(diffuseColor.rgb, wlSnow, wlSnowCover);
             }
+            // Les bandes peintes sont rompues en paquets (bruit en espace monde, propre à chaque arbre) :
+            // la neige tient inégalement, des rameaux se sont délestés, d'autres sont chargés.
+            float wlPack = wlFNoise(wlFoliagePos * 7.) * .6 + wlFNoise(wlFoliagePos * 23.) * .4;
+            float wlBare = wlSnowCover * (1. - smoothstep(.3, .52, wlPack + (min(snowThickness, 2.) - 1.) * .28));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .035, .028) * (.6 + wlPack), wlBare);
+            wlSnowCover *= 1. - wlBare;
+            // Manteau épais : les coussins débordent sous leur rameau et se rejoignent.
+            float wlExtra = max(0., snowThickness - 1.);
+            if (wlExtra > .01) {
+              vec4 wlUp = textureGrad(map, vMapUv + vec2(0., wlDv * (1. + 3. * wlExtra)), wlGx, wlGy);
+              float wlHang = smoothstep(.2, .45, dot(wlUp.rgb, vec3(.333))) * step(.3, wlUp.a)
+                * smoothstep(.25, .6, wlPack) * (1. - wlSnowCover) * min(1., wlExtra * 1.6);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .66, .78) * (.85 + .3 * wlPack), wlHang);
+              wlSnowCover = max(wlSnowCover, wlHang);
+            }
           #endif
           // Neige peinte de la ramure : à faible couverture, les rameaux restent presque nus (vert sombre).
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.5, .66, .56), (1. - snowCoverage) * wlSnowCover * .8);
@@ -542,10 +575,13 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
             outgoingLight += smoothstep(.995, 1., wlH) * wlSnowCover * reflectedLight.directDiffuse * 5.;
           }
           #include <opaque_fragment>`);
+        shader.uniforms.snowThickness = snowDepthUniforms.snowThickness;
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float snowThickness;');
         crownHook(shader, renderer);
       };
       const crownKey = materials.crown.customProgramCacheKey;
       materials.crown.customProgramCacheKey = () => `${crownKey()}|untinted-snow-v2|gaps`;
+      for (const material of [materials.needles, materials.snow, materials.crown]) snowLoad(material);
       speciesMaterials.set(species, materials);
     }
     return speciesMaterials.get(species);
@@ -615,8 +651,9 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       for (let i = 0; i < matrices.length; i += 16) {
         const phase = matrices[i + 12] * .3 + matrices[i + 14] * .18;
         const gust = wind ? Math.sin(time * .7 + phase) + .25 * Math.sin(time * 1.13 + phase * 1.7) : 0;
-        // Cisaillement de l'axe vertical : la base reste plantée, la cime oscille.
-        const sway = wind ? wind * .032 * matrices[i + 5] * gust : 0;
+        // Cisaillement de l'axe vertical : la base reste plantée ; la cime plie sous le vent et
+        // oscille autour de cette position penchée.
+        const sway = wind ? wind * .022 * matrices[i + 5] * (.7 + .8 * gust) : 0;
         matrices[i + 4] = mesh.userData.lean[i / 8] + sway;
         matrices[i + 6] = mesh.userData.lean[i / 8 + 1] + sway * .25;
       }

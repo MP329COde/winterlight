@@ -1,9 +1,10 @@
+import { join, resolve as systemPath } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BAKE_PRESETS, accumulate, aspectMatches, bakeKey, bakeSize, createManifest, jitterOffsets, loopBlend,
   parseCatalog, parseShard, photographicSettings, pickVariant, rawFrameCount, resolve, settingsDistance, shardItems,
-  shutterTimes, validManifest, visualKey, visualSettings } from '../src/photo-bake.js';
+  localLoopFresh, sceneStamp, shutterTimes, validManifest, visualKey, visualSettings } from '../src/photo-bake.js';
 import { SCENES, defaults, validateSettings } from '../src/settings.js';
 import { referenceScenes } from '../src/reference-scenes.js';
 import { servePath } from '../vite.config.js';
@@ -177,7 +178,18 @@ test('l’application diffuse la boucle exacte, sinon la plus proche de la même
 });
 
 test('le serveur de développement ne sert que le dossier des boucles', () => {
-  assert.equal(servePath('/r/baked', '/baked/tree/loop.mp4'), '/r/baked/tree/loop.mp4');
-  assert.equal(servePath('/r/baked', '/baked/index.json?v=1'), '/r/baked/index.json');
-  for (const bad of ['/baked/../package.json', '/baked/%2e%2e/x', '/baked/.frames-tree/frame-0000.png', '/baked/a b']) assert.equal(servePath('/r/baked', bad), null, bad);
+  const root = systemPath('/r/baked'); // chemins du système : sous Windows, lecteur et « \\ »
+  assert.equal(servePath(root, '/baked/tree/loop.mp4'), join(root, 'tree/loop.mp4'));
+  assert.equal(servePath(root, '/baked/index.json?v=1'), join(root, 'index.json'));
+  for (const bad of ['/baked/../package.json', '/baked/%2e%2e/x', '/baked/.frames-tree/frame-0000.png', '/baked/a b']) assert.equal(servePath(root, bad), null, bad);
+});
+
+test('une boucle rendue dans l’application est périmée quand le moteur ou la scène change', () => {
+  const scene = { id: 'a', elements: [] };
+  const manifest = { codeHash: 'aaaa', sceneHash: sceneStamp(scene) };
+  assert.equal(localLoopFresh(manifest, { codeHash: 'aaaa', scene }), true);
+  assert.equal(localLoopFresh(manifest, { codeHash: 'bbbb', scene }), false);
+  assert.equal(localLoopFresh(manifest, { codeHash: 'aaaa', scene: { ...scene, camera: {} } }), false);
+  assert.equal(localLoopFresh({ codeHash: null }, { codeHash: 'aaaa', scene }), false);
+  assert.equal(localLoopFresh(manifest, { codeHash: null, scene }), true);
 });

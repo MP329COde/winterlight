@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WIND_LIMIT, windUniforms } from './wind.js';
 
 // ── Horloge de la vie des scènes ─────────────────────────────────────────────────────────
 // Un uniforme partagé par tous les éléments animés d'une scène. Le moteur le synchronise sur son
@@ -34,7 +35,7 @@ export function onSceneRender(scene, anchor, callback) {
 // fract(temps / durée + graine). Il monte en ralentissant, s'élargit, dérive avec le vent et
 // s'enroule (tourbillons), puis s'efface. Aucun tampon n'est réécrit après la construction.
 const plumeVertex = `
-  uniform float time, life, rise, spread, sizeStart, sizeEnd, curl, viewportHeight;
+  uniform float time, life, rise, spread, sizeStart, sizeEnd, curl, viewportHeight, windGust, windResponse;
   uniform vec3 drift;
   attribute float seed;
   varying float vAlpha, vSeed;
@@ -49,7 +50,7 @@ const plumeVertex = `
     float wide = spread * sqrt(age) * (.35 + .65 * r);
     float swirl = curl * age * sin(time * .7 + seed * 40. + age * 9.);
     vec3 p = position + vec3(cos(a) * wide + swirl, up, sin(a) * wide * .6 + .5 * swirl)
-      + drift * age * age;
+      + (drift + vec3(windGust * windResponse, 0., 0.)) * age * age;
     vec4 mvPosition = modelViewMatrix * vec4(p, 1.);
     gl_Position = projectionMatrix * mvPosition;
     float size = mix(sizeStart, sizeEnd, sqrt(age)) * (.7 + .6 * h1(seed * 3.1));
@@ -77,19 +78,21 @@ const plumeFragment = `
 
 const viewport = new THREE.Vector4();
 export function createPlume({ time, count = 32, life = 8, rise = 5, spread = 1.2, sizeStart = .3, sizeEnd = 2,
-  curl = .3, drift = [1, 0, 0], color = 0x8090a8, opacity = .35, fog = true, name = 'plume' }) {
+  curl = .3, drift = [1, 0, 0], color = 0x8090a8, opacity = .35, fog = true, name = 'plume', windResponse = 0 }) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   const seeds = new Float32Array(count);
   for (let i = 0; i < count; i++) seeds[i] = (i + .5) / count + .37 * Math.sin(i * 12.9898) * .5 / count;
   geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, rise / 2, 0), rise + spread + Math.hypot(...drift) + sizeEnd);
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, rise / 2, 0), rise + spread + Math.hypot(...drift) + windResponse * WIND_LIMIT + sizeEnd);
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     life: { value: life }, rise: { value: rise }, spread: { value: spread }, sizeStart: { value: sizeStart },
     sizeEnd: { value: sizeEnd }, curl: { value: curl }, drift: { value: new THREE.Vector3(...drift) },
-    color: { value: new THREE.Color(color) }, opacity: { value: opacity }, viewportHeight: { value: 720 }
+    color: { value: new THREE.Color(color) }, opacity: { value: opacity }, viewportHeight: { value: 720 },
+    windResponse: { value: windResponse }
   }]);
   uniforms.time = time; // partagé, jamais cloné
+  uniforms.windGust = windUniforms.windGust;
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader: plumeVertex, fragmentShader: plumeFragment,
     transparent: true, depthWrite: false, fog
@@ -115,7 +118,7 @@ export function createSteam(time, { scale = 1, opacity = .08, color = 0xfff1e0 }
 // Fumée de cheminée vue de loin, éclairée par la lune.
 export function createChimneySmoke(time, { scale = 1, opacity = .3, color = 0x76839a, drift = [1.6, .2, -.3] } = {}) {
   return createPlume({ time, count: 34, life: 11, rise: 4.5 * scale, spread: .7 * scale, sizeStart: .35 * scale,
-    sizeEnd: 2.2 * scale, curl: .35 * scale, drift: drift.map(v => v * scale), color, opacity, name: 'chimney-smoke' });
+    sizeEnd: 2.2 * scale, curl: .35 * scale, drift: drift.map(v => v * scale), color, opacity, name: 'chimney-smoke', windResponse: 2.6 * scale });
 }
 
 // Vapeur d'une tasse au fil du temps (réglage « cocoaSteam ») : « realistic », une tasse est

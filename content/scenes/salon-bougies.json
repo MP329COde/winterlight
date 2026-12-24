@@ -246,6 +246,35 @@
         "glow": 1.2
       },
       "name": "lanterne"
+    },
+    {
+      "id": "lumiere-piece",
+      "type": "light",
+      "position": [
+        -1.277,
+        5.164,
+        7.695
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 150,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": true
+      },
+      "name": "Lumière de la pièce"
     }
   ]
 }

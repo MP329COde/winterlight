@@ -2,16 +2,32 @@
 // éléments ajoutés (sapins, cadeaux, bougies, lumières, formes, modèles glTF), objets de
 // base masqués ou déplacés, et studio vide pour les fonds créés de zéro.
 import * as THREE from 'three';
+import { namedMaterial, namedUv } from './pbr-assets.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createGifts } from './christmas-tree-scene.js';
 import { createConiferForest } from './conifer.js';
+import { createParticles, flickerLevel, fxUpdater, setEffectsDetail } from './motion-fx.js';
+import { liteRendering } from './settings.js';
 import { TREE_MODELS } from './tree-models.js';
 import { ELEMENT_TYPES } from './scene-data.js';
-import { buildSnowTracks } from './snow-tracks.js';
+import { buildSnowTracks, layoutTracks, reliefSampler } from './snow-tracks.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { snowDepthUniforms, snowRise } from './snow-accumulation.js';
+import { enhanceMaterial } from './materials.js';
+import { addSnowSurfaceDetail } from './snow-ground.js';
+import { heightBelow, indexable } from './height-index.js';
+import { mergeElement } from './element-merge.js';
 import { propBuilders } from './props.js';
+import { flameGeometry } from './props-kit.js';
+import { buildNutcracker, buildStocking, buildStringLights, buildWreath } from './props-festive.js';
+import { buildFence, buildStreetlamp } from './props-village.js';
+import { buildCampfire } from './props-winter-campfire.js';
+import { buildTimber } from './props-structure.js';
+import { buildBench, buildBrazier, buildCandyCane, buildLightStar, buildMailbox } from './props-outdoor.js';
 
+// Calque de caméra des repères cliquables : masqués avec les autres aides (aperçu, captures).
+export const HELPER_LAYER = 7;
 const OVERLAY = 'scene-overlay';
 
 // Modèles livrés : inclus dans le build par Vite. En développement (éditeur), un modèle
@@ -69,9 +85,36 @@ function shadows(object, cast = true) {
 const isInterior = id => TREE_MODELS.some(model => model.id === id && model.interior);
 
 // Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
-const builders = {
-  tracks: spec => buildSnowTracks(spec),
+// Types jamais fusionnés : lumières, primitives, modèles importés, cadeaux, conifères et sapins (pièces nommées ou animées).
+const MERGE_EXCLUDED = new Set(['light', 'primitive', 'model', 'gift', 'conifer', 'tree']);
+
+export const builders = {
+  // Traces : le givre des empreintes scintille.
+  tracks: spec => {
+    const track = buildSnowTracks(spec);
+    const prints = layoutTracks(spec.params).prints.filter((_, i, all) => i % Math.max(1, Math.ceil(all.length / 60)) === 0);
+    const glints = createParticles('glint', prints.map(print => [print.x, .015, print.z]), { color: 0xdfeaff, boost: 1.8, size: .045 });
+    track.object.add(glints);
+    return {
+      ...track,
+      animate: fxUpdater(glints),
+      place(holder, surfaceAt) {
+        track.place(holder, surfaceAt);
+        const at = glints.geometry.attributes.position;
+        const heightAt = reliefSampler(holder, new THREE.Box3().setFromBufferAttribute(at), surfaceAt);
+        for (let i = 0; i < at.count; i++) at.setY(i, heightAt(at.getX(i), at.getZ(i)) + .015);
+        at.needsUpdate = true;
+      },
+      dispose() { glints.geometry.dispose(); glints.material.dispose(); glints.removeFromParent(); track.dispose(); }
+    };
+  },
   ...propBuilders,
+  candycane: buildCandyCane, lightstar: buildLightStar, 
+  mailbox: buildMailbox, bench: buildBench, brazier: buildBrazier, 
+  wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
+  campfire: buildCampfire,
+  streetlamp: buildStreetlamp, fence: buildFence,
+  timber: buildTimber, 
   tree(spec, { textures, settings }) {
     const p = spec.params;
     const model = isInterior(p.model) ? p.model : 'nordmann';
@@ -87,19 +130,31 @@ const builders = {
     };
   },
   // Conifère naturel (élément « conifer ») : un arbre de la forêt, à l'espèce et à la hauteur demandées.
-  conifer(spec, { textures }) {
+  // Posé à la main, il est vu de près : un cran de détail au-dessus des arbres du paysage, sans quoi sa
+  // couronne se lit comme quelques plans de carton.
+  conifer(spec, { textures, settings }) {
     const p = spec.params;
-    const forest = createConiferForest({ textures, stands: [{ quality: 'medium', trees: [
+    const quality = { low: 'medium', medium: 'high' }[settings?.treeQuality] ?? 'close';
+    const forest = createConiferForest({ textures, stands: [{ quality, foreground: true, trees: [
       { x: 0, y: 0, z: 0, scale: p.height / 3.6, rotation: 0, seed: 1, model: p.model }] }] });
     const group = new THREE.Group();
     group.add(...forest.meshes);
-    return { object: group, dispose: () => forest.dispose() };
+    return {
+      object: group,
+      animate: (time, s) => forest.animateTrees(time, s?.treeMotion === false ? 0 : s?.wind ?? 0),
+      dispose: () => forest.dispose()
+    };
   },
   gift(spec, { textures }) {
     const p = spec.params;
     const gifts = createGifts(textures, [[0, 0, p.width, p.height, p.depth, 0, p.paper]]);
     gifts.setModel(p.style);
-    return { object: gifts, dispose: () => disposeObject(gifts) };
+    const object = new THREE.Group();
+    const glints = createParticles('glint', [[-.5, .9, .5], [0, 1.05, 0], [.5, .6, .52], [.2, .35, .52], [-.3, .2, .52]]
+      .map(([x, y, z]) => [x * p.width, y * p.height, z * p.depth]), { color: 0xfff0c8, boost: 2, size: .07 });
+    object.add(gifts, glints);
+    const update = fxUpdater(glints);
+    return { object, animate: update, dispose: () => disposeObject(object) };
   },
   candle(spec) {
     const p = spec.params;
@@ -111,17 +166,21 @@ const builders = {
     wick.position.y = p.height + .011; group.add(wick);
     const flameMaterial = new THREE.MeshBasicMaterial({ color: tmpColor.setRGB(1, .62, .26).multiplyScalar(6).clone(), transparent: true,
       opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(.012, 20, 14).scale(1, 2.6, 1).translate(0, .03, 0), flameMaterial);
+    const flame = new THREE.Mesh(flameGeometry(.012, .064).translate(0, -.002, 0), flameMaterial);
     flame.position.y = p.height + .008; group.add(flame);
     const light = new THREE.PointLight(0xffa04a, .6 * p.flame, 3.5, 2);
     light.position.y = p.height + .06; group.add(light);
     flame.visible = light.visible = p.lit;
+    const halo = createParticles('halo', [[0, p.height + .04, 0]], { color: 0xff9a40, boost: 1.4, size: .2 * (.4 + .6 * p.flame), opacity: .4 });
+    if (p.lit) group.add(halo);
+    const update = fxUpdater(group);
     return {
       object: group,
-      animate(time) {
+      animate(time, s) {
         if (!p.lit) return;
-        const seed = spec.id.length * 1.7;
-        const flicker = .9 + .06 * Math.sin(time * 7.3 + seed) + .04 * Math.sin(time * 17.1 + seed * 2);
+        update(time);
+        const seed = spec.id.length * 1.7, flicker = flickerLevel(time, seed);
+        flame.rotation.z = .05 * Math.sin(time * 2.1 + seed) - (s?.wind ?? 0) * .08;
         flame.scale.set(.92 + .08 * flicker, flicker, .92 + .08 * flicker);
         light.intensity = .6 * p.flame * flicker;
       },
@@ -136,50 +195,105 @@ const builders = {
       ? new THREE.SpotLight(color, p.intensity, p.distance, p.angle, p.penumbra, 2)
       : new THREE.PointLight(color, p.intensity, p.distance, 2);
     light.castShadow = p.castShadow;
-    light.shadow.bias = -.0005;
+    // Portée et biais accordés (ombres au contact), pénombre large : une petite lampe n'a pas de bord net.
+    light.shadow.camera.near = .1; light.shadow.camera.far = p.distance > 0 ? p.distance : 60;
+    light.shadow.bias = -.0006; light.shadow.normalBias = .03; light.shadow.radius = 3;
     group.add(light);
     if (light.isSpotLight) {
       // Le projecteur éclaire vers le bas de son repère : on l'oriente avec la rotation de l'élément.
       light.target.position.set(0, -1, 0); group.add(light.target);
     }
-    return { object: group, light, dispose: () => disposeObject(group) };
+    return {
+      object: group, light,
+      animate(time) {
+        if (p.motion === 'flicker') light.intensity = p.intensity * (1 + 2.2 * (flickerLevel(time, spec.id.length) - .9));
+        else if (p.motion === 'pulse') light.intensity = p.intensity * (.7 + .3 * Math.sin(time * 1.6));
+      },
+      dispose: () => disposeObject(group)
+    };
   },
   primitive(spec, { textures }) {
     const p = spec.params;
     const mesh = new THREE.Mesh(primitiveGeometry(p.shape), buildMaterial(p, textures));
-    mesh.castShadow = p.castShadow; mesh.receiveShadow = true;
-    return { object: mesh, dispose: () => disposeObject(mesh) };
+    // Les ombres sont figées : un objet en mouvement n'en projette pas.
+    mesh.castShadow = p.castShadow && p.motion === 'none'; mesh.receiveShadow = true;
+    return { object: mesh, animate: time => moveObject(mesh, p, time), dispose: () => disposeObject(mesh) };
   },
   model(spec, context) {
     const p = spec.params;
     const group = new THREE.Group();
-    let material = null, disposed = false, shared = new Set();
+    let material = null, dyed = [], mixer = null, axis = null, disposed = false, shared = new Set();
     const url = modelUrl(spec.model);
     const loading = url ? context.loadModel(url) : Promise.reject(new Error(`Modèle introuvable : ${spec.model}`));
     const settle = loading.then(gltf => {
       if (disposed) return;
-      const clone = gltf.scene.clone(true);
+      const clone = cloneSkinned(gltf.scene);
+      // Animations du fichier : toutes jouées en boucle, au temps de la scène.
+      if (gltf.animations.length) {
+        mixer = new THREE.AnimationMixer(clone);
+        gltf.animations.forEach(clip => mixer.clipAction(clip).play());
+      }
       clone.traverse(child => {
         if (!child.isMesh) return;
         shared.add(child.geometry);
         (Array.isArray(child.material) ? child.material : [child.material]).forEach(m => shared.add(m));
       });
+      // Matières photographiques demandées par leur nom (maisons reconstruites d'une photo).
+      const named = new Map(), own = [];
+      clone.traverse(child => {
+        if (!child.isMesh || Array.isArray(child.material)) return;
+        const source = child.material.name;
+        if (!named.has(source)) { const made = namedMaterial(context, source); named.set(source, made); if (made) own.push(made.material); }
+        const found = named.get(source);
+        if (found) { namedUv(child.geometry, found); child.material = found.material; }
+      });
+      dyed = own;
+      // Textures vues de biais (sols, murs) : filtrage anisotrope contre le moiré.
+      clone.traverse(child => { for (const m of [child.material ?? []].flat()) for (const map of [m.map, m.normalMap]) if (map) map.anisotropy = 8; });
       if (p.overrideMaterial) {
         material = buildMaterial(p, context.textures);
         clone.traverse(child => { if (child.isMesh) child.material = material; });
       }
-      shadows(clone, p.castShadow);
-      group.add(clone);
+      shadows(clone, p.castShadow && p.motion === 'none' && !mixer);
+      // Le mouvement pivote au milieu de la base du modèle, même si son origine est ailleurs.
+      const bounds = new THREE.Box3().setFromObject(clone);
+      axis = new THREE.Group();
+      if (!bounds.isEmpty()) bounds.getCenter(axis.position).setY(bounds.min.y);
+      const inner = new THREE.Group(); inner.position.copy(axis.position).negate(); inner.add(clone);
+      axis.add(inner); group.add(axis);
+      axis.userData.base = axis.position.y;
       context.onLoad?.();
     }).catch(error => { if (!disposed) context.onError?.(`Modèle 3D « ${spec.model} » illisible : ${error.message}`); });
     context.textures.pending?.add(settle);
     settle.finally(() => context.textures.pending?.delete(settle));
     return {
       object: group, ready: settle,
-      dispose() { disposed = true; disposeObject(group, shared); material?.dispose(); }
+      animate(time) {
+        mixer?.setTime(time * p.motionSpeed);
+        if (axis) moveObject(axis, p, time, axis.userData.base);
+      },
+      dispose() { disposed = true; disposeObject(group, shared); material?.dispose(); dyed.forEach(m => m.dispose()); }
     };
   }
 };
+
+// Mouvement facultatif (formes et modèles) : appliqué à l'objet, le repère de l'élément reste fixe.
+export function moveObject(object, { motion, motionSpeed, motionAmount = 1 }, time, base = 0) {
+  const t = time * motionSpeed, k = motionAmount;
+  const home = object.userData.home ??= { x: object.position.x, z: object.position.z };
+  if (motion === 'spin') object.rotation.y = t * .8;
+  else if (motion === 'float') object.position.y = base + (.12 + .1 * Math.sin(t * 1.5)) * k;
+  else if (motion === 'sway') object.rotation.z = .1 * k * Math.sin(t * 1.8);
+  else if (motion === 'pulse') object.scale.setScalar(1 + .06 * k * Math.sin(t * 2.2));
+  else if (motion === 'swing') object.rotation.x = .25 * k * Math.sin(t * 2);
+  else if (motion === 'bounce') object.position.y = base + .25 * k * Math.abs(Math.sin(t * 2.4));
+  else if (motion === 'drift') object.position.x = home.x + .4 * k * Math.sin(t * .7);
+  else if (motion === 'orbit') {
+    object.position.x = home.x + .5 * k * Math.sin(t * .8);
+    object.position.z = home.z + .5 * k * Math.cos(t * .8);
+    object.rotation.y = t * .8 + Math.PI / 2;
+  }
+}
 
 function applyTransform(object, spec) {
   object.position.fromArray(spec.position);
@@ -305,14 +419,23 @@ export function surfaceHit(scene, x, z, fromY = 50, skip = null) {
   if (!candidates.length) return null;
   surfaceRay.set(origin.set(x, fromY, z), down);
   surfaceRay.far = 200;
-  for (const hit of surfaceRay.intersectObjects(candidates, false)) {
+  // Grands maillages (sol, relief) : index par cases ; les autres au lancer de rayon.
+  let found = null;
+  const small = candidates.filter(object => {
+    if (!indexable(object)) return true;
+    const y = heightBelow(object, x, z, fromY);
+    if (y !== null && (!found || y > found.y)) found = { y, snow: !!object.material.userData?.snowSurface };
+    return false;
+  });
+  for (const hit of surfaceRay.intersectObjects(small, false)) {
     const normal = hit.face?.normal?.clone().transformDirection(hit.object.matrixWorld);
     if (!normal || Math.abs(normal.y) > .45) {
       const material = Array.isArray(hit.object.material) ? hit.object.material[0] : hit.object.material;
+      if (found && found.y >= hit.point.y) return found;
       return { y: hit.point.y, snow: !!material?.userData?.snowSurface };
     }
   }
-  return null;
+  return found;
 }
 export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
   return surfaceHit(scene, x, z, fromY, skip)?.y ?? null;
@@ -323,7 +446,8 @@ export function createEmptyBase(scene, { textures }) {
   const group = new THREE.Group(); group.name = 'studio';
   const snow = textures.pbr('snow', {}, [18, 18]);
   const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 96).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ ...snow, color: 0xe8eef6, roughness: .9 }));
+    // Même neige que la forêt ; sol fixe (rise: false) : les chalets de la bibliothèque y sont posés à y = 0.
+    addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({ ...snow, color: 0xe8eef6, roughness: .9 }), { glints: 1 }), { rise: false }));
   ground.name = 'studio-ground'; ground.receiveShadow = true; group.add(ground);
   const sky = new THREE.HemisphereLight(0x9fb4d8, 0x2a2e36, .55); sky.name = 'studio-sky'; group.add(sky);
   const key = new THREE.DirectionalLight(0xc7d6ff, 1.4);
@@ -359,6 +483,9 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     // Copie : le document de l'éditeur est modifié en place avant d'être revalidé.
     spec = structuredClone(spec);
     const built = builders[spec.type](spec, context);
+    // Hors éditeur, les pièces immobiles d'un élément sont fusionnées (moins d'appels de dessin) ;
+    // dans l'éditeur, chaque pièce reste sélectionnable. Les éléments à repositionnement ou à chargement différé sont exclus.
+    if (!editor && !built.place && !built.apply && !built.ready && !MERGE_EXCLUDED.has(spec.type)) mergeElement(built, { settings: current });
     const holder = new THREE.Group();
     holder.name = `element:${spec.id}`;
     holder.userData.elementId = spec.id;
@@ -369,15 +496,21 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       // Repère cliquable dans l'éditeur (une lumière n'a pas de surface).
       const marker = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12),
         new THREE.MeshBasicMaterial({ color: srgb(spec.params.color), toneMapped: false }));
-      marker.userData.editorHelper = true; holder.add(marker);
+      marker.userData.editorHelper = true; marker.layers.set(HELPER_LAYER); holder.add(marker);
     }
     holder.visible = !spec.hidden;
     root.add(holder);
     const item = { spec, holder, built };
     items.set(spec.id, item);
     built.apply?.(current);
+    applyEffects(item, current);
     place(item);
     return item;
+  }
+
+  // Rendu allégé (télé, téléphone) : effets réduits (voir setEffectsDetail), mouvements conservés.
+  function applyEffects(item, next) {
+    setEffectsDetail(item.holder, liteRendering(next ?? {}));
   }
 
   // Éléments posés sur le relief (traces dans la neige, congères) : recalés après chaque déplacement.
@@ -420,16 +553,45 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     original.hidden = false;
   }
 
+  const tinted = [];
+  function untint() {
+    for (const [mesh, material, copy] of tinted.reverse()) { if (mesh.material === copy) mesh.material = material; copy.dispose(); }
+    tinted.length = 0;
+  }
+
   function applyBase(next) {
     data = next ?? data;
     // Rétablit d'abord les objets modifiés auparavant, puis applique l'état demandé.
     for (const [object, original] of touched) restore(object, original);
+    untint();
     for (const item of data?.overrides ?? []) {
       for (const object of resolveTarget(scene, item.target)) {
         capture(object);
         if (item.position) object.position.fromArray(item.position);
         if (item.rotation) object.rotation.set(...item.rotation.map(THREE.MathUtils.degToRad));
         if (item.scale) object.scale.fromArray(item.scale);
+      }
+    }
+    // Retouche d'objets du décor : la matière est copiée pour ne pas modifier ses voisins.
+    for (const [target, look] of Object.entries(data?.looks ?? {})) {
+      for (const object of resolveTarget(scene, target)) {
+        if (look.offset || look.scale || look.turn) {
+          capture(object);
+          if (look.offset) object.position.add(new THREE.Vector3(...look.offset));
+          if (look.scale) object.scale.multiplyScalar(look.scale);
+          if (look.turn) object.rotation.y += THREE.MathUtils.degToRad(look.turn);
+        }
+        if (look.color === undefined && !look.plain && look.roughness === undefined && look.metalness === undefined) continue;
+        object.traverse(mesh => {
+          if (!mesh.isMesh || !mesh.material?.color || Array.isArray(mesh.material)) return;
+          const copy = mesh.material.clone();
+          if (look.color !== undefined) copy.color.set(look.color);
+          if (look.plain) for (const map of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap']) if (copy[map]) copy[map] = null;
+          if (look.roughness !== undefined && 'roughness' in copy) copy.roughness = look.roughness;
+          if (look.metalness !== undefined && 'metalness' in copy) copy.metalness = look.metalness;
+          copy.onBeforeCompile = mesh.material.onBeforeCompile; copy.customProgramCacheKey = mesh.material.customProgramCacheKey;
+          tinted.push([mesh, mesh.material, copy]); mesh.material = copy;
+        });
       }
     }
     for (const target of data?.remove ?? []) {
@@ -450,7 +612,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     // Réglages appliqués : propagés aux éléments, puis masquage des objets de base (après le moteur).
     apply(next) {
       current = next;
-      items.forEach(item => item.built.apply?.(next));
+      items.forEach(item => { item.built.apply?.(next); applyEffects(item, next); });
       applyBase();
       // Premier réglage : la scène de base est en place, les éléments posés sur le relief s'y recalent.
       if (!settled) { settled = true; items.forEach(place); }
@@ -477,6 +639,15 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     // Recale un élément sur le relief (après un déplacement à la poignée).
     placeElement(id) { const item = items.get(id); if (item) place(item); },
     setBase: applyBase,
+    // Remplace les données (page « Décor ») : un élément inchangé n'est pas reconstruit.
+    sync(next) {
+      const wanted = next?.elements ?? [], ids = new Set(wanted.map(spec => spec.id));
+      for (const id of [...items.keys()]) if (!ids.has(id)) remove(id);
+      for (const spec of wanted) this.setElement(spec);
+      data = next ?? { elements: [] };
+      applyBase();
+      if (current) items.forEach(item => { item.built.apply?.(current); applyEffects(item, current); });
+    },
     // À appeler avant de déplacer un objet de base à la main : son état d'origine est conservé.
     captureBase: capture,
     holder: id => items.get(id)?.holder ?? null,
@@ -484,6 +655,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     dispose() {
       [...items.keys()].forEach(remove);
       // La scène de base retrouve son état d'origine (une nouvelle surcharge peut suivre).
+      untint();
       for (const [object, original] of touched) restore(object, original);
       touched.clear();
       scene.remove(root);

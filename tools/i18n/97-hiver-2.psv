@@ -1,0 +1,46 @@
+Allée pavée|Cobbled path|Camino empedrado|Pflasterweg|Vialetto acciottolato|Caminho de calçada|石板路|石畳の小道
+Chemin de pavés déneigé entre deux bourrelets de neige ; épouse le relief.|Cleared cobbled path between two snowbanks; follows the terrain.|Camino empedrado sin nieve entre dos bordes nevados; sigue el relieve.|Geräumter Pflasterweg zwischen zwei Schneewällen; folgt dem Gelände.|Vialetto spalato tra due cordoli di neve; segue il rilievo.|Caminho de calçada limpo entre dois montes de neve; acompanha o relevo.|两侧堆雪、已清扫的石板路；贴合地形。|雪の土手に挟まれた除雪済みの石畳。地形に沿います。
+Longueur du chemin.|Length of the path.|Longitud del camino.|Länge des Wegs.|Lunghezza del vialetto.|Comprimento do caminho.|小路长度。|小道の長さ。
+Largeur dégagée.|Cleared width.|Anchura despejada.|Geräumte Breite.|Larghezza sgombra.|Largura limpa.|清扫宽度。|除雪した幅。
+Virage à gauche ou à droite.|Bends left or right.|Curva a la izquierda o a la derecha.|Biegung nach links oder rechts.|Curva a sinistra o a destra.|Curva à esquerda ou à direita.|向左或向右弯曲。|左右への曲がり。
+Neige restée sur les pavés.|Snow left on the cobbles.|Nieve que queda en los adoquines.|Restschnee auf dem Pflaster.|Neve rimasta sui ciottoli.|Neve que ficou na calçada.|石板上残留的雪。|石畳に残る雪。
+Muret de pierres|Stone wall|Muro de piedra|Steinmauer|Muretto di pietra|Muro de pedra|石墙|石垣
+Muret de pierres sèches coiffé de neige.|Dry-stone wall capped with snow.|Muro de piedra seca cubierto de nieve.|Trockenmauer mit Schneehaube.|Muretto a secco coperto di neve.|Muro de pedra seca coberto de neve.|顶部积雪的干砌石墙。|雪をかぶった空積みの石垣。
+Longueur du muret.|Length of the wall.|Longitud del muro.|Länge der Mauer.|Lunghezza del muretto.|Comprimento do muro.|石墙长度。|石垣の長さ。
+Hauteur du muret.|Height of the wall.|Altura del muro.|Höhe der Mauer.|Altezza del muretto.|Altura do muro.|石墙高度。|石垣の高さ。
+Arrondi du tracé.|Curve of the wall line.|Curvatura del trazado.|Rundung des Verlaufs.|Curvatura del tracciato.|Curvatura do traçado.|走向的弧度。|石垣の曲がり具合。
+Neige sur les pierres de couronnement.|Snow on the capstones.|Nieve en las piedras de coronación.|Schnee auf den Decksteinen.|Neve sulle pietre di copertina.|Neve nas pedras de remate.|压顶石上的积雪。|笠石に積もる雪。
+Manège|Carousel|Carrusel|Karussell|Giostra|Carrossel|旋转木马|メリーゴーラウンド
+Manège à chevaux de bois : toile rayée, miroirs, dorures et ampoules, en rotation.|Wooden-horse carousel: striped canopy, mirrors, gilding and bulbs, turning.|Carrusel de caballos de madera: toldo a rayas, espejos, dorados y bombillas, girando.|Karussell mit Holzpferden: gestreiftes Dach, Spiegel, Vergoldungen und Lämpchen, drehend.|Giostra con cavalli di legno: telo a righe, specchi, dorature e lampadine, in rotazione.|Carrossel de cavalos de madeira: toldo às riscas, espelhos, dourados e lâmpadas, a girar.|旋转的木马：条纹顶篷、镜子、金饰和灯泡。|回る木馬。縞の天幕、鏡、金の装飾、電球。
+Toile|Canopy|Toldo|Stoffdach|Telo|Toldo|顶篷|天幕
+Dorures|Gilding|Dorados|Vergoldung|Dorature|Dourados|金饰|金の装飾
+Chevaux|Horses|Caballos|Pferde|Cavalli|Cavalos|木马|馬
+Échelle (1 : 4 m de diamètre).|Scale (1: 4 m across).|Escala (1: 4 m de diámetro).|Maßstab (1: 4 m Durchmesser).|Scala (1: 4 m di diametro).|Escala (1: 4 m de diâmetro).|比例（1：直径 4 米）。|縮尺（1 で直径 4 m）。
+Couleur des bandes de la toile.|Colour of the canopy stripes.|Color de las franjas del toldo.|Farbe der Dachstreifen.|Colore delle strisce del telo.|Cor das riscas do toldo.|顶篷条纹颜色。|天幕の縞の色。
+Couleur des moulures.|Colour of the mouldings.|Color de las molduras.|Farbe der Zierleisten.|Colore delle modanature.|Cor das molduras.|饰线颜色。|装飾縁の色。
+Nombre de chevaux.|Number of horses.|Número de caballos.|Anzahl der Pferde.|Numero di cavalli.|Número de cavalos.|木马数量。|馬の数。
+Vitesse de rotation (0 : à l’arrêt).|Rotation speed (0: stopped).|Velocidad de giro (0: parado).|Drehgeschwindigkeit (0: steht).|Velocità di rotazione (0: ferma).|Velocidade de rotação (0: parado).|旋转速度（0：停止）。|回転の速さ（0 で停止）。
+Neige sur le toit.|Snow on the roof.|Nieve en el tejado.|Schnee auf dem Dach.|Neve sul tetto.|Neve no telhado.|屋顶积雪。|屋根の雪。
+Sculpture de glace|Ice sculpture|Escultura de hielo|Eisskulptur|Scultura di ghiaccio|Escultura de gelo|冰雕|氷の彫刻
+Bloc de glace sculpté, éclairé par-dessous.|Carved block of ice, lit from below.|Bloque de hielo esculpido, iluminado desde abajo.|Geschnitzter Eisblock, von unten beleuchtet.|Blocco di ghiaccio scolpito, illuminato dal basso.|Bloco de gelo esculpido, iluminado por baixo.|从下方照亮的雕刻冰块。|下から照らされた氷の彫刻。
+Sujet sculpté.|Carved subject.|Motivo esculpido.|Geschnitztes Motiv.|Soggetto scolpito.|Motivo esculpido.|雕刻主题。|彫刻の題材。
+Échelle (1 : 1,4 m de haut).|Scale (1: 1.4 m high).|Escala (1: 1,4 m de alto).|Maßstab (1: 1,4 m hoch).|Scala (1: 1,4 m di altezza).|Escala (1: 1,4 m de altura).|比例（1：高 1.4 米）。|縮尺（1 で高さ 1.4 m）。
+Couleur de la lumière dans la glace.|Colour of the light in the ice.|Color de la luz en el hielo.|Farbe des Lichts im Eis.|Colore della luce nel ghiaccio.|Cor da luz no gelo.|冰中灯光的颜色。|氷の中の光の色。
+Intensité de l’éclairage.|Light intensity.|Intensidad de la iluminación.|Stärke der Beleuchtung.|Intensità dell’illuminazione.|Intensidade da iluminação.|灯光强度。|照明の強さ。
+Cygne|Swan|Cisne|Schwan|Cigno|Cisne|天鹅|白鳥
+Cœur|Heart|Corazón|Herz|Cuore|Coração|爱心|ハート
+Château|Castle|Castillo|Schloss|Castello|Castelo|城堡|城
+Fontaine gelée|Frozen fountain|Fuente helada|Gefrorener Brunnen|Fontana ghiacciata|Fonte gelada|冰冻喷泉|凍った噴水
+Fontaine de pierre à deux vasques, l’eau prise en rideaux de glace.|Two-tier stone fountain, its water frozen into curtains of ice.|Fuente de piedra de dos tazas, con el agua convertida en cortinas de hielo.|Steinbrunnen mit zwei Schalen, das Wasser zu Eisvorhängen erstarrt.|Fontana di pietra a due vasche, l’acqua rappresa in cortine di ghiaccio.|Fonte de pedra com duas taças, a água presa em cortinas de gelo.|双层石喷泉，流水冻成冰帘。|二段の石の噴水。水が氷の幕になっています。
+Échelle (1 : 2,2 m de large).|Scale (1: 2.2 m wide).|Escala (1: 2,2 m de ancho).|Maßstab (1: 2,2 m breit).|Scala (1: 2,2 m di larghezza).|Escala (1: 2,2 m de largura).|比例（1：宽 2.2 米）。|縮尺（1 で幅 2.2 m）。
+Longueur des stalactites.|Length of the icicles.|Longitud de los carámbanos.|Länge der Eiszapfen.|Lunghezza dei ghiaccioli.|Comprimento dos pingentes de gelo.|冰柱长度。|つららの長さ。
+Lumière douce dans la vasque.|Soft light in the basin.|Luz suave en la taza.|Sanftes Licht im Becken.|Luce soffusa nella vasca.|Luz suave na taça.|水盆中的柔光。|水盤の柔らかな光。
+Neige sur la margelle et les vasques.|Snow on the rim and basins.|Nieve en el borde y las tazas.|Schnee auf Rand und Schalen.|Neve sul bordo e sulle vasche.|Neve no rebordo e nas taças.|池沿和水盆积雪。|縁と水盤に積もる雪。
+Feu de camp|Campfire|Hoguera|Lagerfeuer|Falò|Fogueira|篝火|焚き火
+Foyer de pierres, feu vivant et bancs en rondins.|Stone hearth, living fire and log benches.|Hogar de piedras, fuego vivo y bancos de troncos.|Steinkreis, lebendiges Feuer und Baumstammbänke.|Focolare di pietre, fuoco vivo e panche di tronchi.|Lareira de pedras, fogo vivo e bancos de troncos.|石砌火塘、跃动的火焰和原木长凳。|石囲いの炉、揺れる炎、丸太のベンチ。
+Bancs|Benches|Bancos|Bänke|Panche|Bancos|长凳|ベンチ
+Chaudron|Cauldron|Caldero|Kessel|Calderone|Caldeirão|大锅|大鍋
+Échelle du foyer et des bancs.|Scale of the fire pit and benches.|Escala del hogar y los bancos.|Maßstab von Feuerstelle und Bänken.|Scala del focolare e delle panche.|Escala da lareira e dos bancos.|火塘和长凳的比例。|炉とベンチの縮尺。
+Nombre de bancs en rondins autour du feu.|Number of log benches around the fire.|Número de bancos de troncos alrededor del fuego.|Anzahl der Baumstammbänke um das Feuer.|Numero di panche di tronchi intorno al fuoco.|Número de bancos de troncos à volta do fogo.|火堆周围原木长凳的数量。|焚き火を囲む丸太ベンチの数。
+Chaudron fumant sur son trépied.|Steaming cauldron on its tripod.|Caldero humeante sobre su trípode.|Dampfender Kessel auf seinem Dreibein.|Calderone fumante sul treppiede.|Caldeirão fumegante no tripé.|三脚架上冒着热气的大锅。|三脚に吊るされ湯気を立てる大鍋。
+Neige sur les bancs et les pierres.|Snow on the benches and stones.|Nieve en los bancos y las piedras.|Schnee auf Bänken und Steinen.|Neve sulle panche e sulle pietre.|Neve nos bancos e nas pedras.|长凳和石头上的积雪。|ベンチと石に積もる雪。

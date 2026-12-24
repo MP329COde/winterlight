@@ -196,3 +196,25 @@ test('réglages antérieurs avec scènes par écran : répartition « Une scène
   assert.equal(validateSettings({ wallpaperScenes: {} }).wallpaperLayout, 'duplicate');
   assert.equal(validateSettings({ wallpaperLayout: 'duplicate', wallpaperScenes: { 'Écran 1': 'fireplace' } }).wallpaperLayout, 'duplicate');
 });
+
+test('l’adaptation coupe l’occlusion ambiante avant de réduire la définition', () => {
+  const limits = { scale: 1, particles: 80, snow: true, ao: true };
+  let state = { scale: 1, particles: 80 };
+  for (let i = 0; i < 2; i++) state = adaptPerformance(state, 10, 60, limits);
+  assert.equal(state.ao, false);
+  assert.equal(state.scale, 1);
+  for (let i = 0; i < 2; i++) state = adaptPerformance(state, 10, 60, limits);
+  assert.equal(state.scale, .9);
+  for (let i = 0; i < 12; i++) state = adaptPerformance(state, 60, 60, limits);
+  assert.equal(state.ao, false, 'pas de retour automatique : éviterait d’osciller');
+});
+
+test('l’adaptation respecte ce que l’utilisateur refuse de réduire', () => {
+  const limits = { scale: 1, particles: 80, snow: true, ao: true, fps: 60, adaptAo: false, adaptSnow: false, adaptFps: false, adaptMinScale: .8 };
+  let state = { scale: 1, particles: 80, fps: 60 };
+  for (let i = 0; i < 20; i++) state = adaptPerformance(state, 5, 60, limits);
+  assert.deepEqual([state.scale, state.particles, state.fps, state.ao], [.8, 80, 60, undefined]);
+  for (let i = 0; i < 20; i++) state = adaptPerformance(state, 5, 60, { ...limits, adaptScale: false, adaptSnow: true });
+  assert.equal(state.scale, .8);
+  assert.equal(state.particles, 0);
+});

@@ -3,6 +3,7 @@ import { createFireMaterial, fireFlicker } from './fire-shader.js';
 import { applyEmberGlow } from './ember-glow.js';
 import { createBurningLogs } from './burning-logs.js';
 import { createDecoratedTree, lightPalettes, resolveLightPalette, treeDetail } from './christmas-tree.js';
+import { createMantelExtras, MANTEL_STYLES } from './mantel-garland.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
@@ -15,6 +16,7 @@ import { createHotChocolate, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSleepingCat } from './life-cat.js';
 import { createDog, createRabbit, createOwl, createRobin } from './life-pets.js';
+import { createDustMotes } from './motion-fx.js';
 
 // Flamme de bougie : goutte en révolution, rendue en émission additive (bords doux, sans voile).
 // Vue de face, l'enveloppe jaune-blanc est plus lumineuse sur le pourtour que la zone sombre du
@@ -438,12 +440,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   moon.shadow.mapSize.set(1024, 1024);
   moon.shadow.camera.left = -9; moon.shadow.camera.right = 9;
   moon.shadow.camera.top = 9; moon.shadow.camera.bottom = -9;
-  moon.shadow.bias = -.0005; moon.shadow.normalBias = .03;
+  // Portée courte : le biais est relatif à elle, et sur 500 m il laissait filtrer la lune au ras du mur.
+  moon.shadow.camera.near = 1; moon.shadow.camera.far = 32;
+  moon.shadow.bias = -.0002; moon.shadow.normalBias = .01;
   scene.add(moon);
 
   // Vie : horloge des éléments animés (recopie du temps du feu, avancé à chaque image par le
   // moteur) et reflets de la pièce dans les vitres (life-glass.js).
   const lifeTime = { value: 0 };
+  if (quality !== 'low') scene.add(createDustMotes(lifeTime, [-3.5, .3, -3.2], [3.5, 3.4, 1]));
   const reflections = createGlassReflections(scene, cabin
     ? { box: { min: [-7.5, 0, -4.1], max: [7.5, 7, 9] }, probe: [0, 1.8, 2.5], enabled: quality !== 'low',
       closure: [{ size: [15, 7], position: [0, 3.5, 9], rotation: [0, Math.PI, 0], color: 0x7a5236 },
@@ -639,7 +644,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     previousSceneRender?.apply(scene, args);
     if (!hearth.parent) return;
     lifeTime.value = fireMaterial.uniforms.time.value;
-    reflections.update(args[0]);
+    reflections.update(args[0], fireMaterial.uniforms.time.value, fireMaterial.uniforms.loopPeriod.value);
     const f = fireFlicker(fireMaterial.uniforms.time.value, fireMaterial.uniforms.loopPeriod.value);
     if (fireLight.intensity !== flickerState.written) flickerState.base = fireLight.intensity;
     flickerState.written = fireLight.intensity = flickerState.base * (1 + .16 * f);
@@ -726,6 +731,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const candleBodies = [];
   const brass = new THREE.MeshStandardMaterial({ color: 0xbb9657, roughness: .32, metalness: .78 });
   const amber = new THREE.MeshPhysicalMaterial({ color: 0xda9a59, transparent: true, opacity: .48, roughness: .13, side: THREE.DoubleSide, depthWrite: false });
+  // Vitres de lanterne : presque incolores et très transparentes (l'ambre des photophores, sur trois
+  // lanternes qui se recouvrent, donnait des boîtes blanchâtres).
+  const pane = new THREE.MeshPhysicalMaterial({ color: 0xffd9a8, transparent: true, opacity: .1, roughness: .06, depthWrite: false });
   const footGeo = new THREE.CylinderGeometry(.052,.09,.08,24);
   // Plateau de chauffe-plat (laiton) et lanterne vitrée : pièces ajoutées selon candleModel.
   const trayGeo = new THREE.CylinderGeometry(.13,.14,.012,32), glassGeo = new THREE.CylinderGeometry(.1,.1,.5,24,1,true);
@@ -806,7 +814,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const cup = addMesh(candle, cupGeo, amber, 0,.095,0);
       const stick = addMesh(candle, stickGeo, brass, 0,0,0);
       stick.castShadow = true;
-      const tray = addMesh(candle, trayGeo, brass, 0,.006,0), glass = addMesh(candle, glassGeo, amber, 0,.25,0);
+      const tray = addMesh(candle, trayGeo, brass, 0,.006,0), glass = addMesh(candle, glassGeo, pane, 0,.25,0);
       const cage = new THREE.LineSegments(cageEdges, cageMat); cage.position.set(0, .25, 0); candle.add(cage);
       tray.visible = glass.visible = cage.visible = false;
       candleBodies.push({ candle, body, thread, flame: holder, foot, cup, stick, tray, glass, cage, light, height });
@@ -875,7 +883,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   garlandBulbs.userData.noAO = true;
   garland.add(garlandBulbs, sockets);
   // Baies de houx (≈ 1,2 cm) en grappes de cinq.
-  const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.0075, 10, 8),
+  const berries = new THREE.InstancedMesh(new THREE.SphereGeometry(.015, 10, 8),
     new THREE.MeshPhysicalMaterial({ color: 0x9c1a1c, clearcoat: .9, clearcoatRoughness: .2, roughness: .35 }), 90);
   berries.castShadow = true;
   // Pommes de pin : profil tourné à écailles (dents de scie), écailles décalées d'un rang à l'autre.
@@ -970,9 +978,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     // Ordre des grappes en suite de Weyl : les premières (variante sapin, moins de baies) restent réparties.
     for (let c = 0; c < 18; c++) {
       curve.getPointAt(Math.min(1, ((c * .618034 + .1) % 1) * .92 + .04 + (decorRandom() - .5) * .02), clusterCenter);
-      clusterCenter.z += .1 + decorRandom() * .04; clusterCenter.y += (decorRandom() - .3) * .06;
+      clusterCenter.z += .15 + decorRandom() * .03; clusterCenter.y += (decorRandom() - .3) * .06;
       for (let k = 0; k < 5; k++) {
-        const a = k * 1.26 + c, r = k ? .013 : 0;
+        const a = k * 1.26 + c, r = k ? .025 : 0;
         t.position.set(clusterCenter.x + r * Math.cos(a), clusterCenter.y + r * Math.sin(a), clusterCenter.z + (k ? 0 : .004));
         t.rotation.set(0, 0, 0); t.scale.setScalar(.85 + decorRandom() * .3); t.updateMatrix(); berries.setMatrixAt(c * 5 + k, t.matrix);
       }
@@ -1003,6 +1011,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   berries.name = 'garland-berries'; wire.name = 'garland-wire'; pineCones.name = 'garland-pinecones'; bulbHalo.name = 'garland-halos';
   garland.add(berries, wire, pineCones, bulbHalo); hearth.add(garland);
   const haloColors = bulbHalo.geometry.attributes.color;
+  const mantelExtras = createMantelExtras(garland);
 
   const tree = createDecoratedTree({
     textures, quality: treeDetail(settings, quality), height: 3.1, bulbs: 120, modelName: settings.treeModel,
@@ -1179,9 +1188,9 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       const taper = s.candleModel === 'tapers', votive = s.candleModel === 'votives', sticks = s.candleModel === 'candlesticks';
       const cierge = s.candleModel === 'cierges', warmer = s.candleModel === 'warmers', lantern = s.candleModel === 'lantern', threearm = s.candleModel === 'threearm';
       // Chauffe-plat : bougies plus hautes que la guirlande (sinon les corps restaient cachés par les rameaux).
-      const sy = taper ? 1.45 : votive ? .32 : sticks ? 1.1 : cierge ? 2.6 : warmer ? .8 : lantern ? .9 : 1;
+      const sy = taper ? 1.45 : votive ? .58 : sticks ? 1.1 : cierge ? 2.6 : warmer ? .8 : lantern ? .9 : 1;
       const radius = taper || sticks || threearm ? .5 : cierge ? 1.6 : warmer ? .95 : lantern ? .8 : 1;
-      candleStyle = { sy, radius, lift: taper ? .06 : sticks || threearm ? .215 : warmer ? .02 : 0, hpHeight: hp.height };
+      candleStyle = { sy, radius, lift: taper ? .06 : sticks || threearm ? .215 : warmer ? .02 : votive ? .05 : 0, hpHeight: hp.height };
       warmerPlate.visible = warmer; armPair.visible = threearm;
       for (const [index, { candle, foot, cup, stick, flame, glass, cage }] of candleBodies.entries()) {
         candle.scale.set(...inverse);
@@ -1196,10 +1205,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
       // Lumières éteintes : le feuillage et le fil restent, seules les ampoules et leurs halos s'éteignent.
       garland.visible = s.garlandModel !== 'none';
       garlandBulbs.visible = s.lights;
-      cards.visible = s.garlandModel !== 'wire';
-      // Sapin : pommes de pin et quelques grappes de baies ; houx : baies en abondance, sans pommes de pin.
-      berries.visible = cards.visible; berries.count = s.garlandModel === 'berries' ? 90 : 40;
-      pineCones.visible = s.garlandModel === 'fir';
+      const style = MANTEL_STYLES[s.garlandModel] ?? MANTEL_STYLES.fir;
+      cards.visible = style.sprigs;
+      mantelExtras.update(s.garlandModel, curve, gkey);
+      berries.visible = style.berries > 0; berries.count = style.berries;
+      pineCones.visible = style.cones;
       bulbHalo.visible = s.lights && s.garlandModel !== 'none';
       wire.visible = sockets.visible = s.garlandModel !== 'none';
     },

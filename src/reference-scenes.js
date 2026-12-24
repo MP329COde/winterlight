@@ -223,7 +223,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     }
     mesh(group, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), count * 2, .006, 4), iron, 0, 0, 0);
   }
-  function lantern(parent, x, y, z) {
+  function lantern(parent, x, y, z, power = 1.2, reach = 3) {
     const group = numbered(new THREE.Group(), 'lantern'); parent.add(group); group.position.set(x, y, z); lightObjects.push(group);
     box(group, .26, .045, .26, 0, .05, 0, iron);
     box(group, .29, .045, .29, 0, .43, 0, iron);
@@ -232,7 +232,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     mesh(group, candleGeometry, wax, 0, .06, 0);
     const flame = mesh(group, flameGeometry, warm, 0, .245, 0);
     flame.castShadow = false; flame.userData.noAO = true;
-    const light = new THREE.PointLight(0xffb568, 1.2, 3, 2);
+    const light = new THREE.PointLight(0xffb568, power, reach, 2);
     light.position.set(0, .3, 0); group.add(light);
   }
   function railing(parent, width, z, y = .1) {
@@ -393,6 +393,10 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     chair(root, -2, .3, -.35); chair(root, 1.8, .1, .45);
     cup(coffee, -.45, .82, 0); cup(coffee, .4, .82, .15);
     lantern(coffee, 0, .82, -.25);
+    // Suspension sous l'auvent : la terrasse reste chaleureuse face à la nuit bleue.
+    lantern(root, -.4, 3.7, -.6, 9, 9);
+    box(root, .02, 2, .02, -.4, 5.14, -.6, iron);
+    if (kind !== 'porch') stringLights(root, [-5.4, 4.75, -3.4], [5.4, 4.75, -3.4], 56);
     house(kind === 'alpine' ? -7 : 5, -20, 5.2, 4.4);
     if (kind === 'terrace' || kind === 'balcony') outdoorTree(root, -4, -2, 3.5);
     if (kind === 'porch') stringLights(root, [-5, 4.6, -4], [5, 4.6, -4], 48);

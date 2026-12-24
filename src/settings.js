@@ -2,6 +2,8 @@ import { TREE_MODELS } from './tree-models.js';
 import { decorModels } from './decor-models.js';
 import { COMPONENT_FAMILIES, isComponentFamily, validateParam } from './component-models.js';
 import { SCENES } from './scene-registry.js';
+import { sanitizeLightRig } from './light-rig.js';
+import { sanitizeSceneCustom } from './scene-custom.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
 // Scènes procédurales, puis fonds décrits dans content/scenes/ (liste vivante : l'éditeur peut en ajouter).
@@ -34,6 +36,13 @@ export const profiles = {
     bloom: true, ao: true, antialias: 'msaa', shadowQuality: 'high', textureQuality: 'high' }
 };
 
+// Sapins et décors ajoutés après le démarrage (bibliothèque, atelier) : les choix autorisés suivent.
+export function refreshModelChoices() {
+  interiorModels.splice(0, interiorModels.length, ...TREE_MODELS.filter(model => model.interior));
+  for (const [family, spec] of Object.entries(decorModels)) schema[family].values.splice(0, Infinity, ...Object.keys(spec.choices));
+  schema.treeModel.values.splice(0, Infinity, 'none', ...interiorModels.map(model => model.id));
+}
+
 // Ambiances d'étalonnage prêtes à l'emploi ; toute retouche manuelle bascule en « custom ».
 export const looks = {
   natural: { toneMapping: 'agx', exposure: 1.12, saturation: .96, contrast: 1.03, colorTemperature: 0, vignette: .18, grain: .025, chromaticAberration: 0, bloomStrength: .32 },
@@ -65,12 +74,15 @@ const schema = {
   aurora: bool, stars: bool, clouds: bool, fog: bool,
   fogDensity: range(0, .08),
   treeModel: choice('none', ...interiorModels.map(model => model.id)), landscapeTrees: bool,
-  treeMotion: bool, treeOrnaments: bool, treeSnow: bool, treeGifts: bool,
+  treeMotion: bool, treeOrnaments: bool, treeSnow: bool, treeGifts: bool, treeLights: bool,
   fireStrength: range(0, 2), wind: range(-1, 1), snowSpeed: range(0, 2),
   cameraAngle: range(-20, 20), cabinLight: range(0, 2),
   audioMaster: range(0, 1), audioFire: range(0, 1), audioWind: range(0, 1), audioForest: range(0, 1),
   fireQuality: choice('low', 'medium', 'high'), treeQuality: choice('low', 'medium', 'high'),
   automatic: bool, wallpaperPaused: bool,
+  // Adaptation à la machine (src/machine-plan.js) : ce qui est privilégié, et ce que l'adaptation peut réduire.
+  priority: choice('quality', 'balanced', 'quiet', 'battery'),
+  adaptAo: bool, adaptScale: bool, adaptSnow: bool, adaptFps: bool, adaptMinScale: range(.35, 1),
   // Recherche quotidienne des mises à jour (application de bureau).
   autoUpdate: bool,
   // Rotation automatique des fonds parmi les favoris (src/rotation.js).
@@ -115,7 +127,13 @@ const schema = {
   lightColor: choice('warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage', 'custom'),
   lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase'),
   ornamentPalette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
-  skyMood: choice('night', 'blueHour', 'dusk'),
+  skyMood: choice('night', 'dawn', 'day', 'blueHour', 'dusk'),
+  // Confort et effets facultatifs : tous désactivés par défaut, sauf l'aperçu épinglé.
+  pinPreview: bool, dayCycle: bool, sceneFade: bool,
+  soundSource: choice('synthetic', 'recorded'), musicTrack: choice('silentNight', 'jingleBells', 'carol'),
+  audioMusic: range(0, 1), audioClock: range(0, 1),
+  momentSleigh: bool, momentDeer: bool, momentStar: bool, momentFrequency: choice('rare', 'sometimes', 'often'),
+  globalShortcuts: bool,
   cocoaSteam: choice('realistic', 'always', 'off'),
   candleBurn: bool,
   framePhotoZoom: range(1, 4), framePhotoX: range(-1, 1), framePhotoY: range(-1, 1),
@@ -139,9 +157,9 @@ const schema = {
 export const defaults = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, Object.keys(spec.choices)[0]])),
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
-  snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, fireStrength: 1, wind: 0,
+  snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, treeLights: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
-  automatic: false, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
+  automatic: false, priority: 'balanced', adaptAo: true, adaptScale: true, adaptSnow: true, adaptFps: true, adaptMinScale: .35, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,
@@ -151,8 +169,17 @@ export const defaults = {
   dof: false, dofAperture: .35, giftTagStyle: 'classic', envIntensity: 1,
   lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
   moonLight: 1, snowSize: 1, snowAccumulation: 'off', snowDepthMax: 1, snowStyle: 'fluffy', snowDepthDebug: -1, fireColor: 0, pet: 'cat', windowBird: 'none', wildlife: false,
-  decorOverrides: {}
+  pinPreview: true, dayCycle: false, sceneFade: false,
+  soundSource: 'synthetic', musicTrack: 'silentNight', audioMusic: .4, audioClock: .4,
+  momentSleigh: false, momentDeer: false, momentStar: false, momentFrequency: 'rare',
+  globalShortcuts: false, shortcutPause: 'CommandOrControl+Alt+P', shortcutNext: 'CommandOrControl+Alt+N', shortcutMute: 'CommandOrControl+Alt+M',
+  decorOverrides: {}, lightRig: {}, sceneCustom: {}
 };
+
+// Raccourci au format « Modificateur+…+Touche » (au moins un modificateur, hors Maj seule).
+export const SHORTCUT_KEYS = ['shortcutPause', 'shortcutNext', 'shortcutMute'];
+export const validShortcut = value => typeof value === 'string' &&
+  /^(?=.*(?:CommandOrControl|Control|Alt|Super)\+)(?:(?:CommandOrControl|Control|Alt|Shift|Super)\+){1,4}(?:[A-Z0-9]|F[1-9]|F1[0-9]|Space|Up|Down|Left|Right)$/.test(value);
 
 // Réglages fins du décor : { famille: { paramètre: valeur } }, valeurs de COMPONENT_FAMILIES
 // (bornes, entiers, #rrggbb, bool, enum). Tout ce qui est inconnu ou hors schéma est ignoré.
@@ -196,6 +223,10 @@ export function validateSettings(value) {
   result.framePhoto = typeof input.framePhoto === 'string' && /^[a-z0-9]{1,24}$/.test(input.framePhoto) ? input.framePhoto : '';
   // Réglages fins du décor (voir sanitizeDecorOverrides) : visuels, donc dans la clé de précalcul.
   result.decorOverrides = sanitizeDecorOverrides(input.decorOverrides);
+  // Studio de lumière (src/light-rig.js).
+  result.lightRig = sanitizeLightRig(input.lightRig);
+  result.sceneCustom = sanitizeSceneCustom(input.sceneCustom);
+  for (const key of SHORTCUT_KEYS) result[key] = validShortcut(input[key]) ? input[key] : defaults[key];
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];
   result.wallpaperMonitors = Array.isArray(input.wallpaperMonitors)
     ? [...new Set(input.wallpaperMonitors.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128))].slice(0, 16) : [];

@@ -24,7 +24,7 @@ export function setCustomTrees(files) {
     const { builtin, custom, ...def } = item;
     return [[def.id, def]];
   });
-  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, entries, { onError }));
+  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, [...libraryTrees.values(), ...entries], { onError }));
   return TREE_MODELS;
 }
 
@@ -54,10 +54,13 @@ export function createTreeRelief(model, quality) {
   return geometry;
 }
 
-// Sapins des créations installées depuis la bibliothèque : ajoutés aux modèles personnalisés.
+// Sapins des créations installées depuis la bibliothèque : ajoutés aux modèles personnalisés, et
+// conservés quand l'éditeur recharge les siens (setCustomTrees).
+const libraryTrees = new Map();
 export function addLibraryTrees(definitions) {
   const entries = definitions.filter(def => def && typeof def.id === 'string').map(def => [def.id, def]);
   if (!entries.length) return TREE_MODELS;
-  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, [...customFiles, ...entries], { onError }));
+  for (const [id, def] of entries) libraryTrees.set(id, [id, def]);
+  TREE_MODELS.splice(0, TREE_MODELS.length, ...mergeTreeModels(BUILTIN_TREE_DEFINITIONS, [...customFiles, ...libraryTrees.values()], { onError }));
   return TREE_MODELS;
 }

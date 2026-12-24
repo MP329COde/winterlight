@@ -1,4 +1,4 @@
-import { BUILTIN_DECOR_MODELS, COMPONENT_FAMILIES, COMPONENT_PRESETS, resolveComponent, setCustomComponents as setPresets, validateParam } from './component-models.js';
+import { BUILTIN_DECOR_MODELS, COMPONENT_FAMILIES, COMPONENT_PRESETS, resolveComponent, setCustomComponents as setPresets, addLibraryComponents as addPresets, validateParam } from './component-models.js';
 
 // Familles du décor (table intégrée : src/component-models.js) et leurs choix, modèles
 // personnalisés de content/components/<famille>/ compris (libellé = name.fr). Le premier
@@ -74,6 +74,14 @@ indexCustomBases();
 // (voir component-models.js), puis choix des menus et bases recalculés en place.
 export function setCustomComponents(files) {
   setPresets(files);
+  for (const family of Object.keys(decorModels)) decorModels[family].choices = choicesOf(family);
+  indexCustomBases();
+  return decorModels;
+}
+
+// Décors des créations installées depuis la bibliothèque (voir component-models.js).
+export function addLibraryDecor(files) {
+  addPresets(files);
   for (const family of Object.keys(decorModels)) decorModels[family].choices = choicesOf(family);
   indexCustomBases();
   return decorModels;

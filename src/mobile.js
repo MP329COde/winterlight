@@ -1,6 +1,7 @@
 // Téléphones et tablettes : mode scène en paysage (tiroir de réglages), plein écran de repli
 // là où l'API n'existe pas (iPhone), invite de rotation en portrait étroit (désactivable).
 // La mise en page est pilotée par des classes sur <html> ; le CSS est dans src/mobile.css.
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 
 const root = document.documentElement;
@@ -47,7 +48,7 @@ fallback.type = 'button';
 fallback.className = 'preview-expand wl-immersive';
 fallback.setAttribute('aria-pressed', 'false');
 fallback.hidden = true;
-fallback.innerHTML = `⛶ <span>${t('Plein écran')}</span>`;
+fallback.innerHTML = `${icon('fullscreen')} <span>${t('Plein écran')}</span>`;
 preview.append(fallback);
 
 // Invite de rotation (discrète, fermable, mémorisée).

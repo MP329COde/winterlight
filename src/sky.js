@@ -3,6 +3,8 @@ import * as THREE from 'three';
 // Ambiances de ciel en luminance linéaire (HDR) : zénith, horizon, lueur résiduelle, brouillard.
 export const skyMoods = {
   night: { zenith: [.0025, .005, .014], horizon: [.018, .032, .06], glow: [.02, .03, .05], fog: 0x253245, moonLight: 0xb8cdf0, ambient: .35 },
+  dawn: { zenith: [.045, .085, .2], horizon: [.55, .34, .34], glow: [.95, .52, .4], fog: 0x8a7482, moonLight: 0xffcfc0, ambient: 1.2 },
+  day: { zenith: [.16, .34, .66], horizon: [.55, .68, .82], glow: [.5, .52, .55], fog: 0x9fb2c6, moonLight: 0xfff3e2, ambient: 2.6 },
   blueHour: { zenith: [.012, .03, .09], horizon: [.12, .18, .32], glow: [.18, .2, .32], fog: 0x34445e, moonLight: 0xa9c0ec, ambient: .8 },
   dusk: { zenith: [.012, .02, .07], horizon: [.42, .2, .11], glow: [.9, .36, .12], fog: 0x4a3a40, moonLight: 0xd8c0b0, ambient: .7 }
 };
@@ -59,6 +61,22 @@ const fragmentShader = `
       float clouds = fbm(d * 3.0 + 4.0);
       color += vec3(.026, .028, .036) * band * smoothstep(.35, .8, clouds) * (1.0 - smoothstep(.45, .7, dust) * .8) * smoothstep(0.0, .25, d.y) * starsOn;
     }
+    // Étoiles filantes : deux trajectoires rares, chacune tirée au sort à chaque passage.
+    if (starsOn > .001 && d.y > .02) for (int i = 0; i < 2; i++) {
+      float period = i == 0 ? 13.0 : 31.0;
+      float cycle = (time + float(i) * 7.3 + 9.0) / period;
+      float t = fract(cycle) * period / 1.1;
+      if (t > 1.0) continue;
+      vec3 key = vec3(floor(cycle), float(i), 1.0);
+      vec3 start = normalize(vec3(hash(key) * 1.8 - .9, .22 + .34 * hash(key + 2.0), -1.0));
+      vec3 move = vec3(hash(key + 4.0) < .5 ? -.42 : .42, -.14 - .12 * hash(key + 6.0), 0.0);
+      vec3 head = normalize(start + move * t);
+      vec3 tail = normalize(start + move * max(0.0, t - .35));
+      vec3 seg = head - tail;
+      float along = clamp(dot(d - tail, seg) / max(dot(seg, seg), 1e-6), 0.0, 1.0);
+      float off = length(d - tail - seg * along);
+      color += vec3(.85, .92, 1.0) * exp(-off * off * 900000.0) * along * along * sin(t * 3.1416) * 2.6 * starsOn;
+    }
     // Lune : régolithe texturé, mers sombres et cratères discrets (procéduraux), teinte légèrement
     // chaude, presque pas d'assombrissement au bord (pleine lune, effet d'opposition). Exposée pour que
     // le relief reste lisible au lieu d'un disque blanc saturé.
@@ -85,7 +103,8 @@ const fragmentShader = `
       albedo += .12 * rays * (1.0 - maria);
       vec3 lunar = mix(vec3(1.0), surface / max(dot(surface, vec3(.333)), .05), .35) * albedo * (.86 + .14 * limb);
       float edge = 1.0 - smoothstep(.975, 1.0, r);
-      color = mix(color, lunar * vec3(1.0, .96, .88) * moonBrightness * .11, edge);
+      // En plein jour (luminosité nulle), la lune disparaît au lieu de laisser un disque noir.
+      color = mix(color, lunar * vec3(1.0, .96, .88) * moonBrightness * .11, edge * min(1.0, moonBrightness));
     }
     // Auréole (diffusion avant par les aérosols et la brume givrante) : cœur serré, large voile doux.
     color += vec3(.62, .66, .74) * moonBrightness * .006 * exp(-angle * 28.0);
@@ -121,7 +140,7 @@ export function createSky(scene, moonMap, { radius = 70 } = {}) {
       material.uniforms.zenith.value.setRGB(...mood.zenith);
       material.uniforms.horizon.value.setRGB(...mood.horizon);
       material.uniforms.glow.value.setRGB(...mood.glow);
-      material.uniforms.moonBrightness.value = (name === 'night' ? 5 : 3) * Math.max(0, moonLight);
+      material.uniforms.moonBrightness.value = (name === 'night' ? 5 : name === 'day' || name === 'dawn' ? 0 : 3) * Math.max(0, moonLight);
       return mood;
     }
   };
@@ -133,6 +152,11 @@ const generators = new WeakMap();
 export function releasePmrem(renderer) {
   generators.get(renderer)?.dispose();
   generators.delete(renderer);
+}
+// Préfiltre une carte cubique déjà rendue (capture d'une pièce) ; `target` est réutilisé s'il existe.
+export function prefilterCube(renderer, cube, target = null) {
+  if (!generators.has(renderer)) generators.set(renderer, new THREE.PMREMGenerator(renderer));
+  return generators.get(renderer).fromCubemap(cube, target);
 }
 export function bakeEnvironment(renderer, build) {
   const scene = new THREE.Scene();

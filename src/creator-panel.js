@@ -13,8 +13,9 @@ import { interiorModels } from './settings.js';
 import { PARAM_LABELS, VALUE_LABELS } from './editor/fields.js';
 import {
   CAMERA_CHOICES, MAX_ELEMENTS, SCENE_FIELDS, cameraChoiceOf, cameraForChoice, cleanParams, coerceParam, createHistory, createPresetStore,
-  defaultParams, describeParams, duplicateElement, elementFromPreset, friendlyErrors, isDefaultParams, scatterElements
-} from './creator-logic.js';
+  defaultParams, describeParams, duplicateElement, elementFromPreset, friendlyErrors, isDefaultParams, scatterElements,
+  MOODS, STEP_CHOICES, createDraftStore, matchesQuery, moodOf, previewInterval, randomizeParams, readPrefs, writePrefs, startPosition } from './creator-logic.js';
+import { icon } from './creator-icons.js';
 
 // Éléments proposés (types de scene-data.js) avec un libellé simple ; l'intérieur et l'extérieur partagent la même palette.
 const PALETTE = [
@@ -42,6 +43,8 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
   const esc = value => escapeHtml(String(value));
   const storage = (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
   const presets = createPresetStore(storage);
+  const drafts = createDraftStore(storage);
+  let prefs = readPrefs(storage), query = '', draftTimer = 0, previewTimer = 0, previewAt = 0;
   const history = createHistory();
   const treeModels = interiorModels.map(model => ({ id: model.id, label: model.label }));
   const fieldsFor = type => describeParams(type, {
@@ -61,7 +64,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
   const newDraft = base => ({ ...createSceneData({ id: 'ma-creation', base, label: t('Ma création') }), elements: [] });
   const newElement = type => ({
     id: type, type, name: typeLabel(type),
-    position: [0, 0, type === 'light' ? 1 : -.5], rotation: [0, 0, 0], scale: [1, 1, 1], params: defaultParams(type)
+    position: startPosition(type), rotation: [0, 0, 0], scale: [1, 1, 1], params: defaultParams(type)
   });
   const selectedElement = () => draft?.elements.find(el => el.id === selected) ?? null;
   const takenIds = () => draft.elements.map(el => el.id);
@@ -89,12 +92,20 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
   function previewData() {
     const label = (draft.label?.fr ?? '').trim() || t('Ma création');
     const elements = [...draft.elements];
-    if (tab === 'models') elements.push({ id: WORKSHOP_ID, type: workshop.type, name: workshop.name, position: [0, 0, -.5], rotation: [0, 0, 0],
+    if (tab === 'models') elements.push({ id: WORKSHOP_ID, type: workshop.type, name: workshop.name, position: startPosition(workshop.type), rotation: [0, 0, 0],
       scale: [workshop.size, workshop.size, workshop.size], params: workshop.params });
     return { ...draft, label: { ...draft.label, fr: label }, elements };
   }
   function preview() {
+    if (!draft || previewTimer) return;
+    const wait = previewAt + previewInterval(draft.elements.length) - performance.now();
+    if (wait <= 0) { showPreview(); return; }
+    previewTimer = setTimeout(showPreview, wait);
+  }
+  function showPreview() {
+    clearTimeout(previewTimer); previewTimer = 0;
     if (!draft) return;
+    previewAt = performance.now();
     try {
       const data = previewData();
       validateSceneData(data, { expectedId: draft.id });
@@ -115,6 +126,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
   function mutate(change, { key = null, rerender = true, focus = null } = {}) {
     history.record(snapshot(), key);
     change();
+    keepDraft();
     preview();
     if (rerender) render(focus); else syncHistoryButtons();
   }
@@ -122,7 +134,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     if (!state) return;
     draft = state.draft;
     selected = draft.elements.some(el => el.id === state.selected) ? state.selected : (draft.elements[0]?.id ?? null);
-    preview(); render(null); say(message);
+    keepDraft(); preview(); render(null); say(message);
   }
   const undo = () => { if (draft && history.canUndo) restore(history.undo(snapshot()), t('Modification annulée.')); };
   const redo = () => { if (draft && history.canRedo) restore(history.redo(snapshot()), t('Modification rétablie.')); };
@@ -134,6 +146,8 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     const key = focusKey ?? active?.dataset?.fk ?? null;
     const caret = active && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
     if (draft) renderEditor(); else renderChoice();
+    applyPrefs();
+    filterList();
     paintRanges();
     if (!key) return;
     let target = root.querySelector(`[data-fk="${key}"]`) ?? (focusKey ? root.querySelector('[data-fk]') : null);
@@ -152,14 +166,40 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     }
   }
 
+  // Préférences : classes sur la page (lues par creator-panel.css).
+  function applyPrefs() {
+    root.classList.toggle('no-help', !prefs.help);
+    root.classList.toggle('is-compact', prefs.compact);
+    root.closest('.creator-panel')?.classList.toggle('pin-preview', prefs.pinPreview);
+  }
+  function filterList() {
+    for (const item of root.querySelectorAll('[data-search]')) item.hidden = !matchesQuery(query, item.dataset.search);
+  }
+  // Brouillon : écrit peu après chaque changement, et tout de suite quand la page se ferme.
+  const flushDraft = () => { clearTimeout(draftTimer); draftTimer = 0; if (draft) drafts.save(draft, existing); };
+  const keepDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, 400); };
+  const dropDraft = () => { clearTimeout(draftTimer); draftTimer = 0; drafts.clear(); };
+
+  function prefsHtml() {
+    const check = (key, label) => `<label class="creator-pref"><input type="checkbox" data-pref="${key}" data-fk="pref:${key}" ${prefs[key] ? 'checked' : ''}> ${t(label)}</label>`;
+    return `<details class="creator-prefs"><summary data-fk="prefs">${t('Réglages de la page')}</summary><div class="creator-prefs-body">
+      ${check('pinPreview', 'Garder l’aperçu visible')}${check('help', 'Afficher les explications')}${check('compact', 'Affichage compact')}
+      <label class="creator-pref">${t('Précision du placement')}<select data-pref="step" data-fk="pref:step">${[['fine', 'Fine (1 cm)'], ['normal', 'Normale (5 cm)'], ['large', 'Large (25 cm)']].map(([value, label]) => `<option value="${value}" ${prefs.step === value ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></label>
+      <p class="hint">${t('Raccourcis : Ctrl+S enregistrer, Ctrl+D dupliquer, Alt+flèches déplacer l’élément choisi, double-clic sur un curseur pour sa valeur d’origine.')}</p></div></details>`;
+  }
+
   function renderChoice() {
     const mine = customScenes().filter(data => installed.some(item => item.id === data.id && item.local));
-    root.innerHTML = `<div class="creator-start">
+    const kept = drafts.load(validateSceneData);
+    root.innerHTML = `${kept ? `<div class="creator-resume"><div><strong>${t('Un brouillon vous attend')}</strong><span>${esc(kept.draft.label?.fr || t('Ma création'))} · ${t('{n} éléments', { n: kept.draft.elements.length })}</span></div>
+      <button type="button" class="button primary" data-act="resume" data-fk="resume">${t('Reprendre')}</button>
+      <button type="button" class="button secondary" data-act="discard" data-fk="discard">${t('Oublier')}</button></div>` : ''}<div class="creator-start">
       <label class="field">${t('Partir de')}<select data-base data-fk="base">${NEW_SCENE_BASES.map(base => `<option value="${base}">${esc(t(BASE_LABELS[base] ?? base))}</option>`).join('')}</select></label>
-      <button type="button" class="button primary" data-act="new" data-fk="new">${t('Nouvelle création')}</button></div>
+      <button type="button" class="button primary" data-act="new" data-fk="new">${t('Nouvelle création')}</button>
+      ${native ? `<button type="button" class="button secondary" data-act="studio" data-fk="studio">${t('Ouvrir l’éditeur complet')}</button>` : ''}</div>
       ${mine.length ? `<h3>${t('Mes créations')}</h3><ul class="library-list">${mine.map(data => `<li class="library-item"><div class="library-text"><strong>${esc(data.label?.fr || data.id)}</strong></div>
         <div class="library-actions"><button type="button" class="button secondary" data-act="edit" data-id="${esc(data.id)}" data-fk="edit:${esc(data.id)}">${t('Modifier')}</button></div></li>`).join('')}</ul>` : ''}
-      <p class="hint">${t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.')}</p>`;
+      <p class="hint">${native ? t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet ajoute les modèles 3D, les matériaux, les ateliers et le rendu vidéo.') : t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.')}</p>`;
   }
 
   function renderEditor() {
@@ -172,6 +212,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
           <button type="button" class="button primary" data-act="save" data-fk="save">${native ? t('Enregistrer') : t('Enregistrer (application de bureau)')}</button>
           ${existing ? `<button type="button" class="button secondary" data-act="delete" data-fk="delete">${t('Supprimer')}</button>` : ''}
           <button type="button" class="button secondary" data-act="back" data-fk="back">${t('Retour')}</button></div></div>
+      ${prefsHtml()}
       <p class="hint creator-status" data-status role="status">${esc(statusText)}</p>
       <div class="creator-errors" data-errors role="alert" ${errorLines.length ? '' : 'hidden'}>${errorLines.length ? `<strong>${t('Quelque chose ne va pas :')}</strong><ul>${errorLines.map(line => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}</div>
       <div class="creator-tabs" role="tablist" aria-label="${esc(t('Sections de l’éditeur'))}">${TABS.map(([id, label]) =>
@@ -189,24 +230,38 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     if (field.kind === 'enum') return `<div class="creator-field"><label for="${id}">${esc(field.label)}</label><select ${attrs}>${field.options.map(option =>
       `<option value="${esc(option.value)}" ${option.value === value ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}${field.options.some(o => o.value === value) ? '' : `<option value="${esc(value)}" selected>${esc(value)}</option>`}</select>${help}</div>`;
     if (field.kind === 'color') return `<div class="creator-field"><label for="${id}">${esc(field.label)}</label><span class="creator-color"><input type="color" ${attrs} value="${esc(value)}"><code>${esc(value)}</code></span>${help}</div>`;
+    if (field.kind === 'set') return `<fieldset class="creator-field creator-set"><legend>${esc(field.label)}</legend>${field.options.map(option =>
+      `<label><input type="checkbox" ${attrs.replace(`id="${id}"`, '').replace(`data-fk="${scope}:${esc(field.key)}"`, `data-fk="${scope}:${esc(field.key)}:${esc(option.value)}"`)} data-item="${esc(option.value)}" ${value?.includes(option.value) ? 'checked' : ''}> ${esc(option.label)}</label>`).join('')}${help}</fieldset>`;
+    if (field.kind === 'colors') {
+      const list = value ?? [], own = (extra, key) => attrs.replace(`id="${id}"`, extra).replace(`data-fk="${scope}:${esc(field.key)}"`, `data-fk="${scope}:${esc(field.key)}:${key}"`);
+      return `<fieldset class="creator-field creator-set"><legend>${esc(field.label)}</legend><select ${own(`id="${id}"`, 'n')} data-count aria-label="${esc(t('Nombre de couleurs'))}">${Array.from({ length: 13 }, (_, n) =>
+        `<option value="${n}" ${n === list.length ? 'selected' : ''}>${n}</option>`).join('')}</select>${list.map((hex, i) =>
+        `<input type="color" ${own('', i)} data-index="${i}" value="${esc(hex)}" aria-label="${esc(t('Couleur {n}', { n: i + 1 }))}">`).join('')}${help}</fieldset>`;
+    }
     const digits = decimals(field.step);
-    return `<div class="creator-field"><label for="${id}">${esc(field.label)}</label><span class="creator-range"><input type="range" ${attrs} min="${field.min}" max="${field.max}" step="${field.step}" value="${value}"><output for="${id}">${Number(value).toFixed(digits)}</output></span>${help}</div>`;
+    return `<div class="creator-field"><label for="${id}">${esc(field.label)}</label><span class="creator-range"><input type="range" ${attrs} data-default="${field.default}" min="${field.min}" max="${field.max}" step="${field.step}" value="${value}">${numberHtml(id, field.label, field.min, field.max, field.step, Number(value).toFixed(digits))}</span>${help}</div>`;
   }
+  // Saisie exacte à côté du curseur : elle recopie sa valeur dans le curseur, qui fait foi.
+  const numberHtml = (id, label, min, max, step, value) =>
+    `<input type="number" class="creator-number" data-for="${id}" data-fk="n:${id}" aria-label="${esc(t('{label} (valeur exacte)', { label }))}" min="${min}" max="${max}" step="${step}" value="${value}">`;
   const positionValue = (el, k) => ({ x: el.position[0], y: el.position[1], z: el.position[2], turn: el.rotation[1], size: el.scale[0] })[k];
   function sliderHtml([k, label, min, max, step], value, scope, idBase) {
     const id = `${idBase}-${k}`;
-    return `<div class="creator-field"><label for="${id}">${t(label)}</label><span class="creator-range"><input type="range" id="${id}" data-scope="${scope}" data-pos="${k}" data-fk="${scope}-pos:${k}" min="${min}" max="${max}" step="${step}" value="${value}"><output for="${id}">${k === 'turn' ? `${value}°` : Number(value).toFixed(2)}</output></span></div>`;
+    const fine = k === 'x' || k === 'y' || k === 'z' ? STEP_CHOICES[prefs.step] : step;
+    const shown = k === 'turn' ? Math.round(value) : Number(value).toFixed(2);
+    return `<div class="creator-field"><label for="${id}">${t(label)}</label><span class="creator-range"><input type="range" id="${id}" data-scope="${scope}" data-pos="${k}" data-fk="${scope}-pos:${k}" data-default="${k === 'size' ? 1 : k === 'z' ? -.5 : 0}" min="${min}" max="${max}" step="${fine}" value="${value}">${numberHtml(id, t(label), min, max, fine, shown)}</span></div>`;
   }
 
   // --- Onglet Éléments ----------------------------------------------------------------------------------------------
   function elementsHtml() {
     const el = selectedElement(), list = presets.list();
     return `<h3>${t('Ajouter un élément')}</h3>
-      <div class="creator-palette" role="group" aria-label="${esc(t('Ajouter un élément'))}">${PALETTE.map(([type, label]) => `<button type="button" class="button secondary" data-act="add" data-type="${type}" data-fk="add:${type}">+ ${t(label)}</button>`).join('')}</div>
+      <div class="creator-palette creator-cards" role="group" aria-label="${esc(t('Ajouter un élément'))}">${PALETTE.map(([type, label]) => `<button type="button" class="creator-card" data-act="add" data-type="${type}" data-fk="add:${type}">${icon(type)}<span>${t(label)}</span></button>`).join('')}</div>
       ${list.length ? `<h3>${t('Mes modèles')}</h3><div class="creator-palette" role="group" aria-label="${esc(t('Mes modèles'))}">${list.map(item =>
         `<button type="button" class="button secondary creator-preset" data-act="insert-preset" data-id="${esc(item.id)}" data-fk="insert:${esc(item.id)}" title="${esc(typeLabel(item.type))}">+ ${esc(item.name)}</button>`).join('')}</div>` : ''}
       <h3>${t('Éléments de la scène')} <span class="creator-count">(${draft.elements.length})</span></h3>
-      <ul class="creator-list" aria-label="${esc(t('Éléments de la scène'))}">${draft.elements.map(item => `<li class="creator-item${item.id === selected ? ' is-selected' : ''}">
+      ${draft.elements.length > 5 ? `<input type="search" class="creator-search" data-search-input data-fk="search" value="${esc(query)}" placeholder="${esc(t('Rechercher un élément…'))}" aria-label="${esc(t('Rechercher un élément…'))}">` : ''}
+      <ul class="creator-list" aria-label="${esc(t('Éléments de la scène'))}">${draft.elements.map(item => `<li class="creator-item${item.id === selected ? ' is-selected' : ''}" data-search="${esc(`${item.name || item.id} ${typeLabel(item.type)}`)}">
         <button type="button" class="creator-pick" data-act="select" data-id="${esc(item.id)}" data-fk="pick:${esc(item.id)}" aria-pressed="${item.id === selected}">
           <span class="creator-pick-name">${esc(item.name || item.id)}</span><small>${esc(typeLabel(item.type))}</small></button>
         <button type="button" class="button secondary" data-act="duplicate" data-id="${esc(item.id)}" data-fk="dup:${esc(item.id)}" aria-label="${esc(t('Dupliquer'))} ${esc(item.name || item.id)}">${t('Dupliquer')}</button>
@@ -225,6 +280,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       ${fields.length ? `<fieldset class="creator-group"><legend>${t('Aspect et réglages')}</legend><div class="creator-sliders">${fields.map(field => fieldHtml(field, el.params[field.key] ?? field.default, 'el', idBase)).join('')}</div></fieldset>` : ''}
       <div class="creator-actions">
         <button type="button" class="button secondary" data-act="reset" data-fk="reset" ${isDefaultParams(el.type, el.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button>
+        <button type="button" class="button secondary" data-act="shuffle" data-fk="shuffle">${t('Surprenez-moi')}</button>
         <button type="button" class="button secondary" data-act="to-preset" data-fk="to-preset">${t('Enregistrer comme modèle')}</button></div>
       <details class="creator-scatter"><summary data-fk="scatter-summary">${t('Disperser des copies')}</summary>
         <p class="hint">${t('Ajoute des copies de cet élément, réparties au hasard dans un rectangle centré sur lui. Même nombre de graine, même résultat.')}</p>
@@ -272,15 +328,33 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
         ${draft.camera ? `<div class="creator-field"><label for="cam-fov">${t('Champ de vision (°)')}</label><span class="creator-range"><input type="range" id="cam-fov" data-camera-fov data-fk="fov" min="10" max="100" step="1" value="${draft.camera.fov}"><output for="cam-fov">${draft.camera.fov}°</output></span>
           <small class="creator-help">${t('Petit : vue rapprochée. Grand : vue large.')}</small></div>` : ''}</div>
       <h3>${t('Ambiance')}</h3>
+      <div class="creator-palette" role="group" aria-label="${esc(t('Ambiances en un clic'))}">${MOODS.map(mood => `<button type="button" class="creator-chip" data-act="mood" data-id="${mood.id}" data-fk="mood:${mood.id}" aria-pressed="${moodOf(settings) === mood.id}">${t(mood.label)}</button>`).join('')}</div>
       <div class="creator-sliders">${fields.map(field => fieldHtml(field, settings[field.key] ?? field.default, 'scene', 'sc')).join('')}</div>
       <div class="creator-actions"><button type="button" class="button secondary" data-act="scene-reset" data-fk="scene-reset" ${Object.keys(settings).length ? '' : 'disabled'}>${t('Réinitialiser les réglages')}</button></div>`;
   }
 
   // --- Actions ------------------------------------------------------------------------------------------------------
   const actions = {
+    studio: () => import('./studio/native.js').then(module => module.openStudio()).catch(error => reportError(error, t('Ouverture impossible'))),
     new() { draft = newDraft(root.querySelector('[data-base]').value); existing = false; startEditor(); },
     edit(button) { draft = clone(sceneData(button.dataset.id)); existing = true; startEditor(); },
-    back() { if (!existing) unregisterScene(draft.id); draft = null; history.clear(); statusText = ''; errorLines = []; render('new'); },
+    back() { flushDraft(); if (!existing) unregisterScene(draft.id); draft = null; history.clear(); statusText = ''; errorLines = []; render('new'); },
+    resume() {
+      const kept = drafts.load(validateSceneData);
+      if (!kept) { render('new'); return; }
+      draft = kept.draft; existing = kept.existing; startEditor(); say(t('Brouillon repris.'));
+    },
+    discard() { dropDraft(); render('new'); },
+    shuffle() {
+      const el = selectedElement();
+      if (!el) return;
+      mutate(() => { el.params = randomizeParams(el.type, el.params); }, { focus: 'shuffle' });
+      say(t('Nouvelle variante. Ctrl+Z pour revenir.'));
+    },
+    mood(button) {
+      const mood = MOODS.find(item => item.id === button.dataset.id);
+      if (mood) mutate(() => { draft.settings = { ...draft.settings, ...mood.settings }; }, { focus: `mood:${mood.id}` });
+    },
     undo, redo, save,
     delete: remove,
     tab(button) { tab = button.dataset.tab; preview(); render(`tab:${tab}`); },
@@ -402,7 +476,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       await invoke('creation_save', { id: data.id, name: label, scene: data });
       showErrors([]);
       say(t('Enregistré. La création apparaît dans vos scènes au prochain démarrage.'));
-      existing = true; onSaved?.(data.id);
+      dropDraft(); existing = true; onSaved?.(data.id);
     } catch (error) { reportError(error, t('Enregistrement impossible')); }
     finally { saving = false; }
   }
@@ -412,7 +486,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('library_remove', { id: draft.id });
-      unregisterScene(draft.id); draft = null; history.clear(); render('new');
+      unregisterScene(draft.id); draft = null; dropDraft(); history.clear(); render('new');
     } catch (error) { reportError(error, t('Suppression impossible')); }
   }
 
@@ -465,10 +539,16 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
         if (!owner) return;
         const field = fieldsFor(owner.type).find(item => item.key === key);
         if (!field) return;
-        const value = coerceParam(field, target.type === 'checkbox' ? target.checked : target.value);
+        const current = (scope === 'ws' ? workshop.params : el.params)[key];
+        let raw = target.type === 'checkbox' ? target.checked : target.value;
+        if (field.kind === 'set') raw = target.checked ? [...current, target.dataset.item] : current.filter(item => item !== target.dataset.item);
+        else if (field.kind === 'colors') raw = target.dataset.index !== undefined ? current.map((hex, i) => i === Number(target.dataset.index) ? target.value : hex)
+          : Array.from({ length: Number(target.value) }, (_, i) => current[i] ?? current.at(-1) ?? '#ffd27a');
+        const value = coerceParam(field, raw);
         if (value === undefined) return;
         const write = () => { (scope === 'ws' ? workshop.params : el.params)[key] = value; };
-        if (scope === 'ws') { write(); preview(); } else mutate(write, { key: `${el.id}:${key}`, rerender: false });
+        const resized = target.dataset.count !== undefined;
+        if (scope === 'ws') { write(); preview(); if (resized) render(); } else mutate(write, { key: `${el.id}:${key}`, rerender: resized });
         if (target.type === 'range') showOutput(target, Number(value).toFixed(decimals(field.step)));
         if (target.type === 'color' && target.nextElementSibling) target.nextElementSibling.textContent = value;
         const reset = root.querySelector('[data-act=reset]'), wsReset = root.querySelector('[data-act=ws-reset]');
@@ -482,7 +562,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     } else if (target.dataset.cameraFov !== undefined) {
       if (final) return;
       mutate(() => { draft.camera = { ...draft.camera, fov: Number(target.value) }; }, { key: 'camera:fov', rerender: false });
-      showOutput(target, `${target.value}°`);
+      const out = target.parentElement?.querySelector('output'); if (out) out.textContent = `${target.value}°`;
     } else if (target.dataset.wsType !== undefined) {
       if (!final) return;
       const previous = workshop.name === typeLabel(workshop.type);
@@ -495,10 +575,45 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       if (Number.isFinite(number)) scatterOptions[field] = Math.max(Number(target.min), Math.min(Number(target.max), number));
     }
   }
-  const showOutput = (input, text) => { const out = input.parentElement?.querySelector('output'); if (out) out.textContent = text; };
+  const showOutput = (input, text) => { const out = input.parentElement?.querySelector('.creator-number'); if (out && out !== document.activeElement) out.value = parseFloat(text); };
   const syncResetScene = () => { const button = root.querySelector('[data-act=scene-reset]'); if (button) button.disabled = !Object.keys(draft.settings ?? {}).length; };
-  root.addEventListener('input', event => { if (draft) handleField(event.target, false); });
-  root.addEventListener('change', event => { history.breakGesture(); if (draft) handleField(event.target, true); });
+  // Valeur venant d'ailleurs que du glissement (saisie exacte, clavier, double-clic) : un pas d'historique à part.
+  function setRange(input, value) {
+    history.breakGesture();
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    history.breakGesture();
+    paintRanges();
+  }
+  function setPref(target) {
+    const key = target.dataset.pref;
+    prefs = { ...prefs, [key]: key === 'step' ? target.value : target.checked };
+    writePrefs(storage, prefs);
+    if (key === 'step') { render(`pref:${key}`); root.querySelector('.creator-prefs').open = true; } else applyPrefs();
+  }
+  root.addEventListener('input', event => {
+    const target = event.target;
+    if (target.dataset.searchInput !== undefined) { query = target.value; filterList(); return; }
+    if (draft && !target.dataset.for && !target.dataset.pref) handleField(target, false);
+  });
+  root.addEventListener('change', event => {
+    const target = event.target;
+    if (target.dataset.pref) { setPref(target); return; }
+    if (target.dataset.for) {
+      const range = document.getElementById(target.dataset.for), value = Number(target.value);
+      if (!range) return;
+      if (target.value === '' || !Number.isFinite(value)) { target.value = range.value; return; }
+      setRange(range, value);
+      target.value = range.value;
+      return;
+    }
+    history.breakGesture(); if (draft) handleField(target, true);
+  });
+  root.addEventListener('dblclick', event => {
+    const target = event.target;
+    if (draft && target.type === 'range' && target.dataset.default !== undefined) setRange(target, target.dataset.default);
+  });
+  addEventListener('pagehide', () => { if (draftTimer) flushDraft(); });
 
   // Annuler / rétablir ; dans un champ de texte, Ctrl+Z reste celui du champ. Sans focus précis (corps de page), le raccourci
   // vaut tant que l'éditeur est affiché.
@@ -513,9 +628,24 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
   document.addEventListener('keydown', event => {
     if ((event.target === document.body || event.target === document.documentElement) && root.offsetParent !== null) historyShortcut(event);
   });
+  // Raccourcis d'édition : enregistrer, dupliquer, déplacer l'élément choisi.
+  function editShortcut(event) {
+    if (!draft) return false;
+    const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
+    if (mod && key === 's') { event.preventDefault(); save(); return true; }
+    const el = selectedElement();
+    if (!el || tab !== 'elements') return false;
+    if (mod && key === 'd') { event.preventDefault(); actions.duplicate({ dataset: { id: el.id } }); return true; }
+    const move = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [2, -1], ArrowDown: [2, 1] }[event.key];
+    if (!event.altKey || !move) return false;
+    event.preventDefault();
+    const [axis, sign] = move, step = STEP_CHOICES[prefs.step], limit = axis === 0 ? [-6, 6] : [-8, 6];
+    mutate(() => { el.position[axis] = Math.round(Math.max(limit[0], Math.min(limit[1], el.position[axis] + sign * step)) * 100) / 100; });
+    return true;
+  }
   root.addEventListener('keydown', event => {
     const target = event.target;
-    if (historyShortcut(event)) return;
+    if (editShortcut(event) || historyShortcut(event)) return;
     if (target.matches?.('[role=tab]')) {
       const tabs = [...root.querySelectorAll('[role=tab]')], index = tabs.indexOf(target);
       const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];

@@ -37,7 +37,7 @@ const OVERRIDES = {
   cloudModel: { bank: ['froid'], cirrus: ['froid', 'moderne'], billows: ['classique'] },
   auroraModel: { curtains: ['froid', 'moderne'], arc: ['froid', 'classique'], ribbons: ['chaud', 'gaie'] },
   candleModel: { pillars: ['chaud', 'classique'], tapers: ['metal', 'classique', 'luxe'], candlesticks: ['metal', 'luxe', 'classique'], votives: ['chaud', 'rustique'], cierges: ['classique', 'luxe'], warmers: ['chaud', 'metal'], lantern: ['froid', 'metal', 'moderne'], threearm: ['metal', 'luxe'] },
-  garlandModel: { fir: ['rustique', 'bois', 'chaud'], berries: ['rustique', 'chaud', 'gaie'], wire: ['metal', 'froid', 'moderne'] },
+  garlandModel: { fir: ['rustique', 'bois', 'chaud'], berries: ['rustique', 'chaud', 'gaie'], eucalyptus: ['moderne', 'froid', 'blanc'], citrus: ['rustique', 'chaud', 'bois'], velvet: ['classique', 'chaud'], bells: ['classique', 'gaie', 'metal'], baubles: ['gaie', 'classique'], snowy: ['froid', 'blanc'], wire: ['metal', 'froid', 'moderne'] },
   logModel: { stack: ['rustique', 'bois'], crossed: ['rustique', 'bois'], kindling: ['rustique', 'bois', 'chaud'], birch: ['blanc', 'bois', 'rustique'], yulelog: ['rustique', 'chaud', 'gaie'], split: ['rustique', 'bois'], driftwood: ['froid', 'bois', 'blanc'] },
   basketModel: { wicker: ['rustique', 'bois', 'classique'], iron: ['metal', 'froid', 'moderne'], crate: ['rustique', 'bois'] },
   giftModel: { parcel: ['gaie', 'classique'], hatbox: ['classique', 'luxe'], pouch: ['gaie', 'moderne'] },

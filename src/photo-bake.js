@@ -40,8 +40,13 @@ const NON_VISUAL = new Set([
   // La boucle montre toujours une tasse fumante ; le cycle de refroidissement ne vaut qu'en temps réel.
   'cocoaSteam', 'candleBurn', 'uiMode', 'updateFrequency', 'updateAutoInstall', 'updateChannel',
   'screensaverClock', 'screensaverScene', 'screensaverDrift',
+  // Adaptation à la machine (src/machine-plan.js).
+  'priority', 'adaptAo', 'adaptScale', 'adaptSnow', 'adaptFps', 'adaptMinScale',
   // Style des étiquettes : dessiné par-dessus la boucle (aucune étiquette dans les boucles livrées).
-  'giftTagStyle'
+  'giftTagStyle',
+  // Confort, sons et moments rares : dessinés ou joués à côté de la boucle.
+  'pinPreview', 'dayCycle', 'sceneFade', 'soundSource', 'musicTrack', 'audioMusic', 'audioClock',
+  'momentSleigh', 'momentDeer', 'momentStar', 'momentFrequency', 'globalShortcuts', 'shortcutPause', 'shortcutNext', 'shortcutMute'
 ]);
 
 function fnv1a(text) {
@@ -58,7 +63,9 @@ function fnv1a(text) {
 // permet de réutiliser un précalcul de la CI sur un écran de même proportion.
 export function visualSettings(settings) {
   const effective = photographicSettings(settings);
-  return Object.fromEntries(Object.keys(effective).filter(key => !NON_VISUAL.has(key)).sort().map(key => [key, effective[key]]));
+  // Éclairage d'origine : absent de la clé, les boucles livrées avant le studio de lumière restent valables.
+  const plain = key => ((key === 'lightRig' || key === 'sceneCustom') && !Object.keys(effective[key] ?? {}).length) || (key === 'treeLights' && effective[key] !== false);
+  return Object.fromEntries(Object.keys(effective).filter(key => !NON_VISUAL.has(key) && !plain(key)).sort().map(key => [key, effective[key]]));
 }
 
 // Réglages que le moteur dessine PAR-DESSUS la boucle (étiquettes de cadeaux, photo du cadre) : ils ne
@@ -185,6 +192,16 @@ export function validManifest(manifest) {
 export function bakeFresh(manifest, { codeHash, contentHash = null }) {
   if (!manifest || manifest.codeHash !== codeHash) return false;
   return (manifest.contentHash ?? null) === (contentHash ?? null);
+}
+
+// Empreinte des données d'une scène : une scène retouchée périme la boucle rendue sur la machine.
+export const sceneStamp = data => fnv1a(JSON.stringify(data ?? null));
+
+// Boucle rendue dans l'application (src/studio/local-bake.js) : à jour si le moteur (codeHash) et la
+// scène (sceneHash) n'ont pas changé. Empreinte du moteur inconnue : la boucle est conservée.
+export function localLoopFresh(manifest, { codeHash = null, scene = null } = {}) {
+  if (!codeHash) return true;
+  return manifest?.codeHash === codeHash && manifest.sceneHash === sceneStamp(scene);
 }
 
 // Catalogue des boucles précalculées au build (content/bake-catalog.json) :

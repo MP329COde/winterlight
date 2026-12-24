@@ -1,0 +1,77 @@
+appels de dessin|draw calls|llamadas de dibujo|Zeichenaufrufe|chiamate di disegno|chamadas de desenho|绘制调用|描画コール
+géométries|geometries|geometrías|Geometrien|geometrie|geometrias|几何体|ジオメトリ
+Options de rendu de l’aperçu|Preview rendering options|Opciones de renderizado de la vista previa|Darstellungsoptionen der Vorschau|Opzioni di rendering dell’anteprima|Opções de renderização da pré-visualização|预览渲染选项|プレビューの描画設定
+Mode d’affichage|Display mode|Modo de visualización|Anzeigemodus|Modalità di visualizzazione|Modo de exibição|显示模式|表示モード
+Angle de vue|View angle|Ángulo de vista|Blickwinkel|Angolo di vista|Ângulo de visão|视角|視点
+Vue…|View…|Vista…|Ansicht…|Vista…|Vista…|视图…|視点…
+Figer l’animation (économise la machine)|Freeze animation (saves power)|Congelar la animación (ahorra recursos)|Animation anhalten (schont den Rechner)|Blocca l’animazione (risparmia risorse)|Congelar a animação (poupa recursos)|冻结动画（节省性能）|アニメーションを停止（負荷を軽減）
+Capturer l’image de la vue|Capture the view image|Capturar la imagen de la vista|Ansicht als Bild speichern|Cattura l’immagine della vista|Capturar a imagem da vista|截取视图图像|表示中の画像を保存
+Afficher ou masquer la bibliothèque ([)|Show or hide the library ([)|Mostrar u ocultar la biblioteca ([)|Bibliothek ein- oder ausblenden ([)|Mostra o nascondi la libreria ([)|Mostrar ou ocultar a biblioteca ([)|显示或隐藏素材库（[）|ライブラリの表示切り替え（[）
+Afficher ou masquer l’inspecteur (])|Show or hide the inspector (])|Mostrar u ocultar el inspector (])|Inspektor ein- oder ausblenden (])|Mostra o nascondi l’ispettore (])|Mostrar ou ocultar o inspetor (])|显示或隐藏检查器（]）|インスペクタの表示切り替え（]）
+Préférences|Preferences|Preferencias|Einstellungen|Preferenze|Preferências|偏好设置|環境設定
+Palette de commandes (Ctrl+K)|Command palette (Ctrl+K)|Paleta de comandos (Ctrl+K)|Befehlspalette (Strg+K)|Tavolozza dei comandi (Ctrl+K)|Paleta de comandos (Ctrl+K)|命令面板（Ctrl+K）|コマンドパレット（Ctrl+K）
+Options de rendu|Rendering options|Opciones de renderizado|Darstellungsoptionen|Opzioni di rendering|Opções de renderização|渲染选项|描画設定
+Préréglage|Preset|Ajuste predefinido|Voreinstellung|Preimpostazione|Predefinição|预设|プリセット
+Aucune|None|Ninguna|Keine|Nessuna|Nenhuma|无|なし
+Aucun|None|Ninguno|Keiner|Nessuno|Nenhum|无|なし
+Ces réglages ne concernent que cet aperçu : la scène et le précalcul ne changent pas.|These settings only affect this preview: the scene and the pre-render are unchanged.|Estos ajustes solo afectan a esta vista previa: la escena y el precálculo no cambian.|Diese Einstellungen betreffen nur diese Vorschau: Szene und Vorberechnung bleiben unverändert.|Queste impostazioni riguardano solo l’anteprima: scena e precalcolo non cambiano.|Estas definições afetam apenas esta pré-visualização: a cena e o pré-cálculo não mudam.|这些设置仅影响此预览：场景和预渲染不受影响。|この設定はプレビューにのみ適用されます。シーンと事前レンダリングは変わりません。
+Rendu|Render|Renderizado|Darstellung|Rendering|Renderização|渲染|描画
+Image enregistrée dans vos téléchargements.|Image saved to your downloads.|Imagen guardada en sus descargas.|Bild in den Downloads gespeichert.|Immagine salvata nei download.|Imagem guardada nas transferências.|图像已保存到下载文件夹。|画像をダウンロードに保存しました。
+Capture indisponible : la scène n’est pas encore prête.|Capture unavailable: the scene is not ready yet.|Captura no disponible: la escena aún no está lista.|Aufnahme nicht möglich: Die Szene ist noch nicht bereit.|Cattura non disponibile: la scena non è ancora pronta.|Captura indisponível: a cena ainda não está pronta.|无法截图：场景尚未就绪。|保存できません。シーンの準備がまだできていません。
+Filtrer la hiérarchie…|Filter the hierarchy…|Filtrar la jerarquía…|Hierarchie filtern…|Filtra la gerarchia…|Filtrar a hierarquia…|筛选层级…|階層を絞り込む…
+Filtrer la hiérarchie|Filter the hierarchy|Filtrar la jerarquía|Hierarchie filtern|Filtra la gerarchia|Filtrar a hierarquia|筛选层级|階層を絞り込む
+Masquer / afficher|Hide / show|Ocultar / mostrar|Aus- / einblenden|Nascondi / mostra|Ocultar / mostrar|隐藏 / 显示|非表示 / 表示
+Cadrer|Frame|Encuadrar|Einpassen|Inquadra|Enquadrar|聚焦|フレーム内に表示
+Disperser…|Scatter…|Dispersar…|Verteilen…|Spargi…|Espalhar…|散布…|ばらまく…
+Aligner la sélection…|Align selection…|Alinear la selección…|Auswahl anordnen…|Allinea la selezione…|Alinhar a seleção…|对齐所选…|選択を整列…
+Erreur inattendue : {message}. Votre travail est conservé sur cet ordinateur.|Unexpected error: {message}. Your work is kept on this computer.|Error inesperado: {message}. Su trabajo se conserva en este equipo.|Unerwarteter Fehler: {message}. Ihre Arbeit bleibt auf diesem Computer erhalten.|Errore imprevisto: {message}. Il lavoro è conservato su questo computer.|Erro inesperado: {message}. O seu trabalho fica guardado neste computador.|意外错误：{message}。您的工作已保存在本机。|予期しないエラー: {message}。作業内容はこのコンピュータに保存されています。
+Face|Front|Frente|Vorne|Fronte|Frente|正面|正面
+Gauche|Left|Izquierda|Links|Sinistra|Esquerda|左侧|左
+Droite|Right|Derecha|Rechts|Destra|Direita|右侧|右
+Dessus|Top|Arriba|Oben|Alto|Topo|顶部|上
+Trois quarts|Three-quarter|Tres cuartos|Dreiviertel|Tre quarti|Três quartos|四分之三|斜め
+Basse|Low|Baja|Niedrig|Bassa|Baixa|低|低
+Moyenne|Medium|Media|Mittel|Media|Média|中|中
+Haute|High|Alta|Hoch|Alta|Alta|高|高
+Textures|Textures|Texturas|Texturen|Texture|Texturas|纹理|テクスチャ
+Détail du feu|Fire detail|Detalle del fuego|Feuerdetails|Dettaglio del fuoco|Detalhe do fogo|火焰细节|炎のディテール
+Ralentir au repos|Slow down when idle|Ralentizar en reposo|Im Leerlauf drosseln|Rallenta a riposo|Abrandar em repouso|空闲时降低帧率|待機時は低速化
+Statistiques|Statistics|Estadísticas|Statistik|Statistiche|Estatísticas|统计信息|統計
+Fichier|File|Archivo|Datei|File|Ficheiro|文件|ファイル
+Édition|Edit|Edición|Bearbeiten|Modifica|Edição|编辑|編集
+Sélectionner|Select|Seleccionar|Auswählen|Seleziona|Selecionar|选择|選択
+Ouvrir la scène|Open scene|Abrir escena|Szene öffnen|Apri scena|Abrir cena|打开场景|シーンを開く
+Selon la taille|Based on size|Según el tamaño|Nach Größe|In base alle dimensioni|Conforme o tamanho|按尺寸|サイズに応じて
+Réinitialiser|Reset|Restablecer|Zurücksetzen|Reimposta|Repor|重置|リセット
+Couleur d’accent|Accent colour|Color de acento|Akzentfarbe|Colore principale|Cor de destaque|强调色|アクセントカラー
+Taille du texte|Text size|Tamaño del texto|Textgröße|Dimensione del testo|Tamanho do texto|文字大小|文字サイズ
+Panneaux|Panels|Paneles|Bereiche|Pannelli|Painéis|面板|パネル
+Bibliothèque et hiérarchie|Library and hierarchy|Biblioteca y jerarquía|Bibliothek und Hierarchie|Libreria e gerarchia|Biblioteca e hierarquia|素材库与层级|ライブラリと階層
+Rappel des commandes dans la vue|Command reminder in the view|Recordatorio de controles en la vista|Befehlshinweis in der Ansicht|Promemoria dei comandi nella vista|Lembrete de comandos na vista|视图中的操作提示|ビュー内の操作ヒント
+Vue 3D|3D view|Vista 3D|3D-Ansicht|Vista 3D|Vista 3D|3D 视图|3D ビュー
+Grille au sol|Floor grid|Cuadrícula del suelo|Bodenraster|Griglia a terra|Grelha no chão|地面网格|床のグリッド
+Pas de la grille|Grid spacing|Paso de la cuadrícula|Rasterabstand|Passo della griglia|Passo da grelha|网格间距|グリッド間隔
+Opacité de la grille|Grid opacity|Opacidad de la cuadrícula|Rasterdeckkraft|Opacità della griglia|Opacidade da grelha|网格不透明度|グリッドの不透明度
+Taille de la poignée|Gizmo size|Tamaño del manipulador|Größe des Anfassers|Dimensione della maniglia|Tamanho do manipulador|操纵器大小|ギズモのサイズ
+Contour de la sélection|Selection outline|Contorno de la selección|Auswahlrahmen|Contorno della selezione|Contorno da seleção|选区轮廓|選択の枠
+Repère de la caméra du précalcul|Pre-render camera marker|Marcador de la cámara de precálculo|Markierung der Vorberechnungskamera|Indicatore della camera di precalcolo|Marcador da câmara de pré-cálculo|预渲染相机标记|事前レンダリングカメラの目印
+Lignes de composition (tiers)|Composition guides (thirds)|Guías de composición (tercios)|Kompositionslinien (Drittel)|Guide di composizione (terzi)|Guias de composição (terços)|构图参考线（三分法）|構図ガイド（三分割）
+Cadre de diffusion|Display frame|Encuadre de emisión|Anzeigerahmen|Riquadro di visualizzazione|Moldura de exibição|显示画幅|表示フレーム
+Champ de vision de la vue libre (0 : scène)|Free view field of view (0: scene)|Campo de visión de la vista libre (0: escena)|Sichtfeld der freien Ansicht (0: Szene)|Campo visivo della vista libera (0: scena)|Campo de visão da vista livre (0: cena)|自由视图视野（0：场景值）|自由視点の画角（0: シーン）
+Aimantation|Snapping|Ajuste magnético|Einrasten|Aggancio|Ajuste magnético|吸附|スナップ
+Déplacement|Movement|Desplazamiento|Verschieben|Spostamento|Deslocação|移动|移動
+Rotation|Rotation|Rotación|Drehung|Rotazione|Rotação|旋转|回転
+Chercher une commande, un élément, une scène…|Search a command, item or scene…|Buscar un comando, elemento o escena…|Befehl, Element oder Szene suchen…|Cerca un comando, un elemento, una scena…|Procurar um comando, elemento ou cena…|搜索命令、元素或场景…|コマンド・要素・シーンを検索…
+Chercher une commande|Search a command|Buscar un comando|Befehl suchen|Cerca un comando|Procurar um comando|搜索命令|コマンドを検索
+Palette de commandes|Command palette|Paleta de comandos|Befehlspalette|Tavolozza dei comandi|Paleta de comandos|命令面板|コマンドパレット
+Aucune commande|No command|Ningún comando|Kein Befehl|Nessun comando|Nenhum comando|没有匹配的命令|コマンドがありません
+Nuit|Night|Noche|Nacht|Notte|Noite|夜|夜
+Neige (clair)|Snow (light)|Nieve (claro)|Schnee (hell)|Neve (chiaro)|Neve (claro)|雪（浅色）|雪（ライト）
+Or (thème)|Gold (theme)|Oro (tema)|Gold (Design)|Oro (tema)|Ouro (tema)|金色（主题）|ゴールド（テーマ）
+Houx|Holly|Acebo|Stechpalme|Agrifoglio|Azevinho|冬青红|ヒイラギ
+Confortable|Comfortable|Cómoda|Komfortabel|Comoda|Confortável|宽松|ゆったり
+Économe|Eco|Económico|Sparsam|Risparmio|Económico|节能|省電力
+Maximal|Maximum|Máximo|Maximal|Massimo|Máximo|最高|最大
+Argile|Clay|Arcilla|Ton|Argilla|Argila|素模|クレイ
+Fil de fer|Wireframe|Malla de alambre|Drahtgitter|Fil di ferro|Aramado|线框|ワイヤーフレーム
+Normales|Normals|Normales|Normalen|Normali|Normais|法线|法線

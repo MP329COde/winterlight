@@ -118,8 +118,11 @@ test('éditeur : un second précalcul est refusé (409), la déconnexion arrête
   assert.equal(second.status, 409);
   assert.match((await second.json()).error, /« tree »/);
   controller.abort();                       // page rechargée ou fermée
-  await waitFor(() => existsSync(marker));
-  assert.equal(await readFile(marker, 'utf8'), 'SIGTERM');
+  // Windows n'a pas de signaux : le processus est arrêté sans pouvoir noter qu'il les a reçus.
+  if (process.platform !== 'win32') {
+    await waitFor(() => existsSync(marker));
+    assert.equal(await readFile(marker, 'utf8'), 'SIGTERM');
+  }
   await waitFor(() => middleware.bakingVariant() === null);
   const third = await post(base, '/__editor/bake/cabin'); // relance possible
   assert.equal(third.status, 200);
@@ -135,7 +138,7 @@ test('éditeur : l’échec est signalé avec son code et le journal', () => wit
     assert.match(text, /Échec du précalcul : tree introuvable[\s\S]*\[terminé : code 1\]/);
   }));
 
-test('file : un précalcul qui ignore SIGTERM est tué après le délai de grâce', async () => {
+test('file : un précalcul qui ignore SIGTERM est tué après le délai de grâce', { skip: process.platform === 'win32' && 'Windows n’a pas de signaux' }, async () => {
   const child = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); console.log('prêt'); setInterval(() => {}, 1000);"]);
   await new Promise(resolve => child.stdout.once('data', resolve));
   const closed = new Promise(resolve => child.on('close', (code, signal) => resolve(signal)));

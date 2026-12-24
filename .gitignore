@@ -15,3 +15,12 @@ baked/*
 dist-site/
 bake-detached.log
 bake-detached.status
+
+# Boucles allégées et paquets (tools/loops.mjs)
+baked-slim/
+baked-light/
+baked-full/
+dist-packs/
+
+# Scènes d’essai de l’assistant IA (conservées en local)
+essais-ia/

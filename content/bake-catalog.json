@@ -230,6 +230,18 @@
       "scene": "colline-luge",
       "settings": {},
       "label": "Forêt : colline et luge"
+    },
+    {
+      "id": "christmas-chalet",
+      "scene": "christmas-chalet",
+      "settings": {},
+      "label": "Christmas-chalet"
+    },
+    {
+      "id": "salon-casse-noisettes",
+      "scene": "salon-casse-noisettes",
+      "settings": {},
+      "label": "Salon : chaussettes et casse-noisettes"
     }
   ]
 }

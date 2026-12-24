@@ -35,6 +35,11 @@ fait l’objet d’une liste de vérification dans le ticket.
 
 ## Proposer (personne qui crée)
 
+Dans l’application : **Bibliothèque → Mes créations → Proposer** (ou le bouton **Proposer** de l’éditeur),
+pour une scène, un modèle de sapin ou un décor. L’application crée l’archive (25 Mo au plus) dans
+Téléchargements et ouvre un ticket pré-rempli, auquel il faut la joindre. Pour signaler une création,
+le bouton **Signaler** ouvre de même un ticket.
+
 Dans l’éditeur : ouvrir le fond personnalisé, désélectionner (Échap), section **Partager** →
 **Proposer à la bibliothèque…**, cocher les règles, choisir la licence. En ligne de commande :
 
@@ -47,6 +52,11 @@ La création est publiée dans **votre** bibliothèque (`<vous>/winterlight-libr
 est ouvert dans la bibliothèque partagée. GitHub vous notifie de la décision.
 
 ## Examiner (personne qui gère la bibliothèque)
+
+Une proposition envoyée **depuis l’application** (archive jointe au ticket) s’examine avec le workflow
+décrit dans [bibliotheque.md](bibliotheque.md#validation-dune-proposition) : les commandes `accept` et `install`
+ci-dessous ne concernent que les propositions faites avec les outils du code source. Sans le workflow,
+l’archive téléchargée se contrôle avec `node tools/library-review.mjs check <archive>`.
 
 ```sh
 node tools/library.mjs proposals                 # propositions en attente

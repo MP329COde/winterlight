@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "id": "salon-casse-noisettes",
+  "base": "fireplace",
+  "label": {
+    "fr": "Salon : chaussettes et casse-noisettes",
+    "en": "Living room: stockings and nutcrackers"
+  },
+  "elements": [
+    {
+      "id": "stocking-1",
+      "type": "stocking",
+      "position": [
+        -1.5,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.72,
+        "color": "#a5141f",
+        "cuffColor": "#fff6e6",
+        "pattern": "striped"
+      },
+      "name": "stocking-1"
+    },
+    {
+      "id": "stocking-2",
+      "type": "stocking",
+      "position": [
+        -0.75,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.72,
+        "color": "#24503a",
+        "cuffColor": "#fff6e6",
+        "pattern": "flake"
+      },
+      "name": "stocking-2"
+    },
+    {
+      "id": "stocking-3",
+      "type": "stocking",
+      "position": [
+        0.75,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.72,
+        "color": "#1b2a55",
+        "cuffColor": "#fff6e6",
+        "pattern": "dotted"
+      },
+      "name": "stocking-3"
+    },
+    {
+      "id": "stocking-4",
+      "type": "stocking",
+      "position": [
+        1.5,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.72,
+        "color": "#a5141f",
+        "cuffColor": "#fff6e6",
+        "pattern": "plain"
+      },
+      "name": "stocking-4"
+    },
+    {
+      "id": "wreath-1",
+      "type": "wreath",
+      "position": [
+        0,
+        4.75,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "golden",
+        "diameter": 1.15,
+        "bow": true,
+        "bowColor": "#a5141f",
+        "lights": true
+      },
+      "name": "wreath-1"
+    },
+    {
+      "id": "nutcracker-1",
+      "type": "nutcracker",
+      "position": [
+        -2.9,
+        0,
+        -1.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.5625,
+        "coatColor": "#a5141f",
+        "hatColor": "#17161a"
+      },
+      "name": "nutcracker-1"
+    },
+    {
+      "id": "nutcracker-2",
+      "type": "nutcracker",
+      "position": [
+        -3.45,
+        0,
+        -1.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.125,
+        "coatColor": "#24503a",
+        "hatColor": "#17161a"
+      },
+      "name": "nutcracker-2"
+    },
+    {
+      "id": "nutcracker-3",
+      "type": "nutcracker",
+      "position": [
+        2.75,
+        0,
+        -1.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.3125,
+        "coatColor": "#1b2a55",
+        "hatColor": "#17161a"
+      },
+      "name": "nutcracker-3"
+    },
+    {
+      "id": "lumiere-piece",
+      "type": "light",
+      "position": [
+        -1.277,
+        5.164,
+        7.695
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 150,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": true
+      },
+      "name": "Lumière de la pièce"
+    }
+  ]
+}

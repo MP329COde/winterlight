@@ -17,14 +17,14 @@ pub const SHARED_REPO: &str = "MP329COde/winterlight-library";
 const MAX_ARCHIVE: u64 = 200 * 1024 * 1024;
 const MARKER: &str = "<!-- winterlight-item";
 
-fn folder(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("library");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
 
 fn safe_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 40 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    !id.is_empty() && id.len() <= 48 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         && !id.starts_with('-')
 }
 
@@ -34,6 +34,28 @@ pub fn parse_meta(body: &str) -> Option<Value> {
     let end = body[start..].find("-->")? + start;
     let meta: Value = serde_json::from_str(body[start..end].trim()).ok()?;
     (meta.get("format")?.as_u64()? == 1 && safe_id(meta.get("id")?.as_str()?)).then_some(meta)
+}
+
+/// Type d'une création : « scene » (défaut), « tree » (modèle de sapin) ou « component » (décor).
+pub fn kind_of(meta: &Value) -> &str {
+    match meta["kind"].as_str() {
+        Some("tree") => "tree",
+        Some("component") => "component",
+        _ => "scene",
+    }
+}
+
+/// Fichier principal d'une création, sans lequel elle n'a pas de sens.
+fn main_file(meta: &Value) -> Option<String> {
+    let id = meta["id"].as_str()?;
+    Some(match kind_of(meta) {
+        "tree" => format!("content/trees/{id}.json"),
+        "component" => {
+            let family = meta["family"].as_str().filter(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_alphabetic()))?;
+            format!("content/components/{family}/{id}.json")
+        }
+        _ => format!("content/scenes/{id}.json"),
+    })
 }
 
 /// Chemin autorisé dans une création (même règle que tools/library.mjs › allowedPath).
@@ -49,6 +71,10 @@ pub fn allowed_path(path: &str, meta: &Value) -> bool {
     path == format!("content/scenes/{id}.json")
         || file("content/models/")
         || (file("content/trees/") && path.ends_with(".json"))
+        || path.strip_prefix("content/components/").and_then(|rest| rest.split_once('/')).is_some_and(|(family, _)| {
+            family.ends_with("Model") && family.bytes().all(|b| b.is_ascii_alphabetic())
+                && file(&format!("content/components/{family}/")) && path.ends_with(".json")
+        })
         || (safe_id(variant) && file(&format!("baked/{variant}/")))
 }
 
@@ -77,12 +103,18 @@ fn item_from_release(release: &Value) -> Option<Value> {
         return None;
     }
     let meta = parse_meta(release["body"].as_str()?)?;
+    let owner = SHARED_REPO.split('/').next().unwrap_or("");
+    // Créations « officielles » : publiées par la personne qui gère la bibliothèque, sans proposant.
+    let official = meta["proposer"].as_str().is_none_or(|p| p.eq_ignore_ascii_case(owner));
     let asset = release["assets"].as_array()?.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(".winterlight.tar.gz")))?;
     Some(json!({
         "tag": release["tag_name"], "id": meta["id"], "name": meta["name"], "author": meta["author"],
         "license": meta["license"], "date": meta["date"], "bytes": asset["size"],
         "url": asset["browser_download_url"], "notes": meta["notes"], "variant": meta["variant"]["id"],
-        "files": meta["files"].as_array().map(|f| f.len()).unwrap_or(0)
+        "files": meta["files"].as_array().map(|f| f.len()).unwrap_or(0),
+        "kind": kind_of(&meta), "family": meta["family"], "official": official,
+        "proposer": meta["proposer"], "description": meta["description"], "derivedFrom": meta["derivedFrom"],
+        "page": release["html_url"]
     }))
 }
 
@@ -148,9 +180,8 @@ pub fn extract_verified(archive: &[u8], into: &Path, expected: Option<&Value>) -
         fs::create_dir_all(target.parent().ok_or("Chemin invalide.")?).map_err(|e| e.to_string())?;
         fs::write(&target, data).map_err(|e| e.to_string())?;
     }
-    let id = meta["id"].as_str().unwrap_or("");
-    if !into.join(format!("content/scenes/{id}.json")).exists() {
-        return Err("Scène absente de l'archive.".into());
+    if !main_file(&meta).is_some_and(|path| into.join(path).is_file()) {
+        return Err("Contenu principal absent de l'archive.".into());
     }
     fs::write(into.join("winterlight-item.json"), serde_json::to_vec_pretty(&meta).unwrap_or_default()).map_err(|e| e.to_string())?;
     Ok(meta)
@@ -181,14 +212,45 @@ pub async fn library_install(app: AppHandle, tag: String) -> Result<Value, Strin
     }
     let root = folder(&app)?;
     let id = item["id"].as_str().unwrap_or("").to_string();
+    let expected = id.clone();
+    let meta = tauri::async_runtime::spawn_blocking(move || install_archive(&root, &bytes, Some(&expected)))
+        .await.map_err(|e| e.to_string())??;
+    Ok(json!({ "id": id, "name": meta["name"], "tag": tag }))
+}
+
+/// Identifiant annoncé par l'inventaire d'une archive (avant extraction).
+fn archive_id(archive: &[u8]) -> Result<String, String> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+    for entry in tar.entries().map_err(|_| "Archive illisible.")? {
+        let mut entry = entry.map_err(|_| "Archive illisible.")?;
+        let is_meta = entry.path().is_ok_and(|p| p.to_string_lossy().trim_start_matches("./") == "winterlight-item.json");
+        if !is_meta || entry.size() > 1024 * 1024 {
+            continue;
+        }
+        let mut data = Vec::new();
+        entry.read_to_end(&mut data).map_err(|_| "Archive tronquée.")?;
+        let meta: Value = serde_json::from_slice(&data).map_err(|_| "Inventaire illisible.")?;
+        return meta["id"].as_str().filter(|id| safe_id(id)).map(String::from).ok_or_else(|| "Identifiant invalide.".into());
+    }
+    Err("Inventaire absent.".into())
+}
+
+/// Vérifie puis installe une archive dans `root/<id>` (dossier temporaire puis renommage).
+pub fn install_archive(root: &Path, bytes: &[u8], expected: Option<&str>) -> Result<Value, String> {
+    if bytes.len() as u64 > MAX_ARCHIVE {
+        return Err("Archive trop lourde.".into());
+    }
+    let id = match expected {
+        Some(id) => id.to_string(),
+        None => archive_id(bytes)?,
+    };
+    if !safe_id(&id) {
+        return Err("Identifiant invalide.".into());
+    }
     let staging = root.join(format!(".{id}.tmp"));
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
-    let expected = json!({ "id": id });
-    let staging_for_task = staging.clone();
-    let meta = tauri::async_runtime::spawn_blocking(move || extract_verified(&bytes, &staging_for_task, Some(&expected)))
-        .await.map_err(|e| e.to_string())?;
-    let meta = match meta {
+    let meta = match extract_verified(bytes, &staging, Some(&json!({ "id": id }))) {
         Ok(meta) => meta,
         Err(error) => {
             let _ = fs::remove_dir_all(&staging);
@@ -198,7 +260,45 @@ pub async fn library_install(app: AppHandle, tag: String) -> Result<Value, Strin
     let target = root.join(&id);
     let _ = fs::remove_dir_all(&target);
     fs::rename(&staging, &target).map_err(|e| e.to_string())?;
-    Ok(json!({ "id": id, "name": meta["name"], "tag": tag }))
+    Ok(meta)
+}
+
+/// Empaquette une création de l'atelier : inventaire avec empreintes, puis <id>.winterlight.tar.gz.
+pub fn pack(source: &Path, mut meta: Value, files: &[String], out: &Path) -> Result<(PathBuf, u64), String> {
+    let id = meta["id"].as_str().filter(|id| safe_id(id)).ok_or("Identifiant invalide.")?.to_string();
+    meta["format"] = json!(1);
+    if files.is_empty() || files.len() > 200 {
+        return Err("Liste de fichiers invalide.".into());
+    }
+    let mut entries = Vec::new();
+    let mut list = Vec::new();
+    for path in files {
+        if !allowed_path(path, &meta) {
+            return Err(format!("Fichier refusé : {path}"));
+        }
+        let data = fs::read(source.join(path)).map_err(|_| format!("Fichier manquant : {path}"))?;
+        list.push(json!({ "path": path, "bytes": data.len(), "sha256": sha256_hex(&data) }));
+        entries.push((path.as_str(), data));
+    }
+    if !main_file(&meta).is_some_and(|main| files.contains(&main)) {
+        return Err("Contenu principal absent.".into());
+    }
+    meta["files"] = json!(list);
+    entries.push(("winterlight-item.json", serde_json::to_vec_pretty(&meta).map_err(|e| e.to_string())?));
+    fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    let target = out.join(format!("{id}.winterlight.tar.gz"));
+    let file = fs::File::create(&target).map_err(|e| e.to_string())?;
+    let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(file, flate2::Compression::default()));
+    for (path, data) in &entries {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder.append_data(&mut header, path, data.as_slice()).map_err(|e| e.to_string())?;
+    }
+    builder.into_inner().and_then(|encoder| encoder.finish()).map_err(|e| e.to_string())?;
+    let bytes = fs::metadata(&target).map_err(|e| e.to_string())?.len();
+    Ok((target, bytes))
 }
 
 /// Créations installées : inventaire, scène et dossier (les fichiers sont lus par le protocole asset).
@@ -216,11 +316,27 @@ pub fn library_installed(app: AppHandle) -> Result<Value, String> {
         if meta["id"].as_str() != Some(name.as_str()) {
             continue;
         }
-        let Ok(scene) = fs::read(dir.join(format!("content/scenes/{name}.json"))).map_err(|_| ()).and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|_| ())) else { continue };
+        let read = |path: PathBuf| fs::read(path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        let scene = read(dir.join(format!("content/scenes/{name}.json"))).unwrap_or(Value::Null);
+        if kind_of(&meta) == "scene" && scene.is_null() {
+            continue;
+        }
+        // [famille, id, modèle] pour chaque décor personnalisé de la création.
+        let components: Vec<Value> = fs::read_dir(dir.join("content/components")).into_iter().flatten().flatten()
+            .flat_map(|family| {
+                let label = family.file_name().to_string_lossy().to_string();
+                fs::read_dir(family.path()).into_iter().flatten().flatten()
+                    .filter_map(|file| {
+                        let id = file.path().file_stem()?.to_string_lossy().to_string();
+                        Some(json!([label, id, read(file.path())?]))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
         let trees: Vec<Value> = fs::read_dir(dir.join("content/trees")).into_iter().flatten().flatten()
             .filter_map(|t| fs::read(t.path()).ok().and_then(|b| serde_json::from_slice(&b).ok()))
             .collect();
-        items.push(json!({ "id": name, "dir": dir.to_string_lossy(), "meta": meta, "scene": scene, "trees": trees }));
+        items.push(json!({ "id": name, "dir": dir.to_string_lossy(), "meta": meta, "scene": scene, "trees": trees, "components": components }));
     }
     Ok(json!(items))
 }
@@ -239,11 +355,10 @@ pub fn creation_save(app: AppHandle, id: String, name: String, scene: Value) -> 
     if text.len() > 512 * 1024 {
         return Err("Création trop volumineuse.".into());
     }
-    let dir = folder(&app)?.join(&id);
-    fs::create_dir_all(dir.join("content/scenes")).map_err(|e| e.to_string())?;
-    fs::write(dir.join(format!("content/scenes/{id}.json")), text).map_err(|e| e.to_string())?;
-    let meta = json!({ "format": 1, "id": id, "name": name.chars().take(80).collect::<String>(), "author": "", "license": "", "files": [], "local": true });
-    fs::write(dir.join("winterlight-item.json"), serde_json::to_vec_pretty(&meta).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    let dir = crate::studio::root(&app)?.join("content/scenes");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let _ = name;
+    fs::write(dir.join(format!("{id}.json")), text).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -254,6 +369,12 @@ pub fn library_remove(app: AppHandle, id: String) -> Result<(), String> {
     let dir = folder(&app)?.join(&id);
     if dir.exists() {
         fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+    // Sinon c'est une création de l'atelier (page Créer).
+    let scene = crate::studio::root(&app)?.join(format!("content/scenes/{id}.json"));
+    if scene.is_file() {
+        fs::remove_file(scene).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -290,6 +411,21 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let mut sink = Vec::new();
         sink.write_all(b"x").unwrap();
+    }
+
+    #[test]
+    fn packs_and_reinstalls_a_tree() {
+        let base = std::env::temp_dir().join(format!("wl-pack-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("src/content/trees")).unwrap();
+        fs::write(base.join("src/content/trees/bleu.json"), b"{}").unwrap();
+        let files = vec!["content/trees/bleu.json".to_string()];
+        let (archive, _) = pack(&base.join("src"), json!({ "id": "bleu", "kind": "tree" }), &files, &base.join("out")).unwrap();
+        let meta = install_archive(&base.join("library"), &fs::read(archive).unwrap(), None).unwrap();
+        assert_eq!(kind_of(&meta), "tree");
+        assert!(base.join("library/bleu/content/trees/bleu.json").is_file());
+        assert!(pack(&base.join("src"), json!({ "id": "bleu" }), &files, &base.join("out")).is_err());
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

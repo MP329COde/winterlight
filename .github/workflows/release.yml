@@ -94,11 +94,23 @@ jobs:
             [ "$STRICT" = "true" ] && { echo "::error::Mode strict : relancez le précalcul."; exit 1; }
           fi
           exit 0
+      # Les boucles publiées restent les originaux quasi sans perte ; les installateurs reçoivent
+      # une version CRF 18, trois à cinq fois plus légère (tools/loops.mjs).
+      # Mis en cache : sans nouveau précalcul, les publications suivantes ne réencodent rien.
+      - id: slim
+        uses: actions/cache@v4
+        with:
+          path: baked-slim
+          key: loops-${{ hashFiles('baked/*/manifest.json', 'tools/loops.mjs') }}
+      - name: Vidéos allégées
+        if: steps.slim.outputs.cache-hit != 'true'
+        run: node tools/loops.mjs slim --in baked --out baked-slim
       - uses: actions/upload-artifact@v4
         with:
           name: baked
-          path: baked/
+          path: baked-slim/
           retention-days: 3
+          compression-level: 0
 
   # La Release est créée UNE seule fois ici : si chaque plateforme la créait elle-même, elles se
   # couraient après et les fichiers se retrouvaient répartis entre plusieurs Releases (ex. v0.4.0 sans .exe ni .msi).
@@ -159,6 +171,37 @@ jobs:
               -F draft="$DRAFT" -F prerelease="$PRERELEASE" --jq .id)
           fi
           echo "release_id=$keep" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: baked
+          path: baked-full
+      - name: Paquets de fonds (téléchargés à la demande par l'installateur léger)
+        env:
+          GH_TOKEN: ${{ steps.dest.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.dest.outputs.target }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.baked.outputs.version) }}
+        run: |
+          node tools/loops.mjs split --in baked-full --light baked-light --packs dist-packs \
+            --url "https://github.com/$TARGET/releases/download/$TAG"
+          gh release upload "$TAG" dist-packs/*.tar -R "$TARGET" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked-light
+          path: baked-light/
+          retention-days: 3
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked-full
+          path: baked-full/
+          retention-days: 3
+          compression-level: 0
 
   publish:
     needs: [baked, release]
@@ -169,7 +212,7 @@ jobs:
           - platform: macos-latest
             args: --target universal-apple-darwin
           - platform: windows-latest
-            args: ''
+            args: --bundles nsis
           - platform: ubuntu-22.04
             args: ''
     runs-on: ${{ matrix.platform }}
@@ -193,11 +236,11 @@ jobs:
       # Sans scripts d'installation : ffmpeg (précalcul) est inutile ici et son téléchargement
       # échoue parfois sur les machines GitHub ; esbuild et la CLI Tauri passent par leurs paquets natifs.
       - run: npm ci --ignore-scripts
-      # Les boucles précalculées vont dans baked/ (ressources de l'installateur). Le build
-      # (`npm run build:baked`) les retrouve à jour et ne recalcule rien.
+      # Installateur léger : boucle de base et catalogue des paquets dans baked/ (ressources).
+      # Le build (`npm run build:baked`) ne recalcule rien.
       - uses: actions/download-artifact@v4
         with:
-          name: baked
+          name: baked-light
           path: baked
       - name: Boucles livrées
         shell: bash
@@ -217,10 +260,43 @@ jobs:
           releaseId: ${{ needs.release.outputs.release_id }}
           releaseBody: |
             Téléchargez l'installateur de votre système ci-dessous (macOS : .dmg ; Windows : -setup.exe ; Linux : .AppImage, .deb ou .rpm).
+            Version légère : les fonds se téléchargent à la demande. Fichiers « -complet » : tous les fonds de base, sans connexion.
             Les installations existantes se mettent à jour d'elles-mêmes.
           # Une étiquette vX.Y.Z-beta.N publie une préversion : seul le canal bêta la propose.
           includeUpdaterJson: true
+          updaterJsonPreferNsis: true
           args: ${{ matrix.args }}
+      # Installateur complet (hors ligne) : même exécutable, seules les ressources changent, sans
+      # recompiler. Il n'entre pas dans latest.json : les mises à jour restent légères, et les fonds
+      # déjà rangés dans le dossier de données sont conservés (src-tauri/src/packs.rs).
+      - uses: actions/download-artifact@v4
+        with:
+          name: baked-full
+          path: baked-full
+      - name: Installateur complet
+        shell: bash
+        env:
+          GH_TOKEN: ${{ needs.release.outputs.use_token == 'true' && secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET: ${{ needs.release.outputs.owner }}/${{ needs.release.outputs.repo }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.baked.outputs.version) }}
+        run: |
+          set -e
+          rm -rf baked && mv baked-full baked && node tools/bake.mjs --reindex
+          case "$RUNNER_OS" in
+            macOS) out=src-tauri/target/universal-apple-darwin/release/bundle; flags="--target universal-apple-darwin --bundles dmg" ;;
+            Windows) out=src-tauri/target/release/bundle; flags="--bundles nsis" ;;
+            *) out=src-tauri/target/release/bundle; flags="--bundles appimage,deb" ;;
+          esac
+          rm -rf "$out"
+          npx tauri bundle $flags --config src-tauri/tauri.full.conf.json
+          mkdir complet
+          for file in "$out"/dmg/*.dmg "$out"/nsis/*.exe "$out"/appimage/*.AppImage "$out"/deb/*.deb; do
+            [ -f "$file" ] || continue
+            name=$(basename "$file"); ext="${name##*.}"
+            # Suffixe avant l'extension : winget et les contrôles visent « _x64-setup.exe » exactement.
+            cp "$file" "complet/${name%.*}-complet.$ext"
+          done
+          gh release upload "$TAG" complet/* -R "$TARGET" --clobber
 
   # Flux du canal bêta : la Release « beta » du dépôt du code porte le latest.json de la dernière
   # version publiée, préversion ou non (les testeurs bêta reçoivent aussi les versions stables).

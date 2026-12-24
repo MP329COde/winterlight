@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createSky } from './sky.js';
-import { enhanceMaterial, glintUniforms } from './materials.js';
+import { enhanceMaterial } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
 import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } from './textile-decor.js';
@@ -589,7 +589,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       interiorLight.shadow.radius = look.softness;
       shade.material.emissive.copy(tintColor(new THREE.Color(0xffb070), lampParams.lightColor));
       const mood = sky.setMood(settings.skyMood, settings.moonLight);
-      sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
+      sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, dawn: 0, day: 0, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
       scene.fog.color.setHex(mood.fog);
       haze.setColor(moonlitHaze(mood.fog));
       outside.color.setHex(mood.moonLight);
@@ -603,8 +603,6 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       bulbMaterial.color.copy(tintColor(new THREE.Color(1, .75, .45), lampParams.lightColor))
         .multiplyScalar(12 * look.bulb * Math.max(.02, settings.cabinLight * lampParams.intensity));
       shade.material.emissiveIntensity = .8 * settings.cabinLight * lampParams.intensity;
-      glintUniforms.glintDirection.value.set(-.3, .5, -1).normalize();
-      glintUniforms.glintStrength.value = settings.moonLight;
     },
     dispose: forest.dispose
   };
