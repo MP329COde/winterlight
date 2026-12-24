@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { bump, disposeTree, glowMaterial, instances, material, mesh, srgb } from './props-kit.js';
 import { beam, drift, freshSnow, snowCap } from './outdoor-kit.js';
 import { photoMaterial } from './pbr-assets.js';
+import { fenceStyle, lampCrook, lampGlobe } from './props-styles.js';
 import { beat, createParticles, flickerLevel, fxUpdater, scatterPoints } from './motion-fx.js';
 import { createSteam } from './life-common.js';
 import { reindeerModel } from './props-animals.js';
@@ -41,7 +42,7 @@ export function buildStreetlamp(spec, context = {}) {
   // Socle à moulures tourné, fût cannelé (douze gorges), bague ornée et traverse porte-échelle.
   const profile = [[0, 0], [.15, 0], [.16, .03], [.13, .05], [.11, .07], [.12, .1], [.1, .13], [.08, .18], [.06, .26], [.05, .3], [0, .3]];
   mesh(group, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 28), iron, 0, .0);
-  const shaft = new THREE.LatheGeometry(Array.from({ length: 9 }, (_, i) => new THREE.Vector2(.045 - .012 * i / 8, .3 + (h - .8) * i / 8)), 24);
+  const shaft = new THREE.LatheGeometry(Array.from({ length: 9 }, (_, i) => new THREE.Vector2(.045 - .012 * i / 8, .3 + (h - (p.style === 'crook' ? .8 : .585)) * i / 8)), 24);
   const at = shaft.attributes.position;
   for (let k = 0; k < at.count; k++) { const a = Math.atan2(at.getZ(k), at.getX(k)), f = 1 - .08 * (Math.cos(a * 12) ** 2); at.setXYZ(k, at.getX(k) * f, at.getY(k), at.getZ(k) * f); }
   shaft.computeVertexNormals();
@@ -49,28 +50,34 @@ export function buildStreetlamp(spec, context = {}) {
   for (const y of [.24, h * .35, h - .32]) mesh(group, new THREE.TorusGeometry(.065, .018, 8, 24).rotateX(Math.PI / 2), iron, 0, y);
   mesh(group, new THREE.TorusGeometry(.052, .011, 8, 24).rotateX(Math.PI / 2), iron, 0, h - .5);
   mesh(group, new THREE.BoxGeometry(.2, .02, .02), iron, 0, h * .35 + .05);
-  const top = h - .3;
+  // La tête (lanterne, ampoule, lumière) est un groupe : au sommet du fût, ou pendue au bout de la crosse.
+  const crook = p.style === 'crook', globe = p.style === 'globe', head = new THREE.Group(), top = crook ? h - .82 : h - .3;
+  if (crook) { lampCrook(group, iron, h - .52, .36); head.position.x = .36; }
+  group.add(head);
+  if (globe) lampGlobe(head, p, iron, top);
+  else {
   // Lanterne à six pans : verre en dégradé chaud (plus clair en bas), montants fins, couronne ajourée.
-  mesh(group, new THREE.CylinderGeometry(.14, .09, .03, 6), iron, 0, top);
+  mesh(head, new THREE.CylinderGeometry(.14, .09, .03, 6), iron, 0, top);
   const glass = new THREE.CylinderGeometry(.15, .1, .3, 6, 1, true), colors = [];
   for (let k = 0; k < glass.attributes.position.count; k++) {
-    const t = glass.attributes.position.getY(k) / .3 + .5, c = new THREE.Color('#ffb86a').lerp(new THREE.Color('#fff4dc'), t);
+    const t = glass.attributes.position.getY(k) / .3 + .5, c = srgb(p.lightColor).lerp(new THREE.Color('#ffffff'), .15).lerp(new THREE.Color('#fff4dc'), t);
     colors.push(c.r, c.g, c.b);
   }
   glass.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  mesh(group, glass, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .1, transparent: true, opacity: .4, emissive: 0xffb860,
+  mesh(head, glass, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .1, transparent: true, opacity: .4, emissive: srgb(p.lightColor),
     emissiveIntensity: p.lit ? .8 : 0, depthWrite: false }), 0, top + .17);
-  instances(group, new THREE.BoxGeometry(.012, .31, .012), iron, 6, (i, o) => {
+  instances(head, new THREE.BoxGeometry(.012, .31, .012), iron, 6, (i, o) => {
     const a = i * Math.PI / 3;
     o.position.set(Math.cos(a) * .125, top + .17, Math.sin(a) * .125); o.rotation.set(-Math.sin(a) * .16, 0, Math.cos(a) * .16);
   });
-  mesh(group, new THREE.TorusGeometry(.13, .012, 8, 6).rotateX(Math.PI / 2), iron, 0, top + .33);
+  mesh(head, new THREE.TorusGeometry(.13, .012, 8, 6).rotateX(Math.PI / 2), iron, 0, top + .33);
   // Chapeau galbé à deux étages et épi.
   const roof = new THREE.LatheGeometry([[0, .0], [.2, 0], [.22, .02], [.2, .05], [.14, .1], [.07, .13], [.0, .15]].map(([r, y]) => new THREE.Vector2(r, y)), 6);
-  mesh(group, roof, iron, 0, top + .33);
-  mesh(group, new THREE.CylinderGeometry(.05, .06, .03, 6), iron, 0, top + .48);
-  mesh(group, new THREE.SphereGeometry(.03, 14, 10), iron, 0, top + .52);
-  mesh(group, new THREE.ConeGeometry(.012, .08, 8), iron, 0, top + .6);
+  mesh(head, roof, iron, 0, top + .33);
+  mesh(head, new THREE.CylinderGeometry(.05, .06, .03, 6), iron, 0, top + .48);
+  mesh(head, new THREE.SphereGeometry(.03, 14, 10), iron, 0, top + .52);
+  mesh(head, new THREE.ConeGeometry(.012, .08, 8), iron, 0, top + .585);
+  }
   if (p.snow) {
     // Coiffe de neige moulée sur le chapeau, plus épaisse au centre, et congère au pied.
     // Profil légèrement plus large que le chapeau : la neige épouse le galbe.
@@ -78,21 +85,23 @@ export function buildStreetlamp(spec, context = {}) {
     const snow = freshSnow(context), cp = cap.attributes.position;
     for (let k = 0; k < cp.count; k++) cp.setY(k, cp.getY(k) * (1 + .15 * Math.sin(Math.atan2(cp.getZ(k), cp.getX(k)) * 3)));
     cap.computeVertexNormals();
-    mesh(group, cap, snow, 0, top + .33);
+    if (globe) cap.scale(.55, .6, .55);
+    else cap.scale(1.06, 1.25, 1.06);
+    mesh(head, cap, snow, 0, top + (globe ? .355 : .338));
     drift(group, snow, .3, .26, .07, 0, 0, 5);
   }
   let bulb = null, lamp = null;
   if (p.lit) {
-    bulb = mesh(group, new THREE.SphereGeometry(.05, 16, 12), glowMaterial('#ffc878', 5), 0, top + .14);
+    bulb = mesh(head, new THREE.SphereGeometry(.05, 16, 12), glowMaterial('#' + srgb(p.lightColor).lerp(new THREE.Color('#ffffff'), .12).getHexString(), 5), 0, top + .14);
     bulb.scale.set(1, 1.5, 1);
-    group.add(createParticles('halo', [[0, top + .16, 0]], { color: 0xffb866, size: 1.5, opacity: .3 }),
+    head.add(createParticles('halo', [[0, top + .16, 0]], { color: srgb(p.lightColor), size: 1.5, opacity: .3 }),
       createParticles('flake', scatterPoints(34, rand => {
         const a = rand(1) * 6.2832, r = .65 * Math.sqrt(rand(2));
         return [Math.cos(a) * r, top + .05, Math.sin(a) * r];
       }, 12), { color: 0xffe2b8, size: .022, life: 5, travel: top, opacity: .8 }));
     if (p.glow > 0) {
-      const light = new THREE.PointLight(0xffb866, 3 * p.glow, 7, 2);
-      light.position.set(0, top + .15, 0); light.userData.liteSkip = true; group.add(light);
+      const light = new THREE.PointLight(srgb(p.lightColor), 3 * p.glow, 7, 2);
+      light.position.set(0, top + .15, 0); light.userData.liteSkip = true; head.add(light);
       lamp = light;
     }
   }
@@ -118,6 +127,7 @@ function picketGeometry(variant, h, width = .085, depth = .026) {
 
 export function buildFence(spec, context = {}) {
   const p = spec.params, group = new THREE.Group();
+  if (p.style !== 'picket') { fenceStyle(group, p, context); return done(group); }
   const wood = photoMaterial(context, 'timber', { tint: '#' + srgb(p.color).multiplyScalar(2).getHexString(), roughness: .9 }), snow = freshSnow(context);
   const count = Math.max(2, Math.round(p.length / .2));
   const x = i => (i / (count - 1) - .5) * p.length, height = i => p.height * (.92 + .12 * bump(i, 6));

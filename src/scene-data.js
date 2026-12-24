@@ -443,18 +443,21 @@ Object.assign(ELEMENT_TYPES, {
     redNose: [bool, false, 'Nez rouge', 'Nez lumineux.']
   }, { wood: 'Brun', white: 'Blanc', gold: 'Doré' }),
   streetlamp: festive('Réverbère', 'outdoor', 'Réverbère ancien en fonte avec sa lanterne.', {
+    style: [choice('classic', 'crook', 'globe'), 'classic', 'Style', 'Lanterne à six pans, crosse à lanterne suspendue ou globe de verre.'],
     height: [num(1.2, 4.5, .05), 2.6, 'Hauteur (m)', 'Hauteur totale.'],
     metal: [color, '#20252a', 'Métal', 'Couleur de la fonte.'],
     lit: [bool, true, 'Allumé', 'Allume la lanterne.'],
+    lightColor: [color, '#ffb866', 'Couleur de la lumière', 'Teinte de la lumière.'],
     glow: [num(0, 3, .05), 1, 'Lueur', 'Puissance de la lumière portée (0 : aucune, plus léger à calculer).'],
     snow: [bool, true, 'Neige', 'Neige sur le chapeau.']
-  }),
+  }, { classic: 'Lanterne ancienne', crook: 'Crosse', globe: 'Globe' }),
   fence: festive('Clôture', 'outdoor', 'Barrière en piquets de bois coiffés de neige.', {
+    style: [choice('picket', 'rail', 'iron'), 'picket', 'Style', 'Piquets en pointe, lisses de ranch ou grille de fer.'],
     length: [num(.5, 10, .1), 3, 'Longueur (m)', 'Longueur de la clôture.'],
     height: [num(.3, 1.6, .05), .7, 'Hauteur (m)', 'Hauteur des piquets.'],
     color: [color, '#6b4a30', 'Bois', 'Teinte du bois.'],
     snow: [bool, true, 'Neige', 'Capuchons de neige.']
-  })
+  }, { picket: 'Piquets', rail: 'Lisses de ranch', iron: 'Grille de fer' })
 });
 
 // Décorations extérieures (src/props-outdoor.js).
@@ -469,6 +472,7 @@ Object.assign(ELEMENT_TYPES, {
   candycane: festive('Sucre d’orge géant', 'outdoor', 'Sucre d’orge planté dans la neige, pour border une allée.', {
     height: [num(.3, 2.5, .05), 1, 'Hauteur (m)', 'Hauteur totale.'],
     color: [color, '#c4121f', 'Couleur des rayures', 'Teinte qui alterne avec le blanc.'],
+    snow: [bool, true, 'Neige', 'Petit tas de neige au pied.'],
     lit: [bool, false, 'Lumineux', 'Fait briller légèrement le sucre d’orge.']
   }),
   lightstar: festive('Étoile lumineuse', 'outdoor', 'Étoile éclairée, sur piquet ou à accrocher à une façade.', {
@@ -476,6 +480,7 @@ Object.assign(ELEMENT_TYPES, {
     points: [int(4, 10), 5, 'Branches', 'Nombre de branches.'],
     color: [color, '#ffc861', 'Couleur', 'Teinte de la lumière.'],
     glow: [num(0, 4, .05), 1.6, 'Éclat', 'Luminosité de l’étoile.'],
+    snow: [bool, false, 'Neige', 'Neige posée sur les branches.'],
     stake: [num(0, 2, .05), .5, 'Piquet (m)', 'Hauteur du piquet (0 : sans piquet).']
   }),
   frontdoor: festive('Porte d’entrée', 'outdoor', 'Porte en bois avec son encadrement, son seuil, une couronne et une guirlande.', {
@@ -487,21 +492,25 @@ Object.assign(ELEMENT_TYPES, {
     garland: [bool, true, 'Guirlande', 'Guirlande lumineuse autour de l’encadrement.']
   }),
   mailbox: festive('Boîte aux lettres', 'outdoor', 'Boîte aux lettres au Père Noël, avec sa lettre et son drapeau.', {
+    style: [choice('tunnel', 'pillar', 'house'), 'tunnel', 'Style', 'Boîte cintrée sur potence, borne postale ou petite maison.'],
     height: [num(.6, 1.8, .05), 1.15, 'Hauteur (m)', 'Hauteur de la boîte.'],
     color: [color, '#a5141f', 'Couleur', 'Peinture de la boîte.'],
     snow: [bool, true, 'Neige', 'Neige sur le dessus.']
-  }),
+  }, { tunnel: 'Boîte cintrée', pillar: 'Borne postale', house: 'Petite maison' }),
   bench: festive('Banc', 'outdoor', 'Banc de jardin en bois et fonte.', {
+    style: [choice('slats', 'log', 'plain'), 'slats', 'Style', 'Lattes et fonte, demi-rondin ou bois massif sans dossier.'],
     width: [num(.8, 2.6, .05), 1.5, 'Largeur (m)', 'Longueur de l’assise.'],
     wood: [color, '#7a5230', 'Bois', 'Teinte des lattes.'],
     snow: [bool, true, 'Neige', 'Neige posée sur l’assise.']
-  }),
+  }, { slats: 'Lattes et fonte', log: 'Demi-rondin', plain: 'Bois massif' }),
   brazier: festive('Braséro', 'outdoor', 'Braséro en fer sur trois pieds, avec ses flammes.', {
+    style: [choice('drum', 'bowl', 'cage'), 'drum', 'Style', 'Cuve sur trois pieds, vasque ou panier à barreaux.'],
+    metal: [color, '#26221f', 'Métal', 'Couleur du métal.'],
     size: [num(.3, 1.5, .05), .7, 'Taille (m)', 'Taille du braséro.'],
     lit: [bool, true, 'Allumé', 'Allume le feu.'],
     smoke: [bool, false, 'Fumée', 'Fumée au-dessus du feu : à cocher pour un braséro dehors.'],
     glow: [num(0, 3, .05), 1, 'Lueur', 'Puissance de la lumière portée (0 : aucune, plus léger à calculer).']
-  }),
+  }, { drum: 'Cuve', bowl: 'Vasque', cage: 'Panier à barreaux' }),
   icicles: festive('Stalactites', 'outdoor', 'Rangée de stalactites à accrocher au bord d’un toit ou d’un rebord.', {
     length: [num(.3, 8, .1), 2, 'Longueur (m)', 'Longueur de la rangée.'],
     drop: [num(.05, 1, .01), .3, 'Longueur des pointes (m)', 'Longueur des plus grandes stalactites.'],
