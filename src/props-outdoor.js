@@ -8,6 +8,7 @@ import { createParticles, flickerLevel, fxUpdater, instancePoints, pivot, scatte
 import { createPlume } from './life-common.js';
 import { enhanceMaterial } from './materials.js';
 import { photoBox, dyedMaterial, photoMaterial, snowSlab, worldUv } from './pbr-assets.js';
+import { benchStyle, brazierStyle, mailboxStyle } from './props-styles.js';
 import { beam, bow, createFire, drift, freshSnow, pine, pole, sagCurve, satin, snowCap, signTexture, wreathCurve } from './outdoor-kit.js';
 
 // Objet animé : ampoules et particules suivent le temps, puis les mouvements propres à l'objet.
@@ -96,7 +97,7 @@ export function buildCandyCane(spec) {
     ...(p.lit ? { emissive: 0xffffff, emissiveMap: candy, emissiveIntensity: .1 } : {}) });
   mesh(group, geometry, lacquer);
   mesh(group, new THREE.SphereGeometry(r, 16, 12), material(p.color), hook * 2, h - hook * 1.6, 0);
-  mesh(group, new THREE.SphereGeometry(r * 2.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat()).scale.y = .5;
+  if (p.snow) mesh(group, new THREE.SphereGeometry(r * 2.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat()).scale.y = .5;
   glints(group, scatterPoints(9, rand => [(rand(1) - .5) * r, rand(2) * (h - hook), r * 1.15], 5), h * .09);
   return done(group, p.lit ? time => { lacquer.emissiveIntensity = .1 + .05 * Math.sin(time * 1.8); } : null);
 }
@@ -118,6 +119,13 @@ export function buildLightStar(spec) {
   const star = mesh(group, facets, paper, 0, lift), wire = material('#c9a24a', { metalness: .9, roughness: .3 });
   tips.forEach((tip, i) => { const next = tips[(i + 1) % tips.length]; pole(star, wire, tip, next, outer * .011, { sides: 8 }); for (const z of [apex, -apex]) pole(star, wire, tip, [0, 0, z], outer * .008, { sides: 6 }); });
   if (p.stake > 0) cyl(group, material('#2b2118'), .02, .025, p.stake + outer * .62, 0, (p.stake + outer * .62) / 2, 0, 10);
+  // Neige sur les arêtes tournées vers le ciel.
+  if (p.snow) tips.forEach((tip, i) => {
+    const next = tips[(i + 1) % tips.length], dx = next[0] - tip[0], dy = next[1] - tip[1], length = Math.hypot(dx, dy);
+    if (-dx / length < .35) return;
+    const flake = mesh(group, new THREE.SphereGeometry(1, 16, 10), snowMat(), (tip[0] + next[0]) / 2, lift + (tip[1] + next[1]) / 2 + outer * .02, 0);
+    flake.scale.set(length * .46, outer * .055, outer * .09); flake.rotation.z = Math.atan2(-dy, -dx);
+  });
   const aura = createParticles('halo', [[0, lift, outer * .2]], { color: p.color, size: p.size * 1.6, opacity: Math.min(.45, .2 * p.glow) });
   group.add(aura);
   glints(group, Array.from({ length: p.points }, (_, i) => {
@@ -187,6 +195,7 @@ export function buildFrontDoor(spec, context = {}) {
 
 export function buildMailbox(spec, context = {}) {
   const p = spec.params, group = new THREE.Group(), h = p.height;
+  if (p.style !== 'tunnel') { mailboxStyle(group, p, context); return done(group); }
   const body = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(p.color), roughness: .42, metalness: .25, clearcoat: .6, clearcoatRoughness: .25 });
   const wood = photoMaterial(context, 'timber', { roughness: .95 }), brass = material('#c9a24a', { metalness: .9, roughness: .28 }), dark = material('#141316', { roughness: .8 });
   // Potence de bois : poteau planté, bras, jambe de force et chapeau.
@@ -232,6 +241,7 @@ export function buildMailbox(spec, context = {}) {
 
 export function buildBench(spec, context = {}) {
   const p = spec.params, group = new THREE.Group(), w = p.width;
+  if (p.style !== 'slats') { benchStyle(group, p, context); return done(group); }
   // Planches photographiées, éclaircies vers la teinte choisie ; fer forgé.
   const tint = '#' + new THREE.Color(p.wood).lerp(new THREE.Color('#ffffff'), .45).getHexString();
   const wood = photoMaterial(context, 'planks', { tint }), iron = material('#20252a', { metalness: .8, roughness: .5 });
@@ -257,7 +267,9 @@ export function buildBench(spec, context = {}) {
 
 export function buildBrazier(spec, context = {}) {
   const p = spec.params, group = new THREE.Group(), s = p.size;
-  const iron = material('#26221f', { metalness: .8, roughness: .55, side: THREE.DoubleSide });
+  const iron = material(p.metal, { metalness: .8, roughness: .55, side: THREE.DoubleSide });
+  if (p.style !== 'drum') brazierStyle(group, p, iron);
+  else {
   mesh(group, new THREE.CylinderGeometry(s * .5, s * .34, s * .36, 24, 1, true), iron, 0, s * .62);
   cyl(group, iron, s * .34, s * .34, s * .04, 0, s * .45);
   mesh(group, new THREE.TorusGeometry(s * .5, s * .022, 8, 32).rotateX(Math.PI / 2), iron, 0, s * .8);
@@ -265,6 +277,7 @@ export function buildBrazier(spec, context = {}) {
     const a = i * Math.PI * 2 / 3;
     cyl(group, iron, s * .025, s * .025, s * .5, Math.cos(a) * s * .32, s * .23, Math.sin(a) * s * .32, 10)
       .rotation.set(-Math.sin(a) * .25, 0, Math.cos(a) * .25);
+  }
   }
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3 + .2, bark = photoMaterial(context, 'bark', { tint: '#8a7a70' });
