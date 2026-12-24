@@ -28,8 +28,6 @@ jobs:
       - run: node tools/ci-install.mjs
       # Boucles précalculées de la démo : celles de la Release « baked-loops », même périmées.
       - run: node tools/bake-release.mjs pull --out baked --stale-ok
-      # Même allègement que dans les installateurs : deux fois moins à télécharger depuis une télé.
-      - run: node tools/loops.mjs slim --in baked --out baked-slim
       - name: Construction et publication
         env:
           RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}

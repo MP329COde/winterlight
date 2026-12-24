@@ -141,8 +141,9 @@ if (!args.includes('--no-demo')) {
   if (!existsSync(demo)) { console.error('Démo absente.'); process.exit(1); }
   // Boucles précalculées de la démo : vite ne les copie pas (l'application de bureau les embarque à part).
   // Sans elles, la démo perd ses vidéos et le panneau « Scènes à télécharger » : on refuse de publier.
-  const loops = ['baked-slim', 'baked'].map(dir => join(root, dir)).find(dir => existsSync(join(dir, 'index.json')));
-  const entries = loops ? JSON.parse(readFileSync(join(loops, 'index.json'), 'utf8')).entries ?? [] : [];
+  // Qualité d'origine : chacun ne télécharge que les scènes qu'il choisit.
+  const loops = join(root, 'baked');
+  const entries = existsSync(join(loops, 'index.json')) ? JSON.parse(readFileSync(join(loops, 'index.json'), 'utf8')).entries ?? [] : [];
   if (!entries.length) { console.error('Boucles précalculées absentes : node tools/bake-release.mjs pull --out baked'); process.exit(1); }
   const baked = join(out, 'demo', 'baked');
   mkdirSync(baked, { recursive: true });
