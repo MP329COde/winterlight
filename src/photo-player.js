@@ -20,10 +20,14 @@ const fragmentShader = `
   uniform sampler2D map;
   uniform vec2 cover;
   uniform float grain, time;
+  uniform bool isVideo;
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     gl_FragColor = texture2D(map, (vUv - .5) * cover + .5);
+    // La carte graphique convertit l'affiche en valeurs linéaires, mais pas une vidéo : sans cette
+    // conversion, la boucle s'affichait deux fois plus claire que la scène.
+    if (isVideo) gl_FragColor = sRGBTransferEOTF(gl_FragColor);
     #include <colorspace_fragment>
     float luma = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
     float n = hash(gl_FragCoord.xy + fract(time * 23.7) * 91.0) - .5;
@@ -69,7 +73,7 @@ export class PhotoPlayer {
     this.posterTexture = null;
     this.posterUrl = source.poster;
     this.material = new THREE.ShaderMaterial({
-      uniforms: { map: { value: this.textures[0] }, cover: { value: new THREE.Vector2(1, 1) },
+      uniforms: { map: { value: this.textures[0] }, isVideo: { value: true }, cover: { value: new THREE.Vector2(1, 1) },
         grain: { value: Number(this.manifest.settings?.grain) || 0 }, time: { value: 0 } },
       vertexShader, fragmentShader, depthTest: false, depthWrite: false
     });
@@ -283,6 +287,7 @@ export class PhotoPlayer {
     const decoded = video.readyState >= 3 && (this.presented[this.active] || !canFrameCallback);
     const map = decoded || !this.posterTexture ? this.textures[this.active] : this.posterTexture;
     this.material.uniforms.map.value = map;
+    this.material.uniforms.isVideo.value = map !== this.posterTexture;
     this.material.uniforms.time.value = performance.now() / 1000;
     const imageAspect = this.manifest.width / this.manifest.height, screenAspect = width / height;
     this.material.uniforms.cover.value.set(Math.min(1, screenAspect / imageAspect), Math.min(1, imageAspect / screenAspect));

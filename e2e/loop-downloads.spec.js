@@ -89,3 +89,36 @@ test('à la télécommande : les flèches parcourent le panneau, tout se téléc
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('#preview')).toHaveClass(/tv-mode/);
 });
+
+test('la vidéo a les mêmes couleurs que son affiche', async ({ page }) => {
+  await serve(page);
+  await page.goto('/');
+  const [poster, video] = await page.evaluate(async () => {
+    const { PhotoPlayer } = await import('/src/photo-player.js');
+    const { WebGLRenderer } = await import('/node_modules/three/build/three.module.js');
+    const renderer = new WebGLRenderer({ preserveDrawingBuffer: true });
+    renderer.setSize(320, 180, false);
+    const manifest = await (await fetch('/baked/tree/manifest.json')).json();
+    manifest.settings.grain = 0;
+    const player = new PhotoPlayer({ manifest, video: '/baked/tree/loop.mp4', poster: '/baked/tree/poster.webp' });
+    await player.ready();
+    // Moyenne de chaque couleur sur l'image affichée.
+    const mean = () => {
+      player.render(renderer, 320, 180);
+      const gl = renderer.getContext(), data = new Uint8Array(320 * 180 * 4), sum = [0, 0, 0];
+      gl.readPixels(0, 0, 320, 180, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      data.forEach((value, i) => { if (i % 4 < 3) sum[i % 4] += value / (320 * 180); });
+      return sum;
+    };
+    const decoded = player.presented[0];
+    player.presented[0] = false;
+    const still = mean();
+    player.presented[0] = decoded;
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const moving = mean();
+    player.dispose(); renderer.dispose();
+    return [still, moving];
+  });
+  expect(Math.max(...poster)).toBeGreaterThan(40);
+  poster.forEach((value, i) => expect(Math.abs(value - video[i])).toBeLessThan(8));
+});
