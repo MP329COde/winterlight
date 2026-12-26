@@ -121,7 +121,7 @@ export function createWindowView(scene, textures, { wallZ, x = 0, quality = 'med
   outside.castShadow = true;
   outside.shadow.mapSize.set(1024, 1024);
   Object.assign(outside.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 70 });
-  outside.shadow.bias = -.0003; outside.shadow.normalBias = .025;
+  outside.shadow.bias = -.00005; outside.shadow.normalBias = .02;
   scene.add(outside, outside.target);
   const forest = createConiferForest({
     textures, stands: [{ trees, quality, foreground: true }, { trees: far, quality: 'low' }], throughWindow: true, viewerX: x, viewerZ: wallZ

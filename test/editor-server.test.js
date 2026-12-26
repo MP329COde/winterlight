@@ -22,6 +22,11 @@ async function withServer(run) {
   finally { server.close(); await rm(dir, { recursive: true, force: true }); }
 }
 
+test('les imports de module Vite (?import&url) sont laissés à Vite', () => withServer(async ({ call }) => {
+  const response = await call('GET', '/content/models/absent.glb?import&url&no-inline');
+  assert.equal(await response.text(), 'next');
+}));
+
 const scene = { format: 1, id: 'veillee', base: 'empty', label: { fr: 'Veillée' }, elements: [{ id: 'cadeau', type: 'gift', position: [1, 0, 0] }] };
 
 test('l’éditeur crée, relit, met à jour et supprime une scène avec son précalcul', () => withServer(async ({ dir, call }) => {

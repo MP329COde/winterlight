@@ -105,3 +105,18 @@ Avec `npm run editor`, les mêmes opérations sont disponibles :
 
 Les requêtes POST exigent l’en-tête `X-Winterlight-Editor: 1` et une origine locale, comme le
 reste de l’API de l’éditeur.
+
+## Depuis l'application
+
+La page **Bibliothèque** liste « Mes créations » (modifier, rendre, exporter, proposer, supprimer) puis le catalogue partagé : recherche, filtres par type (scène, modèle de sapin, décor) et origine (officielle, communauté, installées), installation, **remix** (copie dans l'atelier, auteur d'origine conservé) et **signalement**. « Importer un fichier » installe une archive reçue directement, avec la même vérification des chemins et des empreintes (mais sans examen humain : n'importez que des fichiers de confiance).
+
+## Validation d'une proposition
+
+Workflow à installer dans le dépôt de la bibliothèque : [`tools/library-ci/valider.yml`](../tools/library-ci/valider.yml) (examen : [`tools/library-review.mjs`](../tools/library-review.mjs)). Il exige que ce code soit publié sur la branche `main` du dépôt de Winterlight.
+
+1. La personne envoie le ticket « [Proposition] … » avec son archive : contrôles automatiques, résultat et empreinte en commentaire.
+2. La personne qui gère la bibliothèque commente `/approuver <empreinte>` : la boucle est rendue sur une machine sans droit d'écriture, puis un **brouillon** de publication est créé.
+3. Elle regarde la vidéo et publie le brouillon. Rien n'apparaît dans l'application avant ce clic.
+
+Un ticket « [Signalement] … » reçoit l'étiquette `signalement` ; pour retirer une création : `node tools/library.mjs remove <étiquette>`. L'application indique « Retirée » chez les personnes qui l'avaient installée, sans la supprimer.
+

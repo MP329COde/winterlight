@@ -1,0 +1,40 @@
+{
+  "id": "pin-sylvestre",
+  "name": {
+    "fr": "Pin sylvestre",
+    "en": "Scots pine"
+  },
+  "species": "pine",
+  "base": "wood",
+  "tiers": 11,
+  "droop": -0.1,
+  "shoot": 0.55,
+  "irregularity": 0.3,
+  "seed": 108,
+  "tint": [
+    0.3,
+    0.43,
+    0.26
+  ],
+  "trunkHeight": 0.08,
+  "branchDensity": 1.2,
+  "profile": [
+    0.1605,
+    0.2395,
+    0.1948,
+    0.3133,
+    0.342,
+    0.2558,
+    0.3921,
+    0.3835,
+    0.2454,
+    0.3216,
+    0.2887,
+    0.1766,
+    0.2174,
+    0.1777,
+    0.093,
+    0.0824,
+    0.004
+  ]
+}

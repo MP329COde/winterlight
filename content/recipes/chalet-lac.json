@@ -1,0 +1,490 @@
+{
+  "id": "chalet-lac",
+  "name": {
+    "fr": "chalet-lac"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "name": "mur-fond",
+      "size": [
+        12,
+        6.5,
+        0.25
+      ],
+      "position": [
+        0,
+        3.25,
+        4
+      ],
+      "color": "#ab764d",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "mur-gauche",
+      "size": [
+        0.25,
+        6.5,
+        8
+      ],
+      "position": [
+        -6,
+        3.25,
+        0
+      ],
+      "color": "#ab764d",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "mur-droit",
+      "size": [
+        0.25,
+        6.5,
+        8
+      ],
+      "position": [
+        6,
+        3.25,
+        0
+      ],
+      "color": "#ab764d",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "toit-gauche",
+      "size": [
+        7.2,
+        0.2,
+        8.6
+      ],
+      "position": [
+        -3.1,
+        8.1,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        32
+      ],
+      "color": "#5d4636",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "toit-droit",
+      "size": [
+        7.2,
+        0.2,
+        8.6
+      ],
+      "position": [
+        3.1,
+        8.1,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -32
+      ],
+      "color": "#5d4636",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "faitie-neige",
+      "size": [
+        1.4,
+        0.3,
+        8.7
+      ],
+      "position": [
+        0,
+        9.35,
+        0
+      ],
+      "color": "#eef2f6",
+      "roughness": 0.95,
+      "bevel": 0.008
+    },
+    {
+      "shape": "box",
+      "name": "verre-faconade",
+      "size": [
+        11.6,
+        5.6,
+        0.06
+      ],
+      "position": [
+        0,
+        2.9,
+        -4
+      ],
+      "color": "#aebfc9",
+      "roughness": 0.05,
+      "metalness": 0.1,
+      "bevel": 0.008,
+      "opacity": 0.22
+    },
+    {
+      "shape": "box",
+      "name": "montant1",
+      "size": [
+        0.12,
+        5.8,
+        0.14
+      ],
+      "position": [
+        -5.8,
+        2.9,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "montant2",
+      "size": [
+        0.12,
+        5.8,
+        0.14
+      ],
+      "position": [
+        -2.9,
+        2.9,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "montant3",
+      "size": [
+        0.12,
+        5.8,
+        0.14
+      ],
+      "position": [
+        0,
+        2.9,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "montant4",
+      "size": [
+        0.12,
+        5.8,
+        0.14
+      ],
+      "position": [
+        2.9,
+        2.9,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "montant5",
+      "size": [
+        0.12,
+        5.8,
+        0.14
+      ],
+      "position": [
+        5.8,
+        2.9,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "traverse-haute",
+      "size": [
+        11.8,
+        0.14,
+        0.14
+      ],
+      "position": [
+        0,
+        5.7,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "traverse-basse",
+      "size": [
+        11.8,
+        0.14,
+        0.14
+      ],
+      "position": [
+        0,
+        0.1,
+        -4
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "potele-gauche",
+      "size": [
+        0.25,
+        6.6,
+        0.25
+      ],
+      "position": [
+        -6,
+        3.3,
+        -4
+      ],
+      "color": "#765338",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "potele-droit",
+      "size": [
+        0.25,
+        6.6,
+        0.25
+      ],
+      "position": [
+        6,
+        3.3,
+        -4
+      ],
+      "color": "#765338",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "pignon-verre",
+      "size": [
+        6.4,
+        2.4,
+        0.06
+      ],
+      "position": [
+        0,
+        7.9,
+        -4.05
+      ],
+      "color": "#aebfc9",
+      "roughness": 0.05,
+      "bevel": 0.008,
+      "opacity": 0.25
+    },
+    {
+      "shape": "box",
+      "name": "potele-milieu",
+      "size": [
+        0.12,
+        2.6,
+        0.14
+      ],
+      "position": [
+        0,
+        7.9,
+        -4.1
+      ],
+      "color": "#1c1e22",
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "name": "poutre-faitage",
+      "size": [
+        0.3,
+        0.3,
+        8.4
+      ],
+      "position": [
+        0,
+        9.55,
+        0
+      ],
+      "color": "#3a2a1d",
+      "roughness": 0.85,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "plancher-terrasse",
+      "size": [
+        12.4,
+        0.15,
+        2.2
+      ],
+      "position": [
+        0,
+        0.08,
+        -5.2
+      ],
+      "color": "#906640",
+      "roughness": 0.85,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "cheminee",
+      "size": [
+        0.7,
+        3.4,
+        0.7
+      ],
+      "position": [
+        6.6,
+        8.4,
+        2.5
+      ],
+      "color": "#3c3c40",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "stone"
+    },
+    {
+      "shape": "box",
+      "name": "cheminee-neige",
+      "size": [
+        0.8,
+        0.12,
+        0.8
+      ],
+      "position": [
+        6.6,
+        10.15,
+        2.5
+      ],
+      "color": "#eef2f6",
+      "roughness": 0.95,
+      "bevel": 0.008
+    },
+    {
+      "shape": "box",
+      "name": "pignon-bardage-gauche",
+      "size": [
+        4.6,
+        0.2,
+        0.12
+      ],
+      "position": [
+        -4.6,
+        7.6,
+        -4.02
+      ],
+      "rotation": [
+        0,
+        0,
+        32
+      ],
+      "color": "#906640",
+      "roughness": 0.85,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "name": "pignon-bardage-droit",
+      "size": [
+        4.6,
+        0.2,
+        0.12
+      ],
+      "position": [
+        4.6,
+        7.6,
+        -4.02
+      ],
+      "rotation": [
+        0,
+        0,
+        -32
+      ],
+      "color": "#906640",
+      "roughness": 0.85,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    }
+  ]
+}

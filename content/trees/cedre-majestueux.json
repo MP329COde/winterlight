@@ -1,0 +1,41 @@
+{
+  "id": "cedre-majestueux",
+  "name": {
+    "fr": "Cèdre majestueux",
+    "en": "Majestic cedar"
+  },
+  "species": "cedar",
+  "base": "stand",
+  "tiers": 22,
+  "droop": 0.3,
+  "shoot": 0.5,
+  "irregularity": 0.18,
+  "seed": 209,
+  "tint": [
+    0.24,
+    0.36,
+    0.24
+  ],
+  "branchDensity": 1.6,
+  "crownWidth": 1.15,
+  "needleLength": 1.1,
+  "profile": [
+    0.2424,
+    0.3491,
+    0.2756,
+    0.3069,
+    0.2399,
+    0.2641,
+    0.2036,
+    0.2205,
+    0.1666,
+    0.1758,
+    0.1286,
+    0.1299,
+    0.0893,
+    0.082,
+    0.0478,
+    0.0305,
+    0.004
+  ]
+}

@@ -1,0 +1,24 @@
+/* Aperçu épinglé à côté des réglages (Personnalisation et Rendu). */
+html[data-pinned] #accueil > :not(#preview) { display: none; }
+html[data-pinned] #accueil { margin-bottom: 18px; position: sticky; top: 70px; z-index: 5; }
+html[data-pinned] #preview { height: clamp(220px, 36vh, 420px); min-height: 0; }
+html[data-pinned] #preview .hero-bottom p, html[data-pinned] #preview .hero-bottom span { display: none; }
+@media (min-width: 1200px) {
+  html[data-pinned] .content { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr); gap: 0 20px; align-items: start; max-width: 1760px; padding-inline: 24px; }
+  html[data-pinned] .content > * { grid-column: 1 / -1; min-width: 0; }
+  html[data-pinned] .content > #accueil { grid-column: 1; grid-row: 1; }
+  html[data-pinned] .content > :has(> #personnalisation:not([hidden]), > #decor:not([hidden]), > #eclairage:not([hidden]), > #rendu:not([hidden])), html[data-pinned] .content > :is(#personnalisation, #decor, #eclairage, #rendu):not([hidden]) { grid-column: 2; grid-row: 1; margin-top: 0; }
+  html[data-pinned] #preview { height: clamp(330px, calc(100vh - 110px), 720px); }
+}
+.scene-toolbar .setting-row { border: 0; margin: 0; padding: 0; gap: 8px; }
+.scene-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.reset-one { display: block; margin: -8px 0 12px auto; padding: 2px 4px; background: none; border: 0; color: var(--accent-primary); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+[hidden] + .reset-one, .reset-one[hidden] { display: none; }
+.settings-search { position: relative; margin: 8px 0; }
+.settings-search input { width: 100%; box-sizing: border-box; }
+.settings-search ul { position: absolute; z-index: 20; left: 0; right: 0; max-height: 50vh; overflow: auto; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface-2); border: 1px solid var(--border-control); border-radius: 8px; min-width: 220px; }
+.settings-search li button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.settings-search li button:hover, .settings-search li button:focus-visible { background: color-mix(in srgb, var(--accent-primary) 18%, transparent); }
+.settings-search small { display: block; opacity: .7; }
+.settings-flash { outline: 2px solid var(--accent-primary); outline-offset: 4px; border-radius: 6px; }
+#preview[data-pickable] canvas { cursor: pointer; }

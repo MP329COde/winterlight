@@ -11,9 +11,10 @@ const HISTORY = 64;
 
 // Nombre de synchronisations par image rendue : la cadence régulière la plus proche du
 // plafond (60 i/s sur un écran 144 Hz → une image toutes les deux synchronisations, 72 i/s,
-// plutôt qu'une alternance 2/3 qui saccade).
+// plutôt qu'une alternance 2/3 qui saccade). À égale distance, la cadence la plus haute l'emporte :
+// 30 i/s demandées sur 75 Hz donnent 37,5 et non 25.
 export function vsyncsPerFrame(fps, vsync) {
-  return Math.max(1, Math.round(1000 / Math.max(1, fps) / vsync));
+  return Math.max(1, Math.ceil(1000 / Math.max(1, fps) / vsync - .5 - 1e-6));
 }
 
 const REFRESH_RATES = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240, 360];

@@ -6,11 +6,19 @@
 // Durée (en secondes) pour atteindre l'épaisseur maximale.
 export const SNOW_ACCUMULATION_SECONDS = { slow: 1800, normal: 600, fast: 180 };
 
+// Fonte (redoux, mode 'thaw') : le manteau complet s'amincit jusqu'à quelques plaques.
+export const SNOW_THAW_SECONDS = 600;
+export const SNOW_THAW_DEPTH = .05;
+
 // Fraction posée dès le départ : une fine base de neige fraîche, jamais un sol nu.
 export const SNOW_BASE_DEPTH = .12;
 
 // 'off' : pas d'accumulation, la scène garde son manteau complet (fraction 1).
 export function snowAccumulationProgress(seconds, mode = 'off') {
+  if (mode === 'thaw') {
+    const k = Math.min(1, Math.max(0, Number.isFinite(seconds) ? seconds / SNOW_THAW_SECONDS : 0));
+    return 1 - (1 - SNOW_THAW_DEPTH) * k;
+  }
   const duration = SNOW_ACCUMULATION_SECONDS[mode];
   if (!duration) return 1;
   const t = Math.min(1, Math.max(0, Number.isFinite(seconds) ? seconds / duration : 0));
@@ -38,11 +46,14 @@ export function snowStyleLook(style = 'fluffy') {
 
 // Uniforms partagés (même objet dans tous les matériaux neigeux) : une seule écriture par seconde.
 // snowDepth : progression 0..1 ; snowThickness : progression × épaisseur finale (snowDepthMax).
-export const snowDepthUniforms = { snowDepth: { value: 1 }, snowThickness: { value: 1 } };
+export const snowDepthUniforms = { snowDepth: { value: 1 }, snowThickness: { value: 1 }, snowEdges: { value: 0 } };
 
 // Couverture des surfaces horizontales (toits, rebords, rochers, souches, branches) : 0 = nues, 1 = pleines.
 // Lue par les matériaux neigeux (materials.js, surface-detail.js) ; 1 par défaut, donc inchangée hors accumulation.
 export const snowCoverUniforms = { snowCoverage: { value: 1 } };
+
+// Neige mouillée (0 sèche, 1 détrempée) : monte vite au début du redoux, nulle hors fonte.
+export const snowWetUniforms = { snowWet: { value: 0 } };
 
 // Couverture 0..1 pour une progression 0..1 : lissée (la neige se pose vite au début, puis se tasse).
 export function snowCoverFraction(progress) {
@@ -58,10 +69,12 @@ export function snowRise(thickness) {
 }
 
 // Met à jour les uniforms partagés pour une durée écoulée (secondes) ; debug >= 0 remplace la progression (captures).
-export function setSnowDepth(seconds, mode = 'off', depthMax = 1, debug = -1) {
+// permanent : couche que rien ne retire (ni la fonte, ni le début d'accumulation, ni l'épaisseur finale).
+export function setSnowDepth(seconds, mode = 'off', depthMax = 1, debug = -1, permanent = 0) {
   const progress = debug >= 0 ? Math.min(1, debug) : snowAccumulationProgress(seconds, mode);
-  snowDepthUniforms.snowDepth.value = progress;
-  snowDepthUniforms.snowThickness.value = snowThickness(progress, depthMax);
-  snowCoverUniforms.snowCoverage.value = snowCoverFraction(progress);
+  snowDepthUniforms.snowDepth.value = Math.max(progress, Math.min(1, permanent));
+  snowDepthUniforms.snowThickness.value = Math.max(snowThickness(progress, depthMax), permanent);
+  snowCoverUniforms.snowCoverage.value = Math.max(snowCoverFraction(progress), snowCoverFraction(permanent));
+  snowWetUniforms.snowWet.value = mode === 'thaw' ? Math.min(1, .25 + (1 - progress) * 2) * (1 - Math.min(1, permanent)) : 0;
   return progress;
 }

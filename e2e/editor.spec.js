@@ -86,3 +86,51 @@ test('un modèle glTF importé est copié dans content/models et ajouté à la s
   await expect(page.locator('#ed-status')).toContainText(/Enregistré|Saved/);
   expect((await sceneFile('modeles')).elements[0]).toMatchObject({ type: 'model', model: 'content/models/lanterne.glb' });
 });
+
+test('plusieurs modèles importés d’un coup : posés côte à côte, sélectionnés, annulables en une fois', async ({ page }) => {
+  test.setTimeout(240000);
+  await page.request.post(`${origin}/__editor/scenes/lot`, {
+    headers: { 'X-Winterlight-Editor': '1' }, data: { format: 1, id: 'lot', base: 'empty', label: { fr: 'Lot' } }
+  });
+  await page.goto(`${origin}/editor.html?scene=lot`);
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
+  await page.locator('#ed-library input[type=file]').setInputFiles(['Renne.glb', 'Traineau.glb', 'Luge.glb']
+    .map(name => ({ name, mimeType: 'model/gltf-binary', buffer: makeCubeGlb() })));
+  await expect(page.locator('#ed-status')).toContainText(/3 (modèles importés|models imported)/);
+  const elements = await page.evaluate(() => window.__editor.doc.elements);
+  expect(elements.map(item => item.model)).toEqual(['content/models/renne.glb', 'content/models/traineau.glb', 'content/models/luge.glb']);
+  expect(new Set(elements.map(item => item.position.join())).size).toBe(3);
+  expect(await page.evaluate(() => window.__editor.selectedItems.length)).toBe(3);
+  await page.keyboard.press('Control+z');
+  expect(await page.evaluate(() => window.__editor.doc.elements.length)).toBe(0);
+});
+
+test('les options de rendu, la palette et les préférences agissent sans modifier la scène', async ({ page }) => {
+  test.setTimeout(240000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.request.post(`${origin}/__editor/scenes/studio`, {
+    headers: { 'X-Winterlight-Editor': '1' }, data: { format: 1, id: 'studio', base: 'empty', label: { fr: 'Studio' } }
+  });
+  await page.goto(`${origin}/editor.html?scene=studio`);
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
+  const settings = () => page.evaluate(() => window.__editor.viewport.engine.settings);
+
+  await page.locator('#ed-render-button').click();
+  await page.locator('[data-preset=eco]').click();
+  await expect.poll(async () => (await settings()).shadows).toBe(false);
+  await page.locator('#ed-view-mode').selectOption('wire');
+  await page.locator('#ed-pause').click();
+  await expect.poll(() => page.evaluate(() => window.__editor.viewport.engine.running)).toBe(false);
+
+  await page.keyboard.press('Control+k');
+  await page.locator('.ed-palette-input').fill('preferences');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-field=pref-theme] select').selectOption('snowlight');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'snowlight');
+  // Suppr dans la boîte ouverte ne doit rien toucher dans la scène.
+  await page.keyboard.press('Delete');
+  await page.locator('.ed-prefs .primary').click();
+  await expect(page.locator('.ed-dirty')).toBeHidden();
+  expect(errors).toEqual([]);
+});

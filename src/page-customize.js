@@ -1,6 +1,7 @@
 // Personnalisation de chaque page de l'interface : blocs masqués ou réordonnés, densité, couleur d'accent,
 // page de démarrage. Tout est enregistré localement (localStorage) ; rien n'est envoyé nulle part.
 // La logique pure (validation, fusion, déplacements) est dans page-layout.js.
+import { icon } from './icons.js';
 import './page-customize.css';
 import { t, translateTree } from './i18n.js';
 import {
@@ -10,7 +11,7 @@ import {
 
 const HIDDEN_CLASS = 'wl-block-hidden';
 const SKIP_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'SCRIPT', 'STYLE', 'TEMPLATE', 'CANVAS', 'LEGEND']);
-const SKIP_CLASSES = ['eyebrow', 'intro', 'lede', 'heading', 'hint', 'wl-customize', 'wl-scrim'];
+const SKIP_CLASSES = ['eyebrow', 'intro', 'lede', 'heading', 'hint', 'wl-customize', 'wl-scrim', 'reset-one', 'scene-toolbar'];
 const CONTROLS = 'input,select,button,textarea,a,canvas';
 const ACCENTS = [['#8dbcc5', 'Givre'], ['#7fd1a8', 'Menthe'], ['#e59ab4', 'Rose'], ['#a99be6', 'Lavande'], ['#f09a7a', 'Corail'], ['#d9b66e', 'Or']];
 const DENSITY_LABELS = { compact: 'Compacte', normal: 'Normale', spacious: 'Aérée' };
@@ -74,6 +75,8 @@ export function initPageCustomize({ pages, storage = null }) {
         // Chaque bloc prend la place d'un autre bloc : les titres et textes d'introduction ne bougent pas.
         const marks = list.map(el => { const mark = doc.createComment(''); el.before(mark); return mark; });
         desired.forEach((el, i) => marks[i].before(el));
+        // Le lien « Valeur d’origine » (src/features-ui.js) suit son réglage.
+        for (const el of desired) if (el.resetButton) el.after(el.resetButton);
         marks.forEach(mark => mark.remove());
       }
       for (const el of list) el.classList.toggle(HIDDEN_CLASS, resolved.hidden.has(el.dataset.wlBlock) && !locked(el));
@@ -193,7 +196,7 @@ export function initPageCustomize({ pages, storage = null }) {
     panel.innerHTML = `
       <header class="wl-head">
         <div><p class="wl-eyebrow">PERSONNALISATION</p><h2 id="wl-customize-title" tabindex="-1">Personnaliser cette page</h2><p class="wl-page" data-i18n-skip>${escapeHtml(title)}</p></div>
-        <button type="button" class="wl-close" data-act="close" aria-label="Fermer">×</button>
+        <button type="button" class="wl-close" data-act="close" aria-label="Fermer">${icon('close')}</button>
       </header>
       <div class="wl-body">
         <section class="wl-section" aria-labelledby="wl-h-blocks">

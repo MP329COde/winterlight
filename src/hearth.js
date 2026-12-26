@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
+import { photoMaterial, PBR } from './pbr-assets.js';
 
 const masonrySets = new WeakMap();
 function masonry(textures) {
@@ -17,7 +18,7 @@ function masonry(textures) {
 const finishes = [
   ['granite', 0x82766a, .86], ['brick', 0x996953, .92],
   ['limestone', 0xd5c4a4, .64], ['carved', 0xc3bfb3, .64],
-  ['oak', 0xf4e4cc, .62], ['iron', 0xc9c6bc, .36],
+  ['oak', 0xf4e4cc, .62], ['iron', 0x3a3836, .3],
   ['walnut', 0xd9a688, .38], ['marble', 0xdcd6c7, .32],
   // Nouveaux modèles (en fin de tableau : les index existants restent inchangés).
   ['chalet', 0x7d7163, .92], ['georgian', 0xf1eee6, .4],
@@ -25,6 +26,13 @@ const finishes = [
 ];
 
 export const hearthFinishIds = finishes.map(([id]) => id);
+
+// Maçonneries tirées des photos PBR (src/assets/pbr) : [photo, teinte linéaire multipliée, échelle du motif].
+const photoFinishes = {
+  brick: ['brick', [1, .93, .88], 1], bakeoven: ['brick', [1.1, .9, .76], 1],
+  limestone: ['ashlar', [1.7, 1.45, 1.08], 1], carved: ['ashlar', [1.8, 1.75, 1.62], 1.35],
+  chalet: ['drystone', [1, .9, .78], .8]
+};
 
 export function createHearthFacing(parent, textures) {
   const finish = new THREE.MeshStandardMaterial();
@@ -179,6 +187,13 @@ export function createHearthFacing(parent, textures) {
   stovePart(new RoundedBoxGeometry(.2, 1.15, .9, 2, .04), -.7, 1.175, -3.0); // montant gauche
   stovePart(new RoundedBoxGeometry(.2, 1.15, .9, 2, .04), .7, 1.175, -3.0);  // montant droit
   for (const [x, z] of [[-.7, -2.7], [.7, -2.7], [-.7, -3.3], [.7, -3.3]]) stovePart(new THREE.CylinderGeometry(.05, .05, .25, 8), x, .2, z);
+  // Porte vitrée : cadre en fonte autour de la fenêtre et poignée en laiton.
+  for (const y of [.66, 1.69]) stovePart(new RoundedBoxGeometry(1.2, .09, .05, 2, .02), 0, y, -2.54);
+  for (const x of [-.56, .56]) stovePart(new RoundedBoxGeometry(.09, 1.06, .05, 2, .02), x, 1.175, -2.54);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb08d4a, roughness: .32, metalness: .85 });
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(.024, .22, 4, 10), brass);
+  handle.name = 'stove-handle'; handle.position.set(.56, 1.18, -2.47); handle.castShadow = true;
+  parent.add(handle); styled.stove.push(handle);
   stovePart(new THREE.CylinderGeometry(.1, .1, 3.25, 12), 0, 3.775, -3.0);   // tuyau jusqu'au plafond
   stovePart(new THREE.CylinderGeometry(.14, .14, .12, 12), 0, 2.21, -3.0);   // collet
   // Étagère-manteau en bois brut derrière le tuyau, à la hauteur du manteau (les bougies et la guirlande la portent),
@@ -201,16 +216,33 @@ export function createHearthFacing(parent, textures) {
   let current;
   // Textures d'une finition : générées une fois, puis gardées (`surfaces`).
   const surfaceFor = id => {
+    if (!surfaces.has(id)) surfaces.set(id, buildSurface(id));
+    return surfaces.get(id);
+  };
+  const buildSurface = id => {
     const index = finishes.findIndex(([key]) => key === id);
+    // uv des façades : un motif pour 0,9 m (voir setFinish) ; les photos gardent leur taille réelle par `repeat`.
+    if (photoFinishes[id]) {
+      const [name, tint, zoom] = photoFinishes[id];
+      const { map, normalMap, roughnessMap } = photoMaterial({ textures }, name);
+      for (const texture of [map, normalMap, roughnessMap]) texture?.repeat.setScalar(.9 / (PBR[name].size * zoom));
+      return { map, normalMap, roughnessMap, tint, relief: 1 };
+    }
+    // Fonte du poêle : métal sombre uni, seul le grain de coulée accroche la lumière.
+    if (id === 'stove') return { map: null, normalMap: textures.pbr('plaster').normalMap, roughnessMap: null, tint: [.045, .042, .04], relief: .25 };
+    // « Marbre et fonte » : marbre noir à veines claires autour du foyer.
+    if (id === 'iron') return { ...textures.pbr('marble', { ground: [.11, .105, .105], vein: [.62, .58, .52], seed: 75, joints: false }), tint: [1, 1, 1], relief: .2 };
+    // Béton ciré : nuages de ton et grain fin au lieu d'un aplat.
+    if (id === 'concrete') return { ...textures.pbr('concrete'), tint: [.42, .41, .39], relief: .3 };
+    // Marbre veiné : dalles de 45 cm.
+    if (id === 'marble') return { ...textures.pbr('marble', { joints: false }), tint: [.86, .83, .76], relief: .2 };
+    if (id === 'granite') return masonry(textures);
     const wooden = ['oak', 'walnut'].includes(id);
-    // Un motif couvre 0,9 m : moellons de granite ≈ 30 × 18 cm, briques ≈ 22 × 6,5 cm, pierre de taille ≈ 45 × 30 cm.
-    if (!surfaces.has(id)) surfaces.set(id, id === 'granite' ? masonry(textures) : textures.pbr(['georgian', 'concrete'].includes(id) ? 'plaster' : wooden ? 'panel' : 'stone',
+    return textures.pbr(wooden ? 'panel' : 'plaster',
       // Chêne blond : grands caissons (≈ 1,15 m) à cadres moulurés. Noyer brun chaud et sombre, plus ouvragé :
       // petits caissons serrés (≈ 0,6 m), cadres larges, sous un arc chantourné.
       id === 'oak' ? { seed: index + 70, tone: [.74, .56, .36] }
-        : id === 'walnut' ? { seed: index + 70, stile: .17, rail: .17, tone: [.46, .3, .19] } : index === 1 || id === 'bakeoven' ? { cells: 4, rows: 14, bond: true, seed: index + 70 }
-        : { cells: index === 0 ? 3 : 2, rows: index === 0 ? 5 : 3, seed: index + 70 }));
-    return surfaces.get(id);
+        : id === 'walnut' ? { seed: index + 70, stile: .17, rail: .17, tone: [.46, .3, .19] } : { seed: index + 70 });
   };
   const setFinish = id => {
     if (id === current || id === 'none') return;
@@ -229,8 +261,9 @@ export function createHearthFacing(parent, textures) {
     finish.color.setHex(id === 'granite' ? 0xa6a29d : color);
     // Teinte du bois portée par `tone` (texture neutre partagée) : multipliée à la finition.
     if (surface.color) finish.color.multiply(surface.color);
-    finish.metalness = id === 'iron' ? .75 : 0;
-    finish.normalScale.setScalar(id === 'granite' ? .85 : index < 2 ? .6 : id === 'oak' ? .7 : id === 'walnut' ? .75 : .22);
+    if (surface.tint) finish.color.setRGB(...surface.tint);
+    finish.metalness = 0;
+    finish.normalScale.setScalar(surface.relief ?? (id === 'granite' ? .85 : id === 'oak' ? .7 : id === 'walnut' ? .75 : .22));
     finish.needsUpdate = true;
     for (const { uv, local, extents, flat } of pieces) {
       for (let i = 0; i < uv.count; i++) {

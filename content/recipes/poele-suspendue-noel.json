@@ -1,0 +1,98 @@
+{
+  "id": "poele-suspendue-noel",
+  "name": {
+    "fr": "poele-suspendue-noel"
+  },
+  "parts": [
+    {
+      "shape": "cylinder",
+      "name": "corps",
+      "size": [
+        0.62,
+        0.9,
+        0.62
+      ],
+      "position": [
+        0,
+        1.15,
+        0
+      ],
+      "color": "#1c1d20",
+      "roughness": 0.35,
+      "metalness": 0.8,
+      "segments": 24
+    },
+    {
+      "shape": "cone",
+      "name": "capot",
+      "size": [
+        0.7,
+        0.5,
+        0.7
+      ],
+      "position": [
+        0,
+        1.85,
+        0
+      ],
+      "color": "#1c1d20",
+      "roughness": 0.35,
+      "metalness": 0.8,
+      "segments": 24
+    },
+    {
+      "shape": "cylinder",
+      "name": "conduit",
+      "size": [
+        0.22,
+        3.2,
+        0.22
+      ],
+      "position": [
+        0,
+        3.7,
+        0
+      ],
+      "color": "#1c1d20",
+      "roughness": 0.4,
+      "metalness": 0.8,
+      "segments": 16
+    },
+    {
+      "shape": "cylinder",
+      "name": "feu",
+      "size": [
+        0.4,
+        0.5,
+        0.4
+      ],
+      "position": [
+        0,
+        1.05,
+        0
+      ],
+      "color": "#ff7a1e",
+      "emissive": "#ff6a00",
+      "roughness": 1,
+      "emissiveIntensity": 6
+    },
+    {
+      "shape": "cylinder",
+      "name": "socle",
+      "size": [
+        0.5,
+        0.08,
+        0.5
+      ],
+      "position": [
+        0,
+        0.04,
+        0
+      ],
+      "color": "#141517",
+      "roughness": 0.4,
+      "metalness": 0.7,
+      "segments": 24
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "meuble-tapis-mxz3xwrz",
+  "name": {
+    "fr": "Tapis du salon"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        4.2,
+        0.02,
+        3
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#ffffff",
+      "roughness": 0.95,
+      "bevel": 0.008,
+      "texture": "tapis-laine"
+    }
+  ]
+}

@@ -1,18 +1,25 @@
 // Éditeur visuel des scènes Winterlight (développement : npm run editor).
 import '../compat.js';
 import './editor.css';
+import { createGarlandTool } from './garland-tool.js';
 import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
 import { registerScene } from '../scene-registry.js';
+import { importScene } from './import-scene.js';
 import { addHidden, baseTreeKey, coniferElementFromInstance, removeHidden } from '../base-trees.js';
 import { profiles, validateSettings, defaults, loadSettings } from '../settings.js';
 import { t, ensureLanguage, resolveLanguage, setLanguage } from '../i18n.js';
 import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
+import { isNative } from '../studio/native.js';
+import { loadInstalledLibrary } from '../library-runtime.js';
+import { adaptEditor } from '../studio/editor-native.js';
 import { History } from './state.js';
 import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from './compare.js';
 import { Viewport } from './viewport.js';
+import { liftFor } from '../resting.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
+import { openAlignDialog } from './align.js';
 import { createWorkshop } from './workshop-view.js';
 import { interiorModels } from '../settings.js';
 import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
@@ -20,8 +27,15 @@ import { setCustomComponents } from '../decor-models.js';
 import { renderHierarchy, renderInspector, renderLibrary, nextElementName, isAutoName } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
+import { mountAiPanel } from './ai-panel.js';
+import { mountTracePanel } from './trace-panel.js';
+import { mountModelCatalog } from './model-catalog.js';
+import { mountAssetBrowser } from './asset-browser.js';
+import { mountStudio } from './studio.js';
+import { applyRenderOptions } from './render-options.js';
 import { openShareDialog } from './share-dialog.js';
 import { normalizeEditorMode, readEditorMode, writeEditorMode, EDITOR_MODE_HELP } from './modes.js';
+import './skin.css';
 
 // Langue de l'éditeur : celle du réglage `language` de l'application (localStorage), comme dans app.js.
 // Chargée avant de construire la barre : les libellés passent par t() à la construction.
@@ -59,16 +73,16 @@ const BASE_ENTRIES = [
 const ed = {
   doc: null, saved: null, history: new History(), selection: null, extras: [], models: [], custom: [], viewport: null,
   tab: 'scene', trees: null, compare: createCompareState(), split: createSplitState(), splitBusy: false, keptSelection: null, splitView: null,
-  quality: 'edit', baseSettings: validateSettings(defaults), transformInputs: null,
+  studio: null, loadToken: 0, saving: null, pendingPreview: null, baseSettings: validateSettings(defaults), transformInputs: null,
 
-  // Réglages du moteur pour la scène éditée (rendu temps réel, qualité d'édition ou finale).
+  // Réglages du moteur pour la scène éditée (rendu temps réel, options de l’aperçu comprises).
   settingsFor(doc) {
     const photo = /^photo-(\d+)$/.exec(doc.id);
     const scene = photo ? { scene: 'photo', photoIndex: Number(photo[1]), skyMood: referenceScenes[Number(photo[1])].mood } : { scene: doc.id };
-    const profile = profiles[this.quality === 'final' ? 'high' : 'balanced'];
+    const profile = profiles.balanced;
     const base = validateSettings({ ...defaults, ...profile, ...scene, onboarded: true, fps: 60, automatic: false, language: 'fr' });
     this.baseSettings = base;
-    return { ...base, renderMode: 'realtime' };
+    return { ...applyRenderOptions(base, this.studio.render, this.studio.display), renderMode: 'realtime' };
   },
 
   sceneName(id) { return BASE_ENTRIES.find(entry => entry.id === id)?.label ?? id; },
@@ -94,6 +108,11 @@ const ed = {
       clearRecovery(id); return;
     }
     if (json(recovered) === this.saved) { clearRecovery(id); return; }
+    // Ouverture par l'assistant : aucune question bloquante. Le brouillon est mis de côté, pas perdu.
+    if (this.quietLoad) {
+      try { localStorage.setItem(`${recoveryKey(id)}:mis-de-cote`, localStorage.getItem(recoveryKey(id))); } catch { /* stockage plein : tant pis */ }
+      clearRecovery(id); return;
+    }
     const when = new Date(savedAt).toLocaleString('fr-FR');
     const keep = await openDialog(ui, { title: t('Reprendre le travail non enregistré ?'), text: t('Une version non enregistrée de cette scène, du {when}, a été retrouvée.', { when }), confirm: t('Reprendre cette version') });
     // La scène reste « non enregistrée » : this.saved garde la version du disque.
@@ -105,11 +124,22 @@ const ed = {
       ui.sceneSelect.value = this.doc.id; return;
     }
     setStatus(ui, t('Chargement de « {id} »…', { id }));
+    // Un changement de scène pendant ce chargement l'emporte : la réponse plus ancienne est ignorée.
+    const token = ++this.loadToken;
     let doc = await api.readScene(id).catch(error => { setStatus(ui, error.message, 'error'); return null; });
-    if (!doc) doc = createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) });
-    this.doc = clone(validateSceneData(doc));
+    if (token !== this.loadToken) return;
+    try {
+      doc = clone(validateSceneData(doc ?? createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) })));
+    } catch (error) {
+      // Fichier illisible : la scène affichée reste en place, avec la raison.
+      setStatus(ui, `${error.message}${error.errors ? ` — ${error.errors.join(' ; ')}` : ''}`, 'error');
+      if (this.doc) ui.sceneSelect.value = this.doc.id;
+      return;
+    }
+    this.doc = doc;
     this.saved = json(this.doc);
     await this.offerRecovery(id);
+    if (token !== this.loadToken) return;
     this.history.reset();
     this.selection = null; this.extras = [];
     if (!isBaseId(id)) registerScene(this.doc);
@@ -137,6 +167,7 @@ const ed = {
         },
         onError: message => setStatus(ui, message, 'error')
       });
+      this.studio.attach(this.viewport);
     } else this.viewport.apply(settings, this.doc, { rebuild: true });
     history.replaceState(null, '', `?scene=${id}${this.tab === 'trees' ? '&tab=trees' : ''}`);
     ui.sceneSelect.value = id;
@@ -160,14 +191,22 @@ const ed = {
 
   // Modification du document ; kind détermine la mise à jour de la vue.
   mutate(change, kind) {
-    if (this.frozen()) return;
-    const before = json(this.doc);
-    change(this.doc);
-    this.doc = clone(validateSceneData(this.doc));
-    if (json(this.doc) === before) return;
+    if (this.frozen()) return false;
+    const before = json(this.doc), next = clone(this.doc);
+    let valid;
+    // La modification porte sur une copie : refusée, elle laisse le document intact.
+    try { change(next); valid = clone(validateSceneData(next)); }
+    catch (error) {
+      setStatus(ui, `${error.message}${error.errors ? ` — ${error.errors.join(' ; ')}` : ''}`, 'error');
+      renderInspector(this, ui.inspector);
+      return false;
+    }
+    if (json(valid) === before) return true;
+    this.doc = valid;
     this.history.begin(before); this.history.end(json(this.doc));
     this.refreshView(kind);
     this.scheduleRecovery();
+    return true;
   },
   refreshView(kind) {
     const viewport = this.viewport, settings = this.settingsFor(this.doc);
@@ -196,6 +235,7 @@ const ed = {
   },
   viewSelect() {
     this.viewport.select(this.selection ? { ...this.selection } : null, this.extras.map(item => ({ ...item })));
+    this.garland?.handles(this.selection?.kind === 'element' && !this.extras.length ? this.selection.id : null);
   },
   get selectedItems() { return this.selection ? [...this.extras, this.selection] : []; },
   isSelected(item) { return this.selectedItems.some(other => sameItem(other, item)); },
@@ -233,19 +273,61 @@ const ed = {
     });
   },
 
+  // Alignement : copies de l’élément choisi en rangée, en allée ou en cercle, annulables d’un seul Ctrl+Z.
+  align() {
+    const source = this.selection?.kind === 'element' && this.doc.elements.find(element => element.id === this.selection.id);
+    if (!source) { setStatus(ui, t('Choisissez d’abord l’élément à répéter.'), 'error'); return; }
+    openAlignDialog(ui, {
+      source: clone(source), label: source.name || ELEMENT_TYPES[source.type].label,
+      onApply: copies => {
+        if (!copies.length) return;
+        const pool = [...this.doc.elements], taken = pool.map(item => item.id);
+        for (const element of copies) {
+          element.id = uniqueId(source.id, taken); taken.push(element.id);
+          element.name = nextElementName(element.type, pool); pool.push(element);
+        }
+        this.mutate(doc => { doc.elements.push(...copies); }, 'element');
+        for (const element of this.doc.elements.slice(-copies.length)) this.viewport.overlay.setElement(element);
+        this.viewport.overlay.apply(this.viewport.engine.settings);
+        setStatus(ui, t('{count} copies alignées.', { count: copies.length }));
+      }
+    });
+  },
+
+  // Guirlande dessinée dans la vue : un seul pas d'historique, et elle devient la sélection.
+  addGarland(element) {
+    element.name = nextElementName(element.type, this.doc.elements);
+    if (!this.mutate(doc => { doc.elements.push(element); }, 'element')) return;
+    this.viewport.overlay.setElement(this.doc.elements.at(-1));
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id: element.id });
+  },
+
   addElement(type, extra = {}) {
     const spec = ELEMENT_TYPES[type];
     const id = uniqueId(extra.name || spec.label, this.doc.elements.map(item => item.id));
     // Nom lisible (« Sapin 3 ») si l'élément n'en a pas encore : l'identifiant technique reste inchangé.
-    const element = { id, type, name: extra.name || nextElementName(type, this.doc.elements), position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults } };
+    const element = { id, type, name: extra.name || nextElementName(type, this.doc.elements), position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults, ...structuredClone(extra.params ?? {}) } };
     if (type === 'light') element.position[1] += 1.6;
     if (extra.model) element.model = extra.model;
-    this.mutate(doc => { doc.elements.push(element); }, 'element');
-    this.viewport.overlay.setElement(this.doc.elements.at(-1));
+    if (!this.mutate(doc => { doc.elements.push(element); }, 'element')) return;
+    const holder = this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
+    // Suspensions, couronnes… : remontées pour ne pas apparaître sous le sol (dans la même action d'annulation).
+    const lift = type === 'light' || extra.model ? 0 : liftFor(holder, element.position[1]);
+    if (lift) {
+      const added_ = this.doc.elements.find(item => item.id === id);
+      added_.position = [added_.position[0], Math.round((added_.position[1] + lift) * 100) / 100, added_.position[2]];
+      this.viewport.overlay.setElement(added_);
+    }
     this.select({ kind: 'element', id });
     // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
     setStatus(ui, `${t('{label} {added}.', { label: spec.label, added: added(type) })}${spec.category === 'outdoor' ? ` ${t('Déplacez-le sur la neige (G), orientez-le (R).')}` : ''}`);
+  },
+
+  // Modèle du catalogue donné à un élément existant : sa place, son nom et ses autres réglages restent.
+  applyModel(id, params) {
+    this.updateElement(id, item => { Object.assign(item.params, structuredClone(params)); }, 'element');
   },
 
   updateElement(id, change, kind) {
@@ -259,6 +341,22 @@ const ed = {
   },
   // Aperçu immédiat d'un paramètre pendant un glissement (sans entrée d'historique).
   previewParam(id, key, value) {
+    this.schedulePreview(`param:${id}:${key}`, () => this.applyPreviewParam(id, key, value));
+  },
+  // Un curseur émet bien plus d'événements qu'il n'y a d'images : une seule application par image.
+  schedulePreview(key, apply) {
+    if (!this.pendingPreview) {
+      this.pendingPreview = new Map();
+      requestAnimationFrame(() => {
+        const pending = this.pendingPreview;
+        this.pendingPreview = null;
+        for (const run of pending.values()) run();
+        this.studio.redraw();
+      });
+    }
+    this.pendingPreview.set(key, apply);
+  },
+  applyPreviewParam(id, key, value) {
     const element = this.doc.elements.find(item => item.id === id);
     if (!element || ['model', 'bulbs', 'height', 'shape', 'style'].includes(key)) return;
     this.viewport.overlay.setElement({ ...element, params: { ...element.params, [key]: value } });
@@ -266,7 +364,7 @@ const ed = {
     this.viewport.select({ ...this.selection });
   },
   previewSetting(key, value) {
-    this.viewport.engine.apply({ ...this.viewport.engine.requested, [key]: value });
+    this.schedulePreview(`setting:${key}`, () => this.viewport.engine.apply({ ...this.viewport.engine.requested, [key]: value }));
   },
 
   // Sapin de base modifié pour la première fois : il devient un élément « conifer » à la même place,
@@ -364,6 +462,7 @@ const ed = {
     this.selection = null; this.extras = [];
     this.viewport.select(null);
     ids.forEach(id => this.viewport.overlay.removeElement(id));
+    if (ids.size) this.viewport.engine.renderer.shadowMap.needsUpdate = true; // sinon l'ombre de l'élément supprimé reste
     trees.forEach(item => this.viewport.setBaseTreeHidden(item, true));
     this.mutate(doc => {
       doc.elements = doc.elements.filter(item => !ids.has(item.id));
@@ -424,11 +523,22 @@ const ed = {
   undo() { if (!this.frozen()) this.restore(this.history.undo(json(this.doc))); },
   redo() { if (!this.frozen()) this.restore(this.history.redo(json(this.doc))); },
 
-  async save() {
+  // Un seul enregistrement à la fois (Ctrl+S répété, précalcul et partage l'attendent).
+  save() {
+    this.saving ??= this.writeScene().finally(() => { this.saving = null; });
+    return this.saving;
+  },
+  async writeScene() {
     try {
+      const sent = json(this.doc), id = this.doc.id;
       const saved = await api.saveScene(this.doc);
-      this.doc = clone(saved); this.saved = json(this.doc);
-      clearTimeout(recoveryTimer); clearRecovery(this.doc.id);
+      clearTimeout(recoveryTimer); clearRecovery(id);
+      if (this.doc.id !== id) return true;
+      // Modifications faites pendant l'envoi : elles restent à enregistrer, sans être écrasées.
+      const unchanged = json(this.doc) === sent;
+      if (unchanged) this.doc = clone(saved);
+      this.saved = json(saved);
+      if (!unchanged) this.scheduleRecovery();
       if (!isBaseId(this.doc.id) && !this.custom.some(item => item.id === this.doc.id)) await this.refreshSceneList();
       this.refreshChrome();
       setStatus(ui, t('Enregistré dans content/scenes/{id}.json', { id: this.doc.id }), 'success');
@@ -439,15 +549,48 @@ const ed = {
     }
   },
 
-  async importModel(file) {
+  // Import groupé : envois un par un, puis modèles posés côte à côte (une seule entrée d'historique)
+  // et tous sélectionnés. Un fichier refusé n'interrompt pas les autres.
+  async importModels(files) {
+    const list = [...files], models = [], errors = [];
+    if (!list.length) return;
+    for (const [index, file] of list.entries()) {
+      setStatus(ui, `${t('Import de {name}…', { name: file.name })}${list.length > 1 ? ` (${index + 1}/${list.length})` : ''}`);
+      try { models.push(await api.uploadModel(file)); }
+      catch (error) { errors.push(`${file.name} : ${error.message}`); }
+    }
     try {
-      setStatus(ui, t('Import de {name}…', { name: file.name }));
-      const model = await api.uploadModel(file);
-      this.models = await api.listModels();
-      renderLibrary(this, ui.library);
-      this.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') });
-      setStatus(ui, t('Modèle {name} importé dans content/models/.', { name: model.name }), 'success');
-    } catch (error) { setStatus(ui, error.message, 'error'); }
+      if (models.length) {
+        this.models = await api.listModels();
+        renderLibrary(this, ui.library);
+        this.placeModels(models);
+      }
+    } catch (error) { errors.push(error.message); }
+    if (errors.length) setStatus(ui, errors.join(' ; '), 'error');
+    else setStatus(ui, models.length > 1 ? t('{count} modèles importés dans content/models/.', { count: models.length })
+      : t('Modèle {name} importé dans content/models/.', { name: models[0].name }), 'success');
+  },
+
+  // Grille centrée sur le point de pose, alignée sur l'écran (1,2 m entre deux modèles).
+  placeModels(models) {
+    if (this.frozen()) return;
+    const origin = this.viewport.dropPoint(), [x, , z] = this.viewport.camera.matrixWorld.elements;
+    const length = Math.hypot(x, z) || 1, right = [x / length, z / length];
+    const columns = Math.ceil(Math.sqrt(models.length)), rows = Math.ceil(models.length / columns);
+    const ids = this.doc.elements.map(item => item.id);
+    const elements = models.map((model, index) => {
+      const dx = (index % columns - (columns - 1) / 2) * 1.2, dz = (Math.floor(index / columns) - (rows - 1) / 2) * 1.2;
+      const name = model.name.replace(/\.(glb|gltf)$/i, ''), id = uniqueId(name, ids);
+      ids.push(id);
+      const position = [origin[0] + right[0] * dx - right[1] * dz, origin[1], origin[2] + right[1] * dx + right[0] * dz];
+      return { id, type: 'model', name, model: model.path, position: position.map(v => Math.round(v * 100) / 100),
+        rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...ELEMENT_TYPES.model.defaults } };
+    });
+    this.mutate(doc => { doc.elements.push(...elements); }, 'element');
+    for (const element of this.doc.elements.slice(-elements.length)) this.viewport.overlay.setElement(element);
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    const selection = ids.slice(-elements.length).map(id => ({ kind: 'element', id }));
+    this.select(selection.at(-1), selection.slice(0, -1));
   },
 
   async refreshSceneList() {
@@ -484,6 +627,22 @@ const ed = {
     } catch (error) { setStatus(ui, error.message, 'error'); }
   },
 
+  // Scène reconstruite d'après une photo : scene.json devient un fond ordinaire, modifiable élément par élément.
+  async importReconstruction(files) {
+    if (!files.length) return;
+    try {
+      const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id)];
+      const data = await importScene(files, { taken, upload: file => api.uploadModel(file) });
+      await api.createScene(data);
+      this.models = await api.listModels();
+      renderLibrary(this, ui.library);
+      await this.refreshSceneList();
+      this.saved = json(this.doc);
+      await this.loadScene(data.id);
+      setStatus(ui, t('Scène « {name} » importée : {count} éléments.', { name: data.label.fr ?? data.id, count: data.elements.length }), 'success');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
+  },
+
   async confirmDeleteScene() {
     const ok = await openDialog(ui, { title: t('Supprimer ce fond ?'), text: t('content/scenes/{id}.json et sa variante de précalcul seront supprimés.', { id: this.doc.id }), confirm: t('Supprimer'), danger: true });
     if (!ok) return;
@@ -512,16 +671,16 @@ const ed = {
     setStatus(ui, `JSON exporté : ${this.doc.id}.json`);
   },
 
-  setQuality(quality) { this.quality = quality; this.viewport.apply(this.settingsFor(this.doc), this.doc); },
   setTab(tab) {
     this.tab = tab;
     ui.root.classList.toggle('trees-mode', tab === 'trees');
     ui.trees.hidden = tab !== 'trees';
     ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
-    this.viewport?.engine.setRunning(tab !== 'trees'); // une seule scène 3D rendue à la fois
+    this.trace?.setActive(tab === 'trace');
+    this.studio?.applyPaused(tab !== 'trees'); // une seule scène 3D rendue à la fois
     if (tab === 'trees') this.setModelKind(this.modelKind ?? 'trees');
     else {
-      this.trees?.setActive(false); this.components?.setActive(false);
+      this.workshop?.setActive(false);
       if (this.modelsStale) this.rebuildScene();
     }
   },
@@ -551,6 +710,7 @@ const ed = {
   // Atelier des modèles : sapins (content/trees) ou une famille du décor (content/components), choisis dans la liste de gauche.
   async setModelKind(kind) {
     const notify = event => {
+      if (event.kind === 'model') { this.objectChanged(event); return; }
       if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
       const what = event.family ? `${event.family}/${event.id}` : event.id;
       setStatus(ui, t('Modèle « {what} » : {action}, disponible dans les scènes.', { what, action: t({ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]) }), 'success');
@@ -561,7 +721,18 @@ const ed = {
     this.modelKind = this.workshop.activeId;
     this.trees = this.workshop.trees; this.components = this.workshop.components;
   },
-  get activeModels() { return this.tab !== 'trees' ? null : this.modelKind === 'trees' ? this.trees : this.components; },
+  get activeModels() { return this.tab !== 'trees' ? null : this.workshop?.current ?? null; },
+
+  // Atelier 3D et bibliothèques : la liste des modèles est relue ; « place » pose l'objet dans la scène.
+  async objectChanged(event) {
+    try {
+      this.models = await api.listModels();
+      renderLibrary(this, ui.library);
+    } catch (error) { setStatus(ui, error.message, 'error'); return; }
+    this.modelsStale = true;
+    if (event.type === 'place') { this.setTab('scene'); this.placeModels([event.model]); }
+    else if (this.tab !== 'trees') this.rebuildScene();
+  },
 
   // Avant / après : tant que B (ou le bouton) est maintenu, la vue montre l'état enregistré.
   // Le document courant n'est pas modifié ; seule la scène affichée est reconstruite.
@@ -637,12 +808,15 @@ const ed = {
     ui.root.classList.toggle('previewing', on);
     this.viewport.setHelpersVisible(!on);
     this.viewport.setFreeCamera(!on);
+    this.studio.refreshHelpers();
     setStatus(ui, on ? t('Aperçu depuis la caméra du précalcul.') : t('Vue libre : clic pour sélectionner, glisser pour tourner.'));
   }
 };
 
 window.__editor = ed;
 ui.bind(ed);
+// Avant les raccourcis ci-dessous : la palette et les préférences doivent les précéder.
+ed.studio = mountStudio(ui, ed);
 
 // Niveau d'affichage : le CSS masque les contrôles de niveau supérieur (data-level) selon data-mode.
 const editorMode = readEditorMode(localStorage);
@@ -664,6 +838,7 @@ ui.moreModels.addEventListener('click', () => {
 });
 applyEditorMode(editorMode);
 // Raccourcis de gestion des éléments (en plus de ceux de shell.js, écoutés avant eux) :
+ed.garland = createGarlandTool(ed, { say: (text, level) => setStatus(ui, text, level) });
 // G / R / S : déplacer, tourner, mettre à l'échelle (comme Blender ; W et E restent valables),
 // H : masquer ou afficher la sélection, Ctrl+A : sélectionner tous les éléments ajoutés.
 function setGizmoMode(mode) {
@@ -671,7 +846,7 @@ function setGizmoMode(mode) {
   ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
 }
 window.addEventListener('keydown', event => {
-  if (ed.tab === 'trees' || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open) return;
+  if (ed.garland.active || ed.tab === 'trees' || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
   const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
   const handled = () => { event.preventDefault(); event.stopImmediatePropagation(); };
   if (mod && key === 'a') { handled(); const items = ed.doc.elements.map(element => ({ kind: 'element', id: element.id })); ed.select(items.at(-1) ?? null, items.slice(0, -1)); return; }
@@ -684,7 +859,7 @@ window.addEventListener('keydown', event => {
 // Avant / après : B maintenu ou bouton maintenu affichent l'état enregistré ; relâcher revient à l'après.
 window.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'b' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || ui.dialog.open) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
   event.preventDefault(); ed.setCompare(true);
 });
 window.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'b') ed.setCompare(false); });
@@ -717,6 +892,8 @@ for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.ad
 }
 ui.modes.forEach((button, i) => { button.title = `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'GRS'[i]})`; });
 ui.help.textContent = t('Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner');
+// Dans l'application : créations installées et atelier connus avant d'ouvrir une scène.
+if (isNative()) { await loadInstalledLibrary(); adaptEditor(ed, ui); }
 await ed.refreshSceneList();
 try { ed.models = await api.listModels(); } catch { ed.models = []; }
 // Paramètres lus avant le chargement : loadScene réécrit l'URL (?scene=…).
@@ -732,3 +909,8 @@ window.addEventListener('beforeunload', event => {
 
 await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
 if (['modeles', 'trees'].includes(requestedTab) && editorMode !== 'simple') ed.setTab('trees');
+// Assistant IA : monté une fois la scène chargée (tools/ai/, docs/assistant-ia.md).
+ed.catalog = mountModelCatalog(ed, ui);
+if (!isNative()) { mountAiPanel(ed, ui); mountAssetBrowser(ed, ui); ed.trace = mountTracePanel(ed, ui); }
+else ui.tabs[2].hidden = true;
+if (requestedTab === 'trace' && ed.trace) ed.setTab('trace');

@@ -1,0 +1,1458 @@
+{
+  "format": 1,
+  "id": "salon-panoramique-noel",
+  "base": "empty",
+  "label": {
+    "fr": "Salon panoramique de Noël"
+  },
+  "camera": {
+    "position": [3.5, 1.7, 7.5],
+    "target": [-1, 1.3, -2],
+    "fov": 55
+  },
+  "settings": {
+    "skyMood": "blueHour",
+    "exposure": 1.35,
+    "fireColor": 0.2,
+    "fireStrength": 1.3,
+    "fog": true,
+    "fogDensity": 0.008,
+    "lightAnimation": "twinkle",
+    "lightColor": "warm",
+    "look": "cinematic",
+    "moonLight": 0.8,
+    "ornamentPalette": "classic",
+    "roomLight": 1.9,
+    "snow": true,
+    "snowSize": 1,
+    "snowSpeed": 0.6
+  },
+  "weather": {"snowArea": {"minX": -20, "maxX": -6.9, "minZ": -16, "maxZ": 9, "top": 8, "bottom": -0.25}, "shelter": {"minX": -6.85, "maxX": 7.6, "minZ": -9, "maxZ": 9, "minY": -1, "maxY": 5.8}},
+  "elements": [
+    {
+      "id": "sol-bois",
+      "type": "primitive",
+      "position": [0, -0.06, 0],
+      "rotation": [0, 0, 0],
+      "scale": [14, 0.12, 12],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.35,
+        "metalness": 0,
+        "emissive": "#8a6a44",
+        "emissiveIntensity": 0.35,
+        "texture": "planks",
+        "textureRepeat": 10,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "sol-bois"
+    },
+    {
+      "id": "plafond-bois",
+      "type": "primitive",
+      "position": [0, 5.66, 0],
+      "rotation": [0, 0, 0],
+      "scale": [14, 0.12, 12],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#7a5a38",
+        "emissiveIntensity": 0.3,
+        "texture": "planks",
+        "textureRepeat": 10,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "plafond-bois"
+    },
+    {
+      "id": "verriere",
+      "type": "primitive",
+      "position": [-6.8, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 5.6, 12],
+      "params": {
+        "shape": "plane",
+        "color": "#dce9f2",
+        "roughness": 0.05,
+        "metalness": 0,
+        "emissive": "#b9cfe0",
+        "emissiveIntensity": 0.5,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 0.3,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "verriere"
+    },
+    {
+      "id": "montant-1",
+      "type": "primitive",
+      "position": [-6.75, 0, -5],
+      "rotation": [0, 0, 0],
+      "scale": [0.12, 5.6, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "montant-1"
+    },
+    {
+      "id": "montant-2",
+      "type": "primitive",
+      "position": [-6.75, 0, -2.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.12, 5.6, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "montant-2"
+    },
+    {
+      "id": "montant-3",
+      "type": "primitive",
+      "position": [-6.75, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.12, 5.6, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "montant-3"
+    },
+    {
+      "id": "montant-4",
+      "type": "primitive",
+      "position": [-6.75, 0, 2.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.12, 5.6, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "montant-4"
+    },
+    {
+      "id": "montant-5",
+      "type": "primitive",
+      "position": [-6.75, 0, 5],
+      "rotation": [0, 0, 0],
+      "scale": [0.12, 5.6, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "montant-5"
+    },
+    {
+      "id": "traverse-haute",
+      "type": "primitive",
+      "position": [-6.75, 2.6, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.14, 0.1, 12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "traverse-haute"
+    },
+    {
+      "id": "traverse-basse",
+      "type": "primitive",
+      "position": [-6.75, 0.9, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.14, 0.08, 12],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "traverse-basse"
+    },
+    {
+      "id": "potele-centre",
+      "type": "primitive",
+      "position": [3.6, 0, -1.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.22, 5.6, 0.22],
+      "params": {
+        "shape": "box",
+        "color": "#17181a",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "potele-centre"
+    },
+    {
+      "id": "poutre-1",
+      "type": "primitive",
+      "position": [0, 5.3, -3],
+      "rotation": [0, 0, 0],
+      "scale": [14, 0.25, 0.18],
+      "params": {
+        "shape": "box",
+        "color": "#1a1b1d",
+        "roughness": 0.45,
+        "metalness": 0.5,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "poutre-1"
+    },
+    {
+      "id": "poutre-2",
+      "type": "primitive",
+      "position": [0, 5.3, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [14, 0.25, 0.18],
+      "params": {
+        "shape": "box",
+        "color": "#1a1b1d",
+        "roughness": 0.45,
+        "metalness": 0.5,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "poutre-2"
+    },
+    {
+      "id": "mezzanine",
+      "type": "primitive",
+      "position": [4.6, 2.7, -3.4],
+      "rotation": [0, 0, 0],
+      "scale": [5.5, 0.18, 3.4],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.45,
+        "metalness": 0,
+        "emissive": "#8a6a44",
+        "emissiveIntensity": 0.3,
+        "texture": "planks",
+        "textureRepeat": 4,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "mezzanine"
+    },
+    {
+      "id": "garde-corps-verre",
+      "type": "primitive",
+      "position": [4.6, 3.35, -1.75],
+      "rotation": [0, 0, 0],
+      "scale": [5.5, 1.1, 0.04],
+      "params": {
+        "shape": "box",
+        "color": "#dfe8ea",
+        "roughness": 0.1,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 0.22,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "garde-corps-verre"
+    },
+    {
+      "id": "main-courante",
+      "type": "primitive",
+      "position": [4.6, 3.9, -1.75],
+      "rotation": [0, 0, 0],
+      "scale": [5.5, 0.06, 0.08],
+      "params": {
+        "shape": "box",
+        "color": "#1a1b1d",
+        "roughness": 0.4,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "main-courante"
+    },
+    {
+      "id": "mur-fond-droit",
+      "type": "primitive",
+      "position": [7, 2.8, 0],
+      "rotation": [0, -90, 0],
+      "scale": [0.15, 5.6, 12],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.55,
+        "metalness": 0,
+        "emissive": "#7a5a38",
+        "emissiveIntensity": 0.3,
+        "texture": "planks",
+        "textureRepeat": 6,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "mur-fond-droit"
+    },
+    {
+      "id": "ilot-cuisine",
+      "type": "primitive",
+      "position": [5.4, 0, -4.6],
+      "rotation": [0, 0, 0],
+      "scale": [2.6, 0.92, 1],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.3,
+        "metalness": 0,
+        "emissive": "#8a7a60",
+        "emissiveIntensity": 0.25,
+        "texture": "stone",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "ilot-cuisine"
+    },
+    {
+      "id": "table-repas",
+      "type": "primitive",
+      "position": [5.4, 0, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 0.76, 1],
+      "params": {
+        "shape": "box",
+        "color": "#ffffff",
+        "roughness": 0.45,
+        "metalness": 0,
+        "emissive": "#6f5233",
+        "emissiveIntensity": 0.25,
+        "texture": "planks",
+        "textureRepeat": 2,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "table-repas"
+    },
+    {
+      "id": "canape-1",
+      "type": "model",
+      "position": [-2.9, 0, 1.2],
+      "rotation": [0, 125, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#f6ecd9",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "canape-1",
+      "model": "content/models/canape-dangle-beige.glb"
+    },
+    {
+      "id": "canape-2",
+      "type": "model",
+      "position": [2.6, 0, 1.6],
+      "rotation": [0, -55, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#f6ecd9",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "canape-2",
+      "model": "content/models/canape-dangle-beige.glb"
+    },
+    {
+      "id": "fauteuil-1",
+      "type": "model",
+      "position": [-3.6, 0, -0.9],
+      "rotation": [0, 60, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#f8f1e4",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "fauteuil-1",
+      "model": "content/models/fauteuil-mouton-2.glb"
+    },
+    {
+      "id": "fauteuil-2",
+      "type": "model",
+      "position": [-2.4, 0, -1.5],
+      "rotation": [0, 40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#f8f1e4",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "fauteuil-2",
+      "model": "content/models/fauteuil-mouton-2.glb"
+    },
+    {
+      "id": "table-basse",
+      "type": "model",
+      "position": [-0.7, 0, 0.1],
+      "rotation": [0, 10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#c09468",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "table-basse",
+      "model": "content/models/table-basse-rect.glb"
+    },
+    {
+      "id": "poele",
+      "type": "model",
+      "position": [1.2, 0, -0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "poele",
+      "model": "content/models/poele-suspendue-noel.glb"
+    },
+    {
+      "id": "sapin-noel",
+      "type": "tree",
+      "position": [-0.4, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6,
+        "palette": "classic",
+        "lightColor": "warm",
+        "bulbs": 260,
+        "lights": true,
+        "ornaments": true,
+        "snow": false
+      },
+      "name": "sapin-noel"
+    },
+    {
+      "id": "etoile-sapin",
+      "type": "lightstar",
+      "position": [-0.4, 3.65, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "size": 0.35,
+        "points": 5,
+        "color": "#ffd76e",
+        "glow": 3,
+        "stake": 0
+      },
+      "name": "etoile-sapin"
+    },
+    {
+      "id": "tapis-salon",
+      "type": "primitive",
+      "position": [-0.6, 0.02, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [5, 0.03, 3.4],
+      "params": {
+        "shape": "box",
+        "color": "#f4ecd9",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "wool",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "tapis-salon"
+    },
+    {
+      "id": "lueur-foyer",
+      "type": "light",
+      "position": [1.2, 1.1, -0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ff8a30",
+        "intensity": 26,
+        "distance": 12,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": true,
+        "motion": "flicker"
+      },
+      "name": "lueur-foyer"
+    },
+    {
+      "id": "lueur-sapin",
+      "type": "light",
+      "position": [-0.4, 1.8, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 12,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "lueur-sapin"
+    },
+    {
+      "id": "ambiance-1",
+      "type": "light",
+      "position": [-3, 4.6, 1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc98f",
+        "intensity": 14,
+        "distance": 16,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "ambiance-1"
+    },
+    {
+      "id": "ambiance-2",
+      "type": "light",
+      "position": [3.5, 4.6, -3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc98f",
+        "intensity": 14,
+        "distance": 16,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "ambiance-2"
+    },
+    {
+      "id": "ambiance-3",
+      "type": "light",
+      "position": [5.5, 3.4, -6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd6a3",
+        "intensity": 10,
+        "distance": 14,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "ambiance-3"
+    },
+    {
+      "id": "ambiance-4",
+      "type": "light",
+      "position": [-5, 3, 3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd0a0",
+        "intensity": 10,
+        "distance": 14,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "ambiance-4"
+    },
+    {
+      "id": "plafonnier-1",
+      "type": "primitive",
+      "position": [-2, 5.4, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.16, 0.16, 0.16],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffcf8a",
+        "emissiveIntensity": 4,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "plafonnier-1"
+    },
+    {
+      "id": "plafonnier-2",
+      "type": "primitive",
+      "position": [2, 5.4, -2],
+      "rotation": [0, 0, 0],
+      "scale": [0.16, 0.16, 0.16],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffcf8a",
+        "emissiveIntensity": 4,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "plafonnier-2"
+    },
+    {
+      "id": "plafonnier-3",
+      "type": "primitive",
+      "position": [5.5, 5.4, -5.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.16, 0.16, 0.16],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffcf8a",
+        "emissiveIntensity": 4,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "plafonnier-3"
+    },
+    {
+      "id": "cadeau-1",
+      "type": "gift",
+      "position": [-1.3, 0, -2.6],
+      "rotation": [0, 20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.5,
+        "height": 0.35,
+        "depth": 0.4,
+        "paper": 1
+      },
+      "name": "cadeau-1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [-0.9, 0, -2.3],
+      "rotation": [0, -15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.4,
+        "height": 0.28,
+        "depth": 0.3,
+        "paper": 2
+      },
+      "name": "cadeau-2"
+    },
+    {
+      "id": "cadeau-3",
+      "type": "gift",
+      "position": [0.3, 0, -2.5],
+      "rotation": [0, 35, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.55,
+        "height": 0.4,
+        "depth": 0.45,
+        "paper": 0
+      },
+      "name": "cadeau-3"
+    },
+    {
+      "id": "cadeau-4",
+      "type": "gift",
+      "position": [0.6, 0, -2.9],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.35,
+        "height": 0.25,
+        "depth": 0.3,
+        "paper": 3
+      },
+      "name": "cadeau-4"
+    },
+    {
+      "id": "cadeau-5",
+      "type": "gift",
+      "position": [-1.5, 0, -3.4],
+      "rotation": [0, 10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "hatbox",
+        "width": 0.45,
+        "height": 0.32,
+        "depth": 0.35,
+        "paper": 1
+      },
+      "name": "cadeau-5"
+    },
+    {
+      "id": "cadeau-6",
+      "type": "gift",
+      "position": [0.1, 0, -3.7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "pouch",
+        "width": 0.4,
+        "height": 0.3,
+        "depth": 0.33,
+        "paper": 2
+      },
+      "name": "cadeau-6"
+    },
+    {
+      "id": "guirlande-verriere",
+      "type": "stringlights",
+      "position": [-6.6, 4.6, 0],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 12,
+        "sag": 0.5,
+        "swags": 6,
+        "density": 12,
+        "colors": "warm",
+        "greenery": true
+      },
+      "name": "guirlande-verriere"
+    },
+    {
+      "id": "guirlande-mezzanine",
+      "type": "stringlights",
+      "position": [4.6, 3.85, -1.7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 5.5,
+        "sag": 0.35,
+        "swags": 3,
+        "density": 10,
+        "colors": "warm",
+        "greenery": true
+      },
+      "name": "guirlande-mezzanine"
+    },
+    {
+      "id": "guirlande-poutre",
+      "type": "stringlights",
+      "position": [-1, 5.15, -3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 8,
+        "sag": 0.4,
+        "swags": 4,
+        "density": 8,
+        "colors": "warm",
+        "greenery": true
+      },
+      "name": "guirlande-poutre"
+    },
+    {
+      "id": "sapin-terrasse-1",
+      "type": "conifer",
+      "position": [-9.5, 0, -6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.5
+      },
+      "name": "sapin-terrasse-1"
+    },
+    {
+      "id": "sapin-terrasse-2",
+      "type": "conifer",
+      "position": [-11, 0, -10],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6.5
+      },
+      "name": "sapin-terrasse-2"
+    },
+    {
+      "id": "sapin-terrasse-3",
+      "type": "conifer",
+      "position": [-8.5, 0, -12],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.5
+      },
+      "name": "sapin-terrasse-3"
+    },
+    {
+      "id": "sapin-terrasse-4",
+      "type": "conifer",
+      "position": [-13, 0, -3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      },
+      "name": "sapin-terrasse-4"
+    },
+    {
+      "id": "sapin-terrasse-5",
+      "type": "conifer",
+      "position": [-10, 0, -16],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      },
+      "name": "sapin-terrasse-5"
+    },
+    {
+      "id": "sapin-terrasse-6",
+      "type": "conifer",
+      "position": [-14, 0, -8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4
+      },
+      "name": "sapin-terrasse-6"
+    },
+    {
+      "id": "sapin-terrasse-7",
+      "type": "conifer",
+      "position": [-16, 0, -14],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.2
+      },
+      "name": "sapin-terrasse-7"
+    },
+    {
+      "id": "sapin-terrasse-8",
+      "type": "conifer",
+      "position": [-7.8, 0, -18],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.8
+      },
+      "name": "sapin-terrasse-8"
+    },
+    {
+      "id": "sapin-terrasse-9",
+      "type": "conifer",
+      "position": [-18, 0, -6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.8
+      },
+      "name": "sapin-terrasse-9"
+    },
+    {
+      "id": "sapin-terrasse-10",
+      "type": "conifer",
+      "position": [-12, 0, -22],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.2
+      },
+      "name": "sapin-terrasse-10"
+    },
+    {
+      "id": "sapin-terrasse-11",
+      "type": "conifer",
+      "position": [-20, 0, -12],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      },
+      "name": "sapin-terrasse-11"
+    },
+    {
+      "id": "sapin-terrasse-12",
+      "type": "conifer",
+      "position": [-15, 0, -20],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6.2
+      },
+      "name": "sapin-terrasse-12"
+    },
+    {
+      "id": "sapin-jardin-1",
+      "type": "conifer",
+      "position": [-8.2, 0, 2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 2.2
+      },
+      "name": "sapin-jardin-1"
+    },
+    {
+      "id": "sapin-jardin-2",
+      "type": "conifer",
+      "position": [-9, 0, 4.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 1.8
+      },
+      "name": "sapin-jardin-2"
+    },
+    {
+      "id": "sapin-jardin-3",
+      "type": "conifer",
+      "position": [-10.5, 0, 1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 2.6
+      },
+      "name": "sapin-jardin-3"
+    },
+    {
+      "id": "congere-1",
+      "type": "snowdrift",
+      "position": [-9, 0, -4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 6,
+        "depth": 3,
+        "height": 0.35,
+        "seed": 7
+      },
+      "name": "congere-1"
+    },
+    {
+      "id": "congere-2",
+      "type": "snowdrift",
+      "position": [-11, 0, 3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 5,
+        "depth": 2.5,
+        "height": 0.28,
+        "seed": 21
+      },
+      "name": "congere-2"
+    },
+    {
+      "id": "congere-3",
+      "type": "snowdrift",
+      "position": [-14, 0, -12],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 8,
+        "depth": 4,
+        "height": 0.4,
+        "seed": 5
+      },
+      "name": "congere-3"
+    },
+    {
+      "id": "traces-pas",
+      "type": "tracks",
+      "position": [-8, 0.01, 1],
+      "rotation": [0, 30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "boots",
+        "length": 12,
+        "curve": 10,
+        "density": 2,
+        "depth": 0.05,
+        "seed": 3
+      },
+      "name": "traces-pas"
+    },
+    {
+      "id": "flamme-poele",
+      "type": "primitive",
+      "position": [1.2, 1, -0.48],
+      "rotation": [0, 0, 0],
+      "scale": [0.26, 0.34, 0.1],
+      "params": {
+        "shape": "sphere",
+        "color": "#ff8a20",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ff7a10",
+        "emissiveIntensity": 5,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "flamme-poele"
+    },
+    {
+      "id": "chaise-cuisine-1",
+      "type": "primitive",
+      "position": [4.6, 0, -5.6],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-1"
+    },
+    {
+      "id": "chaise-cuisine-2",
+      "type": "primitive",
+      "position": [5.4, 0, -5.6],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-2"
+    },
+    {
+      "id": "chaise-cuisine-3",
+      "type": "primitive",
+      "position": [6.2, 0, -5.6],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-3"
+    },
+    {
+      "id": "chaise-cuisine-4",
+      "type": "primitive",
+      "position": [4.6, 0, -7.2],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-4"
+    },
+    {
+      "id": "chaise-cuisine-5",
+      "type": "primitive",
+      "position": [5.4, 0, -7.2],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-5"
+    },
+    {
+      "id": "chaise-cuisine-6",
+      "type": "primitive",
+      "position": [6.2, 0, -7.2],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.5, 0.45],
+      "params": {
+        "shape": "box",
+        "color": "#c9b391",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "fabric",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "chaise-cuisine-6"
+    },
+    {
+      "id": "suspension-1",
+      "type": "primitive",
+      "position": [4.8, 2.2, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [0.22, 0.22, 0.22],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffb347",
+        "emissiveIntensity": 5,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "suspension-1"
+    },
+    {
+      "id": "suspension-2",
+      "type": "primitive",
+      "position": [5.4, 2.2, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [0.22, 0.22, 0.22],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffb347",
+        "emissiveIntensity": 5,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "suspension-2"
+    },
+    {
+      "id": "suspension-3",
+      "type": "primitive",
+      "position": [6, 2.2, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [0.22, 0.22, 0.22],
+      "params": {
+        "shape": "sphere",
+        "color": "#ffd9a0",
+        "roughness": 0.7,
+        "metalness": 0,
+        "emissive": "#ffb347",
+        "emissiveIntensity": 5,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "suspension-3"
+    },
+    {
+      "id": "meuble-cuisine",
+      "type": "primitive",
+      "position": [6.6, 0, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [0.6, 0.9, 4],
+      "params": {
+        "shape": "box",
+        "color": "#d9b98d",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "planks",
+        "textureRepeat": 3,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "meuble-cuisine"
+    },
+    {
+      "id": "meuble-haut",
+      "type": "primitive",
+      "position": [6.8, 1.6, -6.4],
+      "rotation": [0, 0, 0],
+      "scale": [0.4, 0.8, 4],
+      "params": {
+        "shape": "box",
+        "color": "#d9b98d",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "planks",
+        "textureRepeat": 3,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1
+      },
+      "name": "meuble-haut"
+    }
+  ]
+}

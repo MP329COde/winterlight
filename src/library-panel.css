@@ -1,0 +1,23 @@
+/* Bibliothèque : filtres, cartes avec pastille du type, mes créations. */
+.library-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 8px; }
+.library-tools input, .library-tools select { padding: .55rem .8rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(4, 16, 12, .55); color: inherit; font: inherit; }
+.library-tools input { flex: 1 1 16rem; width: auto; }
+.library-tools select { flex: 0 0 auto; width: auto; min-width: 11rem; }
+#bibliotheque .hero-actions { margin-top: 18px; }
+.library-mine h3 { margin: 26px 0 8px; }
+.library-import { cursor: pointer; }
+#bibliotheque .library-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.library-thumb { width: 84px; height: 56px; border-radius: 10px; object-fit: cover;
+  background: linear-gradient(160deg, #1d3d5c, #0b1d2e 55%, #dfe9ee 56%, #9fb7c4); }
+.library-item[data-kind="tree"] .library-thumb { background: #0d2a1d linear-gradient(#2f6f4a, #2f6f4a) center / 56% 70% no-repeat;
+  clip-path: polygon(50% 0, 82% 48%, 68% 48%, 95% 90%, 5% 90%, 32% 48%, 18% 48%); border-radius: 0; }
+.library-item[data-kind="component"] .library-thumb { background: radial-gradient(circle at 50% 70%, #ffb45a, #7a2f14 45%, #1a0f0b 75%); }
+.library-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#bibliotheque .library-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 22rem; }
+.library-report { opacity: .75; }
+@media (max-width: 720px) {
+  #bibliotheque .library-item { grid-template-columns: minmax(0, 1fr); }
+  .library-thumb { display: none; }
+  #bibliotheque .library-actions { justify-content: flex-start; max-width: none; }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "sapin-flocons",
+  "name": {
+    "fr": "Sapin légèrement poudré",
+    "en": "Lightly frosted fir"
+  },
+  "species": "fir",
+  "base": "wood",
+  "tiers": 20,
+  "droop": 0.3,
+  "shoot": 0.4,
+  "irregularity": 0.16,
+  "seed": 112,
+  "tint": [
+    0.44,
+    0.48,
+    0.46
+  ],
+  "frosted": true,
+  "branchDensity": 1.2,
+  "profile": [
+    0.1736,
+    0.2806,
+    0.2638,
+    0.329,
+    0.3049,
+    0.2205,
+    0.2564,
+    0.232,
+    0.163,
+    0.1827,
+    0.1578,
+    0.1043,
+    0.1074,
+    0.0817,
+    0.0437,
+    0.0288,
+    0.004
+  ]
+}

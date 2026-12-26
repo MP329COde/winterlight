@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { Engine } from '../engine.js';
 import { isEffectObject } from '../scene-data.js';
-import { baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
+import { HELPER_LAYER, baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
 import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } from './camera-gizmo.js';
 
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
@@ -54,6 +54,10 @@ export class Viewport {
     this.helpers.add(this.grid);
     this.selection = null;
     this.showHelpers = true;
+    this.camera.layers.enable(HELPER_LAYER);
+    this.showBoxes = true;
+    this.snapPrefs = { move: 0, rotate: 15, scale: .05 };
+    this.boxFrame = 0;
     this.group = [];
     this.boxes = [];
     // Pivot de la multi-sélection : la poignée le déplace, les objets suivent.
@@ -102,11 +106,13 @@ export class Viewport {
     });
     this.engine.afterRender = (renderer, camera) => {
       if (shared.freeCamera) this.orbit.update();
-      this.group.forEach((item, i) => { if (item.object && this.boxes[i]) this.boxes[i].box.setFromObject(item.object, !item.object.isInstancedMesh && this.group.length < 8); });
+      this.updateBoxes();
       if (!this.showHelpers) return;
       const autoClear = renderer.autoClear, toneMapping = renderer.toneMapping;
       renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
       renderer.clearDepth();
+      // Vue depuis la caméra de la scène : son boîtier entoure l'œil et boucherait toute l'image.
+      this.cameraGizmo.visible = this.cameraGizmo.position.distanceTo(camera.position) > .6;
       renderer.render(this.helpers, camera);
       renderer.autoClear = autoClear; renderer.toneMapping = toneMapping;
     };
@@ -114,6 +120,21 @@ export class Viewport {
   }
 
   get overlay() { return this.engine.overlay; }
+
+  // La boîte précise parcourt tous les sommets : recalculée quand l'objet bouge, sinon deux fois par
+  // seconde au plus (modèle glTF arrivé après la sélection), pas à chaque image.
+  updateBoxes() {
+    const refresh = ++this.boxFrame % 30 === 0;
+    this.group.forEach((item, i) => {
+      const object = item.object, helper = this.boxes[i];
+      if (!object || !helper) return;
+      const { position: p, quaternion: q, scale: s } = object;
+      const state = `${p.x},${p.y},${p.z},${q.x},${q.y},${q.z},${q.w},${s.x},${s.y},${s.z},${object.children.length}`;
+      if (!refresh && helper.userData.state === state) return;
+      helper.userData.state = state;
+      helper.box.setFromObject(object, !object.isInstancedMesh && this.group.length < 8);
+    });
+  }
 
   // Applique de nouveaux réglages ; rebuild force la reconstruction complète (changement de base).
   apply(settings, data, { rebuild = false } = {}) {
@@ -151,6 +172,9 @@ export class Viewport {
     this.camera.position.copy(position);
     this.orbit.target.set(tx, ty, tz);
     this.camera.lookAt(this.orbit.target);
+    // Une caméra de scène peut viser vers le haut : la limite de navigation ne doit pas la redresser.
+    this.cameraView.maxPolarAngle = this.orbit.maxPolarAngle;
+    this.orbit.maxPolarAngle = Math.PI;
     this.orbit.update();
   }
   restoreView() {
@@ -159,7 +183,7 @@ export class Viewport {
     this.cameraView = null;
     this.camera.position.copy(view.position); this.orbit.target.copy(view.target);
     this.camera.fov = view.fov; this.camera.updateProjectionMatrix();
-    this.orbit.enabled = true; this.orbit.update();
+    this.orbit.enabled = true; this.orbit.maxPolarAngle = view.maxPolarAngle; this.orbit.update();
     if (this.selection?.kind === 'camera') this.gizmo.attach(this.cameraGizmo);
   }
 
@@ -188,11 +212,15 @@ export class Viewport {
   }
   updateSnap() {
     const on = !!this.snapEnabled;
-    this.gizmo.setTranslationSnap(on ? this.snapStep() : null);
-    this.gizmo.setRotationSnap(on ? THREE.MathUtils.degToRad(15) : null);
-    this.gizmo.setScaleSnap(on ? .05 : null);
+    const { move, rotate, scale } = this.snapPrefs;
+    this.gizmo.setTranslationSnap(on ? move || this.snapStep() : null);
+    this.gizmo.setRotationSnap(on ? THREE.MathUtils.degToRad(rotate) : null);
+    this.gizmo.setScaleSnap(on ? scale : null);
   }
-  setHelpersVisible(visible) { this.showHelpers = visible; }
+  setHelpersVisible(visible) {
+    this.showHelpers = visible;
+    this.camera.layers[visible ? 'enable' : 'disable'](HELPER_LAYER);
+  }
 
   // Sélection : { kind: 'element', id } ou { kind: 'base', name } (name : cible, nom ou chemin) ;
   // extras : autres objets de la multi-sélection. object est l'objet 3D.
@@ -213,6 +241,7 @@ export class Viewport {
     if (!selection.object) return;
     for (let i = 0; i < this.group.length; i++) {
       const box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(this.group[i] === selection ? 0x9bd3c0 : 0x6a9fd8));
+      box.visible = this.showBoxes;
       this.boxes.push(box); this.helpers.add(box);
     }
     if (this.group.length > 1) {
@@ -323,7 +352,8 @@ export class Viewport {
     }
     if (!point) point = this.orbit.target.clone();
     const y = surfaceHeight(scene, point.x, point.z, point.y + .5, overlay);
-    point.y = y ?? 0;
+    // Pièce pas encore chargée : le rayon descend jusqu'au paysage lointain ; on reste au sol.
+    point.y = y === null || y === undefined || y < -3 ? 0 : y;
     return round(point);
   }
 
@@ -334,11 +364,14 @@ export class Viewport {
     this.canvas.addEventListener('pointerup', event => {
       if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4 || this.gizmo.dragging) { down = null; return; }
       down = null;
+      // Outil actif (guirlande point par point) : le clic lui revient, sans changer la sélection.
+      if (this.clickTool) { this.clickTool(event); return; }
       const rect = this.canvas.getBoundingClientRect();
       pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
       ray.setFromCamera(pointer, this.camera);
+      ray.layers.mask = this.camera.layers.mask;
       ray.params.Line.threshold = .04;
-      if (ray.intersectObject(this.cameraGizmo, true).length) { this.selectCamera(); return; }
+      if (this.cameraGizmo.visible && ray.intersectObject(this.cameraGizmo, true).length) { this.selectCamera(); return; }
       this.callbacks.onSelect?.(this.pick(ray, { precise: event.altKey }), { additive: event.shiftKey || event.ctrlKey || event.metaKey });
     });
   }

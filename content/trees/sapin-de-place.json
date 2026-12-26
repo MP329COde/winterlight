@@ -1,0 +1,41 @@
+{
+  "id": "sapin-de-place",
+  "name": {
+    "fr": "Sapin de place de village",
+    "en": "Village square fir"
+  },
+  "species": "fir",
+  "base": "wood",
+  "tiers": 40,
+  "droop": 0.16,
+  "shoot": 0.34,
+  "irregularity": 0.1,
+  "seed": 213,
+  "tint": [
+    0.19,
+    0.33,
+    0.19
+  ],
+  "branchDensity": 1.75,
+  "crownWidth": 1.05,
+  "needleLength": 1,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}

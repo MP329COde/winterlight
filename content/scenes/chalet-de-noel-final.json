@@ -1,0 +1,1998 @@
+{
+  "format": 1,
+  "id": "chalet-de-noel-final",
+  "base": "cabin",
+  "label": {
+    "fr": "Chalet de Noël final"
+  },
+  "camera": {
+    "position": [0, 2.7, 0],
+    "target": [0, 2.7, -10],
+    "fov": 46
+  },
+  "settings": {"landscapeTrees": false, 
+    "skyMood": "blueHour"
+  },
+  "elements": [
+    {
+      "id": "guirlandes",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "guirlandes",
+      "model": "content/models/guirlandes.glb"
+    },
+    {
+      "id": "lumiere",
+      "type": "light",
+      "position": [0, 8, -13],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffcb92",
+        "intensity": 60,
+        "distance": 28,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Lustre central"
+    },
+    {
+      "id": "lumiere-2",
+      "type": "light",
+      "position": [0, 4.5, -5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd2a0",
+        "intensity": 22,
+        "distance": 16,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Salon avant"
+    },
+    {
+      "id": "lumiere-3",
+      "type": "light",
+      "position": [-4.3, 6, -18.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 28,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Cheminée haut"
+    },
+    {
+      "id": "lumiere-4",
+      "type": "light",
+      "position": [-8, 7.2, -17],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 28,
+        "distance": 11,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Mezzanine gauche"
+    },
+    {
+      "id": "lumiere-5",
+      "type": "light",
+      "position": [-7.5, 4, -12],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 22,
+        "distance": 10,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Escalier"
+    },
+    {
+      "id": "lumiere-6",
+      "type": "light",
+      "position": [-7, 3.8, -24.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 30,
+        "distance": 10,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Cuisine"
+    },
+    {
+      "id": "lumiere-7",
+      "type": "light",
+      "position": [2.4, 3.5, -18.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd28a",
+        "intensity": 24,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Sapin"
+    },
+    {
+      "id": "lumiere-8",
+      "type": "light",
+      "position": [7, 3.6, -11],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 18,
+        "distance": 10,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Piano"
+    },
+    {
+      "id": "lumiere-9",
+      "type": "light",
+      "position": [7, 3, -18],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 14,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Fauteuil"
+    },
+    {
+      "id": "lumiere-10",
+      "type": "light",
+      "position": [9, 6, -30],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#86a8ff",
+        "intensity": 60,
+        "distance": 30,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Mur droit neige"
+    },
+    {
+      "id": "lumiere-11",
+      "type": "light",
+      "position": [-4.3, 1.8, -19.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ff8a35",
+        "intensity": 18,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false
+      },
+      "name": "Foyer"
+    },
+    {
+      "id": "conifere",
+      "type": "conifer",
+      "position": [3, 0, -29],
+      "rotation": [0, 0, 0],
+      "scale": [2.3, 2.3, 2.3],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 1"
+    },
+    {
+      "id": "conifere-2",
+      "type": "conifer",
+      "position": [7.6, 0, -33],
+      "rotation": [0, 0, 0],
+      "scale": [2.8, 2.8, 2.8],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 2"
+    },
+    {
+      "id": "conifere-3",
+      "type": "conifer",
+      "position": [11.5, 0, -28],
+      "rotation": [0, 0, 0],
+      "scale": [2.1, 2.1, 2.1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 3"
+    },
+    {
+      "id": "conifere-4",
+      "type": "conifer",
+      "position": [15.5, 0, -31],
+      "rotation": [0, 0, 0],
+      "scale": [3.2, 3.2, 3.2],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 4"
+    },
+    {
+      "id": "conifere-5",
+      "type": "conifer",
+      "position": [19, 0, -30],
+      "rotation": [0, 0, 0],
+      "scale": [3.4, 3.4, 3.4],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 5"
+    },
+    {
+      "id": "conifere-6",
+      "type": "conifer",
+      "position": [9.8, 0, -40],
+      "rotation": [0, 0, 0],
+      "scale": [2.4, 2.4, 2.4],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 6"
+    },
+    {
+      "id": "conifere-7",
+      "type": "conifer",
+      "position": [5.2, 0, -38],
+      "rotation": [0, 0, 0],
+      "scale": [2, 2, 2],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 7"
+    },
+    {
+      "id": "conifere-8",
+      "type": "conifer",
+      "position": [17, 0, -42],
+      "rotation": [0, 0, 0],
+      "scale": [2.8, 2.8, 2.8],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 8"
+    },
+    {
+      "id": "conifere-9",
+      "type": "conifer",
+      "position": [13.5, 0, -37],
+      "rotation": [0, 0, 0],
+      "scale": [1.8, 1.8, 1.8],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      },
+      "name": "Conifère 9"
+    },
+    {
+      "id": "forme-simple",
+      "type": "primitive",
+      "position": [-9.11, 9.92, -18],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 3.14, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 1"
+    },
+    {
+      "id": "forme-simple-2",
+      "type": "primitive",
+      "position": [-9.11, 9.89, -18],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 1"
+    },
+    {
+      "id": "forme-simple-3",
+      "type": "primitive",
+      "position": [-7.12, 10.43, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 2.63, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 2"
+    },
+    {
+      "id": "forme-simple-4",
+      "type": "primitive",
+      "position": [-7.12, 10.4, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 2"
+    },
+    {
+      "id": "forme-simple-5",
+      "type": "primitive",
+      "position": [-2.24, 9.77, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 3.29, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 3"
+    },
+    {
+      "id": "forme-simple-6",
+      "type": "primitive",
+      "position": [-2.24, 9.74, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 3"
+    },
+    {
+      "id": "forme-simple-7",
+      "type": "primitive",
+      "position": [0.55, 10.27, -20],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 2.79, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 4"
+    },
+    {
+      "id": "forme-simple-8",
+      "type": "primitive",
+      "position": [0.55, 10.24, -20],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 4"
+    },
+    {
+      "id": "forme-simple-9",
+      "type": "primitive",
+      "position": [2.02, 9.46, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 3.6, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 5"
+    },
+    {
+      "id": "forme-simple-10",
+      "type": "primitive",
+      "position": [2.02, 9.43, -21],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 5"
+    },
+    {
+      "id": "forme-simple-11",
+      "type": "primitive",
+      "position": [11.24, 10.27, -19],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 2.79, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 6"
+    },
+    {
+      "id": "forme-simple-12",
+      "type": "primitive",
+      "position": [11.24, 10.24, -19],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 6"
+    },
+    {
+      "id": "forme-simple-13",
+      "type": "primitive",
+      "position": [-10.2, 6.12, -23],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 0.82, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 7"
+    },
+    {
+      "id": "forme-simple-14",
+      "type": "primitive",
+      "position": [-10.2, 6.09, -23],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 7"
+    },
+    {
+      "id": "forme-simple-15",
+      "type": "primitive",
+      "position": [-8.93, 5.9, -24],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 1.22, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 8"
+    },
+    {
+      "id": "forme-simple-16",
+      "type": "primitive",
+      "position": [-8.93, 5.87, -24],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 8"
+    },
+    {
+      "id": "forme-simple-17",
+      "type": "primitive",
+      "position": [-1.29, 8.66, -22],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 4.4, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 9"
+    },
+    {
+      "id": "forme-simple-18",
+      "type": "primitive",
+      "position": [-1.29, 8.63, -22],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 9"
+    },
+    {
+      "id": "forme-simple-19",
+      "type": "primitive",
+      "position": [-11.3, 6.12, -23],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 0.82, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 10"
+    },
+    {
+      "id": "forme-simple-20",
+      "type": "primitive",
+      "position": [-11.3, 6.09, -23],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 10"
+    },
+    {
+      "id": "forme-simple-21",
+      "type": "primitive",
+      "position": [-12.25, 6.06, -22],
+      "rotation": [0, 0, 0],
+      "scale": [0.035, 0.7, 0.035],
+      "params": {
+        "shape": "cylinder",
+        "color": "#17130f",
+        "roughness": 0.5,
+        "metalness": 0.7,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Suspension spot 11"
+    },
+    {
+      "id": "forme-simple-22",
+      "type": "primitive",
+      "position": [-12.25, 6.03, -22],
+      "rotation": [0, 0, 0],
+      "scale": [0.28, 0.2, 0.28],
+      "params": {
+        "shape": "cone",
+        "color": "#2a1d12",
+        "roughness": 0.45,
+        "metalness": 0.6,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Cloche spot 11"
+    },
+    {
+      "id": "forme-simple-23",
+      "type": "primitive",
+      "position": [-2.6, 9.2, -25],
+      "rotation": [0, 0, 0],
+      "scale": [10, 6, 0.3],
+      "params": {
+        "shape": "box",
+        "color": "#7a4c2a",
+        "roughness": 0.75,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "planks",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Plafond bois centre"
+    },
+    {
+      "id": "forme-simple-24",
+      "type": "primitive",
+      "position": [4, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 1"
+    },
+    {
+      "id": "forme-simple-25",
+      "type": "primitive",
+      "position": [5.9, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 2"
+    },
+    {
+      "id": "forme-simple-26",
+      "type": "primitive",
+      "position": [7.8, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 3"
+    },
+    {
+      "id": "forme-simple-27",
+      "type": "primitive",
+      "position": [9.7, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 4"
+    },
+    {
+      "id": "forme-simple-28",
+      "type": "primitive",
+      "position": [11.6, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 5"
+    },
+    {
+      "id": "forme-simple-29",
+      "type": "primitive",
+      "position": [13.5, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 6"
+    },
+    {
+      "id": "forme-simple-30",
+      "type": "primitive",
+      "position": [15.4, 0, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.09, 1.15, 0.09],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps poteau 7"
+    },
+    {
+      "id": "forme-simple-31",
+      "type": "primitive",
+      "position": [9.7, 1.12, -27.5],
+      "rotation": [0, 0, 0],
+      "scale": [11.6, 0.09, 0.12],
+      "params": {
+        "shape": "box",
+        "color": "#1b1612",
+        "roughness": 0.5,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Garde-corps main courante"
+    },
+    {
+      "id": "forme-simple-32",
+      "type": "primitive",
+      "position": [17, 3.2, -58],
+      "rotation": [0, 0, 0],
+      "scale": [6, 2.4, 3],
+      "params": {
+        "shape": "box",
+        "color": "#5a3820",
+        "roughness": 0.8,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "planks",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet lointain corps"
+    },
+    {
+      "id": "forme-simple-33",
+      "type": "primitive",
+      "position": [15.5, 5.95, -58],
+      "rotation": [0, 0, 26],
+      "scale": [3.9, 0.35, 3.6],
+      "params": {
+        "shape": "box",
+        "color": "#dfe9f7",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#1a2842",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet lointain toit G"
+    },
+    {
+      "id": "forme-simple-34",
+      "type": "primitive",
+      "position": [18.5, 5.95, -58],
+      "rotation": [0, 0, -26],
+      "scale": [3.9, 0.35, 3.6],
+      "params": {
+        "shape": "box",
+        "color": "#dfe9f7",
+        "roughness": 0.9,
+        "metalness": 0,
+        "emissive": "#1a2842",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet lointain toit D"
+    },
+    {
+      "id": "forme-simple-35",
+      "type": "primitive",
+      "position": [14.8, 3.55, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 1"
+    },
+    {
+      "id": "forme-simple-36",
+      "type": "primitive",
+      "position": [15.9, 3.55, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 2"
+    },
+    {
+      "id": "forme-simple-37",
+      "type": "primitive",
+      "position": [17, 3.55, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 3"
+    },
+    {
+      "id": "forme-simple-38",
+      "type": "primitive",
+      "position": [18.1, 3.55, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 4"
+    },
+    {
+      "id": "forme-simple-39",
+      "type": "primitive",
+      "position": [19.2, 3.55, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 5"
+    },
+    {
+      "id": "forme-simple-40",
+      "type": "primitive",
+      "position": [14.8, 4.6, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 6"
+    },
+    {
+      "id": "forme-simple-41",
+      "type": "primitive",
+      "position": [15.9, 4.6, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 7"
+    },
+    {
+      "id": "forme-simple-42",
+      "type": "primitive",
+      "position": [17, 4.6, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 8"
+    },
+    {
+      "id": "forme-simple-43",
+      "type": "primitive",
+      "position": [18.1, 4.6, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 9"
+    },
+    {
+      "id": "forme-simple-44",
+      "type": "primitive",
+      "position": [19.2, 4.6, -56.45],
+      "rotation": [0, 0, 0],
+      "scale": [0.45, 0.55, 0.05],
+      "params": {
+        "shape": "box",
+        "color": "#ffd590",
+        "roughness": 0.4,
+        "metalness": 0,
+        "emissive": "#ffaf45",
+        "emissiveIntensity": 3,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Chalet fenêtre 10"
+    },
+    {
+      "id": "forme-simple-45",
+      "type": "primitive",
+      "position": [2, -1, -125],
+      "rotation": [0, 0, 0],
+      "scale": [52, 24, 26],
+      "params": {
+        "shape": "cone",
+        "color": "#243a63",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#101c36",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne 1"
+    },
+    {
+      "id": "forme-simple-46",
+      "type": "primitive",
+      "position": [2, 14.8, -124.4],
+      "rotation": [0, 0, 0],
+      "scale": [17.94, 8.28, 9.1],
+      "params": {
+        "shape": "cone",
+        "color": "#a9bddc",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#1c2c4e",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne neige 1"
+    },
+    {
+      "id": "forme-simple-47",
+      "type": "primitive",
+      "position": [34, -1, -135],
+      "rotation": [0, 0, 0],
+      "scale": [66, 31, 33],
+      "params": {
+        "shape": "cone",
+        "color": "#243a63",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#101c36",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne 2"
+    },
+    {
+      "id": "forme-simple-48",
+      "type": "primitive",
+      "position": [34, 19.5, -134.4],
+      "rotation": [0, 0, 0],
+      "scale": [22.77, 10.695, 11.549999999999999],
+      "params": {
+        "shape": "cone",
+        "color": "#a9bddc",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#1c2c4e",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne neige 2"
+    },
+    {
+      "id": "forme-simple-49",
+      "type": "primitive",
+      "position": [64, -1, -128],
+      "rotation": [0, 0, 0],
+      "scale": [56, 23, 28],
+      "params": {
+        "shape": "cone",
+        "color": "#243a63",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#101c36",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne 3"
+    },
+    {
+      "id": "forme-simple-50",
+      "type": "primitive",
+      "position": [64, 14.2, -127.4],
+      "rotation": [0, 0, 0],
+      "scale": [19.32, 7.935, 9.799999999999999],
+      "params": {
+        "shape": "cone",
+        "color": "#a9bddc",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#1c2c4e",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne neige 3"
+    },
+    {
+      "id": "forme-simple-51",
+      "type": "primitive",
+      "position": [-28, -1, -132],
+      "rotation": [0, 0, 0],
+      "scale": [55, 25, 27.5],
+      "params": {
+        "shape": "cone",
+        "color": "#243a63",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#101c36",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne 4"
+    },
+    {
+      "id": "forme-simple-52",
+      "type": "primitive",
+      "position": [-28, 15.5, -131.4],
+      "rotation": [0, 0, 0],
+      "scale": [18.975, 8.625, 9.625],
+      "params": {
+        "shape": "cone",
+        "color": "#a9bddc",
+        "roughness": 1,
+        "metalness": 0,
+        "emissive": "#1c2c4e",
+        "emissiveIntensity": 1,
+        "texture": "snow",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "Montagne neige 4"
+    },
+    {
+      "id": "cadeau",
+      "type": "gift",
+      "position": [0.7, 0.02, -19.9],
+      "rotation": [0, 20, 0],
+      "scale": [1.7, 1.7, 1.7],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [1.4, 0.02, -19.4],
+      "rotation": [0, -15, 0],
+      "scale": [2.1, 2.1, 2.1],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 2"
+    },
+    {
+      "id": "cadeau-3",
+      "type": "gift",
+      "position": [2.3, 0.02, -19],
+      "rotation": [0, 35, 0],
+      "scale": [1.6, 1.6, 1.6],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 3"
+    },
+    {
+      "id": "cadeau-4",
+      "type": "gift",
+      "position": [3.2, 0.02, -18.8],
+      "rotation": [0, -8, 0],
+      "scale": [2.2, 2.2, 2.2],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 4"
+    },
+    {
+      "id": "cadeau-5",
+      "type": "gift",
+      "position": [4.1, 0.02, -19.1],
+      "rotation": [0, 18, 0],
+      "scale": [1.7, 1.7, 1.7],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 5"
+    },
+    {
+      "id": "cadeau-6",
+      "type": "gift",
+      "position": [4.9, 0.02, -19.6],
+      "rotation": [0, -30, 0],
+      "scale": [2, 2, 2],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 6"
+    },
+    {
+      "id": "cadeau-7",
+      "type": "gift",
+      "position": [5.4, 0.02, -20.4],
+      "rotation": [0, 12, 0],
+      "scale": [1.6, 1.6, 1.6],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 7"
+    },
+    {
+      "id": "cadeau-8",
+      "type": "gift",
+      "position": [0.6, 0.02, -20.9],
+      "rotation": [0, -22, 0],
+      "scale": [1.9, 1.9, 1.9],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 8"
+    },
+    {
+      "id": "cadeau-9",
+      "type": "gift",
+      "position": [1.9, 0.02, -19.6],
+      "rotation": [0, 50, 0],
+      "scale": [1.3, 1.3, 1.3],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 9"
+    },
+    {
+      "id": "cadeau-10",
+      "type": "gift",
+      "position": [4.5, 0.02, -18.6],
+      "rotation": [0, -45, 0],
+      "scale": [1.3, 1.3, 1.3],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 10"
+    },
+    {
+      "id": "architecture2-2",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "architecture2",
+      "model": "content/models/architecture2.glb"
+    },
+    {
+      "id": "exterieur2",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "exterieur2",
+      "model": "content/models/exterieur2.glb"
+    },
+    {
+      "id": "mobilier2",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "mobilier2",
+      "model": "content/models/mobilier2.glb"
+    },
+    {
+      "id": "salon2",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "salon2",
+      "model": "content/models/salon2.glb"
+    },
+    {
+      "id": "bougie",
+      "type": "candle",
+      "position": [0.37, 0.66, -10.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.55,
+        "radius": 0.04,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 1"
+    },
+    {
+      "id": "bougie-2",
+      "type": "candle",
+      "position": [1.62, 0.66, -10.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.55,
+        "radius": 0.04,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 2"
+    },
+    {
+      "id": "bougie-3",
+      "type": "candle",
+      "position": [1.37, 0.66, -10.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.24,
+        "radius": 0.04,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 3"
+    },
+    {
+      "id": "bougie-4",
+      "type": "candle",
+      "position": [1.07, 0.66, -10.7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.3,
+        "radius": 0.04,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 4"
+    },
+    {
+      "id": "lanterne",
+      "type": "lantern",
+      "position": [-0.23, 0.66, -10],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.72,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      },
+      "name": "Lanterne 1"
+    },
+    {
+      "id": "lanterne-2",
+      "type": "lantern",
+      "position": [-3.6, 1, -17.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      },
+      "name": "Lanterne 2"
+    },
+    {
+      "id": "lanterne-3",
+      "type": "lantern",
+      "position": [-1.6, 1, -17.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.85,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      },
+      "name": "Lanterne 3"
+    }
+  ],
+  "remove": [
+    "floor",
+    "log-basket",
+    "spare-logs",
+    "gifts",
+    "log-walls",
+    "ceiling",
+    "ceiling-beam-1",
+    "ceiling-beam-2",
+    "ceiling-beam-3",
+    "ceiling-beam-4",
+    "ceiling-beam-5",
+    "window-left-bar-1",
+    "window-left-bar-2",
+    "window-left-bar-3",
+    "window-left-bar-4",
+    "window-left-bar-5",
+    "window-left-bar-6",
+    "window-left-bar-7",
+    "window-left-bar-8",
+    "window-left-bar-9",
+    "window-left-bar-10",
+    "window-left-bar-11",
+    "window-left-bar-12",
+    "window-left-bar-13",
+    "window-left-bar-14",
+    "window-left-glass",
+    "window-right-bar-1",
+    "window-right-bar-2",
+    "window-right-bar-3",
+    "window-right-bar-4",
+    "window-right-bar-5",
+    "window-right-bar-6",
+    "window-right-bar-7",
+    "window-right-bar-8",
+    "window-right-bar-9",
+    "window-right-bar-10",
+    "window-right-bar-11",
+    "window-right-bar-12",
+    "window-right-bar-13",
+    "window-right-bar-14",
+    "window-right-glass",
+    "/29",
+    "pendant-lamp",
+    "seating",
+    "rug",
+    "ash-dust",
+    "/45",
+    "/30",
+    "/46",
+    "conifer:lance-forestiere",
+    "conifer:vert-eau",
+    "conifer:ramure-libre",
+    "conifer:cone-moussu",
+    "conifer:parasols-verts",
+    "conifer:vert-de-lichen",
+    "conifer:pyramide-des-bois",
+    "conifer:houppier-touffu",
+    "conifer:etages-fins",
+    "conifer:jupe-de-velours",
+    "conifer:rameaux-en-eventail",
+    "conifer:coussins-de-neige",
+    "conifer:ramure-givree",
+    "conifer:etages-saupoudres",
+    "conifer:manteau-bleute",
+    "conifer:franges-de-givre",
+    "conifer:neige-en-gradins",
+    "conifer:fleche-enneigee",
+    "conifer:branchettes-blanches",
+    "conifer:sapin-scandinave",
+    "conifer:nordmann-dense",
+    "conifer:epicea-branches-retombantes",
+    "conifer:pin-etages-espaces",
+    "conifer:sapin-givre-blanc",
+    "conifer:sapin-penche-campagne",
+    "conifer:arbre-etages-nuages",
+    "conifer:sapin-tordu-montagne",
+    "conifer:cedre-de-l-atlas",
+    "conifer:cedre-deodar",
+    "conifer:epicea-commun",
+    "conifer:epicea-d-argent",
+    "conifer:epicea-de-serbie",
+    "conifer:epicea-pleureur",
+    "conifer:grand-sapin-royal",
+    "conifer:pin-blanc",
+    "conifer:pin-sylvestre",
+    "conifer:sapin-boule",
+    "conifer:sapin-de-coree",
+    "conifer:sapin-de-fraser",
+    "conifer:sapin-flocons",
+    "conifer:sapin-noble",
+    "conifer:nordmann",
+    "conifer:bleu-glacier",
+    "conifer:rameaux-retombants",
+    "conifer:pin-candelabre",
+    "conifer:fuseau-sombre",
+    "conifer:etages-emeraude",
+    "conifer:aiguilles-de-brume",
+    "conifer:palmes-sombres",
+    "conifer:plateaux-olive",
+    "conifer:bleu-ardoise",
+    "conifer:fleche-sombre",
+    "conifer:pin-vaporeux",
+    "conifer:jupe-frangee"
+  ],
+  "overrides": [
+    {
+      "target": "hearth",
+      "position": [-4.33, 0.65, -17.8]
+    },
+    {
+      "target": "decorated-tree",
+      "position": [3.05, 0.05, -21],
+      "scale": [2.75, 2.3, 2.75]
+    },
+    {
+      "target": "falling-snow",
+      "position": [0, 0, -46]
+    },
+    {
+      "target": "/45",
+      "position": [0, 0, -30]
+    },
+    {
+      "target": "conifer:bleu-ardoise",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:fleche-sombre",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:pin-vaporeux",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:jupe-frangee",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:lance-forestiere",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:vert-eau",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:ramure-libre",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:cone-moussu",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:parasols-verts",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:vert-de-lichen",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:pyramide-des-bois",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:houppier-touffu",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:etages-fins",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:jupe-de-velours",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:rameaux-en-eventail",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:coussins-de-neige",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:ramure-givree",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:etages-saupoudres",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:manteau-bleute",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:franges-de-givre",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:neige-en-gradins",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:fleche-enneigee",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:branchettes-blanches",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:sapin-scandinave",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:nordmann-dense",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:epicea-branches-retombantes",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:pin-etages-espaces",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:sapin-givre-blanc",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:sapin-penche-campagne",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:arbre-etages-nuages",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:sapin-tordu-montagne",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:nordmann",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:bleu-glacier",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:rameaux-retombants",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:pin-candelabre",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:fuseau-sombre",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:etages-emeraude",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:aiguilles-de-brume",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:palmes-sombres",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "conifer:plateaux-olive",
+      "position": [0, 0, -27]
+    },
+    {
+      "target": "outdoor-ground",
+      "position": [0, -0.08, -60]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "table-basse-bois",
+  "name": {
+    "fr": "Table basse bois"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "name": "plateau",
+      "size": [
+        1.3,
+        0.06,
+        0.7
+      ],
+      "position": [
+        0,
+        0.42,
+        0
+      ],
+      "color": "#8a6a42",
+      "roughness": 0.55
+    },
+    {
+      "shape": "box",
+      "name": "pied1",
+      "size": [
+        0.08,
+        0.4,
+        0.6
+      ],
+      "position": [
+        -0.5,
+        0.2,
+        0
+      ],
+      "color": "#7a5c38",
+      "roughness": 0.6
+    },
+    {
+      "shape": "box",
+      "name": "pied2",
+      "size": [
+        0.08,
+        0.4,
+        0.6
+      ],
+      "position": [
+        0.5,
+        0.2,
+        0
+      ],
+      "color": "#7a5c38",
+      "roughness": 0.6
+    },
+    {
+      "shape": "cylinder",
+      "name": "bougie1",
+      "size": [
+        0.05,
+        0.14,
+        0.05
+      ],
+      "position": [
+        -0.15,
+        0.52,
+        0.05
+      ],
+      "color": "#f2e8d5",
+      "roughness": 0.4
+    },
+    {
+      "shape": "cylinder",
+      "name": "bougie2",
+      "size": [
+        0.045,
+        0.1,
+        0.045
+      ],
+      "position": [
+        -0.05,
+        0.5,
+        -0.08
+      ],
+      "color": "#e8dcc0",
+      "roughness": 0.4
+    },
+    {
+      "shape": "box",
+      "name": "livre",
+      "size": [
+        0.28,
+        0.04,
+        0.2
+      ],
+      "position": [
+        0.3,
+        0.47,
+        0.05
+      ],
+      "color": "#5a6a72",
+      "roughness": 0.7
+    }
+  ]
+}

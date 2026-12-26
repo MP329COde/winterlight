@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { snowCoverUniforms, snowWetUniforms } from './snow-accumulation.js';
 import { createChimneySmoke } from './life-common.js';
 import { propBuilders, endGrain } from './props.js';
 import { buildSnowTracks } from './snow-tracks.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { addSnowCover } from './materials.js';
+import { addSnowCover, enhanceMaterial } from './materials.js';
 import { snowDepthUniforms, snowRise } from './snow-accumulation.js';
 
 // ── Cabane lointaine : maison de rondins habitée ─────────────────────────────────────────
@@ -96,7 +97,7 @@ function cabinMaterials() {
     trim: new THREE.MeshStandardMaterial({ color: 0x6b5641, roughness: .8 }),
     shutter: new THREE.MeshStandardMaterial({ color: 0x2f3d33, roughness: .8 }),
     roof: new THREE.MeshStandardMaterial({ color: 0x2c2420, roughness: .92 }),
-    snow: addSnowCover(new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: .86 }), { thickness: .3 }),
+    snow: addSnowCover(enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: .86 }), { glints: .8, grain: true }), { thickness: .3 }),
     stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }),
     mortar: new THREE.MeshStandardMaterial({ color: 0x3e3c3a, roughness: 1 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x1e1e20, roughness: .5, metalness: .8 }),
@@ -399,9 +400,10 @@ export function createDistantCabin(time, { width = 4.2, depth = 3.6, height = 2.
   const lanternX = door.x + door.w / 2 + .3, lanternY = 1.62, lanternZ = front + .2;
   lantern.object.position.set(lanternX, lanternY, lanternZ); group.add(lantern.object);
   box(.04, .04, .22, m.metal, lanternX, lanternY + .34, front + .1, { cast: false });
-  lantern.object.traverse(child => {
-    if (child.isPointLight) { child.castShadow = false; if (!high) child.parent.remove(child); else child.distance = 6; }
-  });
+  // Lumières relevées avant d'être retirées : modifier les enfants pendant le parcours le casserait.
+  const lamps = [];
+  lantern.object.traverse(child => { if (child.isPointLight) lamps.push(child); });
+  for (const lamp of lamps) { lamp.castShadow = false; if (!high) lamp.removeFromParent(); else lamp.distance = 6; }
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures().halo, color: new THREE.Color(1, .55, .2).multiplyScalar(3),
     blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   halo.scale.setScalar(1.8); halo.position.set(lanternX, lanternY + .13, lanternZ); halo.userData.noAO = true;
@@ -537,7 +539,7 @@ export function createSillSnow(width, depth = .16, height = .07, seed = 1) {
     p.setZ(i, (z - .5) * depth * (1 + .15 * y * Math.sin(x * 17 + seed)));
   }
   geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xdde6f0, roughness: .85 }));
+  const mesh = new THREE.Mesh(geometry, enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0xdde6f0, roughness: .85 }), { glints: .6, grain: true }));
   mesh.name = 'sill-snow'; mesh.receiveShadow = true;
   return mesh;
 }
@@ -547,14 +549,15 @@ export function createSillSnow(width, depth = .16, height = .07, seed = 1) {
 // qui reste un instant en suspension. Quelques émetteurs, chacun avec sa période : la scène vit
 // sans que le phénomène devienne répétitif. Tout est calculé sur le GPU.
 const dumpVertex = `
-  uniform float time, viewportHeight;
+  uniform float time, viewportHeight, snowCoverage, snowWet;
   attribute vec4 emitter; // x, y, z, période
   attribute vec4 grain;   // graines
   attribute float ground;
   varying float vAlpha;
   #include <fog_pars_vertex>
   void main() {
-    float period = emitter.w;
+    // Redoux : les branches se délestent beaucoup plus souvent.
+    float period = emitter.w * mix(1., .35, step(.001, snowWet));
     float tt = time + fract(emitter.x * 7.13 + emitter.z * 3.71) * period;
     float t = tt - floor(tt / period) * period - grain.x * .35;
     // Le paquet se détache à t = 0 : chute amortie (la poudre freine vite), étalement croissant.
@@ -566,7 +569,7 @@ const dumpVertex = `
     vec3 p = emitter.xyz + vec3(cos(a) * spread + .25 * t * powder, -fall, sin(a) * spread * .7);
     p.y = max(p.y, ground);
     float visible = step(0., t) * step(t, 3.5) * step(ground + .02, p.y);
-    vAlpha = visible * (1. - smoothstep(1.2, 3.5, t)) * mix(.9, .35, powder);
+    vAlpha = visible * smoothstep(.02, .3, snowCoverage) * (1. - smoothstep(1.2, 3.5, t)) * mix(.9, .35, powder);
     vec4 mvPosition = modelViewMatrix * vec4(p, 1.);
     gl_Position = projectionMatrix * mvPosition;
     float size = mix(.06, .16, powder) * (1. + powder * t * .6);
@@ -607,6 +610,7 @@ export function createBranchSnowfall(time, sources, { grains = 60 } = {}) {
     color: { value: new THREE.Color(.62, .68, .8) }, viewportHeight: { value: 720 }
   }]);
   uniforms.time = time;
+  Object.assign(uniforms, snowCoverUniforms, snowWetUniforms);
   const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
     uniforms, vertexShader: dumpVertex, fragmentShader: dumpFragment, transparent: true, depthWrite: false, fog: true
   }));

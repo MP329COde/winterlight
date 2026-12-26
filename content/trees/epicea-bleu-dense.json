@@ -1,0 +1,41 @@
+{
+  "id": "epicea-bleu-dense",
+  "name": {
+    "fr": "Épicéa bleu dense",
+    "en": "Dense blue spruce"
+  },
+  "species": "spruce",
+  "base": "pot",
+  "tiers": 30,
+  "droop": 0.14,
+  "shoot": 0.36,
+  "irregularity": 0.08,
+  "seed": 204,
+  "tint": [
+    0.3,
+    0.43,
+    0.44
+  ],
+  "branchDensity": 1.7,
+  "crownWidth": 1.08,
+  "needleLength": 1,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}

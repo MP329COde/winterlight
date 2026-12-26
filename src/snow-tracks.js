@@ -102,7 +102,8 @@ const SHAPES = {
   boot(u, v) {
     // Semelle d'un seul tenant : avant large, cambrure plus étroite, talon ; crampons en relief.
     const sole = soft(ellipse(u, v, .04, .32, .92, .66)), arch = soft(ellipse(u, v, -.04, -.22, .62, .5)), heel = soft(ellipse(u, v, 0, -.66, .74, .32));
-    const lugs = .78 + .22 * (Math.sin(v * 30) * Math.sin(u * 9 + v * 4)) ** 2;
+    // Crampons en chevrons, émoussés par la neige qui retombe : devinés, jamais des rayures nettes.
+    const lugs = .93 + .07 * Math.sin(v * 20 + Math.abs(u) * 5) * (.5 + .5 * Math.sin(u * 7 + v * 5));
     return Math.max(sole, arch, heel) * lugs;
   },
   hoof(u, v) {
@@ -121,19 +122,22 @@ const SHAPES = {
 
 const textureCache = new Map();
 // Couleur (teinte bleutée au fond, alpha de fondu) et normales d'une forme.
-export function trackTextures(shape, size = 64) {
+export function trackTextures(shape, size = shape === 'boot' ? 96 : 64) {
   if (textureCache.has(shape)) return textureCache.get(shape);
   const fn = SHAPES[shape];
   const height = new Float32Array(size * size), alpha = new Float32Array(size * size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1;
-    const depth = fn(u, v);
+    // Bord cassé : la neige s'effrite, le contour n'est jamais une découpe nette (sauf les sillons lissés).
+    const chip = shape === 'groove' ? 0 : .035;
+    const cu = u + chip * (Math.sin(v * 17 + u * 6) + .6 * Math.sin(v * 41 + 2)), cv = v + chip * .6 * (Math.sin(u * 19 + v * 5) + .6 * Math.sin(u * 37 + 1));
+    const depth = fn(cu, cv);
     // Bourrelet de neige repoussée autour de l'empreinte : bien marqué (il accroche la lumière
     // rasante et dessine le contour à distance), plus large que le creux.
     const outer = shape === 'groove' ? soft(Math.abs(u) / .99) : fn(u / 1.36, v / 1.26);
     const rim = Math.max(0, outer - depth) * .5;
     height[y * size + x] = rim - depth;
-    alpha[y * size + x] = Math.min(1, Math.max(depth * 1.7, rim * 2.2));
+    alpha[y * size + x] = Math.min(1, Math.max(depth * 1.7, rim * 1.1));
   }
   const color = new Uint8Array(size * size * 4), normal = new Uint8Array(size * size * 4);
   const h = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
@@ -171,7 +175,7 @@ function trackMaterial(shape, depth) {
   const { map, normalMap } = trackTextures(shape);
   const strength = Math.min(3, Math.max(.25, depth / .04)) * 1.7;
   return new THREE.MeshStandardMaterial({
-    color: 0xf1f5fb, map, normalMap, normalScale: new THREE.Vector2(strength, strength), roughness: .92, metalness: 0,
+    color: 0xdfe8f2, map, normalMap, normalScale: new THREE.Vector2(strength, strength), roughness: .92, metalness: 0,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
   });
 }

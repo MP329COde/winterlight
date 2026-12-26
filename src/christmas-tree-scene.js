@@ -7,6 +7,7 @@ import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createLifeClock, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSillSnow } from './life-outdoor.js';
+import { createDustMotes } from './motion-fx.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
@@ -187,13 +188,14 @@ export const SURFACE_TILE = {
   brickwall: .9, whitebrick: .9, logwall: 1.5, stonewall: 1.6, shiplap: 1.2, beadboard: 1, stripes: 1.4, toile: 1.2,
   limewash: 2.4, velvet: 1.2, tadelakt: 2.4, concretewall: 2.4,
   damask: 1.6, woodpanel: 1.6, roughcast: 2.4, faience: 1.2, burntwood: 1.2, embossed: 1.2,
-  paintedboards: 1.8, mosaic: .8, pebble: 1.2, boucle: 1.2
+  paintedboards: 1.8, mosaic: .8, pebble: 1.2, boucle: 1.2,
+  versailles: 2, basketweave: 1.6, tartan: 1.2, snowflakes: 1.6, firwallpaper: 1.6
 };
 // Joints et motifs personnalisés : l'option n'est transmise au générateur que si elle diffère du
 // blanc (neutre), pour que les textures par défaut gardent leur clé de cache.
 const MORTAR_STYLES = new Set(['brickwall', 'whitebrick', 'stonewall', 'faience']);
 // Couleur d'encre (motif) passée à chaque générateur qui la lit : nom du paramètre côté générateur.
-const ACCENT_OPTION = { damask: 'ink', toile: 'ink', stripes: 'stripe' };
+const ACCENT_OPTION = { damask: 'ink', toile: 'ink', stripes: 'stripe', snowflakes: 'ink', firwallpaper: 'ink' };
 const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 export function surfaceOptions(id, params = {}) {
   const options = {};
@@ -248,7 +250,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   stiles.name = 'wainscot-stiles'; rails.name = 'wainscot-rails';
   for (const m of [stiles, rails]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
-  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = true; rail.name = 'chair-rail'; scene.add(rail);
+  rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = rail.receiveShadow = true; rail.name = 'chair-rail'; scene.add(rail);
   // Ombre portée sous la cimaise (lumière venant d'en haut), plaquée sur le lambris.
   const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
   railShade.rotation.x = Math.PI / 2; railShade.position.set(0, WAINSCOT - .08, wallZ + .067); scene.add(railShade);
@@ -526,7 +528,8 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
       { lamp: [-8.7, 3.45, 10.9] }] });
   const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true,
     lifeTime: clock.time, reflections });
-  onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer); });
+  onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer, clock.time.value); });
+  if (initialQuality !== 'low') scene.add(createDustMotes(clock.time, [-3.5, .3, -2.5], [3.5, 3.6, 2.5]));
   const painting = createPainting();
   painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);

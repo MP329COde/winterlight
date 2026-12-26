@@ -742,7 +742,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     return node;
   }
   const labelled = (text, control, extra = '') => el('label', { className: `ed-field ${extra}` }, el('span', { className: 'ed-field-label', textContent: text }), control);
-  // Valeur de référence d'un paramètre (version enregistrée, ou modèle de départ d'un brouillon) : cible du ↺.
+  // Valeur de référence d'un paramètre (version enregistrée, ou modèle de départ d'un brouillon) : cible du bouton de retour.
   const referenceOf = (key, fallback) => state.reference?.[key] ?? TREE_NUMBERS[key]?.default ?? fallback;
   const resetTitle = t('Revenir à la valeur de référence');
   function selectField(key, values, labels) {

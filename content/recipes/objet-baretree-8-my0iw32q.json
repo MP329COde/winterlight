@@ -1,0 +1,2661 @@
+{
+  "id": "objet-baretree-8-my0iw32q",
+  "name": {
+    "fr": "baretree"
+  },
+  "parts": [
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.166,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.102,
+          2.394,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.121,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.102,
+          2.394,
+          0
+        ],
+        [
+          0.204,
+          4.788,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.077,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.204,
+          4.788,
+          0
+        ],
+        [
+          0.306,
+          7.182,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.042,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          2.394,
+          0
+        ],
+        [
+          0.133,
+          2.753,
+          -0.45
+        ],
+        [
+          0.266,
+          3.272,
+          -0.9
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.021,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.133,
+          2.753,
+          -0.45
+        ],
+        [
+          -0.112,
+          3.232,
+          -0.734
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.021,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.133,
+          2.753,
+          -0.45
+        ],
+        [
+          0.494,
+          3.232,
+          -0.555
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.023,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          2.414,
+          0
+        ],
+        [
+          0.133,
+          2.773,
+          -0.45
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.04,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          2.667,
+          0
+        ],
+        [
+          0.222,
+          3.026,
+          0.454
+        ],
+        [
+          0.443,
+          3.545,
+          0.908
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.02,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.222,
+          3.026,
+          0.454
+        ],
+        [
+          0.623,
+          3.505,
+          0.501
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.02,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.222,
+          3.026,
+          0.454
+        ],
+        [
+          0.012,
+          3.505,
+          0.8
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.022,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          2.687,
+          0
+        ],
+        [
+          0.222,
+          3.046,
+          0.454
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.038,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          2.94,
+          0
+        ],
+        [
+          -0.436,
+          3.299,
+          -0.172
+        ],
+        [
+          -0.873,
+          3.818,
+          -0.344
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.436,
+          3.299,
+          -0.172
+        ],
+        [
+          -0.741,
+          3.778,
+          0.048
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.436,
+          3.299,
+          -0.172
+        ],
+        [
+          -0.509,
+          3.778,
+          -0.54
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.021,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          2.96,
+          0
+        ],
+        [
+          -0.436,
+          3.319,
+          -0.172
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.037,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          3.213,
+          0
+        ],
+        [
+          0.731,
+          3.572,
+          -0.28
+        ],
+        [
+          1.461,
+          4.091,
+          -0.561
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.731,
+          3.572,
+          -0.28
+        ],
+        [
+          0.858,
+          4.051,
+          -0.893
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.731,
+          3.572,
+          -0.28
+        ],
+        [
+          1.235,
+          4.051,
+          0.09
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.02,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          3.233,
+          0
+        ],
+        [
+          0.731,
+          3.592,
+          -0.28
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.035,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          3.486,
+          0
+        ],
+        [
+          -0.336,
+          3.845,
+          0.674
+        ],
+        [
+          -0.673,
+          4.364,
+          1.349
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.017,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.336,
+          3.845,
+          0.674
+        ],
+        [
+          -0.028,
+          4.324,
+          1.192
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.017,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.336,
+          3.845,
+          0.674
+        ],
+        [
+          -0.936,
+          4.324,
+          0.739
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          3.506,
+          0
+        ],
+        [
+          -0.336,
+          3.865,
+          0.674
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.033,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          3.759,
+          0
+        ],
+        [
+          -0.202,
+          4.118,
+          -0.705
+        ],
+        [
+          -0.404,
+          4.637,
+          -1.411
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.017,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.202,
+          4.118,
+          -0.705
+        ],
+        [
+          -0.764,
+          4.597,
+          -0.874
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.017,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.202,
+          4.118,
+          -0.705
+        ],
+        [
+          0.185,
+          4.597,
+          -1.146
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          3.779,
+          0
+        ],
+        [
+          -0.202,
+          4.138,
+          -0.705
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.031,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          4.032,
+          0
+        ],
+        [
+          0.426,
+          4.391,
+          0.261
+        ],
+        [
+          0.852,
+          4.91,
+          0.523
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.426,
+          4.391,
+          0.261
+        ],
+        [
+          0.786,
+          4.87,
+          0.087
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.426,
+          4.391,
+          0.261
+        ],
+        [
+          0.434,
+          4.87,
+          0.661
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.017,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          4.052,
+          0
+        ],
+        [
+          0.426,
+          4.411,
+          0.261
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.029,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          4.305,
+          0
+        ],
+        [
+          -0.372,
+          4.664,
+          0.072
+        ],
+        [
+          -0.745,
+          5.183,
+          0.144
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.015,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.372,
+          4.664,
+          0.072
+        ],
+        [
+          -0.485,
+          5.143,
+          0.354
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.015,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.372,
+          4.664,
+          0.072
+        ],
+        [
+          -0.582,
+          5.143,
+          -0.147
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          4.325,
+          0
+        ],
+        [
+          -0.372,
+          4.684,
+          0.072
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.027,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          4.578,
+          0
+        ],
+        [
+          0.279,
+          4.937,
+          -0.376
+        ],
+        [
+          0.557,
+          5.456,
+          -0.752
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.279,
+          4.937,
+          -0.376
+        ],
+        [
+          0.146,
+          5.416,
+          -0.726
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.279,
+          4.937,
+          -0.376
+        ],
+        [
+          0.652,
+          5.416,
+          -0.351
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.015,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          4.598,
+          0
+        ],
+        [
+          0.279,
+          4.957,
+          -0.376
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.026,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          4.851,
+          0
+        ],
+        [
+          0.035,
+          5.21,
+          0.333
+        ],
+        [
+          0.07,
+          5.729,
+          0.667
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.013,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.035,
+          5.21,
+          0.333
+        ],
+        [
+          0.274,
+          5.689,
+          0.454
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.013,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.035,
+          5.21,
+          0.333
+        ],
+        [
+          -0.175,
+          5.689,
+          0.501
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          4.871,
+          0
+        ],
+        [
+          0.035,
+          5.23,
+          0.333
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.024,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          5.124,
+          0
+        ],
+        [
+          -0.269,
+          5.483,
+          -0.239
+        ],
+        [
+          -0.539,
+          6.002,
+          -0.477
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.269,
+          5.483,
+          -0.239
+        ],
+        [
+          -0.546,
+          5.962,
+          -0.161
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.269,
+          5.483,
+          -0.239
+        ],
+        [
+          -0.225,
+          5.962,
+          -0.523
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.013,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          5.144,
+          0
+        ],
+        [
+          -0.269,
+          5.503,
+          -0.239
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.022,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          5.397,
+          0
+        ],
+        [
+          0.466,
+          5.756,
+          -0.008
+        ],
+        [
+          0.931,
+          6.275,
+          -0.015
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.466,
+          5.756,
+          -0.008
+        ],
+        [
+          0.662,
+          6.235,
+          -0.324
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.466,
+          5.756,
+          -0.008
+        ],
+        [
+          0.672,
+          6.235,
+          0.303
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          5.417,
+          0
+        ],
+        [
+          0.466,
+          5.776,
+          -0.008
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.02,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          5.67,
+          0
+        ],
+        [
+          -0.433,
+          6.029,
+          0.41
+        ],
+        [
+          -0.866,
+          6.548,
+          0.82
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.433,
+          6.029,
+          0.41
+        ],
+        [
+          -0.344,
+          6.508,
+          0.879
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.433,
+          6.029,
+          0.41
+        ],
+        [
+          -0.896,
+          6.508,
+          0.296
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          5.69,
+          0
+        ],
+        [
+          -0.433,
+          6.049,
+          0.41
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          5.943,
+          0
+        ],
+        [
+          0.032,
+          6.302,
+          -0.442
+        ],
+        [
+          0.063,
+          6.821,
+          -0.884
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.01,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.032,
+          6.302,
+          -0.442
+        ],
+        [
+          -0.252,
+          6.781,
+          -0.654
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.01,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.032,
+          6.302,
+          -0.442
+        ],
+        [
+          0.343,
+          6.781,
+          -0.612
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.01,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          5.963,
+          0
+        ],
+        [
+          0.032,
+          6.322,
+          -0.442
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          6.216,
+          0
+        ],
+        [
+          0.223,
+          6.575,
+          0.282
+        ],
+        [
+          0.447,
+          7.094,
+          0.564
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.223,
+          6.575,
+          0.282
+        ],
+        [
+          0.51,
+          7.054,
+          0.253
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.223,
+          6.575,
+          0.282
+        ],
+        [
+          0.13,
+          7.054,
+          0.554
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          6.236,
+          0
+        ],
+        [
+          0.223,
+          6.595,
+          0.282
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          6.489,
+          0
+        ],
+        [
+          -0.443,
+          6.848,
+          -0.071
+        ],
+        [
+          -0.886,
+          7.367,
+          -0.142
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.008,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.443,
+          6.848,
+          -0.071
+        ],
+        [
+          -0.682,
+          7.327,
+          0.197
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.008,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.443,
+          6.848,
+          -0.071
+        ],
+        [
+          -0.586,
+          7.327,
+          -0.4
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.008,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          6.509,
+          0
+        ],
+        [
+          -0.443,
+          6.868,
+          -0.071
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.013,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          6.762,
+          0
+        ],
+        [
+          0.322,
+          7.121,
+          -0.212
+        ],
+        [
+          0.643,
+          7.64,
+          -0.424
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.007,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.322,
+          7.121,
+          -0.212
+        ],
+        [
+          0.318,
+          7.6,
+          -0.52
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.007,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.322,
+          7.121,
+          -0.212
+        ],
+        [
+          0.603,
+          7.6,
+          -0.087
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.007,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          6.782,
+          0
+        ],
+        [
+          0.322,
+          7.141,
+          -0.212
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          7.035,
+          0
+        ],
+        [
+          -0.084,
+          7.394,
+          0.335
+        ],
+        [
+          -0.168,
+          7.913,
+          0.67
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.084,
+          7.394,
+          0.335
+        ],
+        [
+          0.105,
+          7.873,
+          0.537
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.084,
+          7.394,
+          0.335
+        ],
+        [
+          -0.346,
+          7.873,
+          0.423
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          7.055,
+          0
+        ],
+        [
+          -0.084,
+          7.414,
+          0.335
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          7.308,
+          0
+        ],
+        [
+          -0.105,
+          7.667,
+          -0.194
+        ],
+        [
+          -0.21,
+          8.186,
+          -0.388
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.105,
+          7.667,
+          -0.194
+        ],
+        [
+          -0.281,
+          8.146,
+          -0.207
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          -0.105,
+          7.667,
+          -0.194
+        ],
+        [
+          -0.02,
+          8.146,
+          -0.349
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.005,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          7.328,
+          0
+        ],
+        [
+          -0.105,
+          7.687,
+          -0.194
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.007,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.048,
+          7.581,
+          0
+        ],
+        [
+          0.209,
+          7.94,
+          0.073
+        ],
+        [
+          0.418,
+          8.459,
+          0.145
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.005,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.209,
+          7.94,
+          0.073
+        ],
+        [
+          0.348,
+          8.419,
+          -0.037
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#90654a",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.005,
+      "finish": "wood",
+      "texture": "planks",
+      "points": [
+        [
+          0.209,
+          7.94,
+          0.073
+        ],
+        [
+          0.251,
+          8.419,
+          0.245
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#e8eef5",
+      "roughness": 0.95,
+      "metalness": 0,
+      "radius": 0.004,
+      "finish": "plaster",
+      "points": [
+        [
+          0.048,
+          7.601,
+          0
+        ],
+        [
+          0.209,
+          7.96,
+          0.073
+        ]
+      ]
+    }
+  ]
+}

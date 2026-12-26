@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Laboratoire des modèles · Winterlight</title>
+  <style>
+    html, body { margin: 0; background: #0b1110; color: #e8efe9; font: 13px/1.4 system-ui, sans-serif; }
+    header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; position: sticky; top: 0; background: #0f1a17; z-index: 1; }
+    select, input, button { font: inherit; color: inherit; background: #17261f; border: 1px solid #2d4a3d; border-radius: 6px; padding: 4px 8px; }
+    main { display: grid; grid-template-columns: 640px 1fr; gap: 12px; padding: 12px; }
+    #view { width: 640px; height: 640px; display: block; border-radius: 8px; }
+    #metrics { white-space: pre; font: 12px/1.5 ui-monospace, monospace; }
+    #sheet { grid-column: 1 / -1; max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Laboratoire des modèles</strong>
+    <select id="category" aria-label="Catégorie"></select>
+    <select id="model" aria-label="Modèle"></select>
+    <select id="light" aria-label="Éclairage"></select>
+    <label>Angle <input id="angle" type="range" min="-180" max="180" value="32"></label>
+    <button id="sheet-button">Planche de la catégorie</button>
+    <button id="audit-button">Audit mesuré (tout)</button>
+    <span id="status" role="status">Chargement…</span>
+  </header>
+  <main>
+    <canvas id="view"></canvas>
+    <div id="metrics"></div>
+    <canvas id="sheet"></canvas>
+  </main>
+  <script type="module" src="./lab.js"></script>
+</body>
+</html>

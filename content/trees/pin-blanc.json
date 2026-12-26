@@ -1,0 +1,40 @@
+{
+  "id": "pin-blanc",
+  "name": {
+    "fr": "Pin blanc duveteux",
+    "en": "Eastern white pine"
+  },
+  "species": "pine",
+  "base": "basket",
+  "tiers": 14,
+  "droop": 0.08,
+  "shoot": 0.62,
+  "irregularity": 0.22,
+  "seed": 109,
+  "tint": [
+    0.32,
+    0.45,
+    0.32
+  ],
+  "needleLength": 1.35,
+  "branchDensity": 1.15,
+  "profile": [
+    0.144,
+    0.2373,
+    0.2854,
+    0.3172,
+    0.294,
+    0.2707,
+    0.2472,
+    0.2237,
+    0.2,
+    0.1762,
+    0.1522,
+    0.128,
+    0.1035,
+    0.0788,
+    0.0536,
+    0.0277,
+    0.004
+  ]
+}

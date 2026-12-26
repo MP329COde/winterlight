@@ -303,7 +303,7 @@ em.display { font-family: var(--font-display); font-style: italic; color: var(--
 .arch .node b { display: block; font: 500 13px/1 var(--font-mono); color: var(--accent); margin-bottom: 10px; }
 .arch .node h3 { font-size: 16px; }
 .arch .node p { margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
-.arch .node:not(:last-child)::after { content: '→'; position: absolute; right: -14px; top: 50%; transform: translate(50%, -50%); color: var(--accent); font-size: 18px; z-index: 1; }
+.arch .node:not(:last-child)::after { content: ""; display: inline-block; width: 16px; height: 16px; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; position: absolute; right: -14px; top: 50%; transform: translate(50%, -50%); color: var(--accent); font-size: 18px; z-index: 1; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
 .split.wide-right { grid-template-columns: .85fr 1.15fr; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }

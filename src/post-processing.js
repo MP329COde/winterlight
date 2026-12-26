@@ -168,9 +168,16 @@ function splitAoRendering(renderPass, aoPass) {
     collect(this.scene);
     const shadows = renderer.shadowMap;
     try {
-      hide(deferred, shadows.enabled && (shadows.autoUpdate || shadows.needsUpdate));
+      const shadowFrame = shadows.enabled && (shadows.autoUpdate || shadows.needsUpdate);
+      hide(deferred, shadowFrame);
+      // Un miroir dessiné pendant cette passe retrouve les transparents le temps de son propre rendu
+      // (la liste de dessin de la passe est déjà établie : elle n'en est pas changée).
+      this.scene.userData.revealDeferred = run => {
+        restore();
+        try { run(); } finally { hide(deferred, shadowFrame); }
+      };
       renderScene.call(this, renderer, ...args);
-    } finally { restore(); }
+    } finally { delete this.scene.userData.revealDeferred; restore(); }
   };
   aoPass.renderDeferred = function (renderer, target) {
     if (!deferred.size) return;
@@ -396,6 +403,10 @@ export class PostPipeline {
     }
     if (settings.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(this.width, this.height), settings.bloomStrength, .35, .95);
+      // Un éclat spéculaire d'un seul pixel (verre, laque) vaut des milliers de fois le blanc : le flou
+      // l'étalait en carré lumineux. Son énergie est plafonnée à l'entrée du halo.
+      const highPass = this.bloom.materialHighPassFilter;
+      highPass.fragmentShader = highPass.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'min( texture2D( tDiffuse, vUv ), vec4( 12. ) );');
       this.composer.addPass(this.bloom);
     }
     this.grading = new GradedOutputPass();

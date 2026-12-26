@@ -1,0 +1,26 @@
+{
+  "id": "piece-lac-mxz3qwnz",
+  "name": {
+    "fr": "Lac gelé"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        26,
+        0.02,
+        13
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#5d7f9e",
+      "roughness": 0.08,
+      "metalness": 0.2,
+      "bevel": 0.003,
+      "finish": "ice"
+    }
+  ]
+}

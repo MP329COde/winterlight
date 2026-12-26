@@ -1,0 +1,355 @@
+{
+  "format": 1,
+  "id": "attelage-de-rennes",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : l’attelage de rennes",
+    "en": "Forest: the reindeer team"
+  },
+  "camera": {
+    "position": [
+      0.4,
+      2.1,
+      8.2
+    ],
+    "target": [
+      0.2,
+      0.9,
+      0
+    ],
+    "fov": 38
+  },
+  "elements": [
+    {
+      "id": "santasleigh-1",
+      "type": "santasleigh",
+      "position": [
+        2.5,
+        0,
+        1.02
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "size": 1,
+        "color": "#8e1520",
+        "velvet": "#4a0d16",
+        "gifts": true,
+        "lights": true,
+        "snow": true
+      },
+      "name": "Traîneau du Père Noël"
+    },
+    {
+      "id": "lantern-1",
+      "type": "lantern",
+      "position": [
+        3.2,
+        0,
+        1.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.5,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lantern-1"
+    },
+    {
+      "id": "tracks-1",
+      "type": "tracks",
+      "position": [
+        5.6,
+        0,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "sled",
+        "length": 6,
+        "curve": 15,
+        "density": 1,
+        "depth": 0.04,
+        "seed": 1
+      },
+      "name": "tracks-1"
+    },
+    {
+      "id": "reindeer-1",
+      "type": "reindeer",
+      "position": [
+        0.4,
+        0,
+        0.65
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "finish": "wood",
+        "redNose": false
+      },
+      "name": "reindeer-1"
+    },
+    {
+      "id": "reindeer-2",
+      "type": "reindeer",
+      "position": [
+        0.4,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "finish": "wood",
+        "redNose": false
+      },
+      "name": "reindeer-2"
+    },
+    {
+      "id": "reindeer-3",
+      "type": "reindeer",
+      "position": [
+        -1,
+        0,
+        0.65
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "finish": "wood",
+        "redNose": false
+      },
+      "name": "reindeer-3"
+    },
+    {
+      "id": "reindeer-4",
+      "type": "reindeer",
+      "position": [
+        -1,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "finish": "wood",
+        "redNose": false
+      },
+      "name": "reindeer-4"
+    },
+    {
+      "id": "reindeer-5",
+      "type": "reindeer",
+      "position": [
+        -2.4,
+        0,
+        1
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "finish": "wood",
+        "redNose": true
+      },
+      "name": "reindeer-5"
+    },
+    {
+      "id": "stringlights-1",
+      "type": "stringlights",
+      "position": [
+        -1,
+        0.72,
+        1.02
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 3.4,
+        "sag": 0.12,
+        "swags": 3,
+        "density": 8,
+        "colors": "warm",
+        "greenery": false
+      },
+      "name": "stringlights-1"
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "position": [
+        -4.5,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-flocons",
+        "height": 3.8
+      },
+      "name": "conifer-1"
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "position": [
+        -2.2,
+        0,
+        -3.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.6
+      },
+      "name": "conifer-2"
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "position": [
+        3.6,
+        0,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-boule",
+        "height": 3
+      },
+      "name": "conifer-3"
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "position": [
+        5.4,
+        0,
+        -1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "cedre-deodar",
+        "height": 4
+      },
+      "name": "conifer-4"
+    }
+  ]
+}

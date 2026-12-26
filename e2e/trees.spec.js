@@ -2,8 +2,8 @@ import { test, expect } from './fixtures.js';
 import { showAllPages } from './all-pages.js';
 import { writeFile } from 'node:fs/promises';
 
-test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU', async ({ page }, testInfo) => {
-  test.setTimeout(720000); // 42 sapins rendus en logiciel (SwiftShader) : lent sur une machine partagée
+test('sapins : rendu des 72 modèles, gros plans, matériaux et libération GPU', async ({ page }, testInfo) => {
+  test.setTimeout(720000); // 72 sapins rendus en logiciel (SwiftShader) : lent sur une machine partagée
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -35,7 +35,7 @@ test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU'
     renderer.render(scene, camera);
     const baseline = renderer.info.memory.geometries;
     const textures = new TextureLibrary('medium'), tree = createDecoratedTree({ textures, quality: 'high' }); scene.add(tree.root);
-    const atlas = document.createElement('canvas'); atlas.width = 2048; atlas.height = 1408;
+    const atlas = document.createElement('canvas'); atlas.width = 2048; atlas.height = 3168;
     const ctx = atlas.getContext('2d'); ctx.fillStyle = '#e9e7df'; ctx.fillRect(0, 0, atlas.width, atlas.height);
     const counts = [], signatures = [], closeups = [];
     for (let i = 0; i < TREE_MODELS.length; i++) {
@@ -75,13 +75,13 @@ test('sapins : rendu des 42 modèles, gros plans, matériaux et libération GPU'
     ground.geometry.dispose(); ground.material.dispose(); key.shadow.dispose(); env.dispose(); pmrem.dispose(); renderer.dispose();
     return { atlas: atlas.toDataURL(), closeups, distinct: new Set(signatures).size, counts, capacity: geometries.size + baseline, remaining, baseline };
   });
-  for (const { name, image } of [{ name: '42-modeles', image: result.atlas }, ...result.closeups]) {
+  for (const { name, image } of [{ name: '72-modeles', image: result.atlas }, ...result.closeups]) {
     const path = testInfo.outputPath(`sapins-${name}.png`);
     await writeFile(path, Buffer.from(image.split(',')[1], 'base64'));
     await testInfo.attach(name, { path, contentType: 'image/png' });
   }
   expect(errors).toEqual([]);
-  expect(result.distinct).toBe(42);
+  expect(result.distinct).toBe(72);
   // Les quatre pieds sont téléversés à leur première apparition, pas à la construction.
   // Deux géométries de plus que prévu depuis les pieds de sapin ; la libération complète est vérifiée juste après.
   expect(Math.max(...result.counts)).toBeLessThanOrEqual(result.capacity + 2);
@@ -100,9 +100,9 @@ test('sapins : galerie complète, sélection hivernale et réglages conservés',
     }));
   });
   await page.goto('/');
-  await expect(page.locator('#treeModel option')).toHaveCount(43);
+  await expect(page.locator('#treeModel option')).toHaveCount(73);
   await page.locator('[data-interior-scenes] .tree-gallery summary').click();
-  await expect(page.locator('[data-model]')).toHaveCount(42);
+  await expect(page.locator('[data-model]')).toHaveCount(72);
   await page.locator('[data-model="coussins-de-neige"]').click();
   await expect(page.locator('#treeModel')).toHaveValue('coussins-de-neige');
   await expect(page.locator('[data-model="coussins-de-neige"]')).toHaveAttribute('aria-pressed', 'true');

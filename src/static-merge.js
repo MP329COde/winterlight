@@ -20,6 +20,13 @@ function visibleChain(object, root) {
   return true;
 }
 
+// Un maillage est écarté s'il est lui-même, ou un de ses ancêtres jusqu'à la racine, dans skip.
+function skipped(object, root, skip) {
+  if (!skip?.size) return false;
+  for (let node = object; node && node !== root.parent; node = node.parent) if (skip.has(node)) return true;
+  return false;
+}
+
 // Part d'un maillage portée par un seul matériau : [début, nombre d'indices] dans sa géométrie indexée.
 function slices(mesh) {
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -33,10 +40,12 @@ function slice(geometry, start, count) {
   for (const name of ['position', 'normal', 'uv', 'color']) if (geometry.attributes[name]) part.setAttribute(name, geometry.attributes[name].clone());
   if (geometry.index) part.setIndex(Array.from(geometry.index.array.subarray(start, start + count)));
   else if (start !== 0 || count !== geometry.attributes.position.count) return null;
+  // Géométrie non indexée : indices séquentiels, pour que toutes les parties aient le même format à la fusion.
+  else part.setIndex(Array.from({ length: count }, (_, i) => i));
   return part;
 }
 
-export function mergeStaticMeshes(root) {
+export function mergeStaticMeshes(root, { skip } = {}) {
   if (!root) return 0;
   root.updateWorldMatrix(true, true);
   const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -44,6 +53,7 @@ export function mergeStaticMeshes(root) {
   root.traverse(object => {
     if (!object.isMesh || object.isInstancedMesh || object.isSkinnedMesh || object.name || !object.material) return;
     if (object.geometry.morphAttributes?.position || !object.geometry.attributes.normal || !visibleChain(object, root)) return;
+    if (skipped(object, root, skip)) return;
     if (object.onBeforeRender !== noRender || object.onAfterRender !== noAfterRender) return;
     const parts = slices(object);
     // Transparents exclus : leur tri en profondeur se fait objet par objet.

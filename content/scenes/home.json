@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "home",
+  "base": "empty",
+  "label": {
+    "fr": "Home"
+  },
+  "camera": {
+    "position": [6, 3.2, 8],
+    "target": [0, 1.2, 0],
+    "fov": 40
+  },
+  "settings": {
+    "skyMood": "blueHour"
+  },
+  "elements": []
+}

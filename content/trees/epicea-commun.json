@@ -1,0 +1,39 @@
+{
+  "id": "epicea-commun",
+  "name": {
+    "fr": "Épicéa commun",
+    "en": "Norway spruce"
+  },
+  "species": "spruce",
+  "base": "wood",
+  "tiers": 26,
+  "droop": 0.34,
+  "shoot": 0.34,
+  "irregularity": 0.18,
+  "seed": 103,
+  "tint": [
+    0.2,
+    0.34,
+    0.18
+  ],
+  "branchDensity": 1.15,
+  "profile": [
+    0.165,
+    0.2563,
+    0.2982,
+    0.2759,
+    0.2536,
+    0.2315,
+    0.2095,
+    0.1875,
+    0.1657,
+    0.144,
+    0.1225,
+    0.1012,
+    0.08,
+    0.0592,
+    0.0387,
+    0.0187,
+    0.004
+  ]
+}

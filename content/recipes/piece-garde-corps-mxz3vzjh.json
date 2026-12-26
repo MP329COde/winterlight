@@ -1,0 +1,359 @@
+{
+  "id": "piece-garde-corps-mxz3vzjh",
+  "name": {
+    "fr": "Garde-corps"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.08,
+        0.06,
+        12
+      ],
+      "position": [
+        0,
+        1.02,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        -6
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        -4.667
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        -3.333
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        -2
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        -0.667
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        0.667
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        2
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        3.333
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        4.667
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.05,
+        1.02,
+        0.05
+      ],
+      "position": [
+        0,
+        0.51,
+        6
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        -5.333
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        -4
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        -2.667
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        -1.333
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        0
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        1.333
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        2.667
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        4
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.012,
+        0.9,
+        1.253
+      ],
+      "position": [
+        0,
+        0.5,
+        5.333
+      ],
+      "color": "#dcebf2",
+      "roughness": 0.03,
+      "bevel": 0.0018,
+      "opacity": 0.14
+    }
+  ]
+}

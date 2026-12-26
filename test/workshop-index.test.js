@@ -43,7 +43,7 @@ test('recherche insensible aux accents et à la casse', () => {
 
 test('recherche par plusieurs mots (tous doivent correspondre)', () => {
   assert.deepEqual(idsOf(groupWorkshopEntries(entries, 'sapin pied')), ['treeStandModel']);
-  assert.deepEqual(idsOf(groupWorkshopEntries(entries, 'sapin')).sort(), [TREES_ENTRY, 'treeStandModel'].sort());
+  assert.deepEqual(idsOf(groupWorkshopEntries(entries, 'sapin')).sort(), [TREES_ENTRY, 'treeStandModel', 'treeTrimModel', 'treeGarlandModel', 'treeTopperModel'].sort());
 });
 
 test('recherche sans résultat et requête vide', () => {

@@ -1,0 +1,191 @@
+{
+  "id": "objet-lantern-my0pdvgt",
+  "name": {
+    "fr": "lantern"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.33,
+        0.027,
+        0.33
+      ],
+      "position": [
+        0,
+        0.014,
+        0
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0041,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.026,
+        0.324,
+        0.026
+      ],
+      "position": [
+        -0.139,
+        0.162,
+        -0.139
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0039,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.026,
+        0.324,
+        0.026
+      ],
+      "position": [
+        -0.139,
+        0.162,
+        0.139
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0039,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.026,
+        0.324,
+        0.026
+      ],
+      "position": [
+        0.139,
+        0.162,
+        -0.139
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0039,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.026,
+        0.324,
+        0.026
+      ],
+      "position": [
+        0.139,
+        0.162,
+        0.139
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0039,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.347,
+        0.027,
+        0.347
+      ],
+      "position": [
+        0,
+        0.338,
+        0
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.0041,
+      "finish": "metal"
+    },
+    {
+      "shape": "cone",
+      "size": [
+        0.363,
+        0.072,
+        0.363
+      ],
+      "position": [
+        0,
+        0.387,
+        0
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "torus",
+      "size": [
+        0.115,
+        0.012,
+        0.115
+      ],
+      "position": [
+        0,
+        0.432,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#24242a",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "finish": "metal"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.205,
+        0.27,
+        0.205
+      ],
+      "position": [
+        0,
+        0.176,
+        0
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffb45a",
+      "emissiveIntensity": 1.4,
+      "bevel": 0.008,
+      "opacity": 0.55
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.066,
+        0.108,
+        0.066
+      ],
+      "position": [
+        0,
+        0.081,
+        0
+      ],
+      "color": "#f4ead2",
+      "emissive": "#ffcf80",
+      "emissiveIntensity": 1.8,
+      "bevel": 0.008
+    }
+  ]
+}

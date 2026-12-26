@@ -266,6 +266,7 @@ test('l’audio ne démarre pas seul et les trois canaux restent indépendants',
 });
 
 test('un changement de préférence de mouvement suspend le rendu', async ({ page }) => {
+  await lightRendering(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await expect(page.locator('#pause')).toHaveText('Mettre l’aperçu en pause');

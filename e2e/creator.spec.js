@@ -179,3 +179,21 @@ test('un nom vide empêche l’enregistrement avec un message clair', async ({ p
   await expect(page.locator('[data-status]')).toHaveText('Donnez un nom à votre création.');
   await expect(page.locator('[data-name]')).toBeFocused();
 });
+
+test('brouillon repris après rechargement, valeur exacte, ambiance et variante annulables', async ({ page }) => {
+  await page.locator('[data-act=add][data-type=gift]').click();
+  const exact = page.locator('.creator-number[data-for=el-x]');
+  await exact.fill('1.5');
+  await exact.press('Enter');
+  await expect(page.locator('#el-x')).toHaveValue('1.5');
+  await page.locator('[data-act=shuffle]').click();
+  await page.locator('[data-act=undo]').click();
+  await expect(page.locator('#el-x')).toHaveValue('1.5');
+  await page.getByRole('tab', { name: 'Scène' }).click();
+  await page.locator('[data-act=mood][data-id=tempete]').click();
+  await expect(page.locator('#sc-skyMood')).toHaveValue('night');
+  await page.reload();
+  await page.locator('[data-act=resume]').click();
+  await expect(list(page)).toHaveCount(1);
+  await expect(page.locator('#el-x')).toHaveValue('1.5');
+});

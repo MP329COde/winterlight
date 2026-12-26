@@ -1,0 +1,663 @@
+{
+  "format": 1,
+  "id": "place-du-manege",
+  "base": "empty",
+  "label": {
+    "fr": "La place du manège",
+    "en": "Carousel square"
+  },
+  "camera": {
+    "position": [
+      -0.6,
+      2.5,
+      11.4
+    ],
+    "target": [
+      0.5,
+      1.75,
+      -2
+    ],
+    "fov": 44
+  },
+  "elements": [
+    {
+      "id": "horizon-1",
+      "type": "horizon",
+      "name": "Ciel et lointains",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "mood": "twilight",
+        "mountains": true,
+        "moon": 0.6,
+        "light": 1.1
+      }
+    },
+    {
+      "id": "carousel-1",
+      "type": "carousel",
+      "name": "Manège",
+      "position": [
+        1.6,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.05,
+        1.05,
+        1.05
+      ],
+      "params": {
+        "horses": 7
+      }
+    },
+    {
+      "id": "frozenfountain-1",
+      "type": "frozenfountain",
+      "name": "Fontaine gelée",
+      "position": [
+        -3.1,
+        0,
+        0.5
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "size": 1,
+        "ice": 0.85
+      }
+    },
+    {
+      "id": "marketstall-1",
+      "type": "marketstall",
+      "name": "Étal de marché",
+      "position": [
+        -6.2,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        48,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 2.3,
+        "awning": "#a3161f"
+      }
+    },
+    {
+      "id": "marketstall-2",
+      "type": "marketstall",
+      "name": "Étal de marché",
+      "position": [
+        6.7,
+        0,
+        -0.4
+      ],
+      "rotation": [
+        0,
+        -52,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 2.3,
+        "awning": "#1f5a3c"
+      }
+    },
+    {
+      "id": "cobblepath-1",
+      "type": "cobblepath",
+      "name": "Allée pavée",
+      "position": [
+        0.4,
+        0,
+        4.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 7,
+        "width": 1.9,
+        "curve": -0.35,
+        "snow": 0.35
+      }
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "name": "Réverbère",
+      "position": [
+        -1.5,
+        0,
+        3.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 2.9,
+        "lit": true,
+        "glow": 1
+      }
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "name": "Réverbère",
+      "position": [
+        3.5,
+        0,
+        3.0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 2.9,
+        "lit": true,
+        "glow": 1
+      }
+    },
+    {
+      "id": "streetlamp-3",
+      "type": "streetlamp",
+      "name": "Réverbère",
+      "position": [
+        -5.0,
+        0,
+        -5.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 2.9,
+        "lit": true,
+        "glow": 0.5
+      }
+    },
+    {
+      "id": "house-1",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        -9.6,
+        0,
+        -8.4
+      ],
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "colombage",
+        "stories": 2,
+        "width": 4,
+        "wallColor": "#efe2c8"
+      }
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        -3.4,
+        0,
+        -11
+      ],
+      "rotation": [
+        0,
+        8,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "shop",
+        "stories": 2,
+        "width": 4,
+        "wallColor": "#7f9c8c"
+      }
+    },
+    {
+      "id": "house-3",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        3.6,
+        0,
+        -11.4
+      ],
+      "rotation": [
+        0,
+        -6,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "brick",
+        "stories": 2,
+        "width": 4,
+        "wallColor": "#e8d3b0"
+      }
+    },
+    {
+      "id": "house-4",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        10,
+        0,
+        -8.2
+      ],
+      "rotation": [
+        0,
+        -38,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "colombage",
+        "stories": 2,
+        "width": 4,
+        "wallColor": "#d9b98a"
+      }
+    },
+    {
+      "id": "bench-1",
+      "type": "bench",
+      "name": "Banc",
+      "position": [
+        4.7,
+        0,
+        2.0
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 1.5
+      }
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "name": "Décor de jardin",
+      "position": [
+        -4.6,
+        0,
+        2.9
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "giftpile"
+      }
+    },
+    {
+      "id": "snowman-1",
+      "type": "snowman",
+      "name": "Bonhomme de neige",
+      "position": [
+        5.7,
+        0,
+        3.2
+      ],
+      "rotation": [
+        0,
+        -25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {}
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -7.6,
+        0,
+        2.2
+      ],
+      "rotation": [
+        0,
+        107,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-noble",
+        "height": 3.6
+      }
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        8.6,
+        0,
+        3.0
+      ],
+      "rotation": [
+        0,
+        357,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-noble",
+        "height": 3.8
+      }
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -6.9,
+        0,
+        -7.4
+      ],
+      "rotation": [
+        0,
+        8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.6
+      }
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        7.1,
+        0,
+        -7
+      ],
+      "rotation": [
+        0,
+        172,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.8
+      }
+    },
+    {
+      "id": "snowdrift-1",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -17,
+        -0.3,
+        -24
+      ],
+      "rotation": [
+        0,
+        8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-2",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -7,
+        -0.3,
+        -26
+      ],
+      "rotation": [
+        0,
+        -5,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "snowdrift-3",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        3,
+        -0.3,
+        -26
+      ],
+      "rotation": [
+        0,
+        6,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-4",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        13,
+        -0.3,
+        -25
+      ],
+      "rotation": [
+        0,
+        -8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.7
+      }
+    },
+    {
+      "id": "snowdrift-5",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        22,
+        -0.3,
+        -20
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-6",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -24,
+        -0.3,
+        -17
+      ],
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    }
+  ]
+}

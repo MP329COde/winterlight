@@ -12,14 +12,14 @@
 /* Paramètres pas encore lus par le rendu : signalés, jamais cachés. */
 .ce-pending { margin: 2px 0 0; padding: 3px 8px; border-radius: var(--radius-field); background: var(--warning-subtle); color: var(--warning);
   font: 500 11px/1.4 var(--font-sans); }
-.ce-pending::before { content: "◔ "; }
+.ce-pending::before { content: ""; display: inline-block; flex: none; width: 1em; height: 1em; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; margin-right: .35em; vertical-align: -.15em; }
 .ce-pending[hidden] { display: none; }
 
 /* Pastille de liste : anneau si aucune couleur personnalisée, barrée pour « sans ». */
 .ce-swatch.empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
 .ce-swatch.none { background: linear-gradient(135deg, transparent 45%, var(--text-muted) 45% 55%, transparent 55%); }
 
-/* Inspecteur : valeur modifiée (libellé doré) ; le bouton ↺ vient de fields.js (.ed-reset). */
+/* Inspecteur : valeur modifiée (libellé doré) ; le bouton de retour vient de fields.js (.ed-reset). */
 .ce .te-field.changed .ed-field-label { color: var(--accent-primary); }
 .ce-params-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ce-params-head .te-help { flex: 1; min-width: 0; margin: 0; }

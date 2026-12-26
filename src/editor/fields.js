@@ -1,4 +1,5 @@
 // Champs typés de l'inspecteur : nombre (curseur + saisie), couleur, interrupteur, liste, vecteur.
+import { icon } from './icons.js';
 import { interiorModels } from '../settings.js';
 import { t } from '../i18n.js';
 
@@ -18,7 +19,7 @@ export const VALUE_LABELS = {
   parcel: 'Paquet', hatbox: 'Boîte ronde', pouch: 'Sac en feutre', point: 'Ponctuelle', spot: 'Projecteur',
   box: 'Cube', sphere: 'Sphère', cylinder: 'Cylindre', cone: 'Cône', plane: 'Panneau', torus: 'Anneau',
   none: 'Aucune', planks: 'Parquet', stone: 'Pierre', plaster: 'Enduit', bark: 'Écorce', snow: 'Neige', fabric: 'Tissu',
-  wool: 'Laine', paper: 'Papier cadeau', wicker: 'Osier', night: 'Nuit', blueHour: 'Heure bleue', dusk: 'Crépuscule',
+  wool: 'Laine', paper: 'Papier cadeau', wicker: 'Osier', night: 'Nuit', blueHour: 'Heure bleue', dusk: 'Crépuscule', dawn: 'Aube', day: 'Plein jour',
   steady: 'Fixe', twinkle: 'Scintillement', breathe: 'Respiration', chase: 'Chenillard', fireplace: 'Cheminée',
   forest: 'Forêt', tree: 'Sapin', cabin: 'Chalet', empty: 'Studio vide', natural: 'Naturel', cinematic: 'Cinéma',
   cozy: 'Cosy', frost: 'Givre', vintage: 'Vintage'
@@ -31,13 +32,13 @@ const el = (tag, props = {}, ...children) => {
 };
 export { el };
 
-// Flèche d'annulation dessinée (les glyphes ↶ ↷ manquent dans Inter) ; même tracé que shell.js.
+// Flèche d'annulation dessinée (pictogramme SVG) ; même tracé que shell.js.
 export const arrowIcon = flip => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
 
 const decimals = step => Math.max(0, -Math.floor(Math.log10(step)));
 
 // onInput : modification en cours (aperçu) ; onCommit : fin de saisie (historique).
-// Options facultatives : unit (suffixe affiché), defaultValue (+ onReset) : bouton ↺ « revenir à cette valeur »,
+// Options facultatives : unit (suffixe affiché), defaultValue (+ onReset) : bouton de retour « revenir à cette valeur »,
 // visible seulement quand la valeur en diffère. Le nœud renvoyé expose setValue(v) (mise à jour sans événement).
 const same = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : String(a).toLowerCase() === String(b).toLowerCase());
 const describeValue = (rule, v) => {
@@ -51,8 +52,9 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
   const caption = el('span', { className: 'ed-field-label', textContent: t(label) });
   wrap.dataset.field = key;
   let current = value, apply = () => {};
-  const reset = defaultValue === undefined ? null : el('button', { type: 'button', className: 'ed-reset', textContent: '↺',
+  const reset = defaultValue === undefined ? null : el('button', { type: 'button', className: 'ed-reset', 
     title: resetTitle ?? t('Revenir à {value}', { value: describeValue({ ...rule, unit }, defaultValue) }), ariaLabel: t('Réinitialiser {label}', { label: t(label) }) });
+  reset?.append(icon('reset', 14));
   const sync = () => { reset?.classList.toggle('is-default', same(current, defaultValue)); };
   const emit = (v, commit = true) => { current = v; sync(); onInput?.(v); if (commit) onCommit?.(v); };
   if (reset) reset.addEventListener('click', event => {
@@ -82,9 +84,43 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
     sync();
     return wrap;
   }
+  if (rule.type === 'set') {
+    // Plusieurs choix à la fois : une pastille par valeur.
+    const boxes = rule.values.map(v => el('input', { type: 'checkbox', value: v, checked: value.includes(v) }));
+    for (const box of boxes) box.addEventListener('change', () => emit(rule.values.filter((v, i) => boxes[i].checked)));
+    apply = next => boxes.forEach(box => { box.checked = next.includes(box.value); });
+    const group = el('div', { className: 'ed-chips', role: 'group', ariaLabel: t(label) },
+      ...boxes.map(box => el('label', { className: 'ed-chip' }, box, el('span', { textContent: t(rule.labels?.[box.value] ?? VALUE_LABELS[box.value] ?? box.value) }))));
+    // Un <div> : un <label> englobant cocherait la première pastille au clic sur le titre.
+    const block = el('div', { className: 'ed-field' }, reset ? el('span', { className: 'ed-field-head' }, caption, reset) : caption, group);
+    block.dataset.field = key; block.setValue = wrap.setValue;
+    sync();
+    return block;
+  }
+  if (rule.type === 'colors') {
+    const row = el('div', { className: 'ed-palette', role: 'group', ariaLabel: t(label) });
+    const paint = list => {
+      const inputs = list.map((hex, i) => {
+        const input = el('input', { type: 'color', value: hex, ariaLabel: t('Couleur {n}', { n: i + 1 }) });
+        input.addEventListener('change', () => emit(current.map((c, k) => k === i ? input.value : c)));
+        return input;
+      });
+      const add = el('button', { type: 'button', className: 'ed-mini', textContent: '+', title: t('Ajouter une couleur'), ariaLabel: t('Ajouter une couleur'), disabled: list.length >= 12 });
+      add.addEventListener('click', event => { event.preventDefault(); emit([...current, list.at(-1) ?? '#ffd27a']); paint(current); });
+      const remove = el('button', { type: 'button', className: 'ed-mini', textContent: '−', title: t('Retirer la dernière couleur'), ariaLabel: t('Retirer la dernière couleur'), disabled: !list.length });
+      remove.addEventListener('click', event => { event.preventDefault(); emit(current.slice(0, -1)); paint(current); });
+      row.replaceChildren(...inputs, add, remove);
+    };
+    paint(value);
+    apply = next => paint(next);
+    const block = el('div', { className: 'ed-field' }, reset ? el('span', { className: 'ed-field-head' }, caption, reset) : caption, row);
+    block.dataset.field = key; block.setValue = wrap.setValue;
+    sync();
+    return block;
+  }
   if (rule.type === 'enum' || rule.type === 'treeModel') {
     const options = rule.type === 'treeModel' ? interiorModels.map(model => [model.id, model.label])
-      : Array.isArray(rule.values) ? rule.values.map(v => [v, t(VALUE_LABELS[v] ?? v)]) : Object.entries(rule.values);
+      : Array.isArray(rule.values) ? rule.values.map(v => [v, t(rule.labels?.[v] ?? VALUE_LABELS[v] ?? v)]) : Object.entries(rule.values);
     const select = el('select', {}, ...options.map(([v, text]) => el('option', { value: v, textContent: text, selected: v === value })));
     select.addEventListener('change', () => emit(select.value));
     apply = v => { select.value = v; };

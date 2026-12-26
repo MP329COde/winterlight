@@ -52,7 +52,7 @@ function ghCommand(gh = process.env.WINTERLIGHT_GH || 'gh') {
   return Array.isArray(gh) ? gh : [gh];
 }
 
-async function runGh(gh, args, { allowFailure = false } = {}) {
+export async function runGh(gh, args, { allowFailure = false } = {}) {
   const [command, ...prefix] = ghCommand(gh);
   let result;
   try { result = await exec(command, [...prefix, ...args], { env: { GH_PROMPT_DISABLED: '1', NO_COLOR: '1', GH_NO_UPDATE_NOTIFIER: '1' } }); }
@@ -238,7 +238,7 @@ export function createRepoCommand(repo) {
   return `gh repo create ${repo} --public --description "Bibliothèque de créations Winterlight"`;
 }
 
-async function ensureRepo(gh, repo) {
+export async function ensureRepo(gh, repo) {
   const result = await runGh(gh, ['repo', 'view', repo, '--json', 'name'], { allowFailure: true });
   if (result.code !== 0) {
     throw fail(`Le dépôt bibliothèque « ${repo} » n'existe pas (ou est inaccessible). Créez-le avec : ${createRepoCommand(repo)}`, 404,
@@ -253,7 +253,7 @@ export function releaseTag(meta) {
 }
 
 // Métadonnées dans un commentaire HTML des notes : la liste se fait sans rien télécharger.
-function notesWithMeta(notes, meta) {
+export function notesWithMeta(notes, meta) {
   const json = JSON.stringify(meta).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
   return `${notes ? `${notes.trim()}\n\n` : ''}Création Winterlight « ${meta.name} »${meta.author ? ` par ${meta.author}` : ''}.\n\n<!-- winterlight-item\n${json}\n-->\n`;
 }
@@ -300,20 +300,23 @@ function allowedPath(path, meta) {
   if (/^content\/trees\/[a-z0-9-]{1,40}\.json$/.test(path)) return true;
   const component = /^content\/components\/([A-Za-z]+)\/([a-z0-9-]+)\.json$/.exec(path);
   if (component && COMPONENT_FAMILY.test(component[1]) && component[1] !== 'treeModel' && COMPONENT_REF.test(component[2])) return true;
-  const prefix = `baked/${meta.variant.id}/`;
-  return path.startsWith(prefix) && /^[\w.-]+$/.test(path.slice(prefix.length)) && !path.slice(prefix.length).startsWith('..');
+  const prefix = `baked/${meta.variant?.id}/`;
+  return !!meta.variant && path.startsWith(prefix) && /^[\w.-]+$/.test(path.slice(prefix.length)) && !path.slice(prefix.length).startsWith('..');
 }
 
 function validateMeta(meta) {
   if (!meta || meta.format !== ITEM_FORMAT) throw fail('Création au format inconnu.', 400);
   checkId(meta.id);
-  if (!meta.variant || typeof meta.variant.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(meta.variant.id)) throw fail('Variante de précalcul invalide.', 400);
+  const kind = meta.kind ?? 'scene';
+  if (!['scene', 'tree', 'component'].includes(kind)) throw fail(`Type de création inconnu : ${kind}.`, 400);
+  if (kind === 'component' && !COMPONENT_FAMILY.test(meta.family ?? '')) throw fail('Famille de décor invalide.', 400);
+  if ((meta.variant || kind === 'scene') && (typeof meta.variant?.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(meta.variant.id))) throw fail('Variante de précalcul invalide.', 400);
   if (!Array.isArray(meta.files) || !meta.files.length) throw fail('Inventaire de fichiers vide.', 400);
   for (const file of meta.files) {
     if (typeof file?.path !== 'string' || !allowedPath(file.path, meta) || !/^[0-9a-f]{64}$/.test(file.sha256)) throw fail(`Fichier refusé dans l'archive : ${file?.path}`, 400);
   }
-  if (!meta.files.some(file => file.path === `content/scenes/${meta.id}.json`)) throw fail('Scène absente de l’archive.', 400);
-  if (!meta.files.some(file => file.path === `baked/${meta.variant.id}/manifest.json`)) throw fail('Boucle précalculée absente de l’archive.', 400);
+  const main = kind === 'tree' ? `content/trees/${meta.id}.json` : kind === 'component' ? `content/components/${meta.family}/${meta.id}.json` : `content/scenes/${meta.id}.json`;
+  if (!meta.files.some(file => file.path === main)) throw fail(kind === 'scene' ? 'Scène absente de l’archive.' : 'Contenu principal absent de l’archive.', 400);
   return meta;
 }
 
@@ -341,7 +344,13 @@ async function fetchVerified({ gh, repo, tag, work, archiveSha256 = null }) {
   if (archives.length !== 1) throw fail(`La publication « ${tag} » ne contient pas d'archive Winterlight.`, 404);
   const archive = join(download, archives[0]);
   if (archiveSha256 && await sha256(archive) !== archiveSha256) throw fail('L’archive a changé depuis la proposition : empreinte différente.', 400, { code: 'BAD_SHA256' });
-  await extract(archive, unpacked);
+  const meta = await verifyArchive(archive, unpacked);
+  return { meta, unpacked, archive, bytes: (await stat(archive)).size };
+}
+
+// Extrait prudemment une archive et vérifie son inventaire, fichier par fichier.
+export async function verifyArchive(archive, unpacked) {
+  await extract(resolve(archive), resolve(unpacked));
   const meta = validateMeta(JSON.parse(await readFile(join(unpacked, ITEM_FILE), 'utf8')));
   // Intégrité : chaque fichier est un fichier ordinaire dont l'empreinte correspond à l'inventaire.
   for (const file of meta.files) {
@@ -350,7 +359,7 @@ async function fetchVerified({ gh, repo, tag, work, archiveSha256 = null }) {
     if (!info?.isFile()) throw fail(`Fichier manquant dans l'archive : ${file.path}`, 400);
     if (await sha256(path) !== file.sha256) throw fail(`Empreinte sha256 incorrecte : ${file.path}`, 400, { code: 'BAD_SHA256' });
   }
-  return { meta, unpacked, archive, bytes: (await stat(archive)).size };
+  return meta;
 }
 
 // Fichiers d'une création pour les règles (glTF lus pour repérer les ressources externes).
@@ -464,6 +473,9 @@ export async function install({ repo, tag, overwrite = false, gh, root = project
   const work = await mkdtemp(join(tmpdir(), 'winterlight-install-'));
   try {
     const { meta, unpacked } = await fetchVerified({ gh, repo: target, tag, work });
+    if ((meta.kind ?? 'scene') !== 'scene' || !meta.files.some(file => file.path === `baked/${meta.variant.id}/manifest.json`)) {
+      throw fail('Cette création (modèle seul ou scène sans boucle) s’installe depuis la Bibliothèque de l’application.', 409, { code: 'APP_ONLY' });
+    }
     const sceneData = validateSceneData(JSON.parse(await readFile(join(unpacked, 'content/scenes', `${meta.id}.json`), 'utf8')), { expectedId: meta.id });
     const manifest = JSON.parse(await readFile(join(unpacked, 'baked', meta.variant.id, 'manifest.json'), 'utf8'));
     if (!validManifest(manifest)) throw fail('Manifeste de boucle invalide.', 400);

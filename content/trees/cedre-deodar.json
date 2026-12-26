@@ -1,0 +1,40 @@
+{
+  "id": "cedre-deodar",
+  "name": {
+    "fr": "Cèdre de l’Himalaya",
+    "en": "Deodar cedar"
+  },
+  "species": "cedar",
+  "base": "wood",
+  "tiers": 19,
+  "droop": 0.55,
+  "shoot": 0.46,
+  "irregularity": 0.2,
+  "seed": 107,
+  "tint": [
+    0.27,
+    0.4,
+    0.31
+  ],
+  "branchDensity": 1.2,
+  "needleLength": 1.15,
+  "profile": [
+    0.1815,
+    0.2693,
+    0.3146,
+    0.3154,
+    0.2912,
+    0.2669,
+    0.2426,
+    0.2184,
+    0.1941,
+    0.1699,
+    0.1456,
+    0.1213,
+    0.0971,
+    0.0728,
+    0.0485,
+    0.0243,
+    0.004
+  ]
+}

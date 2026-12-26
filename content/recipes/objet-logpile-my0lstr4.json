@@ -1,0 +1,394 @@
+{
+  "id": "objet-logpile-my0lstr4",
+  "name": {
+    "fr": "logpile"
+  },
+  "parts": [
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        -0.11,
+        0.051,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        -0.11,
+        0.051,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        0,
+        0.051,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        0,
+        0.051,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        0.11,
+        0.051,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        0.11,
+        0.051,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        -0.055,
+        0.152,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        -0.055,
+        0.152,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        0.055,
+        0.152,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        0.055,
+        0.152,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        -0.11,
+        0.253,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        -0.11,
+        0.253,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        0,
+        0.253,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        0,
+        0.253,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.106,
+        0.33,
+        0.106
+      ],
+      "position": [
+        0.11,
+        0.253,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.079,
+        0.02,
+        0.079
+      ],
+      "position": [
+        0.11,
+        0.253,
+        0.165
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.33,
+        0.04,
+        0.33
+      ],
+      "position": [
+        0,
+        0.324,
+        0
+      ],
+      "color": "#eef2f8",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster"
+    }
+  ]
+}

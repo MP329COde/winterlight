@@ -1,0 +1,44 @@
+Dessiner une guirlande…|Draw a garland…|Dibujar una guirnalda…|Girlande zeichnen…|Disegna una ghirlanda…|Desenhar uma grinalda…|绘制彩灯串…|ガーランドを描く…
+Cliquer les points d’accroche dans la vue, puis régler chaque segment|Click the hanging points in the view, then adjust each segment|Haga clic en los puntos de enganche y ajuste cada tramo|Aufhängepunkte in der Ansicht anklicken, dann jeden Abschnitt einstellen|Clicca i punti di aggancio nella vista, poi regola ogni tratto|Clique nos pontos de fixação e ajuste cada troço|在视图中点击挂点，然后调整每一段|ビューで取り付け点をクリックし、区間ごとに調整します
+Cliquez les points d’accroche : le fil s’aimante aux coins.|Click the hanging points: the wire snaps to corners.|Haga clic en los puntos de enganche: el cable se ajusta a las esquinas.|Aufhängepunkte anklicken: Das Kabel rastet an Ecken ein.|Clicca i punti di aggancio: il filo si aggancia agli angoli.|Clique nos pontos de fixação: o fio encaixa nos cantos.|点击挂点：灯线会自动吸附到角落。|取り付け点をクリック：コードは角に吸着します。
+Retirer le dernier point|Remove last point|Quitar el último punto|Letzten Punkt entfernen|Rimuovi l’ultimo punto|Remover o último ponto|移除最后一个点|最後の点を削除
+{count} point(s)|{count} point(s)|{count} punto(s)|{count} Punkt(e)|{count} punto/i|{count} ponto(s)|{count} 个点|{count} 点
+Visez une surface de la scène.|Aim at a surface in the scene.|Apunte a una superficie de la escena.|Zielen Sie auf eine Fläche der Szene.|Punta una superficie della scena.|Aponte para uma superfície da cena.|请对准场景中的一个表面。|シーン内の面を狙ってください。
+Cette guirlande a atteint son nombre maximal de points.|This garland has reached its maximum number of points.|Esta guirnalda ha alcanzado su número máximo de puntos.|Diese Girlande hat die maximale Punktzahl erreicht.|Questa ghirlanda ha raggiunto il numero massimo di punti.|Esta grinalda atingiu o número máximo de pontos.|此灯串已达到最大点数。|このガーランドは点の上限に達しました。
+Guirlande annulée.|Garland cancelled.|Guirnalda cancelada.|Girlande abgebrochen.|Ghirlanda annullata.|Grinalda cancelada.|已取消灯串。|ガーランドを取り消しました。
+Guirlande posée : réglez chaque segment à droite.|Garland placed: adjust each segment on the right.|Guirnalda colocada: ajuste cada tramo a la derecha.|Girlande gesetzt: Stellen Sie rechts jeden Abschnitt ein.|Ghirlanda posata: regola ogni tratto a destra.|Grinalda colocada: ajuste cada troço à direita.|灯串已放置：在右侧调整每一段。|ガーランドを設置しました。右側で区間ごとに調整できます。
+Segments|Segments|Tramos|Abschnitte|Tratti|Troços|分段|区間
+Segment {n}|Segment {n}|Tramo {n}|Abschnitt {n}|Tratto {n}|Troço {n}|第 {n} 段|区間 {n}
+Comme la guirlande|Same as garland|Igual que la guirnalda|Wie die Girlande|Come la ghirlanda|Igual à grinalda|与灯串相同|ガーランドと同じ
+Appliquer à toute la guirlande|Apply to the whole garland|Aplicar a toda la guirnalda|Auf die ganze Girlande anwenden|Applica a tutta la ghirlanda|Aplicar a toda a grinalda|应用到整条灯串|ガーランド全体に適用
+Couper ce segment en deux|Split this segment|Dividir este tramo|Diesen Abschnitt teilen|Dividi questo tratto|Dividir este troço|将此段一分为二|この区間を二つに分ける
+Retirer la fin de ce segment|Remove the end of this segment|Quitar el final de este tramo|Ende dieses Abschnitts entfernen|Rimuovi la fine di questo tratto|Remover o fim deste troço|移除此段的终点|この区間の終点を削除
+Prolonger dans la vue|Extend in the view|Prolongar en la vista|In der Ansicht verlängern|Prolunga nella vista|Prolongar na vista|在视图中延长|ビューで延長
+Amplitude (m)|Amplitude (m)|Amplitud (m)|Amplitude (m)|Ampiezza (m)|Amplitude (m)|幅度（米）|振幅（m）
+Feston|Swag|Festón|Bogen|Festone|Festão|垂弧|たるみ
+Tendue|Straight|Tensa|Gespannt|Tesa|Esticada|拉直|まっすぐ
+Arche|Arch|Arco|Rundbogen|Arco|Arco|拱形|アーチ
+Ondulée|Wavy|Ondulada|Gewellt|Ondulata|Ondulada|波浪|波形
+Zigzag|Zigzag|Zigzag|Zickzack|Zigzag|Ziguezague|之字形|ジグザグ
+Enroulée|Spiral|Enrollada|Umwickelt|Avvolta|Enrolada|缠绕|らせん
+Petits festons|Scallops|Festones pequeños|Kleine Bögen|Piccoli festoni|Festões pequenos|小垂弧|小さなたるみ
+Rideau|Curtain|Cortina|Vorhang|Tenda|Cortina|灯帘|カーテン
+Toujours allumée|Always on|Siempre encendida|Immer an|Sempre accesa|Sempre acesa|常亮|常時点灯
+Lumière qui saute|Jumping light|Luz que salta|Springendes Licht|Luce che salta|Luz que salta|跳跃灯光|跳ねる光
+Forme des ampoules|Bulb shape|Forma de las bombillas|Lampenform|Forma delle lampadine|Forma das lâmpadas|灯泡形状|電球の形
+Petites ampoules, globes, étoiles, glaçons ou grosses ampoules rétro.|Small bulbs, globes, stars, icicles or large retro bulbs.|Bombillas pequeñas, globos, estrellas, carámbanos o bombillas retro.|Kleine Lämpchen, Kugeln, Sterne, Eiszapfen oder große Retro-Lampen.|Lampadine piccole, globi, stelle, ghiaccioli o grandi lampadine rétro.|Lâmpadas pequenas, globos, estrelas, pingentes ou lâmpadas retro.|小灯泡、圆球、星形、冰柱或复古大灯泡。|小さな電球、球形、星、つらら、大きなレトロ電球。
+Mini|Mini|Mini|Mini|Mini|Mini|迷你|ミニ
+Globe|Globe|Globo|Kugel|Globo|Globo|圆球|球形
+Glaçon|Icicle|Carámbano|Eiszapfen|Ghiacciolo|Pingente|冰锥|つらら形
+Couleur libre|Custom colour|Color libre|Freie Farbe|Colore libero|Cor livre|自定义颜色|自由な色
+Clignotement|Blinking|Parpadeo|Blinken|Lampeggio|Intermitência|闪烁方式|点滅
+Ampoules par mètre|Bulbs per metre|Bombillas por metro|Lampen pro Meter|Lampadine al metro|Lâmpadas por metro|每米灯泡数|1mあたりの電球数
+Chenillard|Chase|Persecución|Lauflicht|Inseguimento|Sequencial|追逐|流れる光
+Une sur deux|Every other one|Una de cada dos|Jede zweite|Una su due|Uma em cada duas|隔一亮一|一つおき
+Tout clignote|All blink|Todo parpadea|Alles blinkt|Tutto lampeggia|Tudo pisca|全部闪烁|すべて点滅
+Comme la scène|Same as scene|Como la escena|Wie die Szene|Come la scena|Igual à cena|与场景相同|シーンと同じ
+Guirlande à tendre|String garland|Guirnalda para tender|Lichterkette zum Spannen|Ghirlanda da tendere|Grinalda para estender|悬挂灯串|張るガーランド
+Rythme propre à cette guirlande.|This garland’s own rhythm.|Ritmo propio de esta guirnalda.|Eigener Rhythmus dieser Girlande.|Ritmo proprio di questa ghirlanda.|Ritmo próprio desta grinalda.|此灯串独有的节奏。|このガーランド独自のリズム。
+Suivre les reliefs|Follow surfaces|Seguir los relieves|Konturen folgen|Segui i rilievi|Seguir os relevos|贴合表面起伏|凹凸に沿わせる
+Ajoute des points sur les arêtes pour que le fil ne traverse pas le décor|Adds points on edges so the wire does not go through the scenery|Añade puntos en las aristas para que el cable no atraviese el decorado|Fügt Punkte an Kanten hinzu, damit das Kabel nicht durch die Kulisse läuft|Aggiunge punti sugli spigoli perché il filo non attraversi la scena|Adiciona pontos nas arestas para que o fio não atravesse o cenário|在棱边上添加点，避免灯线穿过布景|コードが背景を貫通しないように角に点を追加します
+Abandonner|Discard|Descartar|Verwerfen|Abbandona|Descartar|放弃|破棄

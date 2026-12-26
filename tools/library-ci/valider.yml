@@ -1,0 +1,167 @@
+name: Propositions
+
+# À copier dans le dépôt de la bibliothèque : .github/workflows/valider.yml (MP329COde/winterlight-library).
+#  1. Ticket « [Proposition] … » avec une archive jointe : contrôles automatiques, résultat en commentaire.
+#  2. La personne qui gère la bibliothèque commente « /approuver <empreinte> » : rendu de la boucle, puis
+#     publication en BROUILLON (invisible dans l'application).
+#  3. Elle regarde la vidéo du brouillon et clique « Publish release » : seconde validation humaine.
+# Les tickets « [Signalement] … » reçoivent l'étiquette « signalement ».
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+env:
+  CODE_REPO: MP329COde/winterlight
+  CODE_REF: main
+
+jobs:
+  etiquette:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[Signalement]')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh label create signalement --color d73a4a --force
+          gh issue edit "$NUMBER" --add-label signalement
+
+  verifier:
+    if: >-
+      startsWith(github.event.issue.title, '[Proposition]') &&
+      (github.event_name == 'issues' ||
+       (startsWith(github.event.comment.body, '/approuver ') &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODE_REPO }}
+          ref: ${{ env.CODE_REF }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node tools/ci-install.mjs
+      - name: Télécharger et vérifier l'archive jointe
+        id: check
+        env:
+          BODY: ${{ github.event.issue.body }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          mkdir -p review
+          url=$(printf '%s' "$BODY" | grep -oE 'https://github\.com/(user-attachments/files|[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/files)/[0-9]+/[A-Za-z0-9._-]+\.tar\.gz' | head -1 || true)
+          if [ -z "$url" ]; then
+            echo "Aucune archive jointe : glissez le fichier .winterlight.tar.gz dans le ticket." > review/comment.md
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl --fail --location --proto '=https' --max-filesize 26214400 --output proposal.tar.gz "$url"
+          if node tools/library-review.mjs check proposal.tar.gz --out review; then ok=true; else ok=false; fi
+          # Approbation : l'empreinte commentée doit être celle de l'archive actuellement jointe.
+          if [ -n "$COMMENT" ] && [ "$ok" = true ]; then
+            wanted=$(printf '%s' "$COMMENT" | awk 'NR==1 {print $2}')
+            actual=$(sha256sum proposal.tar.gz | cut -d' ' -f1)
+            if ! printf '%s' "$wanted" | grep -qE '^[0-9a-f]{12,64}$' || [ "${actual#"$wanted"}" = "$actual" ]; then
+              echo "L'empreinte « approuvée » ne correspond pas à l'archive jointe (modifiée depuis l'examen ?)." > review/comment.md
+              ok=false
+            fi
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposition
+          path: review/
+          retention-days: 7
+
+  repondre:
+    needs: verifier
+    if: github.event_name == 'issues' || needs.verifier.outputs.ok != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposition
+          path: review
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh label create proposition --color 0e8a16 --force
+          gh issue edit "$NUMBER" --add-label proposition
+          gh issue comment "$NUMBER" --body-file review/comment.md
+
+  # Le contenu proposé n'est rendu que sur approbation, sur une machine sans aucun droit d'écriture.
+  rendre:
+    needs: verifier
+    if: github.event_name == 'issue_comment' && needs.verifier.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODE_REPO }}
+          ref: ${{ env.CODE_REF }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node tools/ci-install.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposition
+          path: review
+      - id: prepare
+        run: echo "variant=$(node tools/library-review.mjs prepare review/item)" >> "$GITHUB_OUTPUT"
+      - if: steps.prepare.outputs.variant != ''
+        run: |
+          npx playwright install --with-deps chromium
+          npm run bake -- --variants "${{ steps.prepare.outputs.variant }}"
+      - env:
+          PROPOSER: ${{ github.event.issue.user.login }}
+        run: node tools/library-review.mjs release review/item --proposer "$PROPOSER" --out publication
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publication
+          path: publication/
+          retention-days: 7
+
+  brouillon:
+    needs: rendre
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: publication
+          path: publication
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          tag=$(jq -r .tag publication/release.json)
+          title=$(jq -r .title publication/release.json)
+          gh release create "$tag" publication/*.winterlight.tar.gz $(ls publication/*.mp4 publication/*.webp 2>/dev/null) \
+            --draft --title "$title" --notes-file publication/notes.md
+          gh issue comment "$NUMBER" --body "Brouillon « $tag » prêt. Regardez la vidéo puis publiez-le : https://github.com/$GH_REPO/releases"

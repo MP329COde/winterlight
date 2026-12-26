@@ -51,11 +51,11 @@ export const floorGeneratorsB = {
 
   // Grandes dalles de marbre blanc veiné : 2 × 2 dalles par tuile, veines grises sinueuses
   // (sinus déformé par un fbm périodique), joints fins entre dalles.
-  marble(size, { tone = [.93, .92, .9], vein = [.5, .5, .52], seed = 42 } = {}) {
+  marble(size, { tone = [.93, .92, .9], ground = tone, vein = [.34, .35, .38], seed = 42, joints = true } = {}) {
     return buildPbr(size, (u, v) => {
       const slabX = (u * 2) % 1, slabY = (v * 2) % 1;
       const edge = Math.min(Math.min(slabX, 1 - slabX), Math.min(slabY, 1 - slabY));
-      const joint = smooth(.004, .012, edge);
+      const joint = joints ? smooth(.004, .012, edge) : 1;
       // Domain warping périodique : deux familles de veines (épaisse et fine) sur phases déformées.
       const warpA = fbm(u * 2, v * 2, [2, 2], 5, seed) - .5;
       const warpB = fbm(u * 2, v * 2, [2, 2], 4, seed + 1) - .5;
@@ -66,13 +66,13 @@ export const floorGeneratorsB = {
       const fine = .6 * (1 - smooth(0, .012, Math.abs(Math.sin(b))));
       // Intensité variable le long de la veine ; quelques veines légèrement dorées.
       const along = .35 + .65 * fbm(u * 3, v * 3, [3, 3], 3, seed + 4);
-      const veinAmt = Math.min(1, (main + fine) * along);
+      const veinAmt = Math.min(1, (main * 1.5 + fine) * along);
       const cloud = fbm(u * 4, v * 4, [4, 4], 4, seed + 1);
       const gold = smooth(.55, .8, fbm(u * 5, v * 5, [5, 5], 2, seed + 6));
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
       const slabTone = .97 + .03 * cloud;
       const veinCol = vein.map((c, i) => mix(c, [.78, .62, .36][i], gold));
-      const veined = tone.map((c, i) => mix(c * slabTone, veinCol[i] * (.9 + .1 * grain), veinAmt * .8));
+      const veined = ground.map((c, i) => mix(c * (slabTone - .09 * cloud * cloud), veinCol[i] * (.9 + .1 * grain), veinAmt * .92));
       const jointColor = [.62, .62, .63];
       const c = veined.map((x, i) => mix(jointColor[i], x, joint) * (.98 + .02 * grain));
       const height = joint * (.7 + .2 * cloud) + .02 * grain;
@@ -210,42 +210,36 @@ export const floorGeneratorsB = {
         else if (d < d2) d2 = d;
       }
       const gap = d2 - d1;
-      const joint = smooth(0, .06, gap);
-      const dome = smooth(0, .4, d1);
+      // Galet rond : le bord s'arrondit à la fois vers ses voisins et loin de son centre.
+      const round = Math.sqrt(Math.max(0, 1 - (d1 / .74) ** 2));
+      const joint = smooth(0, .09, gap) * smooth(.04, .2, round);
+      const dome = Math.sqrt(smooth(0, .7, gap)) * (.35 + .65 * round);
       const n = fbm(u * 8, v * 8, [8, 8], 4, seed + 1);
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 5);
       const s = (.8 + .4 * id) * (.94 + .06 * n) * (.96 + .04 * grain);
       const body = tone.map(c => c * s);
-      const c = body.map(x => x * (.9 + .1 * dome)).map((x, i) => mix(x * .45, x, joint));
+      const c = body.map(x => x * (.82 + .18 * dome) * (.9 + .2 * n)).map((x, i) => mix(x * .45, x, joint));
       const height = dome * .9 + .02 * grain;
       const roughness = .45 + .1 * grain - .1 * dome;
       return [...c, height, roughness];
     }, { normalStrength: 2.4 });
   },
 
-  // Moquette bouclée : une boucle en relief (profil de tube) par cellule de la grille, décalée et
-  // de rayon variables ; le creux central est plus sombre (occlusion), chaque boucle a sa nuance.
+  // Moquette bouclée : petites boucles de laine serrées, posées en désordre (cellules bruitées), creux ombrés.
   boucle(size, { tone = [.5, .46, .42], seed = 49 } = {}) {
-    const cells = 20;
+    const cells = 34, wrap = n => ((n % cells) + cells) % cells;
     return buildPbr(size, (u, v) => {
-      const x = u * cells, y = v * cells;
-      const ci = Math.floor(x), cj = Math.floor(y);
-      const fx = x - ci - .5, fy = y - cj - .5;
-      const idA = hash2(ci, cj, seed), idB = hash2(ci, cj, seed + 7);
-      const ox = (idA - .5) * .14, oy = (idB - .5) * .14;
-      const R = .2 + .05 * idB;
-      const d = Math.hypot(fx - ox, fy - oy);
-      // Profil de tube : demi-cercle de rayon .13 autour du cercle de la boucle (0 hors du tube).
-      const q = Math.abs(d - R) / .13;
-      const loop = q < 1 ? Math.sqrt(1 - q * q) : 0;
+      const x = u * cells, y = v * cells, ci = Math.floor(x), cj = Math.floor(y);
+      let best = 9, id = 0;
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const d = Math.hypot(x - i - hash2(wrap(i), wrap(j), seed), y - j - hash2(wrap(i), wrap(j), seed + 7));
+        if (d < best) { best = d; id = hash2(wrap(i), wrap(j), seed + 3); }
+      }
+      const loop = Math.sqrt(Math.max(0, 1 - (best / .78) ** 2));
       const n = fbm(u * 3, v * 3, [3, 3], 3, seed);
-      const fibre = tileNoise(u * 512, v * 512, [512, 512], seed + 1);
-      const nuance = .9 + .1 * idA;
-      const s = (.86 + .14 * n) * nuance * (.78 + .22 * loop) * (.95 + .05 * fibre);
-      const c = tone.map(x => x * s);
-      const height = loop + .06 * fibre + .04 * n;
-      const roughness = .97 - .05 * loop + .02 * (1 - fibre);
-      return [...c, height, roughness];
-    }, { normalStrength: 2.2 });
+      const fibre = tileNoise(u * 384, v * 384, [384, 384], seed + 1);
+      const s = (.86 + .26 * n) * (.86 + .2 * id) * (.66 + .34 * loop) * (.9 + .2 * fibre);
+      return [...tone.map(c => c * s), loop * (.7 + .3 * id) + .15 * fibre, .97 - .04 * loop];
+    }, { normalStrength: 2.4 });
   },
 };

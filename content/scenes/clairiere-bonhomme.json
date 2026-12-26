@@ -5,6 +5,8 @@
   "label": {
     "fr": "Clairière et bonhomme de neige"
   },
+  "settings": {"skyMood": "dusk"},
+  "camera": {"position": [2.8, 1.6, 4.2], "target": [0, 0.9, -1.6], "fov": 42},
   "elements": [
     {
       "id": "bonhomme",

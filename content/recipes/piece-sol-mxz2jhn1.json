@@ -1,0 +1,27 @@
+{
+  "id": "piece-sol-mxz2jhn1",
+  "name": {
+    "fr": "Sol"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        24,
+        0.1,
+        18
+      ],
+      "position": [
+        0,
+        0.05,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.3,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "concrete",
+      "texture": "concrete_floor_02"
+    }
+  ]
+}

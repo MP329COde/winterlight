@@ -1,0 +1,22 @@
+/* Panneau « Scènes à télécharger » : lisible à trois mètres, utilisable à la télécommande. */
+.loops-dialog { width: min(1500px, 94vw); max-width: none; height: 92vh; max-height: none; padding: 28px; color: #f4f3ea; background: #071713; border: 1px solid #c2cec555; border-radius: 18px; overflow: auto; }
+.loops-dialog::backdrop { background: rgb(0 0 0 / .7); }
+.loops-dialog header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.loops-dialog h2 { margin: 0 auto 0 0; font: 500 clamp(28px, 3vw, 46px)/1.1 Cormorant, serif; color: inherit; }
+.loops-dialog p { margin: 8px 0 0; font-size: clamp(16px, 1.3vw, 22px); line-height: 1.4; color: #d5ddd6; }
+.loops-dialog .loops-status { min-height: 1.4em; color: #e8ca8a; }
+.loops-dialog ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.loops-dialog li { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-content: start; padding: 10px; border-radius: 14px; background: #11271f; }
+.loops-dialog img { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; background: #20382f; }
+.loops-dialog strong { font-size: clamp(17px, 1.3vw, 22px); font-weight: 600; }
+.loops-dialog small { font-size: 16px; color: #d5ddd6; white-space: nowrap; }
+.loops-dialog progress, .loops-dialog li > div { grid-column: 1 / -1; width: 100%; }
+.loops-dialog progress { accent-color: #e8ca8a; }
+.loops-dialog li > div { display: flex; gap: 8px; }
+.loops-dialog button { min-height: 52px; padding: 0 18px; border-radius: 10px; border: 2px solid #c2cec5aa; background: #20382f; color: #f4f3ea; font-family: inherit; font-weight: 600; font-size: clamp(17px, 1.3vw, 24px); line-height: 1.1; cursor: pointer; }
+.loops-dialog button:hover { background: #2c4a3f; }
+.loops-dialog button:focus-visible { outline: 4px solid #e8ca8a; outline-offset: 3px; }
+.loops-dialog .loops-main { flex: 1; }
+.loops-dialog .loops-main.ready { background: #e8ca8a; border-color: #e8ca8a; color: #17251f; }
+.loops-dialog [hidden] { display: none; }
+@media (max-width: 560px) { .loops-dialog { padding: 16px; } }

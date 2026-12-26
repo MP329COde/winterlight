@@ -1,0 +1,318 @@
+{
+  "id": "objet-adirondack-my0q01po",
+  "name": {
+    "fr": "adirondack"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.653,
+        0.025,
+        0.149
+      ],
+      "position": [
+        0,
+        0.315,
+        0.297
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.653,
+        0.025,
+        0.149
+      ],
+      "position": [
+        0,
+        0.295,
+        0.129
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.653,
+        0.025,
+        0.149
+      ],
+      "position": [
+        0,
+        0.274,
+        -0.04
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.653,
+        0.025,
+        0.149
+      ],
+      "position": [
+        0,
+        0.253,
+        -0.208
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.119,
+        0.531,
+        0.025
+      ],
+      "position": [
+        -0.267,
+        0.49,
+        -0.337
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.119,
+        0.564,
+        0.025
+      ],
+      "position": [
+        -0.134,
+        0.502,
+        -0.337
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.119,
+        0.598,
+        0.025
+      ],
+      "position": [
+        0,
+        0.515,
+        -0.337
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.119,
+        0.564,
+        0.025
+      ],
+      "position": [
+        0.134,
+        0.502,
+        -0.337
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.119,
+        0.531,
+        0.025
+      ],
+      "position": [
+        0.267,
+        0.49,
+        -0.337
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.178,
+        0.03,
+        0.842
+      ],
+      "position": [
+        -0.416,
+        0.432,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.06,
+        0.432,
+        0.08
+      ],
+      "position": [
+        -0.416,
+        0.216,
+        0.317
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.06,
+        0.282,
+        0.08
+      ],
+      "position": [
+        -0.416,
+        0.141,
+        -0.317
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.178,
+        0.03,
+        0.842
+      ],
+      "position": [
+        0.416,
+        0.432,
+        0
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.06,
+        0.432,
+        0.08
+      ],
+      "position": [
+        0.416,
+        0.216,
+        0.317
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.06,
+        0.282,
+        0.08
+      ],
+      "position": [
+        0.416,
+        0.141,
+        -0.317
+      ],
+      "color": "#9a6b42",
+      "roughness": 0.5,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    }
+  ]
+}

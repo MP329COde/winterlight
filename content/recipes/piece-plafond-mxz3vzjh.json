@@ -1,0 +1,332 @@
+{
+  "id": "piece-plafond-mxz3vzjh",
+  "name": {
+    "fr": "Plafond"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        7.64,
+        0.12,
+        12
+      ],
+      "position": [
+        -3.5,
+        -1.47,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff4de",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        7.64,
+        0.12,
+        12
+      ],
+      "position": [
+        3.5,
+        -1.47,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff4de",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -4.2,
+        -1.856,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -4.2,
+        -1.856,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -4.2,
+        -1.856,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -1.4,
+        -0.632,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -1.4,
+        -0.632,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        -1.4,
+        -0.632,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        1.4,
+        -0.632,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        1.4,
+        -0.632,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        1.4,
+        -0.632,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        4.2,
+        -1.856,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        4.2,
+        -1.856,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.11,
+        0.02,
+        0.11
+      ],
+      "position": [
+        4.2,
+        -1.856,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#fff1d6",
+      "emissive": "#ffd9a0",
+      "roughness": 0.3,
+      "emissiveIntensity": 3,
+      "bevel": 0.003
+    }
+  ]
+}

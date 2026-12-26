@@ -1,0 +1,63 @@
+{
+  "id": "objet-stump-my0q3usa",
+  "name": {
+    "fr": "stump"
+  },
+  "parts": [
+    {
+      "shape": "cylinder",
+      "size": [
+        0.55,
+        0.35,
+        0.55
+      ],
+      "position": [
+        0,
+        0.175,
+        0
+      ],
+      "color": "#5a3d28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.473,
+        0.02,
+        0.473
+      ],
+      "position": [
+        0,
+        0.358,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.495,
+        0.03,
+        0.495
+      ],
+      "position": [
+        0,
+        0.38,
+        0
+      ],
+      "color": "#eef2f8",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.0045,
+      "opacity": 0.7,
+      "finish": "plaster"
+    }
+  ]
+}

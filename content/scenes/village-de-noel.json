@@ -1,0 +1,302 @@
+{
+  "format": 1,
+  "id": "village-de-noel",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : le village de Noël",
+    "en": "Forest: the Christmas village"
+  },
+  "camera": {
+    "position": [0, 3, 10.5],
+    "target": [0, 1.6, -1.5],
+    "fov": 42
+  },
+  "elements": [
+    {
+      "id": "house-1",
+      "type": "house",
+      "position": [-6.2, 0, -3.4],
+      "rotation": [0, 24, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.2,
+        "depth": 2.4,
+        "stories": 2,
+        "wallColor": "#a8564a",
+        "roofColor": "#4a3b3a",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-1"
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "position": [-2.4, 0, -5.2],
+      "rotation": [0, 8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.2,
+        "depth": 2.4,
+        "stories": 1,
+        "wallColor": "#d8b98a",
+        "roofColor": "#5a3228",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-2"
+    },
+    {
+      "id": "house-3",
+      "type": "house",
+      "position": [1.6, 0, -5.6],
+      "rotation": [0, -6, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.2,
+        "depth": 2.4,
+        "stories": 2,
+        "wallColor": "#56708c",
+        "roofColor": "#2f3540",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-3"
+    },
+    {
+      "id": "house-4",
+      "type": "house",
+      "position": [5.6, 0, -3.6],
+      "rotation": [0, -26, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.2,
+        "depth": 2.4,
+        "stories": 2,
+        "wallColor": "#6f8a5e",
+        "roofColor": "#4a2f2a",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-4"
+    },
+    {
+      "id": "tree-1",
+      "type": "tree",
+      "position": [0, 0, -1.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 4.2,
+        "palette": "classic",
+        "lightColor": "multicolor",
+        "bulbs": 260,
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      },
+      "name": "tree-1"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [-3.4, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-1"
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "position": [3.4, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-2"
+    },
+    {
+      "id": "fence-1",
+      "type": "fence",
+      "position": [-5.2, 0, 1.6],
+      "rotation": [0, 14, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.4,
+        "height": 0.7,
+        "color": "#6b4a30",
+        "snow": true
+      },
+      "name": "fence-1"
+    },
+    {
+      "id": "fence-2",
+      "type": "fence",
+      "position": [5.2, 0, 1.6],
+      "rotation": [0, -14, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.4,
+        "height": 0.7,
+        "color": "#6b4a30",
+        "snow": true
+      },
+      "name": "fence-2"
+    },
+    {
+      "id": "stringlights-1",
+      "type": "stringlights",
+      "position": [0, 3.3, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 6.8,
+        "sag": 0.5,
+        "swags": 2,
+        "density": 9,
+        "colors": "multicolor",
+        "greenery": false
+      },
+      "name": "stringlights-1"
+    },
+    {
+      "id": "reindeer-1",
+      "type": "reindeer",
+      "position": [-2.1, 0, 1.4],
+      "rotation": [0, 40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.3,
+        "finish": "gold",
+        "redNose": false
+      },
+      "name": "reindeer-1"
+    },
+    {
+      "id": "reindeer-2",
+      "type": "reindeer",
+      "position": [-3.2, 0, 2],
+      "rotation": [0, 15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.1,
+        "finish": "wood",
+        "redNose": true
+      },
+      "name": "reindeer-2"
+    },
+    {
+      "id": "snowman-1",
+      "type": "snowman",
+      "position": [2.3, 0, 1.5],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.25,
+        "scarf": "red",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 0,
+        "arms": true,
+        "seed": 1
+      },
+      "name": "snowman-1"
+    },
+    {
+      "id": "sled-1",
+      "type": "sled",
+      "position": [1.2, 0, 2.6],
+      "rotation": [0, -35, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 1,
+        "wood": "#8a5a32",
+        "runners": "metal",
+        "rope": true,
+        "snow": true
+      },
+      "name": "sled-1"
+    },
+    {
+      "id": "gift-1",
+      "type": "gift",
+      "position": [0.9, 0, -0.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 1
+      },
+      "name": "gift-1"
+    },
+    {
+      "id": "gift-2",
+      "type": "gift",
+      "position": [-0.8, 0, 0.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "hatbox",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 2
+      },
+      "name": "gift-2"
+    },
+    {
+      "id": "gift-3",
+      "type": "gift",
+      "position": [-0.3, 0, 0.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 3
+      },
+      "name": "gift-3"
+    },
+    {
+      "id": "tracks-1",
+      "type": "tracks",
+      "position": [1.5, 0, 5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "boots",
+        "length": 7,
+        "curve": 25,
+        "density": 1,
+        "depth": 0.04,
+        "seed": 1
+      },
+      "name": "tracks-1"
+    }
+  ]
+}

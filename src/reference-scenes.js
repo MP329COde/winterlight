@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { windowGlass } from './life-outdoor.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { createReflectiveSurface } from './reflective-surface.js';
 import { createDecoratedTree, lightPalettes, resolveLightPalette } from './christmas-tree.js';
 import { forestGroundHeight } from './forest-scene.js';
 import { lightLevel } from './lighting.js';
@@ -223,7 +223,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     }
     mesh(group, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), count * 2, .006, 4), iron, 0, 0, 0);
   }
-  function lantern(parent, x, y, z) {
+  function lantern(parent, x, y, z, power = 1.2, reach = 3) {
     const group = numbered(new THREE.Group(), 'lantern'); parent.add(group); group.position.set(x, y, z); lightObjects.push(group);
     box(group, .26, .045, .26, 0, .05, 0, iron);
     box(group, .29, .045, .29, 0, .43, 0, iron);
@@ -232,7 +232,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     mesh(group, candleGeometry, wax, 0, .06, 0);
     const flame = mesh(group, flameGeometry, warm, 0, .245, 0);
     flame.castShadow = false; flame.userData.noAO = true;
-    const light = new THREE.PointLight(0xffb568, 1.2, 3, 2);
+    const light = new THREE.PointLight(0xffb568, power, reach, 2);
     light.position.set(0, .3, 0); group.add(light);
   }
   function railing(parent, width, z, y = .1) {
@@ -393,6 +393,10 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     chair(root, -2, .3, -.35); chair(root, 1.8, .1, .45);
     cup(coffee, -.45, .82, 0); cup(coffee, .4, .82, .15);
     lantern(coffee, 0, .82, -.25);
+    // Suspension sous l'auvent : la terrasse reste chaleureuse face à la nuit bleue.
+    lantern(root, -.4, 3.7, -.6, 9, 9);
+    box(root, .02, 2, .02, -.4, 5.14, -.6, iron);
+    if (kind !== 'porch') stringLights(root, [-5.4, 4.75, -3.4], [5.4, 4.75, -3.4], 56);
     house(kind === 'alpine' ? -7 : 5, -20, 5.2, 4.4);
     if (kind === 'terrace' || kind === 'balcony') outdoorTree(root, -4, -2, 3.5);
     if (kind === 'porch') stringLights(root, [-5, 4.6, -4], [5, 4.6, -4], 48);
@@ -422,28 +426,15 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       p.needsUpdate = true;
       ground.geometry.computeVertexNormals();
     }
-    lake = new Reflector(new THREE.CircleGeometry(8.5, 96), {
-      color: 0xa4bdca, textureWidth: quality === 'high' ? 768 : 384, textureHeight: quality === 'high' ? 768 : 384,
-      clipBias: .003
+    // Glace vive noire, saupoudrée de neige ; le bourrelet de la rive est peint par le matériau.
+    lake = createReflectiveSurface(new THREE.CircleGeometry(8.5, 96), {
+      color: 0x14263a, reflection: .62, dust: .22, shore: 'circle', half: [8.5, 10.2],
+      resolution: quality === 'high' ? 1024 : quality === 'low' ? 384 : 768
     });
-    lake.name = 'reflecting-lake';
-    // Le ciel est dessiné au plan lointain (xyww) : la projection oblique du miroir le découpe et
-    // le reflet montrait un ciel noir entre les sapins. Pendant le rendu du reflet, le fond prend
-    // la teinte de l'horizon (brouillard de l'ambiance), assombrie par l'eau.
-    const renderReflection = lake.onBeforeRender, reflectedSky = new THREE.Color();
-    lake.onBeforeRender = (renderer, scene, camera, ...rest) => {
-      const background = scene.background;
-      reflectedSky.copy(scene.fog?.color ?? new THREE.Color(0x3a3f4c)).multiplyScalar(1.6);
-      scene.background = reflectedSky;
-      try { renderReflection.call(lake, renderer, scene, camera, ...rest); } finally { scene.background = background; }
-    };
-    lake.rotation.x = -Math.PI / 2; lake.position.set(0, .22, -5); lake.scale.y = 1.2;
-    root.add(lake);
-    for (let i = 0; i < 22; i++) {
-      const angle = i / 22 * Math.PI * 2;
-      const ice = mesh(root, new THREE.SphereGeometry(1, 16, 8), snow, Math.cos(angle) * 8.1, .23, -5 + Math.sin(angle) * 9.7);
-      ice.scale.set(.6 + i % 3 * .3, .08, .8);
-    }
+    lake.mesh.name = 'reflecting-lake';
+    lake.mesh.receiveShadow = true;
+    lake.mesh.rotation.x = -Math.PI / 2; lake.mesh.position.set(0, .22, -5); lake.mesh.scale.y = 1.2;
+    root.add(lake.mesh);
   }
   if (fireplace) {
     const coffee = table(root, -.3, .6, 2.1, 1.1, .65);
@@ -592,6 +583,7 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
     },
     animate(time, settings) {
       lifeTime.value = time;
+      lake?.animate(time);
       trees.forEach((tree, i) => {
         tree.animate(time, settings.lightAnimation, 1);
         const wind = settings.treeMotion ? settings.wind : 0;
@@ -603,6 +595,6 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
         material.color.setHex(colors[i % colors.length]).multiplyScalar(2.5 * lightLevel(time, settings.lightAnimation, i));
       });
     },
-    dispose() { lake?.getRenderTarget().dispose(); sideLandscape?.dispose(); }
+    dispose() { lake?.dispose(); sideLandscape?.dispose(); }
   };
 }

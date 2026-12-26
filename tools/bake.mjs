@@ -59,7 +59,7 @@ async function files(dir, skip = () => false) {
 export async function renderCodeHash() {
   const hash = createHash('sha256');
   const sources = [
-    ...await files(join(root, 'src'), (path, entry) => entry.isDirectory() ? ['locales', 'editor'].includes(entry.name) : UI_ONLY.has(entry.name)),
+    ...await files(join(root, 'src'), (path, entry) => entry.isDirectory() ? ['locales', 'editor', 'ai', 'studio'].includes(entry.name) : UI_ONLY.has(entry.name)),
     ...await files(join(root, 'content'), (path, entry) => entry.name === 'bake-catalog.json' ||
       (entry.isDirectory() && relative(join(root, 'content'), path).split(/[\\/]/).length === 1 && PER_VARIANT.has(entry.name))),
     join(root, 'tools', 'bake.mjs')
@@ -419,7 +419,7 @@ async function renderJobs(jobs, { out, preset, size, seconds, crf, codeHash, gpu
   const { createServer } = await import('vite');
   const { chromium } = await import('@playwright/test');
   status('Démarrage du serveur de rendu…', { line: true });
-  const server = await withTimeout(createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0 }, clearScreen: false }),
+  const server = await withTimeout(createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, clearScreen: false }),
     60_000, 'Le serveur Vite n’a pas démarré en 60 s.');
   cleanups.add(() => server.close());
   await server.listen();
@@ -435,7 +435,7 @@ async function renderJobs(jobs, { out, preset, size, seconds, crf, codeHash, gpu
     status(`Lancement de Chromium (${gpu ? 'GPU' : 'rendu logiciel SwiftShader, lent'})…`, { line: true });
     try {
       // Les signaux sont gérés ici (nettoyage complet), pas par Playwright qui quitterait aussitôt.
-      browser = await chromium.launch({ timeout: 90_000, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: gpu ? ['--enable-gpu', '--ignore-gpu-blocklist']
+      browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME || undefined, timeout: 90_000, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false, args: gpu ? ['--enable-gpu', '--ignore-gpu-blocklist']
         : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     } catch (error) {
       throw new Error(`Chromium n’a pas pu être lancé (npx playwright install chromium ?) : ${formatError(error).split('\n')[0]}`);

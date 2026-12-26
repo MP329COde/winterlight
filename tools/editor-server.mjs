@@ -14,6 +14,8 @@
 //   PUT    /__editor/components/:famille/:id  enregistre content/components/<famille>/<id>.json (validé ; remplace un intégré de même id)
 //   POST   /__editor/components/:famille/:id  crée (409 si le fichier existe)
 //   DELETE /__editor/components/:famille/:id  supprime un modèle personnalisé
+//   (atelier 3D, bibliothèques de modèles, Blender : voir tools/studio-routes.mjs)
+//   (« Importer une photo » : voir tools/import-routes.mjs)
 //   GET    /__editor/catalog           catalogue de précalcul
 //   POST   /__editor/bake/:id          précalcule la scène (progression en texte, au fil de l'eau)
 //   GET    /__editor/bake-status       état des boucles du catalogue : fresh (à jour) | stale (périmée) | absent
@@ -22,6 +24,9 @@ import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
 import { createLibraryMiddleware } from './library.mjs';
+import { createAiMiddleware } from './ai/routes.mjs';
+import { handleStudio } from './studio-routes.mjs';
+import { createImportRoutes } from './import-routes.mjs';
 import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -83,19 +88,22 @@ function runStale(command, args) {
   });
 }
 
-export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand, bakeOut = join(projectRoot, 'baked'),
+export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeCommand, bakeOut = join(projectRoot, 'baked'), importDir, importCommand,
   staleCommand = () => [process.execPath, join(projectRoot, 'tools/bake.mjs'), '--stale', '--content', dir, '--out', bakeOut] } = {}) {
   let baking = null;
+  const imports = createImportRoutes({ workDir: importDir, command: importCommand });
   // Fermeture du serveur de l'éditeur : aucun précalcul (ni Chromium) ne doit lui survivre.
   const onExit = () => { if (baking) baking.child.kill('SIGTERM'); };
   process.once('exit', onExit);
-  editorMiddleware.stop = () => { stopBake(baking); process.off('exit', onExit); };
+  editorMiddleware.stop = () => { stopBake(baking); imports.stop(); process.off('exit', onExit); };
   editorMiddleware.bakingVariant = () => baking?.variant ?? null;
   return editorMiddleware;
   async function editorMiddleware(req, res, next) {
     const url = new URL(req.url, 'http://localhost');
     try {
-      if (url.pathname.startsWith('/content/models/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      // « ?import&url » est le module JavaScript que Vite fabrique pour import.meta.glob : à lui laisser,
+      // sinon le navigateur reçoit le binaire à la place du module et l'éditeur ne démarre plus.
+      if (url.pathname.startsWith('/content/models/') && !url.searchParams.has('import') && (req.method === 'GET' || req.method === 'HEAD')) {
         const path = modelPath(dir, decodeURIComponent(url.pathname.slice('/content/models/'.length)));
         if (!existsSync(path)) { send(res, 404, { error: 'Modèle introuvable.' }); return; }
         res.setHeader('Content-Type', path.endsWith('.glb') ? 'model/gltf-binary' : 'model/gltf+json');
@@ -105,6 +113,8 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
       }
       if (!url.pathname.startsWith('/__editor/')) { next(); return; }
       if (!trusted(req)) { send(res, 403, { error: 'Requête refusée.' }); return; }
+      if (await handleStudio(req, res, url, { dir, readBody, send })) return;
+      if (await imports.handle(req, res, url, { readBody, send })) return;
       const [, , resource, id] = url.pathname.split('/');
       if (resource === 'scenes' && !id && req.method === 'GET') { send(res, 200, await listScenes(dir)); return; }
       if (resource === 'scenes' && id) {
@@ -214,6 +224,8 @@ export function editorPlugin(options = {}) {
       server.middlewares.use(createBakeQueueMiddleware(bakeQueue));
       server.httpServer?.once('close', () => bakeQueue.stop());
       server.middlewares.use(createLibraryMiddleware({ contentDir: dir }));
+      // Assistant IA (discussion, modèles, outils MCP).
+      server.middlewares.use(createAiMiddleware({ dir }));
       const editor = createEditorMiddleware({ ...options, dir });
       server.httpServer?.once('close', () => editor.stop());
       server.middlewares.use(editor);

@@ -1,0 +1,464 @@
+{
+  "id": "piece-ponton-mxz3qwnz",
+  "name": {
+    "fr": "Ponton"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -2.4
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -2.08
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -1.76
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -1.44
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -1.12
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -0.48
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        -0.16
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        0.16
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        0.48
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        1.12
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        1.44
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        1.76
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        2.08
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.4,
+        0.05,
+        0.26
+      ],
+      "position": [
+        0,
+        0.3,
+        2.4
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        -0.64,
+        0.14,
+        -2.3
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        -0.64,
+        0.14,
+        -0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        -0.64,
+        0.14,
+        0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        -0.64,
+        0.14,
+        2.3
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        0.64,
+        0.14,
+        -2.3
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        0.64,
+        0.14,
+        -0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        0.64,
+        0.14,
+        0.8
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.4,
+        0.12
+      ],
+      "position": [
+        0.64,
+        0.14,
+        2.3
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    }
+  ]
+}

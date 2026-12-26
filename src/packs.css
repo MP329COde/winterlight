@@ -1,0 +1,8 @@
+.packs-dialog { width: min(460px, 92vw); max-height: 86vh; padding: 24px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: 14px; }
+.packs-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.packs-dialog h2 { margin: 0 0 8px; font: 500 28px Cormorant, serif; }
+.packs-list { display: grid; gap: 2px; max-height: 38vh; overflow: auto; margin: 12px 0; }
+.packs-list label { display: flex; gap: 10px; align-items: center; padding: 6px 4px; }
+.packs-list small { margin-left: auto; opacity: .7; white-space: nowrap; }
+.packs-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.packs-open { margin-top: 16px; }

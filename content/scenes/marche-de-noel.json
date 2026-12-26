@@ -1,0 +1,461 @@
+{
+  "format": 1,
+  "id": "marche-de-noel",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : le marché de Noël",
+    "en": "Forest: the Christmas market"
+  },
+  "camera": {
+    "position": [0.7, 2.1, 10.2],
+    "target": [0, 1.95, -2],
+    "fov": 43
+  },
+  "elements": [
+    {
+      "id": "house-1",
+      "type": "house",
+      "position": [-7, 0, -8.2],
+      "rotation": [0, 24, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "architecture": "chalet",
+        "tint": "#ffffff",
+        "width": 4.6,
+        "depth": 3.4,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Maison de village"
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "position": [7, 0, -8.2],
+      "rotation": [0, -24, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "architecture": "colombage",
+        "tint": "#ffffff",
+        "width": 4.4,
+        "depth": 3.2,
+        "stories": 2,
+        "wallColor": "#e2c9a2",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Maison de village 2"
+    },
+    {
+      "id": "tree-1",
+      "type": "tree",
+      "position": [0, 0, -5.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "sapin-de-place",
+        "height": 5.6,
+        "palette": "classic",
+        "lightColor": "warm",
+        "bulbs": 260,
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      },
+      "name": "Sapin décoré"
+    },
+    {
+      "id": "marketstall-1",
+      "type": "marketstall",
+      "position": [-4.3, 0, 2],
+      "rotation": [0, 62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#a3131d",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché"
+    },
+    {
+      "id": "marketstall-2",
+      "type": "marketstall",
+      "position": [-4.1, 0, -1.1],
+      "rotation": [0, 62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#1f4a34",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché 2"
+    },
+    {
+      "id": "marketstall-3",
+      "type": "marketstall",
+      "position": [-3.9, 0, -4],
+      "rotation": [0, 62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#1c2f55",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché 3"
+    },
+    {
+      "id": "marketstall-4",
+      "type": "marketstall",
+      "position": [4.3, 0, 2],
+      "rotation": [0, -62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#1f4a34",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché 4"
+    },
+    {
+      "id": "marketstall-5",
+      "type": "marketstall",
+      "position": [4.1, 0, -1.1],
+      "rotation": [0, -62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#a3131d",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché 5"
+    },
+    {
+      "id": "marketstall-6",
+      "type": "marketstall",
+      "position": [3.9, 0, -4],
+      "rotation": [0, -62, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.3,
+        "awning": "#8a5a24",
+        "lights": true,
+        "snow": true
+      },
+      "name": "Étal de marché 6"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [-2.95, 0, 3.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère"
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "position": [2.95, 0, 3.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère 2"
+    },
+    {
+      "id": "stringlights-1",
+      "type": "stringlights",
+      "position": [-2.95, 3.05, 3.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3,
+        "sag": 1.032,
+        "swags": 3,
+        "density": 3.4,
+        "colors": "warm",
+        "bulbColor": "#ffd23a",
+        "blink": "scene",
+        "speed": 1,
+        "points": [
+          [0, 0, 0],
+          [5.9, 0, 0]
+        ],
+        "segments": [
+          {}
+        ],
+        "bulb": "retro",
+        "greenery": false
+      },
+      "name": "Guirlande à tendre"
+    },
+    {
+      "id": "streetlamp-3",
+      "type": "streetlamp",
+      "position": [-2.95, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère 3"
+    },
+    {
+      "id": "streetlamp-4",
+      "type": "streetlamp",
+      "position": [2.95, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère 4"
+    },
+    {
+      "id": "stringlights-2",
+      "type": "stringlights",
+      "position": [-2.95, 3.05, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3,
+        "sag": 0.708,
+        "swags": 3,
+        "density": 3.4,
+        "colors": "warm",
+        "bulbColor": "#ffd23a",
+        "blink": "scene",
+        "speed": 1,
+        "points": [
+          [0, 0, 0],
+          [5.9, 0, 0]
+        ],
+        "segments": [
+          {}
+        ],
+        "bulb": "retro",
+        "greenery": false
+      },
+      "name": "Guirlande à tendre 2"
+    },
+    {
+      "id": "streetlamp-5",
+      "type": "streetlamp",
+      "position": [-2.95, 0, -2.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère 5"
+    },
+    {
+      "id": "streetlamp-6",
+      "type": "streetlamp",
+      "position": [2.95, 0, -2.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 3.3,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère 6"
+    },
+    {
+      "id": "stringlights-3",
+      "type": "stringlights",
+      "position": [-2.95, 3.05, -2.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3,
+        "sag": 0.348,
+        "swags": 3,
+        "density": 3.4,
+        "colors": "warm",
+        "bulbColor": "#ffd23a",
+        "blink": "scene",
+        "speed": 1,
+        "points": [
+          [0, 0, 0],
+          [5.9, 0, 0]
+        ],
+        "segments": [
+          {}
+        ],
+        "bulb": "retro",
+        "greenery": false
+      },
+      "name": "Guirlande à tendre 3"
+    },
+    {
+      "id": "cocoacart-1",
+      "type": "garden",
+      "position": [1.55, 0, -2.7],
+      "rotation": [0, -28, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cocoacart",
+        "wood": "oak",
+        "color": "#7d1f24",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 0.85
+      },
+      "name": "Chariot à chocolat chaud"
+    },
+    {
+      "id": "barreltable-1",
+      "type": "garden",
+      "position": [-1.35, 0, 0.9],
+      "rotation": [0, 15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "barreltable",
+        "wood": "aged",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 0.9
+      },
+      "name": "Tonneau et chocolats"
+    },
+    {
+      "id": "barreltable-2",
+      "type": "garden",
+      "position": [1.5, 0, 1.6],
+      "rotation": [0, -40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "barreltable",
+        "wood": "dark",
+        "color": "#1f4a34",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 0.9
+      },
+      "name": "Tonneau et chocolats 2"
+    },
+    {
+      "id": "signpost-1",
+      "type": "yarddecor",
+      "position": [-1.75, 0, 3.9],
+      "rotation": [0, 12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "signpost",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.8,
+        "snow": true
+      },
+      "name": "Poteau du pôle Nord"
+    },
+    {
+      "id": "giftpile-1",
+      "type": "yarddecor",
+      "position": [-1.1, 0, -4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "giftpile",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": true
+      },
+      "name": "Pile de cadeaux"
+    },
+    {
+      "id": "baubles-1",
+      "type": "yarddecor",
+      "position": [1.2, 0, -4.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "baubles",
+        "color": "#c9932e",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": true
+      },
+      "name": "Boules géantes"
+    },
+    {
+      "id": "snowman-1",
+      "type": "snowman",
+      "position": [2.15, 0, 3.9],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.35,
+        "scarf": "green",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 0,
+        "arms": true,
+        "seed": 1
+      },
+      "name": "Bonhomme de neige"
+    },
+    {
+      "id": "nutcracker-1",
+      "type": "nutcracker",
+      "position": [-2.35, 0, -4],
+      "rotation": [0, 15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.5,
+        "coatColor": "#a5141f",
+        "hatColor": "#1b2a55"
+      },
+      "name": "Casse-noisette"
+    }
+  ]
+}

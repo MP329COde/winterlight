@@ -1,0 +1,119 @@
+{
+  "id": "piece-mur-fond-mxz3qwnz",
+  "name": {
+    "fr": "Mur du fond"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        14,
+        0.06,
+        0.2
+      ],
+      "position": [
+        0,
+        0.03,
+        0
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        14,
+        0.1,
+        0.2
+      ],
+      "position": [
+        0,
+        4.57,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.4,
+        4.46,
+        0.2
+      ],
+      "position": [
+        -6.8,
+        2.29,
+        0
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.4,
+        4.46,
+        0.2
+      ],
+      "position": [
+        6.8,
+        2.29,
+        0
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        4.46,
+        0.2
+      ],
+      "position": [
+        -2.22,
+        2.29,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        4.46,
+        0.2
+      ],
+      "position": [
+        2.22,
+        2.29,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "id": "canape-beige",
+  "name": {
+    "fr": "Canapé beige"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "name": "assise",
+      "size": [
+        2.2,
+        0.35,
+        0.95
+      ],
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "color": "#d9cfc0",
+      "roughness": 0.85
+    },
+    {
+      "shape": "box",
+      "name": "dossier",
+      "size": [
+        2.2,
+        0.55,
+        0.25
+      ],
+      "position": [
+        0,
+        0.72,
+        -0.35
+      ],
+      "color": "#d4c9b8",
+      "roughness": 0.85
+    },
+    {
+      "shape": "box",
+      "name": "accoudoir-g",
+      "size": [
+        0.22,
+        0.35,
+        0.95
+      ],
+      "position": [
+        -1,
+        0.62,
+        0
+      ],
+      "color": "#d9cfc0",
+      "roughness": 0.85
+    },
+    {
+      "shape": "box",
+      "name": "accoudoir-d",
+      "size": [
+        0.22,
+        0.35,
+        0.95
+      ],
+      "position": [
+        1,
+        0.62,
+        0
+      ],
+      "color": "#d9cfc0",
+      "roughness": 0.85
+    },
+    {
+      "shape": "box",
+      "name": "coussin1",
+      "size": [
+        0.95,
+        0.18,
+        0.75
+      ],
+      "position": [
+        -0.5,
+        0.55,
+        0.02
+      ],
+      "color": "#e2d9ca",
+      "roughness": 0.9
+    },
+    {
+      "shape": "box",
+      "name": "coussin2",
+      "size": [
+        0.95,
+        0.18,
+        0.75
+      ],
+      "position": [
+        0.5,
+        0.55,
+        0.02
+      ],
+      "color": "#e2d9ca",
+      "roughness": 0.9
+    },
+    {
+      "shape": "box",
+      "name": "plaid",
+      "size": [
+        0.5,
+        0.06,
+        0.9
+      ],
+      "position": [
+        -0.7,
+        0.72,
+        0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        8
+      ],
+      "color": "#b8a88f",
+      "roughness": 0.95
+    }
+  ]
+}

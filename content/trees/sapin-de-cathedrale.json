@@ -1,0 +1,41 @@
+{
+  "id": "sapin-de-cathedrale",
+  "name": {
+    "fr": "Sapin de cathédrale",
+    "en": "Cathedral fir"
+  },
+  "species": "fir",
+  "base": "stand",
+  "tiers": 40,
+  "droop": 0.13,
+  "shoot": 0.32,
+  "irregularity": 0.06,
+  "seed": 205,
+  "tint": [
+    0.17,
+    0.31,
+    0.18
+  ],
+  "branchDensity": 1.7,
+  "crownWidth": 0.85,
+  "needleLength": 1,
+  "profile": [
+    0.2418,
+    0.2935,
+    0.2767,
+    0.2598,
+    0.2428,
+    0.2254,
+    0.2079,
+    0.1901,
+    0.172,
+    0.1535,
+    0.1347,
+    0.1153,
+    0.0954,
+    0.0747,
+    0.0529,
+    0.0294,
+    0.004
+  ]
+}

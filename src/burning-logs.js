@@ -6,6 +6,41 @@ function barkRadius(y, angle, seed) {
   return taper*ridges;
 }
 
+// Écorce de bouleau : papier blanc crème, lenticelles (tirets sombres qui font le tour du tronc),
+// quelques nœuds noirs en chevron. u = tour de la bûche, v = longueur (≈ 1,7 m).
+function birchTexture() {
+  const width = 256, height = 512, data = new Uint8Array(width * height * 4);
+  let state = 61;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const tone = Array.from({ length: height }, () => .9 + .1 * random());
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const k = (y * width + x) * 4, v = tone[y] * (.96 + .04 * random());
+    data.set([238 * v, 232 * v, 218 * v, 255], k);
+  }
+  const stain = (cx, cy, rx, ry, color, strength) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+      const d = (x / rx) ** 2 + (y / ry) ** 2;
+      if (d > 1) continue;
+      const k = ((((cy + y) % height + height) % height) * width + ((cx + x) % width + width) % width) * 4;
+      const a = strength * Math.min(1, (1 - d) * 2.5);
+      for (let c = 0; c < 3; c++) data[k + c] += (color[c] - data[k + c]) * a;
+    }
+  };
+  const int = (min, max) => Math.round(min + (max - min) * random());
+  for (let i = 0; i < 420; i++) stain(int(0, width), int(0, height), int(4, 16), int(1, 2), [70, 55, 44], .45 + .5 * random());
+  for (let i = 0; i < 9; i++) {
+    const x = int(0, width), y = int(0, height), size = int(9, 18);
+    stain(x, y, size, int(5, 9), [30, 25, 21], .96);
+    stain(x - size, y + 4, size, 2, [45, 36, 28], .8); stain(x + size, y + 4, size, 2, [45, 36, 28], .8);
+  }
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true; texture.needsUpdate = true;
+  return texture;
+}
+
 // Bûche : écorce brun-noir carbonisée (plus noire au centre, là où les flammes lèchent),
 // extrémités sciées en bois clair avec cernes et bord charbonneux. L'attribut emberHeat
 // (0–1) dit où les craquelures luisent : dessous (sur les braises), face arrière (vers les
@@ -40,11 +75,9 @@ function logGeometry(seed, burning, style = 'wood') {
       color.lerp(new THREE.Color(.05, .035, .03), charRim * .9);
       heat[i] = burning ? charRim * .35 : 0;
     } else if (style === 'birch') {
-      // Écorce de bouleau : blanche, marquée de lenticelles noires (taches allongées dans le sens du fil).
-      const lenticel = Math.sin(angle * 31 + y * 47 + seed) * Math.sin(y * 19 - angle * 7) > .8 ? 1 : 0;
-      color.setRGB(.92, .9, .85).multiplyScalar(.82 + variation * .22);
-      color.lerp(new THREE.Color(.05, .04, .035), lenticel * .85);
-      color.lerp(new THREE.Color(.12, .085, .06), burning ? middle * .3 : 0);
+      // Bouleau : les marques sont dans la texture ; les sommets ne portent que le roussi du feu.
+      color.setRGB(.92, .9, .86).multiplyScalar(.9 + variation * .15);
+      color.lerp(new THREE.Color(.12, .085, .06), burning ? middle * .5 : 0);
       const birchUnder = Math.max(0, -x / (radius || 1)), birchBack = Math.max(0, -z / (radius || 1));
       heat[i] = burning ? Math.min(1, (.2 + .5 * birchUnder + .3 * birchBack) * middle) : 0;
     } else if (burning) {
@@ -81,7 +114,7 @@ const charChunk = `
   varying vec3 vCharPosition;
   varying vec3 vCharNormal;
   varying float vCharHeat;
-  uniform float emberTime, emberGain;
+  uniform float emberTime, emberGain, emberScales;
   float charHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   vec2 charHash2(vec2 p) { return vec2(charHash(p), charHash(p + 19.19)); }
   float charNoise(vec3 p) {
@@ -169,7 +202,7 @@ const charChunk = `
 `;
 
 function applyCharredEmbers(material, gain = .4) {
-  const uniforms = { emberTime: { value: 0 }, emberGain: { value: gain } };
+  const uniforms = { emberTime: { value: 0 }, emberGain: { value: gain }, emberScales: { value: 1 } };
   material.userData.ember = uniforms;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -190,8 +223,8 @@ function applyCharredEmbers(material, gain = .4) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         charState = charSurface();
         // Fond des fissures plus noir (profondeur), cendre gris clair sur les arêtes.
-        diffuseColor.rgb *= 1.0 - .75 * charState.y;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .215, .21), charState.z * .7);`)
+        diffuseColor.rgb *= 1.0 - .75 * charState.y * emberScales;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .215, .21), charState.z * .7 * emberScales);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
           float heat = charState.x;
@@ -244,6 +277,16 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     written = bark.emissiveIntensity = base * emberFactor;
   }
   const baseColor = bark.color.clone();
+  const oakSkin = { map: bark.map, normalMap: bark.normalMap, roughnessMap: bark.roughnessMap };
+  let birchMap;
+  // Bouleau : sa propre écorce, sans le relief à plaques du chêne ni les écailles du charbon.
+  function dress(style) {
+    const birch = style === 'birch';
+    Object.assign(bark, birch ? { map: birchMap ??= birchTexture(), normalMap: null } : { map: oakSkin.map, normalMap: oakSkin.normalMap });
+    if (!burning) bark.roughnessMap = birch ? null : oakSkin.roughnessMap;
+    if (bark.userData.ember) bark.userData.ember.emberScales.value = birch ? .2 : 1;
+    bark.needsUpdate = true;
+  }
   const tint = new THREE.Color();
   let model, key;
   // Disposition : celle d'origine pour le nombre par défaut ; sinon pyramide de rangées
@@ -272,6 +315,7 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     const style = ['birch', 'split', 'driftwood'].includes(id) ? id : 'wood';
     if (style !== geomStyle) {
       geomStyle = style;
+      dress(style);
       root.children.forEach((log, i) => { const mesh = log.children[0]; mesh.geometry.dispose(); mesh.geometry = logGeometry(i*1.7, burning, style); });
     }
     const fat = yule ? 1.7 : 1;

@@ -1,0 +1,42 @@
+{
+  "id": "petit-sapin-dodu",
+  "name": {
+    "fr": "Petit sapin dodu",
+    "en": "Plump little fir"
+  },
+  "species": "fir",
+  "base": "pot",
+  "tiers": 18,
+  "droop": 0.14,
+  "shoot": 0.36,
+  "irregularity": 0.07,
+  "seed": 215,
+  "tint": [
+    0.24,
+    0.38,
+    0.2
+  ],
+  "branchDensity": 1.35,
+  "crownWidth": 1.12,
+  "needleLength": 0.95,
+  "profile": [
+    0.2482,
+    0.3334,
+    0.3407,
+    0.3387,
+    0.3268,
+    0.309,
+    0.2891,
+    0.2673,
+    0.2436,
+    0.2183,
+    0.1914,
+    0.163,
+    0.1331,
+    0.1018,
+    0.0692,
+    0.0352,
+    0.004
+  ],
+  "height": 0.65
+}

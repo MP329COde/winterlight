@@ -1,4 +1,6 @@
-// Appels au serveur de l'éditeur (tools/editor-server.mjs).
+// Appels au serveur de l'éditeur (tools/editor-server.mjs) ou, dans l'application, à l'atelier local.
+import { createStudioApi } from '../studio/editor-api.js';
+import { isNative } from '../studio/native.js';
 const headers = { 'X-Winterlight-Editor': '1' };
 
 async function call(method, path, body, extra = {}) {
@@ -15,7 +17,7 @@ async function call(method, path, body, extra = {}) {
   return data;
 }
 
-export const api = {
+const httpApi = {
   listScenes: () => call('GET', '/__editor/scenes'),
   readScene: id => call('GET', `/__editor/scenes/${id}?optional=1`),
   saveScene: data => call('PUT', `/__editor/scenes/${data.id}`, data),
@@ -27,6 +29,27 @@ export const api = {
   listModels: () => call('GET', '/__editor/models'),
   uploadModel: file => call('POST', `/__editor/models?name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
   catalog: () => call('GET', '/__editor/catalog'),
+  // Atelier 3D (objets modifiables), bibliothèques de modèles et Blender (tools/studio-routes.mjs).
+  listRecipes: () => call('GET', '/__editor/recipes'),
+  readRecipe: id => call('GET', `/__editor/recipes/${encodeURIComponent(id)}`),
+  saveRecipe: data => call('PUT', `/__editor/recipes/${data.id}`, data),
+  createRecipe: data => call('POST', `/__editor/recipes/${data.id}`, data),
+  deleteModel: (name, force = false) => call('DELETE', `/__editor/models/${encodeURIComponent(name)}${force ? '?force=1' : ''}`),
+  listLibraries: () => call('GET', '/__editor/libraries'),
+  libraryItems: () => call('GET', '/__editor/libraries/items'),
+  saveLibrary: data => call('PUT', `/__editor/libraries/${data.id}`, data),
+  deleteLibrary: id => call('DELETE', `/__editor/libraries/${id}`),
+  exportLibrary: id => call('GET', `/__editor/libraries/${id}/export`),
+  checkPack: file => call('POST', '/__editor/libraries/import?check=1', file, { 'Content-Type': 'application/json' }),
+  importPack: (file, overwrite = false) => call('POST', `/__editor/libraries/import${overwrite ? '?overwrite=1' : ''}`, file, { 'Content-Type': 'application/json' }),
+  publishLibrary: id => call('POST', `/__editor/libraries/${id}/publish`),
+  remoteLibraries: () => call('GET', '/__editor/libraries/remote'),
+  installLibrary: tag => call('POST', `/__editor/libraries/install?tag=${encodeURIComponent(tag)}`),
+  blender: () => call('GET', '/__editor/blender'),
+  blenderOpen: model => call('POST', '/__editor/blender/open', { model }),
+  blenderInstall: () => call('POST', '/__editor/blender/install'),
+  blenderBuild: recipe => call('POST', '/__editor/blender/build', recipe),
+  blenderPull: name => call('POST', '/__editor/blender/pull', { name }),
   listTrees: () => call('GET', '/__editor/trees'),
   saveTree: data => call('PUT', `/__editor/trees/${data.id}`, data),
   createTree: data => call('POST', `/__editor/trees/${data.id}`, data),
@@ -50,6 +73,19 @@ export const api = {
     }
     return log;
   },
+  // « Importer une photo » (tools/import-routes.mjs) : envoi, avancement, fichiers du résultat, annulation.
+  importStart: (file, ia = 'non') => call('POST', `/__editor/import?ia=${ia}&name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
+  importState: (id, depuis = 0) => call('GET', `/__editor/import/${id}?depuis=${depuis}`),
+  async importFile(id, name) {
+    const response = await fetch(`/__editor/import/${id}/fichier/${encodeURIComponent(name)}`, { headers });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
+    return new File([await response.blob()], name);
+  },
+  // keepalive : la demande part aussi quand la page se ferme.
+  async importCancel(id) {
+    const response = await fetch(`/__editor/import/${id}`, { method: 'DELETE', headers, keepalive: true });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
+  },
   // État des boucles du catalogue (à jour / périmée / absente).
   bakeStatus: () => call('GET', '/__editor/bake-status'),
   // File de précalcul planifiée (tools/bake-queue.mjs) ; queueEvents : flux SSE de l'état complet.
@@ -64,3 +100,5 @@ export const api = {
     return () => source.close();
   }
 };
+
+export const api = isNative() ? createStudioApi() : httpApi;

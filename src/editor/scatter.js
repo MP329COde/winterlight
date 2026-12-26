@@ -1,29 +1,17 @@
 // Dispersion d'éléments : génère des éléments tous différents (graine par élément) dans
 // une zone, avec un espacement minimal (échantillonnage de Poisson par lancer de
 // fléchettes). scatterElements est pure (aucun DOM) ; openScatterDialog est l'interface.
+import { icon } from './icons.js';
+import { t } from '../i18n.js';
 import { ELEMENT_TYPES, uniqueId } from '../scene-data.js';
 import { PARAM_LABELS } from './fields.js';
+import { createRandom } from './scatter-random.js';
+
+export { createRandom };
 
 export const SCATTER_MAX = 500;
 // Paramètres « de modèle » proposés par défaut dans la boîte de dialogue pour un sapin.
 const TREE_SCATTER_PARAMS = ['bulbs', 'palette', 'lightColor'];
-
-// Générateur pseudo-aléatoire déterministe (mulberry32) et hachage de graine.
-function hashSeed(...parts) {
-  let h = 2166136261 >>> 0;
-  for (const char of parts.join('|')) { h ^= char.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  return h;
-}
-export function createRandom(seed) {
-  let a = hashSeed(seed) || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const round = (value, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 const isRange = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
@@ -159,10 +147,10 @@ export function openScatterDialog(ui, { types, models = {}, existing = [], area:
   const available = (types ?? Object.keys(ELEMENT_TYPES)).filter(type => ELEMENT_TYPES[type] && (type !== 'model' || fileModels.length));
   const state = { type: available[0] ?? 'tree' };
 
-  const typeSelect = el('select', { name: 'type' }, ...available.map(type => el('option', { value: type, textContent: ELEMENT_TYPES[type].label })));
+  const typeSelect = el('select', { name: 'type' }, ...available.map(type => el('option', { value: type, textContent: t(ELEMENT_TYPES[type].label) })));
   const countInput = numberInput(20, { min: 1, max: SCATTER_MAX, step: 1, name: 'count' });
   const seedInput = el('input', { type: 'text', name: 'seed', value: String(Math.floor(Math.random() * 1e6)) });
-  const reseed = el('button', { type: 'button', className: 'ed-button secondary', textContent: '🎲', title: 'Nouvelle graine' });
+  const reseed = el('button', { type: 'button', className: 'ed-button secondary', title: 'Nouvelle graine' }, icon('dice'));
   reseed.setAttribute('aria-label', 'Tirer une nouvelle graine');
   const shapeSelect = el('select', { name: 'shape' }, el('option', { value: 'rect', textContent: 'Rectangle' }), el('option', { value: 'disc', textContent: 'Disque' }));
   const a = initialArea ?? { x: 0, z: 0, width: 10, depth: 10 };

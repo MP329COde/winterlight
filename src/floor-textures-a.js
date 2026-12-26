@@ -57,12 +57,16 @@ export const floorGeneratorsA = {
       let du = u - kx; du -= Math.round(du);
       const dy = fy - ky;
       const r = Math.hypot(du * 6, dy * 4);
-      const knot = 1 - smooth(.1, .18, r);
+      const knot = 1 - smooth(.14, .34, r);
       const ring = .5 + .5 * Math.cos(r * 60);
       // Joints entre lames : rainure sombre et biseau bas.
       const seam = Math.min(fy, 1 - fy);
       const groove = 1 - smooth(0, .03, seam);
-      const s = tint * (.92 + .08 * n) * (.96 + .04 * fibre) * (.9 + .1 * grain) * (1 - .35 * knot * (.6 + .4 * ring)) * (1 - .4 * groove);
+      // Cernes : ondulent le long de la lame et contournent le nœud.
+      const rings = .5 + .5 * Math.sin((fy * 7 + 2.6 * n + 1.2 * Math.exp(-r * r * 3)) * Math.PI * 2);
+      const figure = rings ** 3;
+      const s = tint * (.9 + .16 * n) * (.94 + .12 * fibre) * (.82 + .36 * grain) * (1 - .2 * figure)
+        * (1 - .5 * knot * (.6 + .4 * ring)) * (1 - .4 * groove);
       const c = tone.map(x => x * s);
       const height = .8 - .7 * groove + .05 * grain - .08 * knot + .03 * fibre;
       const roughness = .6 + .1 * fibre + .08 * groove - .05 * knot;

@@ -1,0 +1,662 @@
+{
+  "format": 1,
+  "id": "jardin-illumine",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : le jardin illuminé",
+    "en": "Forest: the illuminated garden"
+  },
+  "camera": {
+    "position": [
+      1.5,
+      2.5,
+      9.6
+    ],
+    "target": [
+      -0.1,
+      1.25,
+      -1
+    ],
+    "fov": 42
+  },
+  "elements": [
+    {
+      "id": "house-1",
+      "type": "house",
+      "position": [
+        0,
+        0,
+        -4.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "chalet",
+        "tint": "#ffffff",
+        "width": 4.4,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-1"
+    },
+    {
+      "id": "lightdecor-1",
+      "type": "lightdecor",
+      "position": [
+        0,
+        -0.78,
+        -2.36
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "iciclelights",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      },
+      "name": "lightdecor-1"
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "position": [
+        -6.6,
+        0,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 5
+      }
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "position": [
+        -7.6,
+        0,
+        -1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 3.6
+      }
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "position": [
+        6.7,
+        0,
+        -3.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.8
+      }
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "position": [
+        7.7,
+        0,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 3.4
+      }
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "arbor",
+        "size": 1.05
+      },
+      "id": "garden-1",
+      "position": [
+        0,
+        0,
+        3.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lightdecor-2",
+      "type": "lightdecor",
+      "position": [
+        -1.05,
+        0,
+        0.7
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "stakes",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "lightdecor-3",
+      "type": "lightdecor",
+      "position": [
+        1.05,
+        0,
+        0.7
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "luminaries",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "topiaryball",
+        "size": 1
+      },
+      "id": "garden-2",
+      "position": [
+        -1,
+        0,
+        -2.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "topiaryball",
+        "size": 1
+      },
+      "id": "garden-3",
+      "position": [
+        1,
+        0,
+        -2.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "nativity",
+        "size": 1.25
+      },
+      "id": "garden-4",
+      "position": [
+        -3.3,
+        0,
+        -0.4
+      ],
+      "rotation": [
+        0,
+        28,
+        0
+      ]
+    },
+    {
+      "id": "lightdecor-4",
+      "type": "lightdecor",
+      "position": [
+        -4.9,
+        0,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "conetree",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "lightdecor-5",
+      "type": "lightdecor",
+      "position": [
+        -5.7,
+        0,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "polytree",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "lightdecor-6",
+      "type": "lightdecor",
+      "position": [
+        -2.5,
+        0,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "bush",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "position": [
+        2.5,
+        0.13,
+        3.3
+      ],
+      "rotation": [
+        0,
+        -35,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "rabbit",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.8,
+        "snow": false
+      }
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "gnome",
+        "size": 0.75
+      },
+      "id": "garden-5",
+      "position": [
+        -1.75,
+        0,
+        2.7
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ]
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "cocoacart",
+        "size": 1.05
+      },
+      "id": "garden-6",
+      "position": [
+        3.3,
+        0,
+        -0.7
+      ],
+      "rotation": [
+        0,
+        -24,
+        0
+      ]
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "barreltable",
+        "size": 1
+      },
+      "id": "garden-7",
+      "position": [
+        4.7,
+        0,
+        0.6
+      ],
+      "rotation": [
+        0,
+        -20,
+        0
+      ]
+    },
+    {
+      "id": "lightdecor-7",
+      "type": "lightdecor",
+      "position": [
+        5.5,
+        0,
+        -1.5
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "wiredeer",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "lightdecor-8",
+      "type": "lightdecor",
+      "position": [
+        2.4,
+        0,
+        -2.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "bush",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "yarddecor-2",
+      "type": "yarddecor",
+      "position": [
+        2.3,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "penguin",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "type": "garden",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "woodshed",
+        "size": 1.1
+      },
+      "id": "garden-8",
+      "position": [
+        5.2,
+        0,
+        -3
+      ],
+      "rotation": [
+        0,
+        -12,
+        0
+      ]
+    },
+    {
+      "id": "yarddecor-3",
+      "type": "yarddecor",
+      "position": [
+        -3.7,
+        0,
+        2.2
+      ],
+      "rotation": [
+        0,
+        15,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "baubles",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      }
+    },
+    {
+      "id": "yarddecor-4",
+      "type": "yarddecor",
+      "position": [
+        4,
+        0,
+        2
+      ],
+      "rotation": [
+        0,
+        -25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "owl",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.75,
+        "snow": false
+      }
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [
+        -3,
+        1.15,
+        0.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "kind": "point",
+        "color": "#ffb877",
+        "intensity": 5,
+        "distance": 3
+      }
+    }
+  ]
+}

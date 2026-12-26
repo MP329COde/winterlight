@@ -1,0 +1,39 @@
+{
+  "id": "epicea-d-argent",
+  "name": {
+    "fr": "Épicéa d’argent",
+    "en": "Silver spruce"
+  },
+  "species": "spruce",
+  "base": "pot",
+  "tiers": 23,
+  "droop": 0.2,
+  "shoot": 0.33,
+  "irregularity": 0.12,
+  "seed": 113,
+  "tint": [
+    0.4,
+    0.48,
+    0.5
+  ],
+  "branchDensity": 1.2,
+  "profile": [
+    0.126,
+    0.2171,
+    0.264,
+    0.2689,
+    0.2502,
+    0.2313,
+    0.2123,
+    0.1931,
+    0.1737,
+    0.154,
+    0.1341,
+    0.1138,
+    0.0931,
+    0.0718,
+    0.0499,
+    0.0267,
+    0.004
+  ]
+}

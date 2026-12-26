@@ -1,0 +1,26 @@
+/* Panneau de démarrage et lecteur vidéo sans 3D, posés sur l'aperçu. */
+.startup-panel {
+  position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .6rem; padding: 1.2rem; overflow: auto; text-align: center; background: #0b111c; color: #eef2f8;
+}
+.startup-panel h2 { margin: 0; font-size: 1.25rem; }
+.startup-panel p { margin: 0 0 .4rem; max-width: 34rem; opacity: .8; }
+.startup-choice {
+  display: flex; flex-direction: column; gap: .15rem; width: min(30rem, 100%); padding: .75rem 1rem;
+  border: 1px solid #ffffff33; border-radius: .7rem; background: #ffffff0d; color: inherit; cursor: pointer; font: inherit;
+}
+.startup-choice:hover, .startup-choice:focus-visible { border-color: #f0c66d; background: #f0c66d22; outline: 2px solid #f0c66d; }
+.startup-choice small { opacity: .75; }
+
+.video-mode { position: absolute; inset: 0; z-index: 1; background: #0b111c; }
+.video-mode video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-mode-note {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(28rem, 90%);
+  margin: 0; padding: .8rem 1rem; border-radius: .7rem; background: #000c; color: #fff; text-align: center;
+}
+.video-mode-actions { position: absolute; right: .8rem; top: 3.2rem; display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+
+.preview-loading {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 4; margin: 0;
+  padding: .55rem 1rem; border-radius: 2rem; background: #000b; color: #fff; pointer-events: none; white-space: nowrap;
+}

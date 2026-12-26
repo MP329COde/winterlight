@@ -1,0 +1,274 @@
+{
+  "id": "piece-parquet-mxz3qwnz",
+  "name": {
+    "fr": "Parquet"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -1.56,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -1.32,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -1.08,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -0.84,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -0.6,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -0.36,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        -0.12,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        0.12,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        0.36,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        0.6,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        0.84,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        1.08,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        1.32,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.236,
+        0.012,
+        12
+      ],
+      "position": [
+        1.56,
+        0.006,
+        0
+      ],
+      "color": "#efe6da",
+      "roughness": 0.42,
+      "metalness": 0,
+      "bevel": 0.002,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    }
+  ]
+}

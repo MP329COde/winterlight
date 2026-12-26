@@ -1,0 +1,38 @@
+{
+  "id": "cedre-de-l-atlas",
+  "name": {
+    "fr": "Cèdre bleu de l’Atlas",
+    "en": "Blue Atlas cedar"
+  },
+  "species": "cedar",
+  "base": "basket",
+  "tiers": 11,
+  "droop": 0.1,
+  "shoot": 0.55,
+  "irregularity": 0.33,
+  "seed": 106,
+  "tint": [
+    0.34,
+    0.44,
+    0.42
+  ],
+  "profile": [
+    0.1537,
+    0.2958,
+    0.2359,
+    0.2739,
+    0.4158,
+    0.3861,
+    0.2277,
+    0.2081,
+    0.2946,
+    0.2629,
+    0.1475,
+    0.1263,
+    0.1634,
+    0.128,
+    0.058,
+    0.0322,
+    0.004
+  ]
+}

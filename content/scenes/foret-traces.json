@@ -5,6 +5,8 @@
   "label": {
     "fr": "Forêt : traces dans la neige"
   },
+  "settings": {"skyMood": "night"},
+  "camera": {"position": [-0.5, 4.2, 7.5], "target": [0, 0, -1], "fov": 44},
   "elements": [
     {
       "id": "traces-cerf",

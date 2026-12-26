@@ -2,6 +2,7 @@
 // recommandée selon le matériel détecté, puis intégration au bureau.
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, LANGUAGE_NAMES, language } from './i18n.js';
 import { LANGUAGES, profiles } from './settings.js';
+import { PRIORITIES, planMachine } from './machine-plan.js';
 
 /** Estimation locale du matériel ; rien n'est transmis. */
 export async function detectHardware() {
@@ -41,11 +42,13 @@ export async function detectHardware() {
   return info;
 }
 
-export function recommendProfile(info) {
-  if (info.software) return 'minimal';
-  if (info.integrated) return info.cores >= 8 && info.pixels <= 5 ? 'balanced' : 'economy';
-  return info.cores >= 8 && info.refresh >= 100 ? 'ultra' : 'high';
-}
+// Ce que l'utilisateur veut privilégier (PRIORITIES, src/machine-plan.js) ; partagé avec Bureau et écrans.
+export const priorityChoices = [
+  ['quality', 'Le plus beau rendu', 'Tous les effets que la machine peut tenir'],
+  ['balanced', 'Équilibre', 'Beau et fluide sans pousser la machine'],
+  ['quiet', 'Silence', 'Charge réduite, ventilateurs au calme'],
+  ['battery', 'Autonomie', 'Le moins d’énergie possible']
+];
 
 const scenes = [
   ['fireplace', 'Cheminée d’hiver', 'Feu, bougies et sapin'],
@@ -66,20 +69,30 @@ function choices(items, selected, attribute, extra = () => '') {
   return `<div class="choice-grid" role="group">${items.map(([value, label, detail]) =>
     `<button type="button" class="choice" data-${attribute}="${value}" aria-pressed="${value === selected}"><strong>${t(label)}</strong><small>${t(detail)}</small>${extra(value)}</button>`).join('')}</div>`;
 }
+/** Phrase décrivant le plan : cadence et charge estimée du GPU. */
+export function planSummary(plan, measuring = false) {
+  if (!plan || measuring) return t('Analyse du matériel…');
+  if (plan.load == null) return t('Mesure impossible : réglage estimé d’après le matériel.');
+  return t('Estimation : {fps} i/s, processeur graphique occupé à environ {load} %.', { fps: plan.fps, load: Math.min(100, Math.round(plan.load * 100)) });
+}
+
 const toggle = (id, label, detail, checked, disabled = false) =>
   `<label class="setting-row"><span><strong>${t(label)}</strong><small>${t(detail)}</small></span><input id="${id}" type="checkbox" role="switch" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} /></label>`;
 
-export function startOnboarding({ settings, native, desktop, apply }) {
+export function startOnboarding({ settings, native, desktop, apply, measure = async () => null }) {
   document.querySelector('.onboarding')?.remove();
   const draft = {
     language: settings.language, theme: settings.theme, scene: ['fireplace', 'forest', 'tree', 'night', 'cabin'].includes(settings.scene) ? settings.scene : 'fireplace',
-    profile: settings.profile === 'custom' ? 'balanced' : settings.profile, wallpaper: !!settings.wallpaperEnabled,
+    // Niveau choisi à la main ; null : celui du plan calculé pour cette machine.
+    level: settings.onboarded && settings.profile !== 'custom' ? settings.profile : null,
+    priority: settings.priority, wallpaper: !!settings.wallpaperEnabled,
     autostart: !!desktop()?.autostart,
     // Première configuration : 10 min proposées ; ensuite, le choix existant (« Jamais » compris) est conservé.
     screensaverMinutes: settings.onboarded ? settings.screensaverMinutes : (native ? 10 : 0),
     batteryMode: settings.batteryMode, pauseOnHeat: settings.pauseOnHeat, pauseOnFullscreen: settings.pauseOnFullscreen
   };
-  let hardware = null;
+  let hardware = null, bench = null, measuring = true;
+  const plan = level => hardware ? planMachine(hardware, bench, draft.priority, level) : null;
   const steps = ['Bienvenue', 'Ambiance', 'Qualité', ...(native ? ['Bureau'] : []), 'Terminé'];
   let index = 0;
   const previousFocus = document.activeElement;
@@ -89,10 +102,11 @@ export function startOnboarding({ settings, native, desktop, apply }) {
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'onboarding-title');
   document.body.append(root);
-  detectHardware().then(info => {
-    hardware = info;
-    if (settings.profile === 'balanced' && !settings.onboarded) draft.profile = recommendProfile(info);
-    if (steps[index] === 'Qualité') render();
+  const refresh = () => { if (root.isConnected && steps[index] === 'Qualité') { read(); render(); } };
+  detectHardware().then(async info => {
+    hardware = info; refresh();
+    bench = await measure().catch(() => null);
+    measuring = false; refresh();
   });
 
   const views = {
@@ -106,12 +120,14 @@ export function startOnboarding({ settings, native, desktop, apply }) {
       <p class="intro">${t('Elle sert d’aperçu, de fond animé et d’écran de veille.')}</p>
       ${choices(scenes, draft.scene, 'scene')}`,
     Qualité: () => {
-      const recommended = hardware ? recommendProfile(hardware) : null;
+      const advised = plan()?.level, chosen = plan(draft.level);
       return `
       <p class="eyebrow">${t('PERFORMANCES')}</p><h2 id="onboarding-title">${t('Qualité graphique')}</h2>
-      <p class="intro">${t('Recommandation calculée sur cet appareil. Le profil règle la cadence, la résolution et les effets.')}</p>
-      ${choices(qualities, draft.profile, 'profile', value => `<span class="data">${profiles[value].fps} ${t('i/s')} · ${Math.round(profiles[value].scale * 100)} %</span>${value === recommended ? `<span class="recommended">${t('Recommandé')}</span>` : ''}`)}
-      <p class="hardware" data-i18n-skip>${hardware ? `${hardware.gpu || 'GPU ?'} · ${hardware.cores} ${t('cœurs')}${hardware.memory ? ` · ≥ ${hardware.memory} ${language() === 'fr' ? 'Gio' : 'GiB'}` : ''} · ${hardware.refresh} Hz` : t('Analyse du matériel…')}</p>`;
+      <p class="intro">${t('Choisissez ce qui compte le plus. Winterlight mesure cet appareil et règle le reste.')}</p>
+      ${choices(priorityChoices, draft.priority, 'priority')}
+      ${choices(qualities, draft.level ?? advised ?? 'balanced', 'profile', value => `<span class="data">${profiles[value].fps} ${t('i/s')} · ${Math.round(profiles[value].scale * 100)} %</span>${value === advised ? `<span class="recommended">${t('Recommandé')}</span>` : ''}`)}
+      <p class="hardware" aria-live="polite">${planSummary(chosen, measuring)}</p>
+      <p class="hardware" data-i18n-skip>${hardware ? `${hardware.gpu || 'GPU ?'} · ${hardware.cores} ${t('cœurs')}${hardware.memory ? ` · ≥ ${hardware.memory} ${language() === 'fr' ? 'Gio' : 'GiB'}` : ''} · ${hardware.refresh} Hz` : ''}</p>`;
     },
     Bureau: () => {
       const state = desktop();
@@ -153,7 +169,12 @@ export function startOnboarding({ settings, native, desktop, apply }) {
         <div class="onboarding__actions"><button type="button" class="button secondary" data-action="skip">${t(index === steps.length - 1 ? 'Fermer' : 'Passer')}</button>
           <div>${index > 0 ? `<button type="button" class="button secondary" data-action="back">${t('Retour')}</button>` : ''}<button type="button" class="button primary" data-action="next">${t(index === steps.length - 1 ? 'Commencer' : 'Continuer')}</button></div></div></div></div>`;
     root.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => { draft.scene = button.dataset.scene; render(); }));
-    root.querySelectorAll('[data-profile]').forEach(button => button.addEventListener('click', () => { draft.profile = button.dataset.profile; render(); }));
+    root.querySelectorAll('[data-profile]').forEach(button => button.addEventListener('click', () => { read(); draft.level = button.dataset.profile; render(); }));
+    root.querySelectorAll('[data-priority]').forEach(button => button.addEventListener('click', () => {
+      draft.priority = button.dataset.priority; draft.level = null;
+      draft.batteryMode = PRIORITIES[draft.priority].batteryMode; draft.pauseOnHeat = true;
+      render();
+    }));
     root.querySelector('#ob-language')?.addEventListener('change', event => {
       draft.language = event.target.value;
       const wanted = resolveLanguage(draft.language);
@@ -166,7 +187,9 @@ export function startOnboarding({ settings, native, desktop, apply }) {
     read();
     root.querySelector('[data-action="next"]')?.setAttribute('aria-busy', 'true');
     await apply({
-      onboarded: true, language: draft.language, theme: draft.theme, scene: draft.scene, profile: draft.profile, ...profiles[draft.profile],
+      onboarded: true, language: draft.language, theme: draft.theme, scene: draft.scene,
+      // Le plan est un point de départ : la cadence mesurée l'allège ensuite si la machine ne suit pas.
+      ...(plan(draft.level)?.settings ?? { priority: draft.priority, profile: draft.level ?? 'balanced', ...profiles[draft.level ?? 'balanced'], automatic: true }),
       batteryMode: draft.batteryMode, pauseOnHeat: draft.pauseOnHeat, pauseOnFullscreen: draft.pauseOnFullscreen,
       screensaverMinutes: draft.screensaverMinutes, wallpaperEnabled: draft.wallpaper
     }, native ? { wallpaper: draft.wallpaper, autostart: draft.autostart } : {});

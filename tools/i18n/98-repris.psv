@@ -1,0 +1,167 @@
+Guirlande lumineuse tendue en festons, avec ou sans branches de sapin.|Light garland strung in swags, with or without fir branches.|Guirnalda de luces tensada en festones, con o sin ramas de abeto.|Lichterkette in Girlanden gespannt, mit oder ohne Tannenzweige.|Ghirlanda luminosa tesa a festoni, con o senza rami di abete.|Guirlanda de luzes esticada em festões, com ou sem ramos de pinheiro.|以花彩形式悬挂的灯串，可带或不带冷杉枝。|モミの枝の有無を選べる、フェストーン状に張られた電飾の花綱。
+Retombée (m)|Droop (m)|Caída (m)|Durchhang (m)|Caduta (m)|Queda (m)|垂落长度（米）|垂れ下がり（m）
+Festons|Swags|Festones|Girlanden|Festoni|Festões|花彩|フェストーン
+Tracé|Path|Trazado|Linienführung|Tracciato|Traçado|路径|経路
+Feuillage|Foliage|Follaje|Laub|Fogliame|Folhagem|枝叶|葉・枝
+Essence du feuillage|Foliage species|Especie del follaje|Laubart|Essenza del fogliame|Espécie da folhagem|枝叶树种|葉の樹種
+Épaisseur du feuillage|Foliage thickness|Grosor del follaje|Laubdichte|Spessore del fogliame|Espessura da folhagem|枝叶厚度|葉の厚み
+Taille des rameaux|Branch size|Tamaño de las ramas|Zweiggröße|Dimensione dei rametti|Tamanho dos ramos|枝条长度|小枝の大きさ
+Abondance des décors|Ornament amount|Abundancia de adornos|Fülle der Dekorationen|Abbondanza delle decorazioni|Abundância dos enfeites|装饰数量|飾りの量
+Taille des décors|Ornament size|Tamaño de los adornos|Größe der Dekorationen|Dimensione delle decorazioni|Tamanho dos enfeites|装饰尺寸|飾りの大きさ
+Couleurs des décors|Ornament colors|Colores de los adornos|Farben der Dekorationen|Colori delle decorazioni|Cores dos enfeites|装饰颜色|飾りの色
+Suite de couleurs|Color sequence|Secuencia de colores|Farbfolge|Sequenza di colori|Sequência de cores|颜色序列|色の並び
+Taille des ampoules|Bulb size|Tamaño de las bombillas|Größe der Glühbirnen|Dimensione delle lampadine|Tamanho das lâmpadas|灯泡尺寸|電球の大きさ
+Éclat des ampoules|Bulb brightness|Brillo de las bombillas|Helligkeit der Glühbirnen|Luminosità delle lampadine|Brilho das lâmpadas|灯泡亮度|電球の明るさ
+Halo|Halo|Halo|Halo|Alone|Halo|光晕|ハロー
+Pendants (m)|Drops (m)|Colgantes (m)|Anhänger (m)|Pendenti (m)|Pendentes (m)|垂挂长度（米）|垂れ飾り（m）
+Douilles|Sockets|Casquillos|Fassungen|Portalampade|Soquetes|灯座|ソケット
+Fil|Wire|Cable|Kabel|Filo|Fio|电线|ワイヤー
+Couleur du fil|Wire color|Color del cable|Kabelfarbe|Colore del filo|Cor do fio|电线颜色|ワイヤーの色
+Épaisseur du fil|Wire thickness|Grosor del cable|Kabelstärke|Spessore del filo|Espessura do fio|电线粗细|ワイヤーの太さ
+Distance entre les deux extrémités.|Distance between the two ends.|Distancia entre los dos extremos.|Abstand zwischen den beiden Enden.|Distanza tra le due estremità.|Distância entre as duas extremidades.|两端之间的距离。|両端の間の距離。
+Creux de chaque feston.|Sag of each swag.|Hondura de cada festón.|Durchhang jeder Girlande.|Incavo di ogni festone.|Profundidade de cada festão.|每个花彩的下垂深度。|各フェストーンのたわみ。
+Nombre de festons.|Number of swags.|Número de festones.|Anzahl der Girlanden.|Numero di festoni.|Número de festões.|花彩数量。|フェストーンの数。
+Densité des ampoules.|Bulb density.|Densidad de las bombillas.|Dichte der Glühbirnen.|Densità delle lampadine.|Densidade das lâmpadas.|灯泡密度。|電球の密度。
+Utilisée avec la teinte « Couleur libre ».|Used with the "Free color" tint.|Se usa con el tono «Color libre».|Wird mit dem Farbton „Freie Farbe“ verwendet.|Usata con la tinta « Colore libero ».|Usada com o tom « Cor livre ».|与「自由颜色」色调配合使用。|「自由な色」の色合いと併用します。
+Vitesse du clignotement.|Blink speed.|Velocidad del parpadeo.|Geschwindigkeit des Blinkens.|Velocità del lampeggio.|Velocidade do pisca-pisca.|闪烁速度。|点滅の速さ。
+Points d’accroche, relatifs à la position ; vide : guirlande droite.|Attachment points, relative to position; empty: straight garland.|Puntos de anclaje, relativos a la posición; vacío: guirnalda recta.|Befestigungspunkte, relativ zur Position; leer: gerade Girlande.|Punti di aggancio, relativi alla posizione; vuoto: ghirlanda dritta.|Pontos de fixação, relativos à posição; vazio: guirlanda reta.|悬挂点，相对于位置；留空：直线灯串。|取り付け点（位置に対する相対値）。空欄の場合は直線の電飾になります。
+Forme, couleur et clignotement propres à chaque morceau du tracé.|Shape, color and blinking specific to each segment of the path.|Forma, color y parpadeo propios de cada tramo del trazado.|Form, Farbe und Blinken jedes Abschnitts der Linienführung.|Forma, colore e lampeggio propri di ogni tratto del tracciato.|Forma, cor e pisca-pisca próprios de cada trecho do traçado.|路径每一段各自的形状、颜色和闪烁。|経路の各区間ごとの形、色、点滅。
+Habille le fil de branches.|Dresses the wire with branches.|Viste el cable con ramas.|Umwickelt das Kabel mit Zweigen.|Riveste il filo con rami.|Reveste o fio com ramos.|用枝条包裹电线。|ワイヤーを枝で覆います。
+Sapin, épicéa, pin, cèdre, houx, lierre, gui, eucalyptus…|Fir, spruce, pine, cedar, holly, ivy, mistletoe, eucalyptus…|Abeto, picea, pino, cedro, acebo, hiedra, muérdago, eucalipto…|Tanne, Fichte, Kiefer, Zeder, Stechpalme, Efeu, Mistel, Eukalyptus…|Abete, abete rosso, pino, cedro, agrifoglio, edera, vischio, eucalipto…|Pinheiro, espruce, pinho, cedro, azevinho, hera, visco, eucalipto…|冷杉、云杉、松树、雪松、冬青、常春藤、槲寄生、桉树……|モミ、トウヒ、松、ヒマラヤスギ、ヒイラギ、ツタ、ヤドリギ、ユーカリなど。
+Densité des rameaux.|Branch density.|Densidad de las ramas.|Dichte der Zweige.|Densità dei rametti.|Densidade dos ramos.|枝条密度。|小枝の密度。
+Longueur de chaque rameau.|Length of each branch.|Longitud de cada rama.|Länge jedes Zweigs.|Lunghezza di ogni ramoscello.|Comprimento de cada ramo.|每根枝条的长度。|各小枝の長さ。
+Colore les feuilles (blanc : couleurs naturelles).|Colors the leaves (white: natural colors).|Colorea las hojas (blanco: colores naturales).|Färbt die Blätter (weiß: natürliche Farben).|Colora le foglie (bianco: colori naturali).|Colore as folhas (branco: cores naturais).|为叶片上色（白色：自然色）。|葉に色を付けます（白：自然な色）。
+Part des rameaux blanchis.|Share of whitened branches.|Proporción de ramas blanqueadas.|Anteil der gebleichten Zweige.|Quota dei rametti imbiancati.|Proporção de ramos branqueados.|漂白枝条的比例。|白く塗られた小枝の割合。
+Boules, nœuds, ruban, pommes de pin, baies, agrumes, cloches, étoiles…|Baubles, bows, ribbon, pine cones, berries, citrus, bells, stars…|Bolas, lazos, cinta, piñas, bayas, cítricos, campanas, estrellas…|Kugeln, Schleifen, Band, Tannenzapfen, Beeren, Zitrusfrüchte, Glocken, Sterne…|Palline, fiocchi, nastro, pigne, bacche, agrumi, campanelle, stelle…|Bolas, laços, fita, pinhas, bagas, citrinos, sinos, estrelas…|彩球、蝴蝶结、缎带、松果、浆果、柑橘、铃铛、星星……|玉、リボン結び、リボン、松ぼっくり、ベリー、柑橘類、ベル、星など。
+Nombre de décors par mètre.|Number of ornaments per meter.|Número de adornos por metro.|Anzahl der Dekorationen pro Meter.|Numero di decorazioni al metro.|Número de enfeites por metro.|每米装饰数量。|1メートルあたりの飾りの数。
+Taille de chaque décor.|Size of each ornament.|Tamaño de cada adorno.|Größe jeder Dekoration.|Dimensione di ogni decorazione.|Tamanho de cada enfeite.|每个装饰的尺寸。|各飾りの大きさ。
+Boules, nœuds, ruban, fleurs et perles ; vide : teintes traditionnelles.|Baubles, bows, ribbon, flowers and beads; empty: traditional shades.|Bolas, lazos, cinta, flores y perlas; vacío: tonos tradicionales.|Kugeln, Schleifen, Band, Blumen und Perlen; leer: traditionelle Töne.|Palline, fiocchi, nastro, fiori e perle; vuoto: tinte tradizionali.|Bolas, laços, fita, flores e pérolas; vazio: tons tradicionais.|彩球、蝴蝶结、缎带、花朵和珠子；留空：传统色调。|玉、リボン結び、リボン、花、真珠など。空欄の場合は伝統的な色合いになります。
+Décochez pour une guirlande purement végétale.|Uncheck for a purely plant-based garland.|Desmarque para una guirnalda puramente vegetal.|Abwählen für eine rein pflanzliche Girlande.|Deselezionare per una ghirlanda solo vegetale.|Desmarque para uma guirlanda puramente vegetal.|取消勾选则为纯植物花环。|外すと、植物のみの花綱になります。
+Avec « Couleur libre » : les ampoules suivent cet ordre.|With "Free color": the bulbs follow this order.|Con «Color libre»: las bombillas siguen este orden.|Mit „Freie Farbe“: die Glühbirnen folgen dieser Reihenfolge.|Con « Colore libero »: le lampadine seguono questo ordine.|Com « Cor livre »: as lâmpadas seguem esta ordem.|配合「自由颜色」：灯泡按此顺序排列。|「自由な色」使用時：電球はこの順番で色が変わります。
+Grosseur des ampoules.|Bulb size.|Tamaño de las bombillas.|Größe der Glühbirnen.|Dimensione delle lampadine.|Tamanho das lâmpadas.|灯泡大小。|電球の大きさ。
+Puissance de la lumière.|Light strength.|Potencia de la luz.|Lichtstärke.|Intensità della luce.|Potência da luz.|光照强度。|光の強さ。
+Voile de lumière autour des ampoules.|Light haze around the bulbs.|Velo de luz alrededor de las bombillas.|Lichtschleier um die Glühbirnen.|Alone di luce intorno alle lampadine.|Véu de luz em volta das lâmpadas.|灯泡周围的光晕。|電球の周りの光のにじみ。
+Fils qui laissent pendre les ampoules.|Wires that let the bulbs hang.|Cables que dejan colgar las bombillas.|Fäden, an denen die Glühbirnen hängen.|Fili che lasciano pendere le lampadine.|Fios que deixam as lâmpadas pendurar.|让灯泡垂挂下来的细线。|電球を吊り下げるワイヤー。
+Culot de chaque ampoule.|Base of each bulb.|Casquillo de cada bombilla.|Sockel jeder Glühbirne.|Attacco di ogni lampadina.|Base de cada lâmpada.|每个灯泡的灯头。|各電球の口金。
+Simple, torsadé, corde ou invisible.|Single, twisted, rope or invisible.|Simple, trenzado, cuerda o invisible.|Einfach, gedreht, Seil oder unsichtbar.|Semplice, ritorto, a corda o invisibile.|Simples, torcido, corda ou invisível.|单股、绞合、绳索或隐形。|単線、より線、ロープ、または見えない状態。
+Teinte du câble et des douilles.|Tint of the cable and sockets.|Tono del cable y de los casquillos.|Farbe des Kabels und der Fassungen.|Tinta del cavo e dei portalampada.|Tom do cabo e dos soquetes.|电缆和灯座的色调。|ケーブルとソケットの色合い。
+Grosseur du câble.|Cable thickness.|Grosor del cable.|Dicke des Kabels.|Spessore del cavo.|Espessura do cabo.|电缆粗细。|ケーブルの太さ。
+Perle|Pearl|Perla|Perle|Perla|Pérola|珠子|真珠
+Flocon|Snowflake|Copo|Flocke|Fiocco|Floco|雪花|雪の結晶
+Lanternon|Lantern|Farolillo|Laterne|Lanterna|Lanterna|灯笼|ランタン
+Pomme de pin|Pine cone|Piña|Tannenzapfen|Pigna|Pinha|松果|松ぼっくり
+Mélange|Mix|Mezcla|Mischung|Mix|Mistura|混合|ミックス
+Lierre|Ivy|Hiedra|Efeu|Edera|Hera|常春藤|ツタ
+Gui|Mistletoe|Muérdago|Mistel|Vischio|Visco|槲寄生|ヤドリギ
+Eucalyptus|Eucalyptus|Eucalipto|Eukalyptus|Eucalipto|Eucalipto|桉树|ユーカリ
+Olivier|Olive|Olivo|Olivenzweig|Olivo|Oliveira|橄榄树|オリーブ
+Laurier|Laurel|Laurel|Lorbeer|Alloro|Louro|月桂|月桂樹
+Magnolia|Magnolia|Magnolia|Magnolie|Magnolia|Magnólia|木兰|モクレン
+Buis|Boxwood|Boj|Buchsbaum|Bosso|Buxo|黄杨|ツゲ
+Boules|Baubles|Bolas|Kugeln|Palline|Bolas|彩球|玉
+Nœuds|Bows|Lazos|Schleifen|Fiocchi|Laços|蝴蝶结|リボン結び
+Ruban enroulé|Wrapped ribbon|Cinta enrollada|Gewickeltes Band|Nastro arrotolato|Fita enrolada|卷曲缎带|巻きリボン
+Pommes de pin|Pine cones|Piñas|Tannenzapfen|Pigne|Pinhas|松果|松ぼっくり
+Baies|Berries|Bayas|Beeren|Bacche|Bagas|浆果|ベリー
+Tranches d’orange|Orange slices|Rodajas de naranja|Orangenscheiben|Fette d’arancia|Fatias de laranja|橙子片|オレンジのスライス
+Cannelle|Cinnamon|Canela|Zimt|Cannella|Canela|肉桂|シナモン
+Cloches|Bells|Campanas|Glocken|Campanelle|Sinos|铃铛|ベル
+Étoiles de paille|Straw stars|Estrellas de paja|Strohsterne|Stelle di paglia|Estrelas de palha|草编星星|わらの星
+Sucres d’orge|Lollipops|Caramelos de menta|Zuckerstangen|Caramelle d’orzo|Pirulitos|棒棒糖|キャンディケイン
+Pains d’épices|Gingerbread|Galletas de jengibre|Lebkuchen|Pan di zenzero|Pães de mel|姜饼|ジンジャーブレッド
+Poinsettias|Poinsettias|Flores de Pascua|Weihnachtssterne|Stelle di Natale|Bico-de-papagaio|一品红|ポインセチア
+Perles|Beads|Perlas|Perlen|Perline|Pérolas|珠子|真珠
+Fil simple|Single wire|Cable simple|Einfacher Draht|Filo semplice|Fio simples|单股电线|単線
+Fil torsadé|Twisted wire|Cable trenzado|Gedrehter Draht|Filo ritorto|Fio torcido|绞合电线|より線
+Corde|Rope|Cuerda|Seil|Corda|Corda|绳索|ロープ
+Sans fil|No wire|Sin cable|Kabellos|Senza filo|Sem fio|无电线|ワイヤーなし
+Couronne de Noël à accrocher à une porte, un mur ou une cheminée.|Christmas wreath to hang on a door, a wall or a fireplace.|Corona navideña para colgar de una puerta, una pared o una chimenea.|Weihnachtskranz zum Aufhängen an Tür, Wand oder Kamin.|Corona di Natale da appendere a una porta, a un muro o a un camino.|Coroa de Natal para pendurar numa porta, parede ou lareira.|圣诞花环，可挂在门、墙或壁炉上。|ドア、壁、暖炉に掛けるクリスマスリース。
+Style|Style|Estilo|Stil|Stile|Estilo|风格|スタイル
+Ornements d’origine|Original ornaments|Adornos originales|Originalschmuck|Decorazioni originali|Enfeites de origem|原始装饰|元の飾り
+Diamètre (m)|Diameter (m)|Diámetro (m)|Durchmesser (m)|Diametro (m)|Diâmetro (m)|直径（米）|直径（m）
+Couleur du nœud|Bow color|Color del lazo|Schleifenfarbe|Colore del nodo|Cor do laço|蝴蝶结颜色|リボン結びの色
+Feuillage et ornements de la couronne.|Foliage and ornaments of the wreath.|Follaje y adornos de la corona.|Laub und Schmuck des Kranzes.|Fogliame e decorazioni della chioma.|Folhagem e enfeites da coroa.|花环的枝叶和装饰。|リースの葉と飾り。
+Ajoutés à la couronne : nœuds, ruban, agrumes, cloches, étoiles…|Added to the wreath: bows, ribbon, citrus, bells, stars…|Añadidos a la corona: lazos, cinta, cítricos, campanas, estrellas…|Zum Kranz hinzugefügt: Schleifen, Band, Zitrusfrüchte, Glocken, Sterne…|Aggiunti alla chioma: nodi, nastro, agrumi, campanelle, stelle…|Acrescentados à coroa: laços, fita, citrinos, sinos, estrelas…|添加到花环上：蝴蝶结、缎带、柑橘、铃铛、星星……|リースに追加する飾り：リボン結び、リボン、柑橘類、ベル、星など。
+Boules ou baies et pommes de pin du style.|Baubles or berries and pine cones of the style.|Bolas o bayas y piñas del estilo.|Kugeln oder Beeren und Tannenzapfen des Stils.|Palline o bacche e pigne dello stile.|Bolas ou bagas e pinhas do estilo.|该风格的彩球、浆果和松果。|スタイルの玉、ベリー、松ぼっくり。
+Diamètre de la couronne, en mètres.|Diameter of the wreath, in meters.|Diámetro de la corona, en metros.|Durchmesser des Kranzes in Metern.|Diametro della chioma, in metri.|Diâmetro da coroa, em metros.|花环直径，单位为米。|リースの直径（メートル）。
+Grand nœud en bas de la couronne.|Large bow at the bottom of the wreath.|Lazo grande en la parte inferior de la corona.|Große Schleife am unteren Rand des Kranzes.|Grande nodo in fondo alla chioma.|Grande laço na base da coroa.|花环底部的大蝴蝶结。|リース下部の大きなリボン結び。
+Teinte du ruban.|Ribbon tint.|Tono de la cinta.|Farbton des Bands.|Tonalità del nastro.|Tom da fita.|缎带的色调。|リボンの色合い。
+Petites ampoules dans le feuillage.|Small bulbs in the foliage.|Bombillas pequeñas en el follaje.|Kleine Glühbirnen im Laub.|Piccole lampadine nel fogliame.|Pequenas lâmpadas na folhagem.|枝叶中的小灯泡。|葉の中の小さな電球。
+Sapin et boules|Fir and baubles|Abeto y bolas|Tanne und Kugeln|Abete e palline|Pinheiro e bolas|冷杉与彩球|モミと玉
+Baies de houx|Holly berries|Bayas de acebo|Stechpalmenbeeren|Bacche di agrifoglio|Bagas de azevinho|冬青浆果|ヒイラギのベリー
+Dorée|Golden|Dorada|Golden|Dorata|Dourada|金色|金色
+Tradition rouge et or|Red and gold tradition|Tradición roja y dorada|Rot-goldene Tradition|Tradizione rosso e oro|Tradição vermelha e dourada|红金传统|赤と金の伝統
+Rustique aux agrumes|Rustic with citrus|Rústica con cítricos|Rustikal mit Zitrusfrüchten|Rustico agli agrumi|Rústica com citrinos|乡村柑橘|柑橘のカントリー風
+Nordique givré|Frosted Nordic|Nórdica escarchada|Nordisch frostig|Nordico brinato|Nórdica gelada|北欧霜冻|霜に覆われた北欧風
+Eucalyptus et perles|Eucalyptus and pearls|Eucalipto y perlas|Eukalyptus und Perlen|Eucalipto e perle|Eucalipto e pérolas|桉树与珠子|ユーカリと真珠
+Houx de Noël|Christmas holly|Acebo navideño|Weihnachtsstechpalme|Agrifoglio di Natale|Azevinho de Natal|圣诞冬青|クリスマスのヒイラギ
+Lierre aux étoiles|Ivy with stars|Hiedra con estrellas|Efeu mit Sternen|Edera alle stelle|Hera com estrelas|星星常春藤|星のツタ
+Gui et rubans|Mistletoe and ribbons|Muérdago y cintas|Mistel und Bänder|Vischio e nastri|Visco e fitas|槲寄生与缎带|ヤドリギとリボン
+Blanc d’hiver|Winter white|Blanco invernal|Winterweiß|Bianco d’inverno|Branco de inverno|冬日白|冬の白
+Gourmande|Gourmet|Golosa|Genießerisch|Golosa|Guloseima|甜点风|お菓子風
+Carillon|Chime|Carillón|Glockenspiel|Carillon|Carrilhão|风铃|カリヨン
+Ampoules rétro|Retro bulbs|Bombillas retro|Retro-Glühbirnen|Lampadine retrò|Lâmpadas retrô|复古灯泡|レトロ電球
+Fil de cuivre|Copper wire|Cable de cobre|Kupferdraht|Filo di rame|Fio de cobre|铜丝|銅線
+Guinguette|Guinguette|Verbena|Gartenlokal|Guinguette|Guinguette|露天酒馆|ゲンゲット風
+Glaces|Ice|Helados|Eis|Gelati|Gelo|冰雪|アイスクリーム
+Pluie d’étoiles|Star shower|Lluvia de estrellas|Sternenregen|Pioggia di stelle|Chuva de estrelas|星雨|星の雨
+Cœurs|Hearts|Corazones|Herzen|Cuori|Corações|爱心|ハート
+Sapin naturel|Natural fir|Abeto natural|Echte Tanne|Abete naturale|Pinheiro natural|天然冷杉|天然のモミ
+Couleur {n}|Color {n}|Color {n}|Farbe {n}|Colore {n}|Cor {n}|颜色 {n}|色 {n}
+Ajouter une couleur|Add a color|Añadir un color|Farbe hinzufügen|Aggiungi un colore|Adicionar uma cor|添加颜色|色を追加
+Retirer la dernière couleur|Remove the last color|Quitar el último color|Letzte Farbe entfernen|Rimuovi l’ultimo colore|Remover a última cor|移除最后一种颜色|最後の色を削除
+Cette scène a atteint son nombre maximal d’ajouts.|This scene has reached its maximum number of additions.|Esta escena ha alcanzado su número máximo de adiciones.|Diese Szene hat ihre maximale Anzahl an Ergänzungen erreicht.|Questa scena ha raggiunto il numero massimo di aggiunte.|Esta cena atingiu o número máximo de adições.|此场景已达到最大添加数量。|このシーンは追加できる上限数に達しました。
+Ajouté|Added|Añadido|Hinzugefügt|Aggiunto|Adicionado|已添加|追加済み
+Modifié|Modified|Modificado|Geändert|Modificato|Alterado|已修改|変更済み
+Masqué|Hidden|Oculto|Ausgeblendet|Nascosto|Oculto|已隐藏|非表示
+Cette scène n’a pas encore d’élément réglable : ajoutez-en un.|This scene has no adjustable element yet: add one.|Esta escena aún no tiene ningún elemento ajustable: añada uno.|Diese Szene hat noch kein einstellbares Element: Fügen Sie eines hinzu.|Questa scena non ha ancora elementi regolabili: aggiungine uno.|Esta cena ainda não tem elemento ajustável: adicione um.|此场景还没有可调整的元素：请添加一个。|このシーンにはまだ調整できる要素がありません。要素を追加してください。
+Choisissez un élément dans la liste, ou cliquez « Choisir dans l’aperçu ».|Choose an element from the list, or click "Pick in preview".|Elija un elemento de la lista o haga clic en «Elegir en la vista previa».|Wählen Sie ein Element aus der Liste oder klicken Sie auf „In der Vorschau wählen“.|Scegli un elemento dall’elenco, oppure clicca «Scegli dall’anteprima».|Escolha um elemento da lista, ou clique em « Escolher na pré-visualização ».|从列表中选择一个元素，或点击「在预览中选择」。|リストから要素を選ぶか、「プレビューから選ぶ」をクリックしてください。
+Affiché|Shown|Visible|Angezeigt|Visibile|Exibido|已显示|表示
+Préréglages|Presets|Ajustes predefinidos|Voreinstellungen|Predefiniti|Predefinições|预设|プリセット
+Place et taille|Placement and size|Posición y tamaño|Position und Größe|Posizione e dimensione|Posição e tamanho|位置与大小|位置と大きさ
+Appliquer ce style à toutes les guirlandes|Apply this style to all garlands|Aplicar este estilo a todas las guirnaldas|Diesen Stil auf alle Girlanden anwenden|Applica questo stile a tutte le ghirlande|Aplicar este estilo a todas as guirlandas|将此风格应用于所有灯串|このスタイルをすべての電飾に適用
+Valeurs d’origine|Original values|Valores originales|Ursprungswerte|Valori originali|Valores originais|原始值|元の値
+Guirlande simple|Simple garland|Guirnalda sencilla|Einfache Girlande|Ghirlanda semplice|Guirlanda simples|简单灯串|シンプルな電飾
+Posez au moins deux points.|Place at least two points.|Coloque al menos dos puntos.|Setzen Sie mindestens zwei Punkte.|Posiziona almeno due punti.|Coloque pelo menos dois pontos.|至少放置两个点。|少なくとも2つの点を置いてください。
+Guirlande posée : réglez-la ci-dessous.|Garland placed: adjust it below.|Guirnalda colocada: ajústela abajo.|Girlande gesetzt: stellen Sie sie unten ein.|Ghirlanda posata: regolala qui sotto.|Guirlanda colocada: ajuste-a abaixo.|灯串已放置：请在下方调整。|電飾を配置しました。下で調整してください。
+Rien à cet endroit : visez un objet.|Nothing here: aim at an object.|Nada en este punto: apunte a un objeto.|Hier ist nichts: zielen Sie auf ein Objekt.|Niente in questo punto: punta su un oggetto.|Nada aqui: mire num objeto.|此处没有内容：请瞄准一个物体。|この場所には何もありません。物体を狙ってください。
+Cet objet ne se règle pas.|This object cannot be adjusted.|Este objeto no se puede ajustar.|Dieses Objekt lässt sich nicht einstellen.|Questo oggetto non si regola.|Este objeto não se ajusta.|此物体无法调整。|このオブジェクトは調整できません。
+{count} point(s) posé(s). « Terminer » pour créer la guirlande.|{count} point(s) placed. "Finish" to create the garland.|{count} punto(s) colocado(s). «Terminar» para crear la guirnalda.|{count} Punkt(e) gesetzt. „Fertig“, um die Girlande zu erstellen.|{count} punto/i posizionato/i. «Termina» per creare la ghirlanda.|{count} ponto(s) colocado(s). « Concluir » para criar a guirlanda.|已放置 {count} 个点。点击「完成」以创建灯串。|{count} 点を配置しました。「完了」で電飾を作成します。
+Décor d’origine rétabli pour cette scène.|Original decor restored for this scene.|Decoración original restaurada para esta escena.|Ursprüngliche Dekoration für diese Szene wiederhergestellt.|Decorazione originale ripristinata per questa scena.|Decoração original restaurada para esta cena.|已为此场景恢复原始装饰。|このシーンの元の飾りを復元しました。
+Style appliqué à toutes les guirlandes de la scène.|Style applied to all garlands in the scene.|Estilo aplicado a todas las guirnaldas de la escena.|Stil auf alle Girlanden der Szene angewendet.|Stile applicato a tutte le ghirlande della scena.|Estilo aplicado a todas as guirlandas da cena.|已将风格应用于场景中的所有灯串。|シーン内のすべての電飾にスタイルを適用しました。
+Orientation (°)|Orientation (°)|Orientación (°)|Ausrichtung (°)|Orientamento (°)|Orientação (°)|方向（°）|向き（°）
+Préréglage de guirlande|Garland preset|Ajuste predefinido de guirnalda|Girlanden-Voreinstellung|Preset di ghirlanda|Predefinição de guirlanda|灯串预设|電飾のプリセット
+Choisissez d’abord l’objet à décorer.|First choose the object to decorate.|Primero elija el objeto que decorar.|Wählen Sie zuerst das zu dekorierende Objekt.|Scegli prima l’oggetto da decorare.|Escolha primeiro o objeto a decorar.|请先选择要装饰的物体。|まず飾るオブジェクトを選んでください。
+Guirlande posée : ajustez ses points à la souris.|Garland placed: adjust its points with the mouse.|Guirnalda colocada: ajuste sus puntos con el ratón.|Girlande gesetzt: passen Sie ihre Punkte mit der Maus an.|Ghirlanda posata: regola i suoi punti con il mouse.|Guirlanda colocada: ajuste os pontos com o rato.|灯串已放置：用鼠标调整其点位。|電飾を配置しました。マウスで取り付け点を調整してください。
+Pose automatique|Automatic placement|Colocación automática|Automatisches Setzen|Posa automatica|Colocação automática|自动放置|自動配置
+Poser automatiquement|Place automatically|Colocar automáticamente|Automatisch setzen|Posa automaticamente|Colocar automaticamente|自动放置|自動で配置
+Nombre de couleurs|Number of colors|Número de colores|Anzahl der Farben|Numero di colori|Número de cores|颜色数量|色の数
+Cliquez les points d’accroche dans l’aperçu, puis « Terminer ». Échap pour annuler.|Click the attachment points in the preview, then "Finish". Esc to cancel.|Haga clic en los puntos de anclaje en la vista previa y luego en «Terminar». Esc para cancelar.|Klicken Sie die Befestigungspunkte in der Vorschau an, dann „Fertig“. Esc zum Abbrechen.|Clicca i punti di aggancio nell’anteprima, poi «Termina». Esc per annullare.|Clique nos pontos de fixação na pré-visualização e depois em « Concluir ». Esc para cancelar.|在预览中点击悬挂点，然后点击「完成」。按 Esc 取消。|プレビューで取り付け点をクリックし、「完了」を押してください。Escで取り消します。
+Cliquez l’objet à régler. Échap pour annuler.|Click the object to adjust. Esc to cancel.|Haga clic en el objeto que ajustar. Esc para cancelar.|Klicken Sie das einzustellende Objekt an. Esc zum Abbrechen.|Clicca l’oggetto da regolare. Esc per annullare.|Clique no objeto a ajustar. Esc para cancelar.|点击要调整的物体。按 Esc 取消。|調整するオブジェクトをクリックしてください。Escで取り消します。
+Gauche – droite|Left – right|Izquierda – derecha|Links – rechts|Sinistra – destra|Esquerda – direita|左 – 右|左 – 右
+Bas – haut|Bottom – top|Abajo – arriba|Unten – oben|Basso – alto|Baixo – cima|下 – 上|下 – 上
+Fond – avant|Back – front|Fondo – delante|Hintergrund – vorne|Fondo – avanti|Fundo – frente|后 – 前|奥 – 手前
+Tour du plafond|Around the ceiling|Contorno del techo|Rund um die Decke|Giro del soffitto|Contorno do teto|天花板一周|天井の周り
+Sur le dessus|On top|Por encima|Oben drauf|Sopra|Por cima|顶部|上面に
+En spirale autour|Spiraling around|En espiral alrededor|Spiralförmig herum|A spirale intorno|Em espiral à volta|环绕螺旋|らせん状に巻き付ける
+Le long d’une pente|Along a slope|A lo largo de una pendiente|Entlang einer Schräge|Lungo una pendenza|Ao longo de um declive|沿斜坡|傾斜に沿って
+VOTRE DÉCOR|YOUR DECOR|SU DECORACIÓN|IHRE DEKORATION|IL TUO AMBIENTE|A SUA DECORAÇÃO|你的装饰|あなたの飾り
+Décor et guirlandes|Decor and garlands|Decoración y guirnaldas|Dekoration und Girlanden|Decorazioni e ghirlande|Decoração e guirlandas|装饰与灯串|飾りと電飾
+Réglez chaque élément de la scène, tracez vos guirlandes, ajoutez ou recolorez ce que vous voulez.|Adjust each element of the scene, draw your garlands, add or recolor whatever you like.|Ajuste cada elemento de la escena, trace sus guirnaldas y añada o recoloree lo que quiera.|Stellen Sie jedes Element der Szene ein, zeichnen Sie Ihre Girlanden und fügen Sie hinzu oder färben Sie neu, was Sie möchten.|Regola ogni elemento della scena, traccia le tue ghirlande, aggiungi o ricolora ciò che vuoi.|Ajuste cada elemento da cena, trace as suas guirlandas, adicione ou recolora o que quiser.|调整场景中的每个元素，绘制你的灯串，并按需添加或重新上色。|シーンの各要素を調整し、電飾の経路を描き、好きなものを追加または色を変更できます。
+Tracer dans l’aperçu|Draw in preview|Trazar en la vista previa|In der Vorschau zeichnen|Traccia nell’anteprima|Traçar na pré-visualização|在预览中绘制|プレビューで経路を描く
+Type d’élément|Element type|Tipo de elemento|Elementtyp|Tipo di elemento|Tipo de elemento|元素类型|要素の種類
+Poser dans l’aperçu|Place in preview|Colocar en la vista previa|In der Vorschau setzen|Posiziona nell’anteprima|Colocar na pré-visualização|在预览中放置|プレビューで配置
+Choisir dans l’aperçu|Pick in preview|Elegir en la vista previa|In der Vorschau wählen|Scegli nell’anteprima|Escolher na pré-visualização|在预览中选择|プレビューから選ぶ
+Objets du décor modifiés|Modified decor objects|Objetos de la decoración modificados|Geänderte Dekorationsobjekte|Oggetti della decorazione modificati|Objetos de decoração alterados|已修改的装饰物体|変更された飾りのオブジェクト
+Rétablir le décor de cette scène|Restore this scene's decor|Restaurar la decoración de esta escena|Dekoration dieser Szene zurücksetzen|Ripristina la decorazione di questa scena|Restaurar a decoração desta cena|恢复此场景的装饰|このシーンの飾りを元に戻す
+DÉCOR|DECOR|DECORACIÓN|DEKORATION|DECORAZIONE|DECORAÇÃO|装饰|飾り
+Remplacer la guirlande de cheminée|Replace the fireplace garland|Sustituir la guirnalda de la chimenea|Kamingirlande ersetzen|Sostituisci la ghirlanda del camino|Substituir a grinalda da lareira|替换壁炉花环|暖炉のガーランドを置き換える
+Guirlande de cheminée remplacée : réglez-la ci-dessous.|Fireplace garland replaced: adjust it below.|Guirnalda de la chimenea sustituida: ajústala abajo.|Kamingirlande ersetzt: unten anpassen.|Ghirlanda del camino sostituita: regolala qui sotto.|Grinalda da lareira substituída: ajuste-a abaixo.|壁炉花环已替换：请在下方调整。|暖炉のガーランドを置き換えました。下で調整してください。
+Habiller le sapin d’une guirlande|Dress the tree with a garland|Decorar el abeto con una guirnalda|Tannenbaum mit einer Girlande schmücken|Addobba l’abete con una ghirlanda|Enfeitar o pinheiro com uma grinalda|为圣诞树挂上花环|モミの木にガーランドを飾る
+Ampoules d’origine du sapin|Tree's original bulbs|Luces originales del abeto|Originale Lichter des Baums|Luci originali dell’abete|Lâmpadas originais do pinheiro|圣诞树原装灯泡|モミの木の元のライト
+Sapin habillé : réglez la guirlande ci-dessous.|Tree dressed: adjust the garland below.|Abeto decorado: ajusta la guirnalda abajo.|Baum geschmückt: Girlande unten anpassen.|Abete addobbato: regola la ghirlanda qui sotto.|Pinheiro enfeitado: ajuste a grinalda abaixo.|圣诞树已挂上花环：请在下方调整。|モミの木にガーランドを飾りました。下で調整してください。
+Guirlande de cheminée|Fireplace garland|Guirnalda de la chimenea|Kamingirlande|Ghirlanda del camino|Grinalda da lareira|壁炉花环|暖炉のガーランド
+Personnaliser|Customize|Personalizar|Anpassen|Personalizza|Personalizar|自定义|カスタマイズ
+Aspect métal|Metallic finish|Acabado metálico|Metalllook|Aspetto metallico|Aspecto metálico|金属质感|金属調
+Matière et place|Material and placement|Material y ubicación|Material und Platzierung|Materiale e posizione|Material e posição|材质与位置|素材と配置
+Couleur unie, sans texture|Solid color, no texture|Color liso, sin textura|Einfarbig, ohne Textur|Colore unito, senza texture|Cor uniforme, sem textura|纯色，无纹理|単色、テクスチャなし

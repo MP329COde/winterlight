@@ -1,0 +1,708 @@
+{
+  "id": "objet-wreath-my0nmdt3",
+  "name": {
+    "fr": "wreath"
+  },
+  "parts": [
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.324,
+        0.415,
+        0
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.316,
+        0.487,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.292,
+        0.555,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.253,
+        0.617,
+        0.02
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.202,
+        0.668,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.14,
+        0.707,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.072,
+        0.731,
+        0
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0,
+        0.739,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.072,
+        0.731,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.14,
+        0.707,
+        0.02
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.202,
+        0.668,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.253,
+        0.617,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.292,
+        0.555,
+        0
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.316,
+        0.487,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.324,
+        0.415,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.316,
+        0.343,
+        0.02
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.292,
+        0.275,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.253,
+        0.213,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.202,
+        0.162,
+        0
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.14,
+        0.123,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        -0.072,
+        0.099,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0,
+        0.091,
+        0.02
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.072,
+        0.099,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.14,
+        0.123,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.202,
+        0.162,
+        0
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.253,
+        0.213,
+        0.02
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.292,
+        0.275,
+        0
+      ],
+      "color": "#24492c",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.166,
+        0.166,
+        0.1
+      ],
+      "position": [
+        0.316,
+        0.343,
+        0.02
+      ],
+      "color": "#33603a",
+      "roughness": 1,
+      "metalness": 0,
+      "finish": "fabric"
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        0.324,
+        0.415,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        0.262,
+        0.606,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        0.099,
+        0.723,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        -0.102,
+        0.722,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        -0.263,
+        0.604,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        -0.324,
+        0.412,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        -0.26,
+        0.222,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        -0.096,
+        0.106,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        0.104,
+        0.109,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "size": [
+        0.033,
+        0.033,
+        0.033
+      ],
+      "position": [
+        0.265,
+        0.229,
+        0.066
+      ],
+      "color": "#ffd9a0",
+      "emissive": "#ffc070",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.141,
+        0.075,
+        0.042
+      ],
+      "position": [
+        -0.066,
+        0.1,
+        0.075
+      ],
+      "rotation": [
+        0,
+        0,
+        22
+      ],
+      "color": "#a8231f",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "fabric"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.141,
+        0.075,
+        0.042
+      ],
+      "position": [
+        0.066,
+        0.1,
+        0.075
+      ],
+      "rotation": [
+        0,
+        0,
+        -22
+      ],
+      "color": "#a8231f",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "fabric"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.058,
+        0.058,
+        0.05
+      ],
+      "position": [
+        0,
+        0.091,
+        0.083
+      ],
+      "color": "#8d1c19",
+      "roughness": 0.55,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "wood"
+    }
+  ]
+}

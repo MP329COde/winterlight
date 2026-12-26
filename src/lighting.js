@@ -10,7 +10,7 @@ function hash1(n) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 }
-function smoothNoise(t) {
+export function smoothNoise(t) {
   const i = Math.floor(t), f = t - i, u = f * f * f * (f * (f * 6 - 15) + 10);
   return (hash1(i) * (1 - u) + hash1(i + 1) * u) * 2 - 1;
 }

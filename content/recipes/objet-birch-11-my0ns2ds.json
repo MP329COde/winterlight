@@ -1,0 +1,1870 @@
+{
+  "id": "objet-birch-11-my0ns2ds",
+  "name": {
+    "fr": "birch"
+  },
+  "parts": [
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.222,
+      "finish": "plaster",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.068,
+          3.447,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.162,
+      "finish": "plaster",
+      "points": [
+        [
+          0.068,
+          3.447,
+          0
+        ],
+        [
+          0.136,
+          6.893,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.102,
+      "finish": "plaster",
+      "points": [
+        [
+          0.136,
+          6.893,
+          0
+        ],
+        [
+          0.205,
+          10.34,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.362,
+        0.043,
+        0.362
+      ],
+      "position": [
+        0,
+        0.533,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0064,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.346,
+        0.051,
+        0.346
+      ],
+      "position": [
+        0.005,
+        1.034,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0076,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.329,
+        0.045,
+        0.329
+      ],
+      "position": [
+        0.01,
+        1.535,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0068,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.313,
+        0.035,
+        0.313
+      ],
+      "position": [
+        0.015,
+        2.036,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0053,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.297,
+        0.049,
+        0.297
+      ],
+      "position": [
+        0.019,
+        2.537,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0074,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.28,
+        0.035,
+        0.28
+      ],
+      "position": [
+        0.024,
+        3.038,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0053,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.264,
+        0.046,
+        0.264
+      ],
+      "position": [
+        0.029,
+        3.539,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0069,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.247,
+        0.074,
+        0.247
+      ],
+      "position": [
+        0.034,
+        4.04,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.231,
+        0.038,
+        0.231
+      ],
+      "position": [
+        0.039,
+        4.541,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0057,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.214,
+        0.077,
+        0.214
+      ],
+      "position": [
+        0.044,
+        5.042,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.198,
+        0.044,
+        0.198
+      ],
+      "position": [
+        0.049,
+        5.543,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0066,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.181,
+        0.067,
+        0.181
+      ],
+      "position": [
+        0.054,
+        6.044,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.165,
+        0.062,
+        0.165
+      ],
+      "position": [
+        0.058,
+        6.545,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.148,
+        0.037,
+        0.148
+      ],
+      "position": [
+        0.063,
+        7.046,
+        0
+      ],
+      "color": "#3a3833",
+      "roughness": 1,
+      "metalness": 0,
+      "bevel": 0.0055,
+      "finish": "wood"
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.056,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          4.477,
+          0
+        ],
+        [
+          -0.766,
+          4.957,
+          0.109
+        ],
+        [
+          -1.531,
+          5.65,
+          0.218
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.028,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.766,
+          4.957,
+          0.109
+        ],
+        [
+          -1.023,
+          5.597,
+          0.672
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.028,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.766,
+          4.957,
+          0.109
+        ],
+        [
+          -1.17,
+          5.597,
+          -0.359
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.053,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          4.854,
+          0
+        ],
+        [
+          0.536,
+          5.334,
+          -0.653
+        ],
+        [
+          1.072,
+          6.026,
+          -1.305
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.026,
+      "finish": "plaster",
+      "points": [
+        [
+          0.536,
+          5.334,
+          -0.653
+        ],
+        [
+          0.328,
+          5.973,
+          -1.296
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.026,
+      "finish": "plaster",
+      "points": [
+        [
+          0.536,
+          5.334,
+          -0.653
+        ],
+        [
+          1.207,
+          5.973,
+          -0.574
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.05,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          5.231,
+          0
+        ],
+        [
+          0.04,
+          5.71,
+          0.733
+        ],
+        [
+          0.079,
+          6.403,
+          1.466
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.025,
+      "finish": "plaster",
+      "points": [
+        [
+          0.04,
+          5.71,
+          0.733
+        ],
+        [
+          0.55,
+          6.35,
+          1.023
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.025,
+      "finish": "plaster",
+      "points": [
+        [
+          0.04,
+          5.71,
+          0.733
+        ],
+        [
+          -0.437,
+          6.35,
+          1.076
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.047,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          5.607,
+          0
+        ],
+        [
+          -0.416,
+          6.087,
+          -0.408
+        ],
+        [
+          -0.833,
+          6.78,
+          -0.816
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.023,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.416,
+          6.087,
+          -0.408
+        ],
+        [
+          -0.871,
+          6.726,
+          -0.304
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.023,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.416,
+          6.087,
+          -0.408
+        ],
+        [
+          -0.322,
+          6.726,
+          -0.864
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.044,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          5.984,
+          0
+        ],
+        [
+          0.726,
+          6.464,
+          0.024
+        ],
+        [
+          1.451,
+          7.156,
+          0.049
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.022,
+      "finish": "plaster",
+      "points": [
+        [
+          0.726,
+          6.464,
+          0.024
+        ],
+        [
+          1.056,
+          7.103,
+          -0.454
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.022,
+      "finish": "plaster",
+      "points": [
+        [
+          0.726,
+          6.464,
+          0.024
+        ],
+        [
+          1.023,
+          7.103,
+          0.523
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.041,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          6.36,
+          0
+        ],
+        [
+          -0.405,
+          6.84,
+          0.347
+        ],
+        [
+          -0.81,
+          7.533,
+          0.693
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.021,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.405,
+          6.84,
+          0.347
+        ],
+        [
+          -0.346,
+          7.48,
+          0.769
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.021,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.405,
+          6.84,
+          0.347
+        ],
+        [
+          -0.813,
+          7.48,
+          0.224
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.038,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          6.737,
+          0
+        ],
+        [
+          0.076,
+          7.217,
+          -0.621
+        ],
+        [
+          0.151,
+          7.91,
+          -1.243
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "plaster",
+      "points": [
+        [
+          0.076,
+          7.217,
+          -0.621
+        ],
+        [
+          -0.31,
+          7.856,
+          -0.941
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "plaster",
+      "points": [
+        [
+          0.076,
+          7.217,
+          -0.621
+        ],
+        [
+          0.527,
+          7.856,
+          -0.839
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.034,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          7.114,
+          0
+        ],
+        [
+          0.515,
+          7.593,
+          0.721
+        ],
+        [
+          1.03,
+          8.286,
+          1.442
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "plaster",
+      "points": [
+        [
+          0.515,
+          7.593,
+          0.721
+        ],
+        [
+          1.223,
+          8.233,
+          0.685
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.018,
+      "finish": "plaster",
+      "points": [
+        [
+          0.515,
+          7.593,
+          0.721
+        ],
+        [
+          0.253,
+          8.233,
+          1.379
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.031,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          7.49,
+          0
+        ],
+        [
+          -0.481,
+          7.97,
+          -0.102
+        ],
+        [
+          -0.961,
+          8.663,
+          -0.203
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.481,
+          7.97,
+          -0.102
+        ],
+        [
+          -0.757,
+          8.61,
+          0.178
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.481,
+          7.97,
+          -0.102
+        ],
+        [
+          -0.62,
+          8.61,
+          -0.469
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.028,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          7.867,
+          0
+        ],
+        [
+          0.712,
+          8.347,
+          -0.42
+        ],
+        [
+          1.425,
+          9.04,
+          -0.841
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.015,
+      "finish": "plaster",
+      "points": [
+        [
+          0.712,
+          8.347,
+          -0.42
+        ],
+        [
+          0.737,
+          8.986,
+          -1.082
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.015,
+      "finish": "plaster",
+      "points": [
+        [
+          0.712,
+          8.347,
+          -0.42
+        ],
+        [
+          1.303,
+          8.986,
+          -0.123
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.025,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          8.244,
+          0
+        ],
+        [
+          -0.145,
+          8.723,
+          0.476
+        ],
+        [
+          -0.29,
+          9.416,
+          0.951
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.145,
+          8.723,
+          0.476
+        ],
+        [
+          0.112,
+          9.363,
+          0.779
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.014,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.145,
+          8.723,
+          0.476
+        ],
+        [
+          -0.528,
+          9.363,
+          0.583
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.022,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          8.62,
+          0
+        ],
+        [
+          -0.282,
+          9.1,
+          -0.591
+        ],
+        [
+          -0.564,
+          9.793,
+          -1.182
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.282,
+          9.1,
+          -0.591
+        ],
+        [
+          -0.802,
+          9.74,
+          -0.656
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.012,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.282,
+          9.1,
+          -0.591
+        ],
+        [
+          -0.006,
+          9.74,
+          -1.036
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.019,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          8.997,
+          0
+        ],
+        [
+          0.531,
+          9.477,
+          0.214
+        ],
+        [
+          1.062,
+          10.17,
+          0.429
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "plaster",
+      "points": [
+        [
+          0.531,
+          9.477,
+          0.214
+        ],
+        [
+          0.905,
+          10.116,
+          -0.051
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.011,
+      "finish": "plaster",
+      "points": [
+        [
+          0.531,
+          9.477,
+          0.214
+        ],
+        [
+          0.616,
+          10.116,
+          0.664
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.016,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          9.374,
+          0
+        ],
+        [
+          -0.333,
+          9.853,
+          0.125
+        ],
+        [
+          -0.666,
+          10.546,
+          0.249
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.333,
+          9.853,
+          0.125
+        ],
+        [
+          -0.393,
+          10.493,
+          0.403
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "plaster",
+      "points": [
+        [
+          -0.333,
+          9.853,
+          0.125
+        ],
+        [
+          -0.561,
+          10.493,
+          -0.046
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.013,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          9.75,
+          0
+        ],
+        [
+          0.14,
+          10.23,
+          -0.274
+        ],
+        [
+          0.279,
+          10.923,
+          -0.548
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.008,
+      "finish": "plaster",
+      "points": [
+        [
+          0.14,
+          10.23,
+          -0.274
+        ],
+        [
+          0.015,
+          10.87,
+          -0.486
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.008,
+      "finish": "plaster",
+      "points": [
+        [
+          0.14,
+          10.23,
+          -0.274
+        ],
+        [
+          0.384,
+          10.87,
+          -0.298
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.009,
+      "finish": "plaster",
+      "points": [
+        [
+          0.064,
+          10.127,
+          0
+        ],
+        [
+          0.088,
+          10.607,
+          0.317
+        ],
+        [
+          0.176,
+          11.3,
+          0.634
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "plaster",
+      "points": [
+        [
+          0.088,
+          10.607,
+          0.317
+        ],
+        [
+          0.339,
+          11.246,
+          0.395
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#d9d6cc",
+      "roughness": 0.9,
+      "metalness": 0,
+      "radius": 0.006,
+      "finish": "plaster",
+      "points": [
+        [
+          0.088,
+          10.607,
+          0.317
+        ],
+        [
+          -0.087,
+          11.246,
+          0.513
+        ]
+      ]
+    }
+  ]
+}

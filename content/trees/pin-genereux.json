@@ -1,0 +1,41 @@
+{
+  "id": "pin-genereux",
+  "name": {
+    "fr": "Pin généreux",
+    "en": "Generous pine"
+  },
+  "species": "pine",
+  "base": "basket",
+  "tiers": 20,
+  "droop": -0.06,
+  "shoot": 0.4,
+  "irregularity": 0.2,
+  "seed": 211,
+  "tint": [
+    0.26,
+    0.38,
+    0.2
+  ],
+  "branchDensity": 1.4,
+  "crownWidth": 1.05,
+  "needleLength": 1,
+  "profile": [
+    0.2482,
+    0.3334,
+    0.3407,
+    0.3387,
+    0.3268,
+    0.309,
+    0.2891,
+    0.2673,
+    0.2436,
+    0.2183,
+    0.1914,
+    0.163,
+    0.1331,
+    0.1018,
+    0.0692,
+    0.0352,
+    0.004
+  ]
+}

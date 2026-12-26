@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "id": "tree",
+  "base": "tree",
+  "label": {
+    "fr": "Salon au sapin"
+  },
+  "elements": [
+    {
+      "id": "guirlande-mur",
+      "type": "stringlights",
+      "position": [
+        0,
+        4.35,
+        -4.86
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 8.4,
+        "sag": 0.34,
+        "swags": 5,
+        "density": 9,
+        "colors": "warm",
+        "greenery": true
+      },
+      "name": "Guirlande du mur"
+    },
+    {
+      "id": "casse-noisette-gauche",
+      "type": "nutcracker",
+      "position": [
+        -2.35,
+        0,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        18,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.2,
+        "coatColor": "#a5141f",
+        "hatColor": "#17161a"
+      },
+      "name": "Casse-noisette gauche"
+    },
+    {
+      "id": "casse-noisette-droit",
+      "type": "nutcracker",
+      "position": [
+        2.3,
+        0,
+        -3.7
+      ],
+      "rotation": [
+        0,
+        -20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.05,
+        "coatColor": "#24503a",
+        "hatColor": "#17161a"
+      },
+      "name": "Casse-noisette droit"
+    }
+  ]
+}

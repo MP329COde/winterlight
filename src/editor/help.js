@@ -2,13 +2,17 @@
 // (touche « ? ») et visite guidée au premier lancement (relançable depuis l'aide).
 //   const help = mountHelp(ui);  help.open('scene'); help.shortcuts(); help.tour();
 // Le contenu reprend docs/editeur.md : le tenir à jour en même temps.
+import { icon } from './icons.js';
 import { el } from './fields.js';
 import { t } from '../i18n.js';
 
 const TOUR_KEY = 'winterlight.editor.tour';
 
 // Raccourcis : [touches, effet]. Les touches séparées par « / » sont des alternatives.
-export const SHORTCUTS = [
+export // Les pictogrammes insérés dans le texte d'aide.
+const svg = name => icon(name, 14).outerHTML;
+
+const SHORTCUTS = [
   ['Scène : sélection', [
     ['Clic', 'Sélectionner un objet (dans la vue ou la hiérarchie)'],
     ['Maj+clic', 'Ajouter ou retirer de la sélection'],
@@ -43,7 +47,9 @@ export const SHORTCUTS = [
   ['Fenêtre', [
     ['?', 'Afficher ces raccourcis'],
     ['F1', 'Ouvrir l’aide'],
-    ['Glisser un séparateur', 'Élargir une colonne (double-clic : largeur par défaut)']]]
+    ['Glisser un séparateur', 'Élargir une colonne (double-clic : largeur par défaut)'],
+    ['Ctrl+K', 'Palette de commandes'],
+    ['[ / ]', 'Masquer ou afficher la bibliothèque, l’inspecteur']]]
 ];
 
 const kbd = keys => keys.split(/( \/ |\+| puis )/).map(part => /^( \/ |\+| puis )$/.test(part) ? part : `<kbd>${t(part)}</kbd>`).join('');
@@ -66,22 +72,30 @@ npm run editor -- --port 5180 --no-open</pre>
 <li><b>objets de base masqués</b> (<code>remove</code>) : œil de la hiérarchie, touche H ou Suppr ;</li>
 <li><b>objets de base déplacés</b> (<code>overrides</code>) : poignée dans la vue ; « Rétablir la position d’origine » annule.</li></ul>
 <p><b>Disperser…</b> place d’un coup de nombreux éléments tous différents (graine par élément) dans une zone rectangulaire ou circulaire, avec un espacement minimal.</p>
-<p>La hiérarchie regroupe les objets nommés <code>famille:variante</code> ; ▸ déplie les sous-objets. <b>+ Nouveau fond</b> crée une scène à partir de <code>fireplace</code>, <code>forest</code>, <code>tree</code>, <code>night</code>, <code>cabin</code> ou <code>empty</code> (aussi : <code>npm run new-scene -- &lt;id&gt; --base empty</code>).</p>
+<p><b>Catalogue de modèles…</b>, dans la bibliothèque, propose plus de 1 700 modèles prêts à poser en 17 catégories, avec vignette et recherche : des formes déclinées en bois, couleurs et métaux, qui se règlent ensuite comme tout autre élément.</p>
+<p>La hiérarchie regroupe les objets nommés <code>famille:variante</code> ; ${svg('chevronRight')} déplie les sous-objets. <b>+ Nouveau fond</b> crée une scène à partir de <code>fireplace</code>, <code>forest</code>, <code>tree</code>, <code>night</code>, <code>cabin</code> ou <code>empty</code> (aussi : <code>npm run new-scene -- &lt;id&gt; --base empty</code>).</p>
 <p>Un fichier invalide est refusé à l’enregistrement avec la liste des erreurs. Paramètres, bornes et valeurs par défaut : <code>src/scene-data.js</code>.</p>`],
   ['gizmo', 'Poignée et raccourcis', `
 <p>La poignée de la vue déplace (G), tourne (R) ou met à l’échelle (S) la sélection ; les boutons de la barre font de même. <b>Aimanter</b> arrondit à 5 cm et 15°. Avec plusieurs objets sélectionnés (Maj+clic), la poignée agit sur le groupe autour de son centre. Un élément ne descend pas sous le sol (les lumières si).</p>
-<p>L’inspecteur donne les valeurs exactes : position, rotation en degrés, échelle, puis les paramètres propres à l’élément. Un ↺ ramène un champ à sa valeur par défaut ; un double-clic sur un curseur fait de même.</p>
+<p>L’inspecteur donne les valeurs exactes : position, rotation en degrés, échelle, puis les paramètres propres à l’élément. Un ${svg('reset')} ramène un champ à sa valeur par défaut ; un double-clic sur un curseur fait de même.</p>
 ${shortcutTable(SHORTCUTS.slice(0, 3))}`],
+  ['render', 'Rendu et personnalisation', `
+<p>La barre posée sur la vue 3D règle <b>l’aperçu</b> sans toucher à la scène ni au précalcul.</p>
+<ul><li><b>Rendu</b> : préréglages Économe, Équilibré, Aperçu final, Maximal, puis résolution, images par seconde, ombres, anticrénelage, occlusion ambiante, halo, textures, détail des sapins et du feu, flocons ; <b>Ralentir au repos</b> et <b>Statistiques</b>. La cadence et la définition ne dépassent jamais celles de l’écran.</li>
+<li><b>Mode d’affichage</b> : rendu, argile, fil de fer, normales. <b>Vue</b> : face, côtés, dessus, trois quarts.</li>
+<li><b>${svg('pause')}</b> fige l’animation, <b>${svg('download')}</b> enregistre l’image de la vue, <b>${svg('panelLeft')} ${svg('panelRight')}</b> masquent les panneaux.</li>
+<li><b>${svg('settings')} Préférences</b> : thème, couleur d’accent, densité, taille du texte, grille, poignée, guides, cadre de diffusion, champ de vision, pas d’aimantation.</li>
+<li><b>Ctrl+K</b> : toutes les commandes, les éléments et les scènes, à la recherche.</li></ul>`],
   ['ambiance', 'Ambiance et caméra du précalcul', `
-<p>Sans sélection (Échap), l’inspecteur affiche la scène : nom, <b>caméra du précalcul</b> et <b>ambiance</b> (ciel, étalonnage, exposition, neige, vent, brume, guirlandes, décorations du sapin, feu, clair de lune…). Une valeur propre à la scène est marquée ↺.</p>
+<p>Sans sélection (Échap), l’inspecteur affiche la scène : nom, <b>caméra du précalcul</b> et <b>ambiance</b> (ciel, étalonnage, exposition, neige, vent, brume, guirlandes, décorations du sapin, feu, clair de lune…). Une valeur propre à la scène est marquée ${svg('reset')}.</p>
 <p>Les fonds sont précalculés depuis une <b>caméra fixe</b>. Placez la vue libre comme vous le souhaitez puis cliquez <b>Utiliser la vue actuelle</b>. <b>Caméra du précalcul</b> (touche P) montre exactement le cadrage livré, sans poignées.</p>`],
   ['workshops', 'Atelier des modèles', `
 <p>L’onglet <b>Atelier des modèles</b> (touche <kbd>M</kbd>) liste à gauche toutes les familles, groupées par catégorie (Cheminée, Pièce, Sapin, Ciel, Extérieur) ; la barre de recherche filtre la liste (sans tenir compte des accents). À droite s’ouvre l’atelier de la famille choisie. Un modèle enregistré est aussitôt proposé dans les scènes.</p>
 <ul><li><b>Sapins</b> (<code>content/trees/&lt;id&gt;.json</code>) : essence, pied, étages, retombée, volume, aiguilles, teinte… La <b>silhouette</b> se dessine point par point (rayon de la couronne du pied à la pointe) : glisser un point, double-clic pour en ajouter, clic droit pour en retirer, formes prédéfinies (Cône, Colonne, Étages, Ogive), <b>Adoucir</b>, <b>Symétrie</b> (deux moitiés ou demi-silhouette agrandie), <b>Grille</b>, panneau du point choisi (rayon exact).</li>
 <li><b>Décors</b> (<code>content/components/&lt;famille&gt;/&lt;id&gt;.json</code>) : cheminée, feu, neige, nuages, aurore, bougies, guirlande, bûches, cadeaux, tapis… Choisissez la famille, un modèle de base intégré, puis ajustez ses paramètres ; « Tout à neutre » revient au modèle de base. L’aperçu montre le décor dans une scène qui l’utilise.</li></ul>
-<p>Dans les deux ateliers : <b>Avant / après</b> affiche la version de référence pour comparer, <b>Varier</b> tire une variante plausible, <b>Recadrer</b> recentre l’aperçu, annuler/rétablir (Ctrl+Z) sont propres à l’atelier. Nouveau, Dupliquer, Renommer ; un modèle intégré modifié peut être rétabli. Le point • signale un modèle non enregistré.</p>`],
+<p>Dans les deux ateliers : <b>Avant / après</b> affiche la version de référence pour comparer, <b>Varier</b> tire une variante plausible, <b>Recadrer</b> recentre l’aperçu, annuler/rétablir (Ctrl+Z) sont propres à l’atelier. Nouveau, Dupliquer, Renommer ; un modèle intégré modifié peut être rétabli. Un point signale un modèle non enregistré.</p>`],
   ['models', 'Importer un modèle 3D', `
-<p>Déposez un <code>.glb</code> (recommandé : un seul fichier, textures incluses) ou un <code>.gltf</code> dans la vue, ou cliquez <b>Importer un modèle…</b>. Le fichier est copié dans <code>content/models/</code> sous un nom assaini (64 Mio au plus), puis posé au sol au centre de la vue ; les modèles déjà importés s’ajoutent depuis la bibliothèque.</p>
+<p>Déposez un <code>.glb</code> (recommandé : un seul fichier, textures incluses) ou un <code>.gltf</code> dans la vue, ou cliquez <b>Importer des modèles…</b> (plusieurs fichiers à la fois : <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> ou <kbd>Maj</kbd> dans le sélecteur). Chaque fichier est copié dans <code>content/models/</code> sous un nom assaini (64 Mio au plus) ; les modèles sont posés côte à côte au centre de la vue et sélectionnés ensemble ; les modèles déjà importés s’ajoutent depuis la bibliothèque.</p>
 <p>Les ombres sont activées. <b>Remplacer le matériau</b> applique une couleur, une rugosité, une émission ou une texture procédurale de l’application. Un <code>.gltf</code> qui référence des fichiers externes ne fonctionne qu’en développement : convertissez-le en <code>.glb</code> pour le livrer.</p>`],
   ['bake', 'Précalcul et file planifiée', `
 <p>L’application diffuse des boucles vidéo <b>précalculées</b> depuis la caméra fixe de chaque scène. <b>Précalculer</b> enregistre la scène puis lance <code>node tools/bake.mjs --variants &lt;id&gt; --gpu</code> en priorité basse. Le panneau <b>Précalcul</b> s’ouvre à droite : étape, progression, temps restant estimé, <b>Annuler</b> et journal (déplié en cas d’échec). L’onglet <b>État des boucles</b> liste les variantes à jour, périmées ou absentes ; <b>File planifiée</b> gère la file ci-dessous.</p>
@@ -126,7 +140,7 @@ export function mountHelp(ui) {
   // --- Panneau d'aide -------------------------------------------------------------------------
   const nav = el('nav', { className: 'eh-nav', ariaLabel: t('Sections de l’aide') });
   const content = el('div', { className: 'eh-content', tabIndex: -1 });
-  const close = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: t('Fermer (Échap)'), ariaLabel: t('Fermer') });
+  const close = el('button', { type: 'button', className: 'eh-close', title: t('Fermer (Échap)'), ariaLabel: t('Fermer') }, icon('close'));
   const keysButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Raccourcis'), title: t('Raccourcis clavier (?)') });
   const tourButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Visite guidée') });
   const panel = el('dialog', { className: 'eh-dialog', ariaLabel: t('Aide de l’éditeur') },
@@ -152,7 +166,7 @@ export function mountHelp(ui) {
   panel.addEventListener('click', event => { if (event.target === panel) panel.close(); }); // clic sur le fond
 
   // --- Surimpression des raccourcis ------------------------------------------------------------
-  const keysClose = el('button', { type: 'button', className: 'eh-close', textContent: '×', title: t('Fermer (Échap ou ?)'), ariaLabel: t('Fermer') });
+  const keysClose = el('button', { type: 'button', className: 'eh-close', title: t('Fermer (Échap ou ?)'), ariaLabel: t('Fermer') }, icon('close'));
   const keys = el('dialog', { className: 'eh-dialog eh-keys-dialog', ariaLabel: t('Raccourcis clavier') },
     el('header', { className: 'eh-head' }, el('h2', { textContent: t('Raccourcis clavier') }), keysClose),
     el('div', { className: 'eh-keys-grid', innerHTML: SHORTCUTS.map(([title, rows]) => `<section>${shortcutTable([[title, rows]])}</section>`).join('') }));

@@ -1,0 +1,40 @@
+{
+  "id": "sapin-de-coree",
+  "name": {
+    "fr": "Sapin de Corée",
+    "en": "Korean fir"
+  },
+  "species": "fir",
+  "base": "pot",
+  "tiers": 22,
+  "droop": 0.02,
+  "shoot": 0.3,
+  "irregularity": 0.1,
+  "seed": 102,
+  "tint": [
+    0.2,
+    0.34,
+    0.27
+  ],
+  "branchDensity": 1.35,
+  "needleLength": 0.85,
+  "profile": [
+    0.145,
+    0.2172,
+    0.2544,
+    0.2845,
+    0.2754,
+    0.2569,
+    0.238,
+    0.2188,
+    0.1991,
+    0.1789,
+    0.1582,
+    0.1367,
+    0.1144,
+    0.0909,
+    0.0657,
+    0.0377,
+    0.004
+  ]
+}

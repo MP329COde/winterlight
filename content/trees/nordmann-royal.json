@@ -1,0 +1,41 @@
+{
+  "id": "nordmann-royal",
+  "name": {
+    "fr": "Nordmann royal",
+    "en": "Royal Nordmann"
+  },
+  "species": "fir",
+  "base": "stand",
+  "tiers": 30,
+  "droop": 0.1,
+  "shoot": 0.42,
+  "irregularity": 0.09,
+  "seed": 201,
+  "tint": [
+    0.18,
+    0.32,
+    0.2
+  ],
+  "branchDensity": 1.7,
+  "crownWidth": 1.1,
+  "needleLength": 1.1,
+  "profile": [
+    0.2482,
+    0.3334,
+    0.3407,
+    0.3387,
+    0.3268,
+    0.309,
+    0.2891,
+    0.2673,
+    0.2436,
+    0.2183,
+    0.1914,
+    0.163,
+    0.1331,
+    0.1018,
+    0.0692,
+    0.0352,
+    0.004
+  ]
+}

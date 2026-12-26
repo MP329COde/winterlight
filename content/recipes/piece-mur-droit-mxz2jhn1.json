@@ -1,0 +1,27 @@
+{
+  "id": "piece-mur-droit-mxz2jhn1",
+  "name": {
+    "fr": "Mur droit"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.2,
+        10,
+        18
+      ],
+      "position": [
+        0,
+        5,
+        0
+      ],
+      "color": "#fbf3e8",
+      "roughness": 0.92,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "white_plaster_02"
+    }
+  ]
+}

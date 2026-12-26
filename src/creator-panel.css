@@ -57,3 +57,50 @@
   .creator-pick { flex-basis: 100%; }
   .creator-sliders { grid-template-columns: 1fr; }
 }
+
+/* --- Palette illustrée ------------------------------------------------------------------------------------ */
+.creator-palette { display: flex; flex-wrap: wrap; gap: 8px; }
+.creator-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.creator-card { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 12px 6px 10px; border: 1px solid var(--border-subtle); border-radius: 14px;
+  background: rgba(var(--surface-rgb), .6); color: var(--text-primary); font: 600 12px/1.25 inherit; font-family: inherit; text-align: center; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.creator-card svg { color: var(--accent-primary); }
+.creator-card:hover { transform: translateY(-2px); border-color: var(--accent-primary); box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+.creator-card:active { transform: none; }
+.creator-chip { padding: 7px 14px; border: 1px solid var(--border-control); border-radius: 999px; background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.creator-chip:hover { border-color: var(--accent-primary); }
+.creator-chip[aria-pressed="true"] { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--text-on-accent, #14201a); font-weight: 600; }
+.creator-card:focus-visible, .creator-chip:focus-visible { outline: 2px solid var(--focus, var(--accent-primary)); outline-offset: 2px; }
+
+/* --- Saisie exacte, recherche, réglages, brouillon --------------------------------------------------------- */
+.creator-range input.creator-number { width: 74px; flex: none; padding: 4px 6px; border: 1px solid var(--border-control); border-radius: 8px; background: transparent; color: var(--text-primary); text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.creator-search { width: 100%; }
+.creator-item[hidden] { display: none; }
+.creator-prefs { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 4px 14px; }
+.creator-prefs summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; }
+.creator-prefs-body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 6px 0 10px; font-size: 13px; }
+.creator-prefs-body .hint { flex-basis: 100%; margin: 0; }
+.creator-pref { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.creator-resume { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--accent-primary); border-radius: 14px; }
+.creator-resume > div { display: grid; flex: 1; min-width: 180px; }
+.creator-resume span { color: var(--text-muted); font-size: 12px; }
+
+.creator-body.no-help .creator-help { display: none; }
+.creator-body.is-compact { gap: 8px; }
+.creator-body.is-compact .creator-tabpanel, .creator-body.is-compact .creator-sliders { gap: 8px; }
+.creator-body.is-compact .creator-inspector { gap: 8px; padding: 10px 12px; }
+.creator-body.is-compact .creator-card { grid-auto-flow: column; justify-content: start; padding: 7px 9px; text-align: left; }
+.creator-body.is-compact .creator-card svg { width: 18px; height: 18px; }
+
+/* --- Aperçu toujours visible ------------------------------------------------------------------------------- */
+/* Grand écran : atelier à deux colonnes, l'aperçu suit le défilement à gauche des réglages. */
+@media (min-width: 1200px) and (min-height: 600px) {
+  html[data-section="creer"] .content:has(.creator-panel.pin-preview) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(400px, 1fr); gap: 0 20px; align-items: start; max-width: 1760px; padding-inline: 24px; }
+  html[data-section="creer"] .content:has(.creator-panel.pin-preview) > * { grid-column: 1 / -1; min-width: 0; }
+  html[data-section="creer"] .content:has(.creator-panel.pin-preview) > #accueil { grid-column: 1; grid-row: 1; position: sticky; top: 76px; }
+  html[data-section="creer"] .content:has(.creator-panel.pin-preview) > #creer { grid-column: 2; grid-row: 1; margin-top: 0; }
+  html[data-section="creer"] .content:has(.creator-panel.pin-preview) #preview { height: clamp(330px, calc(100vh - 100px), 720px); }
+}
+@media (prefers-reduced-motion: reduce) { .creator-card { transition: none; } .creator-card:hover { transform: none; } }
+
+.creator-set { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }

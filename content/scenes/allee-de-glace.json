@@ -1,0 +1,740 @@
+{
+  "format": 1,
+  "id": "allee-de-glace",
+  "base": "empty",
+  "label": {
+    "fr": "L’allée des sculptures de glace",
+    "en": "Ice sculpture walk"
+  },
+  "camera": {
+    "position": [
+      0.7,
+      1.9,
+      8.8
+    ],
+    "target": [
+      0.35,
+      1.25,
+      -1
+    ],
+    "fov": 42
+  },
+  "elements": [
+    {
+      "id": "horizon-1",
+      "type": "horizon",
+      "name": "Ciel et lointains",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "mood": "night",
+        "mountains": true,
+        "moon": 1.2,
+        "light": 1.6
+      }
+    },
+    {
+      "id": "cobblepath-1",
+      "type": "cobblepath",
+      "name": "Allée pavée",
+      "position": [
+        0,
+        0,
+        0.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 13,
+        "width": 1.6,
+        "curve": 0.25,
+        "snow": 0.5
+      }
+    },
+    {
+      "id": "lightarch-1",
+      "type": "lightarch",
+      "name": "Arche lumineuse",
+      "position": [
+        0.55,
+        0,
+        2.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 2.7,
+        "height": 2.9,
+        "colors": "cold"
+      }
+    },
+    {
+      "id": "icesculpture-1",
+      "type": "icesculpture",
+      "name": "Sculpture de glace",
+      "position": [
+        -1.9,
+        0,
+        3.0
+      ],
+      "rotation": [
+        0,
+        28,
+        0
+      ],
+      "scale": [
+        1.05,
+        1.05,
+        1.05
+      ],
+      "params": {
+        "shape": "swan",
+        "color": "#8fd0ff",
+        "glow": 1.2
+      }
+    },
+    {
+      "id": "icesculpture-2",
+      "type": "icesculpture",
+      "name": "Sculpture de glace",
+      "position": [
+        3.0,
+        0,
+        3.2
+      ],
+      "rotation": [
+        0,
+        -28,
+        0
+      ],
+      "scale": [
+        1.05,
+        1.05,
+        1.05
+      ],
+      "params": {
+        "shape": "castle",
+        "color": "#a9b8ff",
+        "glow": 1.2
+      }
+    },
+    {
+      "id": "icesculpture-3",
+      "type": "icesculpture",
+      "name": "Sculpture de glace",
+      "position": [
+        -1.4,
+        0,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        25,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "params": {
+        "shape": "tree",
+        "color": "#9df0e0",
+        "glow": 1.2
+      }
+    },
+    {
+      "id": "icesculpture-4",
+      "type": "icesculpture",
+      "name": "Sculpture de glace",
+      "position": [
+        3.0,
+        0,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        -25,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "params": {
+        "shape": "star",
+        "color": "#ffd9a0",
+        "glow": 1.2
+      }
+    },
+    {
+      "id": "icesculpture-5",
+      "type": "icesculpture",
+      "name": "Sculpture de glace",
+      "position": [
+        -1.7,
+        0,
+        -3.6
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "params": {
+        "shape": "heart",
+        "color": "#ffa9b8",
+        "glow": 1.1
+      }
+    },
+    {
+      "id": "frozenfountain-1",
+      "type": "frozenfountain",
+      "name": "Fontaine gelée",
+      "position": [
+        0.2,
+        0,
+        -7.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "params": {
+        "size": 1.1,
+        "ice": 1
+      }
+    },
+    {
+      "id": "brazier-1",
+      "type": "brazier",
+      "name": "Brasero",
+      "position": [
+        -3.6,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "lit": true
+      }
+    },
+    {
+      "id": "brazier-2",
+      "type": "brazier",
+      "name": "Brasero",
+      "position": [
+        4.7,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "lit": true
+      }
+    },
+    {
+      "id": "drystonewall-1",
+      "type": "drystonewall",
+      "name": "Muret",
+      "position": [
+        -4.4,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        75,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 6,
+        "height": 0.7,
+        "curve": 0.2
+      }
+    },
+    {
+      "id": "drystonewall-2",
+      "type": "drystonewall",
+      "name": "Muret",
+      "position": [
+        5.2,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        -75,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 6,
+        "height": 0.7,
+        "curve": 0.2
+      }
+    },
+    {
+      "id": "house-1",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        -7.6,
+        0,
+        -12
+      ],
+      "rotation": [
+        0,
+        18,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "chapel",
+        "stories": 1,
+        "width": 4,
+        "wallColor": "#e8d3b0"
+      }
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "name": "Maison",
+      "position": [
+        7.4,
+        0,
+        -12.5
+      ],
+      "rotation": [
+        0,
+        -18,
+        0
+      ],
+      "scale": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "params": {
+        "architecture": "manor",
+        "stories": 2,
+        "width": 4,
+        "wallColor": "#e8d3b0"
+      }
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -5.8,
+        0,
+        -5
+      ],
+      "rotation": [
+        0,
+        80,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-flocons",
+        "height": 5.2
+      }
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -6.4,
+        0,
+        -0.6
+      ],
+      "rotation": [
+        0,
+        115,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.8
+      }
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -6.6,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        155,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-flocons",
+        "height": 4.2
+      }
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        6.8,
+        0,
+        -5.4
+      ],
+      "rotation": [
+        0,
+        181,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 5.4
+      }
+    },
+    {
+      "id": "conifer-5",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        7,
+        0,
+        -0.4
+      ],
+      "rotation": [
+        0,
+        254,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-flocons",
+        "height": 4.8
+      }
+    },
+    {
+      "id": "conifer-6",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        7.2,
+        0,
+        3.2
+      ],
+      "rotation": [
+        0,
+        308,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.2
+      }
+    },
+    {
+      "id": "conifer-7",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        -2.8,
+        0,
+        -10.5
+      ],
+      "rotation": [
+        0,
+        120,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "epicea-commun",
+        "height": 5.8
+      }
+    },
+    {
+      "id": "conifer-8",
+      "type": "conifer",
+      "name": "Conifère",
+      "position": [
+        3.4,
+        0,
+        -11
+      ],
+      "rotation": [
+        0,
+        343,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "sapin-flocons",
+        "height": 6.2
+      }
+    },
+    {
+      "id": "snowdrift-1",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -17,
+        -0.3,
+        -24
+      ],
+      "rotation": [
+        0,
+        8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-2",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -7,
+        -0.3,
+        -26
+      ],
+      "rotation": [
+        0,
+        -5,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "snowdrift-3",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        3,
+        -0.3,
+        -26
+      ],
+      "rotation": [
+        0,
+        6,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-4",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        13,
+        -0.3,
+        -25
+      ],
+      "rotation": [
+        0,
+        -8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.7
+      }
+    },
+    {
+      "id": "snowdrift-5",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        22,
+        -0.3,
+        -20
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    },
+    {
+      "id": "snowdrift-6",
+      "type": "snowdrift",
+      "name": "Colline enneigée",
+      "position": [
+        -24,
+        -0.3,
+        -17
+      ],
+      "rotation": [
+        0,
+        35,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 12,
+        "depth": 5,
+        "height": 1.9
+      }
+    }
+  ]
+}

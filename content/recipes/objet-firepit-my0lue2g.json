@@ -1,0 +1,221 @@
+{
+  "id": "objet-firepit-my0lue2g",
+  "name": {
+    "fr": "firepit"
+  },
+  "parts": [
+    {
+      "shape": "lathe",
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        1.292,
+        0
+      ],
+      "color": "#3a2c24",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "finish": "metal",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.339,
+          0.129
+        ],
+        [
+          0.52,
+          0.904
+        ],
+        [
+          0.565,
+          1.938
+        ],
+        [
+          0.497,
+          1.938
+        ]
+      ]
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.056,
+        1.421,
+        0.056
+      ],
+      "position": [
+        0.339,
+        0.711,
+        0
+      ],
+      "color": "#3a2c24",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.056,
+        1.421,
+        0.056
+      ],
+      "position": [
+        -0.171,
+        0.711,
+        0.293
+      ],
+      "color": "#3a2c24",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.056,
+        1.421,
+        0.056
+      ],
+      "position": [
+        -0.166,
+        0.711,
+        -0.295
+      ],
+      "color": "#3a2c24",
+      "roughness": 0.35,
+      "metalness": 0.85,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.113,
+        0.746,
+        0.113
+      ],
+      "position": [
+        0,
+        2.972,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "color": "#3a2416",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.113,
+        0.746,
+        0.113
+      ],
+      "position": [
+        0,
+        2.972,
+        0
+      ],
+      "rotation": [
+        0,
+        60,
+        90
+      ],
+      "color": "#3a2416",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.113,
+        0.746,
+        0.113
+      ],
+      "position": [
+        0,
+        2.972,
+        0
+      ],
+      "rotation": [
+        0,
+        120,
+        90
+      ],
+      "color": "#3a2416",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood"
+    },
+    {
+      "shape": "cone",
+      "size": [
+        0.271,
+        3.23,
+        0.226
+      ],
+      "position": [
+        0,
+        4.716,
+        0
+      ],
+      "color": "#ff9a2e",
+      "emissive": "#ff7a1a",
+      "emissiveIntensity": 2.6,
+      "bevel": 0.008
+    },
+    {
+      "shape": "cone",
+      "size": [
+        0.19,
+        2.196,
+        0.158
+      ],
+      "position": [
+        -0.158,
+        4.199,
+        0
+      ],
+      "color": "#ff9a2e",
+      "emissive": "#ff7a1a",
+      "emissiveIntensity": 2.6,
+      "bevel": 0.008
+    },
+    {
+      "shape": "cone",
+      "size": [
+        0.203,
+        1.938,
+        0.169
+      ],
+      "position": [
+        0.147,
+        4.07,
+        0
+      ],
+      "color": "#ff9a2e",
+      "emissive": "#ff7a1a",
+      "emissiveIntensity": 2.6,
+      "bevel": 0.008
+    }
+  ]
+}

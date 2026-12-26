@@ -1,0 +1,56 @@
+{
+  "id": "piece-poutre-mxz3vzjh",
+  "name": {
+    "fr": "Poutre"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        7.64,
+        0.2,
+        0.16
+      ],
+      "position": [
+        -3.5,
+        -1.44,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        23.612
+      ],
+      "color": "#362e28",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "box",
+      "size": [
+        7.64,
+        0.2,
+        0.16
+      ],
+      "position": [
+        3.5,
+        -1.44,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -23.612
+      ],
+      "color": "#362e28",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "wood",
+      "texture": "planks"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "format": 1,
+  "id": "chalet-de-noel-photo",
+  "base": "empty",
+  "label": {
+    "fr": "Chalet de Noël photo"
+  },
+  "camera": {
+    "position": [0, 2.7, 0],
+    "target": [0, 2.7, -10],
+    "fov": 46
+  },
+  "settings": {
+    "skyMood": "blueHour"
+  },
+  "weather": {"snowArea": {"minX": -16, "maxX": 14, "minZ": -33, "maxZ": -23.5, "top": 11, "bottom": -0.25}, "shelter": {"minX": -24, "maxX": 20, "minZ": -23.4, "maxZ": 3, "minY": -1, "maxY": 14.6}},
+  "elements": [
+    {
+      "id": "exterieur",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "exterieur",
+      "model": "content/models/exterieur.glb"
+    },
+    {
+      "id": "architecture-2",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "architecture",
+      "model": "content/models/architecture.glb"
+    },
+    {
+      "id": "sapin",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "sapin",
+      "model": "content/models/sapin.glb"
+    },
+    {
+      "id": "salon",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "salon",
+      "model": "content/models/salon.glb"
+    },
+    {
+      "id": "mobilier",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "mobilier",
+      "model": "content/models/mobilier.glb"
+    },
+    {
+      "id": "guirlandes",
+      "type": "model",
+      "position": [-3.6, 0, -4.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true
+      },
+      "name": "guirlandes",
+      "model": "content/models/guirlandes.glb"
+    }
+  ]
+}

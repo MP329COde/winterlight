@@ -3,6 +3,7 @@ import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 import { wallGenerators } from './wall-textures.js';
 import { floorGeneratorsA } from './floor-textures-a.js';
 import { floorGeneratorsB } from './floor-textures-b.js';
+import { floorGeneratorsC, wallGeneratorsC } from './season-textures.js';
 
 // Textures PBR procédurales : albédo, normales et rugosité générées à partir d'un champ
 // de hauteur raccordable. Aucune ressource externe n'est nécessaire et tout est libéré
@@ -246,7 +247,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); r
 
 export const generators = {
   // Revêtements de sol et de mur (floorModel / wallModel) : src/floor-textures-*.js, src/wall-textures.js.
-  ...wallGenerators, ...floorGeneratorsA, ...floorGeneratorsB,
+  ...wallGenerators, ...floorGeneratorsA, ...floorGeneratorsB, ...floorGeneratorsC, ...wallGeneratorsC,
   ornament(size, { seed = 73 } = {}) {
     return buildPbr(size, (u, v) => {
       const grain = tileNoise(u * 96, v * 96, [96, 96], seed);

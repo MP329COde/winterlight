@@ -1,0 +1,825 @@
+{
+  "id": "objet-logpile-my0pxf3b",
+  "name": {
+    "fr": "logpile"
+  },
+  "parts": [
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.487,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.487,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.292,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.292,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.098,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.098,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.097,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.097,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.293,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.293,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.487,
+        0.09,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.487,
+        0.09,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.39,
+        0.269,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.39,
+        0.269,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.195,
+        0.269,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.195,
+        0.269,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0,
+        0.269,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0,
+        0.269,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.195,
+        0.269,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.195,
+        0.269,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.39,
+        0.269,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.39,
+        0.269,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.487,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.487,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.292,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.292,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        -0.098,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        -0.098,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.097,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.097,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.293,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.293,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.187,
+        1.17,
+        0.187
+      ],
+      "position": [
+        0.487,
+        0.448,
+        0
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#906240",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "wood",
+      "texture": "planks"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.14,
+        0.02,
+        0.14
+      ],
+      "position": [
+        0.487,
+        0.448,
+        0.585
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "color": "#c89a68",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.003,
+      "finish": "wood"
+    },
+    {
+      "shape": "box",
+      "size": [
+        1.17,
+        0.04,
+        1.17
+      ],
+      "position": [
+        0,
+        0.558,
+        0
+      ],
+      "color": "#eef2f8",
+      "roughness": 0.9,
+      "metalness": 0,
+      "bevel": 0.006,
+      "finish": "plaster"
+    }
+  ]
+}

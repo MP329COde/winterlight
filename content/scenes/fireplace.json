@@ -6,9 +6,21 @@
     {
       "id": "lumiere",
       "type": "light",
-      "position": [-1.277, 5.164, 7.695],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.277,
+        5.164,
+        7.695
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "point",
         "color": "#ffc27b",
@@ -19,6 +31,187 @@
         "castShadow": true
       },
       "name": "Lumière 1"
+    },
+    {
+      "id": "chaussette-1",
+      "type": "stocking",
+      "position": [
+        -1.45,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#8f1620",
+        "cuffColor": "#fff6e6",
+        "pattern": "striped"
+      },
+      "name": "Chaussette 1"
+    },
+    {
+      "id": "chaussette-2",
+      "type": "stocking",
+      "position": [
+        -0.82,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#1f4634",
+        "cuffColor": "#fff6e6",
+        "pattern": "flake"
+      },
+      "name": "Chaussette 2"
+    },
+    {
+      "id": "chaussette-3",
+      "type": "stocking",
+      "position": [
+        0.82,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#1b2a55",
+        "cuffColor": "#fff6e6",
+        "pattern": "dotted"
+      },
+      "name": "Chaussette 3"
+    },
+    {
+      "id": "chaussette-4",
+      "type": "stocking",
+      "position": [
+        1.45,
+        3.28,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.66,
+        "color": "#8f1620",
+        "cuffColor": "#fff6e6",
+        "pattern": "plain"
+      },
+      "name": "Chaussette 4"
+    },
+    {
+      "id": "couronne-cheminee",
+      "type": "wreath",
+      "position": [
+        0,
+        4.6,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "style": "golden",
+        "diameter": 0.8,
+        "bow": true,
+        "bowColor": "#8f1620",
+        "lights": true
+      },
+      "name": "Couronne"
+    },
+    {
+      "id": "casse-noisette-grand",
+      "type": "nutcracker",
+      "position": [
+        -2.65,
+        0,
+        -1.35
+      ],
+      "rotation": [
+        0,
+        12,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.25,
+        "coatColor": "#a5141f",
+        "hatColor": "#17161a"
+      },
+      "name": "Grand casse-noisette"
+    },
+    {
+      "id": "casse-noisette-petit",
+      "type": "nutcracker",
+      "position": [
+        -3.15,
+        0,
+        -1.1
+      ],
+      "rotation": [
+        0,
+        22,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.92,
+        "coatColor": "#24503a",
+        "hatColor": "#17161a"
+      },
+      "name": "Petit casse-noisette"
     }
   ],
   "remove": [
@@ -28,21 +221,57 @@
   "overrides": [
     {
       "target": "wicker",
-      "position": [0.072, 0.131, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
+      "position": [
+        0.072,
+        0.131,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "target": "sconce-shade",
-      "position": [8.537, -5.026, -4.697],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
+      "position": [
+        8.537,
+        -5.026,
+        -4.697
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "target": "decorated-tree",
-      "position": [3.383, 0.02, -2.537],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
+      "position": [
+        3.383,
+        0.02,
+        -2.537
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
     }
   ]
 }

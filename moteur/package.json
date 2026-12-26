@@ -1,0 +1,10 @@
+{
+  "name": "moteur-photo-3d",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Une photo, la même scène en vraie 3D : mesures, inventaire, modèle, ajustement.",
+  "bin": { "moteur-photo-3d": "./cli.mjs" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=20" }
+}

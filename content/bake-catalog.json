@@ -230,6 +230,186 @@
       "scene": "colline-luge",
       "settings": {},
       "label": "Forêt : colline et luge"
+    },
+    {
+      "id": "christmas-chalet",
+      "scene": "christmas-chalet",
+      "settings": {},
+      "label": "Christmas-chalet"
+    },
+    {
+      "id": "chalet",
+      "scene": "chalet",
+      "settings": {},
+      "label": "Chalet"
+    },
+    {
+      "id": "grand-chalet-de-noel",
+      "scene": "grand-chalet-de-noel",
+      "settings": {},
+      "label": "Grand chalet de Noël"
+    },
+    {
+      "id": "chalet-de-noel-photo",
+      "scene": "chalet-de-noel-photo",
+      "settings": {},
+      "label": "Chalet de Noël photo"
+    },
+    {
+      "id": "chalet-de-noel-final",
+      "scene": "chalet-de-noel-final",
+      "settings": {},
+      "label": "Chalet de Noël final"
+    },
+    {
+      "id": "facade-aux-fenetres",
+      "scene": "facade-aux-fenetres",
+      "settings": {},
+      "label": "Nuit : la façade aux fenêtres"
+    },
+    {
+      "id": "village-de-noel",
+      "scene": "village-de-noel",
+      "settings": {},
+      "label": "Forêt : le village de Noël"
+    },
+    {
+      "id": "attelage-de-rennes",
+      "scene": "attelage-de-rennes",
+      "settings": {},
+      "label": "Forêt : l’attelage de rennes"
+    },
+    {
+      "id": "salon-casse-noisettes",
+      "scene": "salon-casse-noisettes",
+      "settings": {},
+      "label": "Salon : chaussettes et casse-noisettes"
+    },
+    {
+      "id": "rue-des-maisons",
+      "scene": "rue-des-maisons",
+      "settings": {},
+      "label": "Forêt : la rue aux neuf maisons"
+    },
+    {
+      "id": "jardin-illumine",
+      "scene": "jardin-illumine",
+      "settings": {},
+      "label": "Forêt : le jardin illuminé"
+    },
+    {
+      "id": "home",
+      "scene": "home",
+      "settings": {},
+      "label": "Home"
+    },
+    {
+      "id": "chalet-noel-salon-panoramique",
+      "scene": "chalet-noel-salon-panoramique",
+      "settings": {},
+      "label": "Chalet Noël - salon panoramique"
+    },
+    {
+      "id": "chalet-panoramique-noel",
+      "scene": "chalet-panoramique-noel",
+      "settings": {},
+      "label": "Chalet Panoramique Noël"
+    },
+    {
+      "id": "salon-panoramique",
+      "scene": "salon-panoramique",
+      "settings": {},
+      "label": "Salon-panoramique"
+    },
+    {
+      "id": "salon-panoramique-noel",
+      "scene": "salon-panoramique-noel",
+      "settings": {},
+      "label": "salon-panoramique-noel"
+    },
+    {
+      "id": "lac-gele-chalet-en-exterieur",
+      "scene": "lac-gele-chalet-en-exterieur",
+      "settings": {},
+      "label": "Lac gelé — chalet en extérieur"
+    },
+    {
+      "id": "chalet-verriere-lac",
+      "scene": "chalet-verriere-lac",
+      "settings": {},
+      "label": "Chalet à la verrière sur le lac"
+    },
+    {
+      "id": "etang-des-patineurs",
+      "scene": "etang-des-patineurs",
+      "settings": {},
+      "label": "L’étang des patineurs"
+    },
+    {
+      "id": "place-du-manege",
+      "scene": "place-du-manege",
+      "settings": {},
+      "label": "La place du manège"
+    },
+    {
+      "id": "allee-de-glace",
+      "scene": "allee-de-glace",
+      "settings": {},
+      "label": "L’allée des sculptures de glace"
+    },
+    {
+      "id": "atelier-trace",
+      "scene": "atelier-trace",
+      "settings": {},
+      "label": "Atelier de tracé"
+    },
+    {
+      "id": "camp-des-lutins",
+      "scene": "camp-des-lutins",
+      "settings": {},
+      "label": "Forêt : le camp des lutins"
+    },
+    {
+      "id": "ferme-sous-la-neige",
+      "scene": "ferme-sous-la-neige",
+      "settings": {},
+      "label": "Forêt : la ferme sous la neige"
+    },
+    {
+      "id": "marche-de-noel",
+      "scene": "marche-de-noel",
+      "settings": {},
+      "label": "Forêt : le marché de Noël"
+    },
+    {
+      "id": "salon-de-lecture",
+      "scene": "salon-de-lecture",
+      "settings": {},
+      "label": "Cheminée : le salon de lecture"
+    },
+    {
+      "id": "table-du-reveillon",
+      "scene": "table-du-reveillon",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
+    },
+    {
+      "id": "salon-de-musique",
+      "scene": "salon-de-musique",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
+    },
+    {
+      "id": "atelier-des-jouets",
+      "scene": "atelier-des-jouets",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
+    },
+    {
+      "id": "terrasse-du-chalet",
+      "scene": "terrasse-du-chalet",
+      "settings": {},
+      "label": "Forêt : la terrasse du chalet"
     }
   ]
 }

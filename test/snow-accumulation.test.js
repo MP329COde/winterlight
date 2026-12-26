@@ -119,3 +119,14 @@ test('setSnowDepth met aussi à jour la couverture partagée ; hors accumulation
   assert.equal(snowCoverUniforms.snowCoverage.value, snowCoverFraction(.5));
   setSnowDepth(0, 'off', 1);
 });
+
+test('fonte : part du manteau complet, s’amincit sans jamais disparaître, et mouille la neige', async () => {
+  const { SNOW_THAW_SECONDS, SNOW_THAW_DEPTH, snowWetUniforms } = await import('../src/snow-accumulation.js');
+  assert.equal(snowAccumulationProgress(0, 'thaw'), 1);
+  assert.ok(Math.abs(snowAccumulationProgress(10 * SNOW_THAW_SECONDS, 'thaw') - SNOW_THAW_DEPTH) < 1e-9);
+  assert.ok(snowAccumulationProgress(300, 'thaw') < snowAccumulationProgress(100, 'thaw'));
+  setSnowDepth(SNOW_THAW_SECONDS, 'thaw');
+  assert.equal(snowWetUniforms.snowWet.value, 1);
+  setSnowDepth(0, 'off');
+  assert.equal(snowWetUniforms.snowWet.value, 0);
+});

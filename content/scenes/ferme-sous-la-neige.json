@@ -1,0 +1,380 @@
+{
+  "format": 1,
+  "id": "ferme-sous-la-neige",
+  "base": "forest",
+  "label": {
+    "fr": "Forêt : la ferme sous la neige",
+    "en": "Forest: the snowy farm"
+  },
+  "camera": {
+    "position": [-2.4, 3.5, 9.6],
+    "target": [0.2, 1.1, -1.4],
+    "fov": 42
+  },
+  "elements": [
+    {
+      "id": "house-1",
+      "type": "house",
+      "position": [-2.4, 0, -5.6],
+      "rotation": [0, 14, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "architecture": "stone",
+        "tint": "#f0dcc0",
+        "width": 5.4,
+        "depth": 3.6,
+        "stories": 1,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#7d1f24",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Maison de village"
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "position": [4.7, 0, -6.2],
+      "rotation": [0, -22, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "architecture": "cabin",
+        "tint": "#ffffff",
+        "width": 3.8,
+        "depth": 3.2,
+        "stories": 1,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Maison de village 2"
+    },
+    {
+      "id": "gate-1",
+      "type": "garden",
+      "position": [0, 0, 3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "gate",
+        "wood": "white",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 1.3
+      },
+      "name": "Portillon de jardin"
+    },
+    {
+      "id": "fence-1",
+      "type": "fence",
+      "position": [-3.2, 0, 3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.6,
+        "height": 0.8,
+        "color": "#d9d5ca",
+        "snow": true
+      },
+      "name": "Clôture"
+    },
+    {
+      "id": "fence-2",
+      "type": "fence",
+      "position": [3.2, 0, 3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.6,
+        "height": 0.8,
+        "color": "#d9d5ca",
+        "snow": true
+      },
+      "name": "Clôture 2"
+    },
+    {
+      "id": "fence-3",
+      "type": "fence",
+      "position": [-5, 0, 1.4],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.6,
+        "height": 0.8,
+        "color": "#d9d5ca",
+        "snow": true
+      },
+      "name": "Clôture 3"
+    },
+    {
+      "id": "fence-4",
+      "type": "fence",
+      "position": [5, 0, 1.4],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 3.6,
+        "height": 0.8,
+        "color": "#d9d5ca",
+        "snow": true
+      },
+      "name": "Clôture 4"
+    },
+    {
+      "id": "well-1",
+      "type": "yarddecor",
+      "position": [-3.3, 0, -0.4],
+      "rotation": [0, 20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "well",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1.05,
+        "snow": true
+      },
+      "name": "Puits à souhaits"
+    },
+    {
+      "id": "pump-1",
+      "type": "garden",
+      "position": [1.7, 0, -3.1],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pump",
+        "wood": "aged",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 1.3
+      },
+      "name": "Pompe à eau gelée"
+    },
+    {
+      "id": "kennel-1",
+      "type": "garden",
+      "position": [3.5, 0, -0.9],
+      "rotation": [0, -28, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "kennel",
+        "wood": "red",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 1.3
+      },
+      "name": "Niche du chien"
+    },
+    {
+      "id": "woodshed-1",
+      "type": "garden",
+      "position": [5.9, 0, -2.9],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "woodshed",
+        "wood": "oak",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 1.3
+      },
+      "name": "Abri à bûches"
+    },
+    {
+      "id": "wagonwheel-1",
+      "type": "garden",
+      "position": [-4.5, 0, -2.6],
+      "rotation": [0, 24, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "wagonwheel",
+        "wood": "aged",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 1.3
+      },
+      "name": "Roue de charrette"
+    },
+    {
+      "id": "wheelbarrow-1",
+      "type": "yarddecor",
+      "position": [1.9, 0, 0.7],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "wheelbarrow",
+        "color": "#1f4a34",
+        "accent": "#c9932e",
+        "size": 1.05,
+        "snow": true
+      },
+      "name": "Brouette de sapins"
+    },
+    {
+      "id": "hay-1",
+      "type": "yarddecor",
+      "position": [4.3, 0, 1.5],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hay",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": true
+      },
+      "name": "Bottes de paille"
+    },
+    {
+      "id": "milkcan-1",
+      "type": "yarddecor",
+      "position": [-1.6, 0, 0.9],
+      "rotation": [0, 25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "milkcan",
+        "color": "#ece6da",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": true
+      },
+      "name": "Bidon à lait fleuri"
+    },
+    {
+      "id": "crate-1",
+      "type": "yarddecor",
+      "position": [-2.25, 0, 1.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "crate",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": true
+      },
+      "name": "Caisse de pommes"
+    },
+    {
+      "id": "basketpost-1",
+      "type": "garden",
+      "position": [-4.1, 0, 1.9],
+      "rotation": [0, 30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "basketpost",
+        "wood": "dark",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "bulbs": "warm",
+        "lit": true,
+        "snow": true,
+        "size": 0.9
+      },
+      "name": "Paniers suspendus"
+    },
+    {
+      "id": "reindeer-1",
+      "type": "reindeer",
+      "position": [0.2, 0, -0.4],
+      "rotation": [0, -70, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.55,
+        "finish": "wood",
+        "redNose": false
+      },
+      "name": "Renne"
+    },
+    {
+      "id": "rabbit-1",
+      "type": "yarddecor",
+      "position": [2.55, 0, 4.6],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "rabbit",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "Lapin des neiges"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [-1.2, 0, -2.7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 2.9,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "Réverbère"
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "position": [-7, 0, -3.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann-royal",
+        "height": 5.6
+      },
+      "name": "Conifère"
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "position": [7.9, 0, -4],
+      "rotation": [0, 60, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-touffu",
+        "height": 5.2
+      },
+      "name": "Conifère 2"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [3.4, 0.6, -0.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb877",
+        "intensity": 2,
+        "distance": 2,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lumière"
+    }
+  ]
+}

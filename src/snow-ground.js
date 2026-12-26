@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { snowDepthUniforms, snowCoverUniforms } from './snow-accumulation.js';
+import { windUniforms } from './wind.js';
+import { snowDepthUniforms, snowCoverUniforms, snowWetUniforms } from './snow-accumulation.js';
 
 // Neige de plein air : ce qui manquait à un manteau photographié de nuit.
 //  - micro-relief en espace monde : rides de vent (sastrugi) orientées, congères douces
@@ -12,7 +13,7 @@ import { snowDepthUniforms, snowCoverUniforms } from './snow-accumulation.js';
 //    les congères) ; une seconde piste plus ancienne, presque comblée ; un renard en ligne
 //    droite et un lièvre par groupes de quatre dans la neige vierge.
 // Injecté après enhanceMaterial (dont il réutilise vWorldPos) : un seul programme de plus,
-// aucun échantillonnage de texture, trois évaluations du relief par fragment ; chaque trace
+// aucun échantillonnage de texture, au plus trois évaluations du relief par fragment ; chaque trace
 // sort tôt hors de sa bande (quelques décimètres autour de son tracé).
 
 const COMMON = /* glsl */`
@@ -36,9 +37,11 @@ const COMMON = /* glsl */`
   }
   // Empreinte de botte en repère local (x latéral, y vers la pointe) : semelle et talon.
   float sgBoot(vec2 q) {
-    float sole = sgEllipse(q - vec2(0., .035), vec2(.058, .11));
-    float heel = sgEllipse(q - vec2(0., -.098), vec2(.047, .052));
-    return min(sole, heel);
+    // Avant large, talon plus étroit, réunis par la cambrure (minimum lissé) : une semelle, pas un « 8 ».
+    float sole = sgEllipse(q - vec2(.004, .05), vec2(.054, .1));
+    float heel = sgEllipse(q - vec2(-.002, -.092), vec2(.04, .055));
+    float k = clamp(.5 + .5 * (heel - sole) / .075, 0., 1.);
+    return mix(heel, sole, k) - .075 * k * (1. - k);
   }
   // Une piste de pas : x = creux (0..1), y = bourrelet (0..1), z = profondeur relative.
   // fill0 : comblement de base (0 fraîche, 1 effacée) ; blur : flou d'anticrénelage (m).
@@ -72,9 +75,13 @@ const COMMON = /* glsl */`
       fill = max(fill, smoothstep(.2, .3, kk * stride - span * 1.04));
       float soft = .006 + fill * .03 + blur;      // la neige fraîche arrondit les arêtes
       float sd = sgBoot(q * (1. + fill * .12));
+      // La neige se casse au bord : contour irrégulier au lieu d'un trait de pochoir.
+      sd += ((sgNoise(p * 46. + kk * 7.) - .5) * .009 + (sgNoise(p * 110.) - .5) * .004) * (1. - smoothstep(.004, .02, blur));
       float cav = 1. - smoothstep(-soft, soft, sd);
       // Fond : pointe enfoncée par la poussée, crampons visibles de près.
-      float floorShape = .8 + .3 * smoothstep(-.1, .12, q.y) - .08 * step(.5, fract(q.y * 22.)) * step(blur, .01);
+      float floorShape = .8 + .3 * smoothstep(-.1, .12, q.y) 
+        - .13 * smoothstep(.25, .45, abs(fract(q.y * 26. + abs(q.x) * 9.) - .5)) * (1. - smoothstep(.002, .008, blur)) * (.4 + .6 * h2)
+        + (sgNoise(p * 70.) - .5) * .16;
       float rim = exp(-pow((sd - .016 - soft * .5) / (.012 + soft), 2.)) * (.5 + .5 * smoothstep(-.05, .14, q.y));
       float live = 1. - fill;
       acc = max(acc, vec3(cav * live, rim * live, cav * floorShape * live));
@@ -138,18 +145,27 @@ const COMMON = /* glsl */`
     return m;
   }
   // Hauteur du micro-relief (mètres) ; detail : 0 au loin, 1 de près.
-  float sgHeight(vec2 p, float detail, float blur, out vec3 marks) {
-    vec2 wind = vec2(.86, .51);
-    float along = dot(p, wind), across = dot(p, vec2(-wind.y, wind.x));
-    float warp = sgNoise(p * .35) * 2.4 + sgNoise(p * 1.3) * .5;
-    // Rides : crêtes asymétriques (pente douce au vent, abrupte sous le vent), amplitude irrégulière.
-    float phase = fract(along * 1.3 + warp + across * .05 + sgNoise(p * 2.7) * .35);
-    float ridge = smoothstep(0., .7, phase) * (1. - smoothstep(.7, 1., phase));
-    // Plaques de rides discontinues : le vent ne sculpte pas toute la clairière.
-    float strength = smoothstep(.45, .85, sgNoise(p * .3 + 4.)) * (.5 + .5 * sgNoise(p * 1.1 + 2.));
-    float h = ridge * strength * .02;
-    h += (sgNoise(p * .55 + 9.) - .5) * .09 * (1. + (snowThickness - 1.) * .8); // congères douces, plus grosses à mesure que la neige s'accumule
-    h += (sgNoise(p * 9.0) - .5) * .006 * detail;           // grain de la croûte
+  // mask (sgMask, commun aux trois évaluations d'un pixel) : x plaques de rides, y zones de grumeaux. Là où
+  // il est nul — plus de la moitié du sol — les bruits correspondants ne sont pas calculés.
+  vec2 sgMask(vec2 p, float detail) {
+    float ridges = smoothstep(.55, .92, sgNoise(p * .3 + 4.));
+    return vec2(ridges > 0. ? ridges * sgNoise(p * 1.7 + 2.) : 0., detail > 0. ? smoothstep(.45, .75, sgNoise(p * 1.4)) : 0.);
+  }
+  float sgHeight(vec2 p, float detail, float blur, vec2 mask, out vec3 marks) {
+    float h = (sgNoise(p * .55 + 9.) - .5) * .16 * (1. + (snowThickness - 1.) * .8); // congères douces, plus grosses à mesure que la neige s'accumule
+    if (mask.x > .001) {
+      vec2 wind = vec2(.86, .51);
+      float along = dot(p, wind), across = dot(p, vec2(-wind.y, wind.x));
+      float warp = sgNoise(p * .35) * 2.4 + sgNoise(p * 1.3) * .5;
+      // Rides : crêtes asymétriques (pente douce au vent, abrupte sous le vent), amplitude irrégulière.
+      float phase = fract(along * 1.3 + warp + across * .05 + sgNoise(p * 2.7) * .35);
+      float ridge = smoothstep(0., .7, phase) * (1. - smoothstep(.7, 1., phase));
+      // Plaques de rides discontinues : le vent ne sculpte pas toute la clairière.
+      h += ridge * mask.x * .022;
+    }
+    if (detail > 0.) h += ((sgNoise(p * 9.0) - .5) * .006 + (sgNoise(p * 3.1) - .5) * .018) * detail; // grain de la croûte
+    // Grumeaux : petits paquets tombés des branches et grains agglomérés, visibles de près.
+    if (mask.y > .001) h += smoothstep(.62, .9, sgNoise(p * 17. + sgNoise(p * 5.) * 3.)) * .004 * mask.y * detail;
     marks = sgMarks(p, blur);
     h += -marks.z * .055 + marks.y * .012;                  // creux, bourrelet
     return h;
@@ -163,12 +179,14 @@ const FOREST_OLD_TRAIL = { from: [3.4, 7.5], to: [-1.1, -24.2] };
 // Perron de la cabane dans son repère (porte en x = .45, devant l'auvent).
 const CABIN_DOOR = new THREE.Vector3(.45, 0, 3.3);
 
-export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_TRAIL, oldTrail = FOREST_OLD_TRAIL,
+export function addSnowSurfaceDetail(material, { tracks = false, rise = true, trail = FOREST_TRAIL, oldTrail = FOREST_OLD_TRAIL,
   followCabin = 'life-distant-cabin' } = {}) {
   const sgTracks = { value: tracks ? 1 : 0 };
   const sgTrail = { value: new THREE.Vector4(...trail.from, ...trail.to) };
   const sgOldTrail = { value: new THREE.Vector4(...oldTrail.from, ...oldTrail.to) };
-  material.userData.snowSurface = { tracks: sgTracks, trail: sgTrail, oldTrail: sgOldTrail };
+  // rise : le sol monte et descend avec l'accumulation (les éléments posés dessus le suivent). Faux pour
+  // un sol qui porte des modèles fixes : seul l'aspect de la neige est appliqué.
+  if (rise) material.userData.snowSurface = { tracks: sgTracks, trail: sgTrail, oldTrail: sgOldTrail };
   const previous = Object.hasOwn(material, 'onBeforeCompile') ? material.onBeforeCompile : null;
   const previousKey = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey.call(material) : '';
   // Les pistes aboutissent à la porte de la cabane de la scène (nommée followCabin), même si
@@ -189,18 +207,20 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
   }
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, ...snowCoverUniforms, snowThickness: snowDepthUniforms.snowThickness });
+    Object.assign(shader.uniforms, { ...windUniforms, sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, ...snowCoverUniforms, ...snowWetUniforms, snowThickness: snowDepthUniforms.snowThickness, snowEdges: snowDepthUniforms.snowEdges });
     // Sommet : la neige monte ou s'enfonce autour de l'épaisseur de référence (le sol commence bas,
     // rochers et troncs à demi enfouis, puis le manteau atteint son niveau). Surfaces horizontales seules.
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float snowThickness;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      .replace('#include <common>', '#include <common>\nuniform float snowThickness, snowEdges;')
+      .replace('#include <begin_vertex>', !rise ? '#include <begin_vertex>' : `#include <begin_vertex>
         {
           vec3 sgN = normalize(mat3(modelMatrix) * objectNormal);
-          transformed += objectNormal * (snowThickness - 1.) * .4 * smoothstep(.55, .9, sgN.y);
+          // Répartition en travers (weather.js) : > 0 congères sur les côtés et passage dégagé au centre.
+          float sgSide = snowEdges * (smoothstep(1.5, 7., abs((modelMatrix * vec4(position, 1.)).x)) - .4) * 1.5;
+          transformed += objectNormal * (snowThickness - 1. + sgSide) * .4 * smoothstep(.55, .9, sgN.y);
         }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${COMMON}`)
+      .replace('#include <common>', `#include <common>\nuniform float snowWet, windGust, windTravel;\n${COMMON}`)
       .replace('#include <emissivemap_fragment>', `{
         vec2 sgP = vWorldPos.xz;
         // Taille du pixel au sol : le relief plus fin que l'écran s'éteint au lieu de crénelé.
@@ -211,10 +231,25 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
         float sgBlur = sgPix * .5;
         float e = .015;
         vec3 mk, mk1, mk2;
-        float h0 = sgHeight(sgP, sgDetail, sgBlur, mk);
-        float hx = sgHeight(sgP + vec2(e, 0.), sgDetail, sgBlur, mk1);
-        float hz = sgHeight(sgP + vec2(0., e), sgDetail, sgBlur, mk2);
-        vec2 grad = vec2(hx - h0, hz - h0) / e * sgRelief * sgUp;
+        vec2 mask = sgMask(sgP, sgDetail);
+        float h0 = sgHeight(sgP, sgDetail, sgBlur, mask, mk);
+        // Pente par différences finies : seulement là où le relief se voit encore (pas à l'horizon).
+        vec2 grad = vec2(0.);
+        if (sgRelief * sgUp > .004) {
+          float hx = sgHeight(sgP + vec2(e, 0.), sgDetail, sgBlur, mask, mk1);
+          float hz = sgHeight(sgP + vec2(0., e), sgDetail, sgBlur, mask, mk2);
+          grad = vec2(hx - h0, hz - h0) / e * sgRelief * sgUp;
+        }
+        // De près, les grains eux-mêmes : grumeaux de quelques millimètres, pas une surface de plâtre.
+        float sgNear = (1. - smoothstep(.0015, .006, sgPix)) * sgUp;
+        float sgGrit = 0.;
+        if (sgNear > .01) {
+          vec2 g = sgP * 290., g2 = sgP * 105.;
+          float a = sgNoise(g), b = sgNoise(g2);
+          sgGrit = (a - .5) * .6 + (b - .5) * .4;
+          grad += sgNear * (vec2(sgNoise(g + vec2(.6, 0.)) - a, sgNoise(g + vec2(0., .6)) - a) * .42
+            + vec2(sgNoise(g2 + vec2(.6, 0.)) - b, sgNoise(g2 + vec2(0., .6)) - b) * .34);
+        }
         normal = normalize(normal - (viewMatrix * vec4(grad.x, 0., grad.y, 0.)).xyz);
         // Croûte (sommets des rides, plaques au vent) un peu plus lisse et claire ;
         // creux et empreintes bleutés : la lumière y diffuse dans la neige avant de ressortir,
@@ -225,7 +260,7 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
         float sgCav = mk.x * sgUp, sgDeep = mk.z * sgUp;
         diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .89, 1.04), hollow * .5);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .74, .97), clamp(sgCav * .45 + sgDeep * .4, 0., 1.));
-        diffuseColor.rgb *= 1. + mk.y * .1 * sgUp;
+        diffuseColor.rgb *= 1. + mk.y * .1 * sgUp + sgGrit * .16 * sgNear;
         // Couche plus couvrante : plus blanche et plus lumineuse à mesure que la neige s'accumule ;
         // neutre à l'épaisseur de référence (1), plus terne au début.
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.), clamp(snowThickness - 1., 0., 1.) * .55 * sgUp);
@@ -233,11 +268,41 @@ export function addSnowSurfaceDetail(material, { tracks = false, trail = FOREST_
         // Sol à faible couverture : neige fine et grise (sommets nus gris-bleu), blanc plein à 1.
         diffuseColor.rgb *= mix(vec3(1.), vec3(.84, .86, .9), (1. - snowCoverage) * sgUp);
         diffuseColor.rgb *= 1. + (crust - .5) * .07 + (sgNoise(sgP * 2.1) - .5) * .05 * sgDetail;
-        roughnessFactor = clamp(roughnessFactor - crust * .18 + sgCav * .08 - mk.y * .1, .3, 1.);
+        roughnessFactor = clamp(roughnessFactor - crust * .18 + sgCav * .08 - mk.y * .1, .62, 1.); // plus lisse, une neige sèche luisait comme du verglas sous une lanterne
+        // Poudrerie : voiles de grains que le vent fait courir au ras du sol. Ils s'étirent dans le lit du
+        // vent, serpentent, passent par bouffées et adoucissent le relief qu'ils recouvrent.
+        float sgBlow = smoothstep(.12, .8, abs(windGust)) * sgUp * (1. - snowWet) * (1. - smoothstep(.12, .6, sgPix));
+        if (sgBlow > .003) {
+          float puff = smoothstep(.42, .75, sgNoise(vec2(sgP.x * .16 - windTravel * .2, sgP.y * .3 + 5.)));
+          if (puff > .003) {
+            float bend = sgP.y * 1.9 + .8 * sgNoise(vec2(sgP.x * .5 - windTravel * .45, sgP.y * .5)) * 2.;
+            float veil = sgNoise(vec2(sgP.x * .38 - windTravel * .85, bend)) * .62
+              + sgNoise(vec2(sgP.x * .95 - windTravel * 1.7, bend * 2.7 + 3.)) * .38;
+            veil = smoothstep(.45, .85, veil) * puff * sgBlow;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.75, 1.82, 1.94), veil * .6);
+            normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), veil * .7));
+          }
+        }
+        // Fonte : la neige gorgée d'eau grisonne et luit ; là où elle a disparu (creux d'abord),
+        // la terre et l'herbe couchée apparaissent, sombres et mouillées, bordées de névé sale.
+        if (snowWet > 0.) {
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .77, .8), snowWet);
+          roughnessFactor = mix(roughnessFactor, .42, snowWet * .8);
+          float melted = 1. - clamp(snowThickness, 0., 1.);
+          float field = sgNoise(sgP * .55 + 9.) * .6 + sgNoise(sgP * 1.9) * .28 + sgNoise(sgP * 7.) * .12;
+          float level = mix(.1, .72, melted);
+          float bare = (1. - smoothstep(level - .03, level + .03, field)) * sgUp;
+          float slush = (1. - smoothstep(level, level + .12, field)) * sgUp * (1. - bare);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .57, .58), slush * snowWet);
+          vec3 soil = mix(vec3(.022, .017, .012), vec3(.07, .062, .03), smoothstep(.45, .8, sgNoise(sgP * 14.)))
+            * (.7 + .6 * sgNoise(sgP * 37.));
+          diffuseColor.rgb = mix(diffuseColor.rgb, soil, bare);
+          roughnessFactor = mix(roughnessFactor, .55, bare);
+        }
       }
       #include <emissivemap_fragment>`);
   };
-  material.customProgramCacheKey = () => `${previousKey}|snow-surface`;
+  material.customProgramCacheKey = () => `${previousKey}|snow-surface${rise ? '' : '-fixed'}`;
   return material;
 }
 

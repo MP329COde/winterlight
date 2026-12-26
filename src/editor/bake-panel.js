@@ -4,6 +4,7 @@
 //   const panel = mountBakePanel(container, { api, getSceneId, beforeBake });
 //   panel.open('scene' | 'queue' | 'status'); panel.close(); panel.bake(id?);
 // beforeBake (facultatif) : appelé avant un précalcul ; false l'annule (scène non enregistrée…).
+import { icon } from './icons.js';
 import './bake-panel.css';
 import { el as base } from './fields.js';
 
@@ -25,7 +26,7 @@ export function mountBakePanel(container, { api, getSceneId = () => null, before
   let tab = 'scene', job = null, unsubscribe = null, queueState = null, catalog = null, statusLoading = null;
 
   // --- Squelette ----------------------------------------------------------------------------
-  const close = el('button', { type: 'button', className: 'bp-close', title: 'Fermer (Échap)', ariaLabel: 'Fermer', textContent: '×' });
+  const close = el('button', { type: 'button', className: 'bp-close', title: 'Fermer (Échap)', ariaLabel: 'Fermer' }, icon('close'));
   const tabs = Object.fromEntries([['scene', 'Cette scène'], ['queue', 'File planifiée'], ['status', 'État des boucles']]
     .map(([id, label]) => [id, el('button', { type: 'button', className: 'bp-tab', role: 'tab', textContent: label, dataset: { tab: id } })]));
   const sections = {};

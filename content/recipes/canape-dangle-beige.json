@@ -1,0 +1,199 @@
+{
+  "id": "canape-dangle-beige",
+  "name": {
+    "fr": "canape-dangle-beige"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "name": "base",
+      "size": [
+        2.3,
+        0.36,
+        0.95
+      ],
+      "position": [
+        0,
+        0.18,
+        0
+      ],
+      "color": "#e6dccb",
+      "roughness": 0.9
+    },
+    {
+      "shape": "box",
+      "name": "assise1",
+      "size": [
+        1.05,
+        0.2,
+        0.85
+      ],
+      "position": [
+        -0.56,
+        0.46,
+        0.03
+      ],
+      "color": "#efe6d6",
+      "roughness": 0.95,
+      "bevel": 0.05
+    },
+    {
+      "shape": "box",
+      "name": "assise2",
+      "size": [
+        1.05,
+        0.2,
+        0.85
+      ],
+      "position": [
+        0.56,
+        0.46,
+        0.03
+      ],
+      "color": "#efe6d6",
+      "roughness": 0.95,
+      "bevel": 0.05
+    },
+    {
+      "shape": "box",
+      "name": "dossier1",
+      "size": [
+        1.05,
+        0.5,
+        0.22
+      ],
+      "position": [
+        -0.56,
+        0.72,
+        -0.38
+      ],
+      "rotation": [
+        -8,
+        0,
+        0
+      ],
+      "color": "#ece2d0",
+      "roughness": 0.95,
+      "bevel": 0.06
+    },
+    {
+      "shape": "box",
+      "name": "dossier2",
+      "size": [
+        1.05,
+        0.5,
+        0.22
+      ],
+      "position": [
+        0.56,
+        0.72,
+        -0.38
+      ],
+      "rotation": [
+        -8,
+        0,
+        0
+      ],
+      "color": "#ece2d0",
+      "roughness": 0.95,
+      "bevel": 0.06
+    },
+    {
+      "shape": "box",
+      "name": "accoudoir-g",
+      "size": [
+        0.22,
+        0.34,
+        0.95
+      ],
+      "position": [
+        -1.26,
+        0.53,
+        0
+      ],
+      "color": "#e9dfcd",
+      "roughness": 0.95,
+      "bevel": 0.05
+    },
+    {
+      "shape": "box",
+      "name": "accoudoir-d",
+      "size": [
+        0.22,
+        0.34,
+        0.95
+      ],
+      "position": [
+        1.26,
+        0.53,
+        0
+      ],
+      "color": "#e9dfcd",
+      "roughness": 0.95,
+      "bevel": 0.05
+    },
+    {
+      "shape": "box",
+      "name": "coussin1",
+      "size": [
+        0.45,
+        0.42,
+        0.14
+      ],
+      "position": [
+        -0.85,
+        0.72,
+        -0.24
+      ],
+      "rotation": [
+        -12,
+        10,
+        4
+      ],
+      "color": "#d9cbb4",
+      "roughness": 1
+    },
+    {
+      "shape": "box",
+      "name": "coussin2",
+      "size": [
+        0.42,
+        0.4,
+        0.14
+      ],
+      "position": [
+        0.3,
+        0.7,
+        -0.24
+      ],
+      "rotation": [
+        -12,
+        -8,
+        -3
+      ],
+      "color": "#cfc0a8",
+      "roughness": 1
+    },
+    {
+      "shape": "box",
+      "name": "plaid",
+      "size": [
+        0.7,
+        0.06,
+        0.9
+      ],
+      "position": [
+        -0.9,
+        0.62,
+        0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        6
+      ],
+      "color": "#b7a68d",
+      "roughness": 1
+    }
+  ]
+}

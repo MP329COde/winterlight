@@ -1,0 +1,42 @@
+{
+  "id": "epicea-des-neiges",
+  "name": {
+    "fr": "Épicéa des neiges dense",
+    "en": "Dense snowy spruce"
+  },
+  "species": "spruce",
+  "base": "wood",
+  "tiers": 30,
+  "droop": 0.32,
+  "shoot": 0.38,
+  "irregularity": 0.12,
+  "seed": 208,
+  "tint": [
+    0.28,
+    0.39,
+    0.35
+  ],
+  "branchDensity": 1.6,
+  "crownWidth": 1.1,
+  "needleLength": 1.1,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ],
+  "frosted": true
+}

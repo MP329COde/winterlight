@@ -71,12 +71,15 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 
 ### Pour tout le monde
 
+- **Réglages faciles** : aperçu épinglé, annuler/rétablir et retour à la valeur d’origine, recherche, clic sur un objet de la scène, raccourcis clavier (globaux en option sur le bureau).
+- **Ambiance vivante** (facultative, désactivée par défaut) : heure réelle, fondu entre scènes, traîneau, renne, étoile filante, horloge, enregistrements et musiques.
 - **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard, avec une scène différente par écran si on le souhaite (`wallpaperScenes`).
 - **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
 - **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
 - **Image fixe** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation. Sous Windows, l’image de l’écran verrouillé est distincte et n’est pas modifiée.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
+- **Studio de lumière** (page Éclairage) : dix ambiances en un clic, puis puissance, température, couleur et animation de chaque famille de lumières (ambiante, lune, feu, bougies, lampes, guirlandes, fenêtres), direction et hauteur de la lune, douceur et profondeur des ombres, halo. Jusqu’à six lampes personnelles par scène, posées d’un clic dans l’aperçu (`lightRig`, `src/light-rig.js`). Un éclairage modifié passe la scène en temps réel.
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
 - **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul, atelier des modèles) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
 - **Recommandations** : après une mise à jour, les modèles nouveaux proches de ceux que vous utilisez le plus sont proposés (`src/recommend.js`, données locales uniquement).
@@ -84,14 +87,16 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Personnaliser chaque page** (0.5.0) : afficher ou masquer les blocs, les réordonner, densité, couleur d’accent, page de départ, réinitialisation, export et import JSON. Tout reste sur l’appareil (`winterlight.layout.v1`).
 - **Un profil par moniteur** (0.5.0) : ambiance, qualité, luminosité, images par seconde, résolution, particules, pause et rotation propres à chaque écran, copiables vers les autres. Les limites batterie et mémoire s’appliquent toujours par-dessus. Stockage local (`winterlight.screens.v1`), transmis aux fonds par la synchronisation native.
 - **Plusieurs écrans** : dupliquer la scène, l'étendre en panorama sur tous les écrans choisis, ou une scène par écran (`wallpaperLayout`).
+- **Catalogue de modèles** dans l'éditeur : plus de 1 800 modèles prêts à poser (formes déclinées en finitions), en 18 catégories, dont des arbres d’hiver (chêne, bouleau, saule, pommier, sorbier, houx, pin…), avec vignettes et recherche.
 - **Avant / après** dans l'éditeur : maintenir la touche B pour voir l'état enregistré.
 - **Faune** : chat, chien ou lapin près du feu, hibou ou rouge-gorge à la fenêtre, renard en forêt (`pet`, `windowBird`, `wildlife`).
-- **Neige** : accumulation progressive (`snowAccumulation`, `snowDepthMax`) et styles de flocons (`snowStyle`).
+- **Neige** : accumulation progressive (`snowAccumulation`, `snowDepthMax`) et styles de flocons (`snowStyle`). Paillettes, lumière diffusée sous la surface et voile rasant sont calculés pour chaque lumière, ombres comprises ; les flocons se posent sur les toits et les objets ajoutés.
 - **Préréglages** : une ambiance enregistrée sous un nom, réappliquée d’un clic, exportée ou importée en fichier JSON (`src/presets.js`). Ni la scène, ni les écrans, ni le prénom ou la photo ne voyagent avec elle.
 - **Chocolat chaud** : la tasse fume puis refroidit comme une vraie (une tasse fraîche toutes les 45 minutes), reste toujours fumante, ou n’a pas de vapeur.
-- **Sol et murs** : 11 sols (parquet à lames ou à chevrons, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 13 revêtements muraux (badigeon, rayures, toile de Jouy, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
+- **Sol et murs** : 17 sols (parquet à lames, à chevrons, Versailles ou à damier, damier de marbre, tomettes, ardoise, dallage, marbre, béton ciré, moquette, carreaux de ciment) et 22 revêtements muraux (badigeon, rayures, toile de Jouy, tartan, flocons, sapins, brique, brique peinte, rondins, lambris, pierre sèche, velours, enduit ciré, béton), avec teinte, taille du motif et brillance (`floorModel`, `wallModel`).
 - **Bougies qui se consument** au fil de la journée (option `candleBurn`) : pleines à 6 h, au quart de leur hauteur à minuit.
 - **Mode Simple / Avancé** (`uiMode`) : le mode Simple masque l’étalonnage, les performances et les limites du bureau.
+- **Page Décor** : guirlandes tracées dans l’aperçu, 18 préréglages, treize essences végétales, quatorze décors, douze formes d’ampoules ; chaque élément d’une scène se règle, s’ajoute, se masque, se déplace ou se recolore (avec ou sans texture) sans éditeur ; guirlandes sur le sapin et la cheminée.
 - **Guirlandes** : 10 palettes (dont sucre d’orge, glace, rétro) ou jusqu’à six couleurs personnelles réparties ampoule par ampoule (`lightColor: 'custom'`, `lightCustomColors`).
 - **Cadeaux** : jusqu’à 40 paquets (`giftModel.count`), motif de papier (`paperStyle`) et nœuds bouffants (`bows`).
 - **Avertissement de surconsommation** : si la cadence reste sous 60 % de la cible plus de 8 s, ou si la mémoire mesurée dépasse la limite, une bannière nomme le réglage le plus coûteux et propose de le baisser d’un cran.
@@ -99,7 +104,8 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Économiseur d’écran** : horloge (`screensaverClock`), mouvement lent (`screensaverDrift`, partagé avec le mode Présentation), scène actuelle, favorite ou au hasard (`screensaverScene`).
 - **Mises à jour** : fréquence (`updateFrequency` : démarrage, quotidienne, deux fois par jour, horaire, jamais), installation automatique (`updateAutoInstall`) et canal bêta (`updateChannel`). Une étiquette `vX.Y.Z-beta.N` publie une préversion ; le job `beta-feed` recopie chaque `latest.json` dans la Release `beta` du dépôt du code.
 - **Éditeur** : noms automatiques en français (« Sapin 3 »), libellés traduits pour chaque valeur, caméra du précalcul en 3D (cadre 16:9) déplaçable à la main.
-- **Réglages de scène** : modèle de sapin (32 silhouettes), couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
+- **Réglages de scène** : modèle de sapin (72 silhouettes), suspensions, guirlande et cimier du sapin, guirlande de cheminée, couleur et animation des guirlandes, palette des décorations, ciel (nuit, heure bleue, crépuscule), aurore, nuages, brume, neige, vent, feu, cheminée et accessoires.
+- **Décors vivants** (rendu temps réel) : ampoules et halos, flammes et étincelles, fumée et vapeur, givre scintillant, neige soufflée, gouttes de glace, étoiles filantes, poussière dorée ; animaux qui clignent des yeux, s’étirent ou picorent ; objets qui se balancent au vent, tambour qui roule, oiseau au nichoir, puits dont le seau oscille, train fumant, boule à neige et cheval à bascule. Dans l’éditeur, les formes simples et les modèles 3D peuvent recevoir un mouvement (rotation, flottement, balancement, pulsation), les lumières un vacillement ou une pulsation ; les animations contenues dans un fichier glTF sont jouées.
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.
 - **Ambiance sonore** facultative : feu, vent, forêt (sons synthétiques, jamais lancés sans action de votre part).
@@ -123,7 +129,7 @@ Les seize décors sont des **interprétations procédurales en 3D** de seize ima
 
 ## Installer l’application
 
-Les installateurs sont publiés dans [winterlight-releases](https://github.com/MP329COde/winterlight-releases/releases/latest) : `.dmg` (macOS universel), `-setup.exe` ou `.msi` (Windows), `.AppImage`, `.deb` ou `.rpm` (Linux).
+Les installateurs sont publiés dans [winterlight-releases](https://github.com/MP329COde/winterlight-releases/releases/latest) : `.dmg` (macOS universel), `-setup.exe` (Windows), `.AppImage`, `.deb` ou `.rpm` (Linux). La version légère télécharge les fonds à la demande ; les fichiers `-complet` embarquent tous les fonds de base et fonctionnent sans connexion.
 
 Winterlight n’a pas de certificat de signature payant (Apple, Microsoft). Le système demande donc une confirmation au premier lancement :
 
@@ -237,7 +243,7 @@ Le lecteur (`src/photo-player.js`) dessine la vidéo à la définition native de
 
 ## Précalcul des boucles
 
-Chaque variante du [catalogue](content/bake-catalog.json) (21 au total) est rendue image par image avec la caméra fixe de la scène, puis encodée en vidéo. La machine de l’utilisateur ne précalcule jamais rien.
+Chaque variante du [catalogue](content/bake-catalog.json) (60 au total) est rendue image par image avec la caméra fixe de la scène, puis encodée en vidéo. La machine de l’utilisateur ne précalcule jamais rien.
 
 - **Image** ([`src/photo-bake.js`](src/photo-bake.js), [`src/photo-baker.js`](src/photo-baker.js)) : 4, 8 ou 16 sous-images (brouillon, standard, finale), décalées d’une fraction de pixel (suite de Halton) et réparties sur l’obturateur, moyennées en lumière linéaire.
 - **Boucle sans saut** : quelques images de plus, puis la fin est fondue dans le début.
@@ -298,12 +304,20 @@ Une scène est un fichier `content/scenes/<id>.json` validé par [`src/scene-dat
 | `tracks` | Traces dans la neige | `kind` (bottes, chevreuil, renard, lièvre, luge, ski), `length`, `curve`, `density`, `depth`, `seed` |
 | `snowdrift`, `snowman` | Congère, bonhomme de neige | dimensions, écharpe, chapeau, bras, graine |
 | `lantern`, `logpile`, `sled` | Lanterne, tas de bûches, luge | hauteur, métal, rangées, bois, patins, neige |
+| `lightarch`, `candycane`, `lightstar`, `frontdoor` | Arche lumineuse, sucre d’orge géant, étoile lumineuse, porte d’entrée | dimensions, couleurs, ampoules, couronne, guirlande |
+| `mailbox`, `bench`, `brazier`, `icicles`, `marketstall` | Boîte aux lettres, banc, braséro, stalactites, étal de marché | dimensions, couleurs, neige, feu, lumières |
+| `santasleigh`, `carousel`, `bandstand`, `woodbridge`, `icepond` | Traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé | dimensions, couleurs, lumières, neige, chevaux, traces de patins |
+| `cobblepath`, `drystonewall`, `icesculpture`, `frozenfountain`, `campfire` | Allée pavée, muret, sculpture de glace, fontaine gelée, feu de camp | dimensions, courbure, forme sculptée, éclairage, neige |
 
 Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque erreur en français. Les modèles de sapins (`content/trees/`) et de décors (`content/components/<famille>/`) suivent le même principe.
 
 ### Éditeur visuel
 
 `npm run editor` ouvre l’éditeur (développement uniquement, jamais inclus dans l’application) : bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+Z, Ctrl+Maj+Z, Ctrl+S ; « Disperser… » pour placer de nombreux éléments. L’onglet **Modèles** contient l’atelier des sapins (silhouette dessinée point par point) et celui des décors. Guide complet : [docs/editeur.md](docs/editeur.md).
+
+### Assistant IA, MCP et Blender
+
+Dans l’éditeur, le bouton **<img src="docs/icons/sparkle.svg" alt="étincelle" width="16" height="16"> Assistant** ouvre une discussion avec un modèle local (Ollama, LM Studio) ou une API : joignez une photo, l’IA compose le fond sous vos yeux, modélise au besoin avec Blender, et compare son rendu à la photo. Les mêmes outils sont offerts à Claude, Cursor et aux autres clients MCP (`npm run mcp`). Détails : [docs/assistant-ia.md](docs/assistant-ia.md).
 
 ## Bibliothèque partagée
 
@@ -340,6 +354,19 @@ Les écrans sont surveillés toutes les deux secondes : branchement, débranchem
 
 ## Performances et ressources
 
+### Adapter à la machine
+
+À la première installation, puis à la demande (**Bureau et écrans → Adapter à cette machine**), Winterlight détecte le matériel, chronomètre quelques images et règle qualité, cadence, batterie et limites de chaleur selon la priorité choisie (`src/machine-plan.js`) :
+
+| Priorité | Charge GPU visée | Cadence | Sur batterie | Limites GPU / CPU |
+| --- | --- | --- | --- | --- |
+| Le plus beau rendu | 80 % | 60 i/s | Économie | 85 / 90 °C |
+| Équilibre | 55 % | 60 i/s | Économie | 85 / 90 °C |
+| Silence | 30 % | 30 i/s | Économie | 75 / 80 °C, pause au-delà de 70 % de CPU |
+| Autonomie | 20 % | 30 i/s | Pause | 80 / 85 °C, pause au-delà de 80 % de CPU |
+
+La charge est une estimation : le bruit des ventilateurs n'est pas mesurable, il est limité en limitant cette charge. Silence et Autonomie reviennent aux boucles précalculées, le rendu le moins coûteux. En mode Avancé, on choisit ce que l'adaptation a le droit de réduire (occlusion ambiante, résolution, flocons, cadence) et la résolution minimale.
+
 Le processus natif mesure toutes les 3 à 6 secondes, sans rien envoyer hors de l’appareil : alimentation, application plein écran, charge et températures du CPU et du GPU, état thermique de macOS, mémoire de Winterlight. Les règles se règlent dans **Bureau et écrans** :
 
 | Règle | Effet |
@@ -350,7 +377,7 @@ Le processus natif mesure toutes les 3 à 6 secondes, sans rien envoyer hors de 
 | Processeur très sollicité | Pause au-delà du seuil choisi |
 | Budget mémoire (1 Gio) | Baisse de qualité par paliers, puis remontée sous 75 % du budget |
 
-Les profils vont de **Minimal** (10 i/s, 35 % de résolution, sans effets) à **Ultra** (120 i/s, 8,3 Mpx). Le **plafond de pixels** borne la mémoire graphique même sur un écran 4K ou 5K. L’adaptation automatique facultative réduit la résolution puis les flocons quand la cadence chute, et les remonte quand elle revient. Le rendu s’arrête quand la fenêtre est masquée, et démarre en pause si le système demande moins d’animations.
+Les profils vont de **Minimal** (10 i/s, 35 % de résolution, sans effets) à **Ultra** (120 i/s, 8,3 Mpx). Le **plafond de pixels** borne la mémoire graphique même sur un écran 4K ou 5K. L’adaptation automatique (activée par la première configuration, désactivable) coupe d’abord l’occlusion ambiante, puis réduit la résolution et les flocons quand la cadence chute. Résolution et flocons remontent quand elle revient ; l’occlusion, au prochain changement de qualité. Le rendu s’arrête quand la fenêtre est masquée, et démarre en pause si le système demande moins d’animations.
 
 ## Langues et accessibilité
 
@@ -430,11 +457,11 @@ Pour signaler un problème : dans l’application, **À propos › Assistance et
 
 Copyright © 2026 MP329COde. Winterlight est publié sous la licence **[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)** ([LICENSE](LICENSE)) :
 
-- ✅ utiliser l’application gratuitement ;
-- ✅ lire, modifier, copier et partager le code, et s’en servir comme base de développement, **sans but lucratif** ;
-- ✅ proposer des contributions au dépôt officiel ;
-- ❌ le vendre, le louer ou l’intégrer à un produit, un service ou une offre payants (abonnement, publicité, dons conditionnant l’accès) ;
-- ❌ retirer la mention de droits d’auteur et la licence.
+- <img src="docs/icons/oui.svg" alt="Autorisé :" width="16" height="16"> utiliser l’application gratuitement ;
+- <img src="docs/icons/oui.svg" alt="Autorisé :" width="16" height="16"> lire, modifier, copier et partager le code, et s’en servir comme base de développement, **sans but lucratif** ;
+- <img src="docs/icons/oui.svg" alt="Autorisé :" width="16" height="16"> proposer des contributions au dépôt officiel ;
+- <img src="docs/icons/non.svg" alt="Interdit :" width="16" height="16"> le vendre, le louer ou l’intégrer à un produit, un service ou une offre payants (abonnement, publicité, dons conditionnant l’accès) ;
+- <img src="docs/icons/non.svg" alt="Interdit :" width="16" height="16"> retirer la mention de droits d’auteur et la licence.
 
 Il s’agit d’une licence « source disponible » et non d’une licence open source au sens de l’OSI, puisqu’elle exclut l’usage commercial. Pour toute autorisation commerciale : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
 

@@ -1,0 +1,65 @@
+/* Habillage de l'atelier : barre de la vue, panneau de rendu, palette, préférences, densités.
+   Chargé après editor.css. */
+
+/* Densité et taille du texte choisies dans les préférences. */
+.ed[data-density="compact"] { --target-min: 28px; }
+.ed[data-density="compact"] .ed-panel { padding: 10px; }
+.ed[data-density="compact"] .ed-row { height: 26px; }
+.ed[data-density="compact"] .ed-add { min-height: 34px; }
+.ed[data-density="comfort"] { --target-min: 42px; }
+.ed[data-density="comfort"] .ed-add { min-height: 52px; }
+.ed-panel, .ed-foot, .ed-render-panel, .ed-prefs, .ed-palette { zoom: var(--ed-text-scale, 1); }
+
+/* Allure : angles plus doux, cartes et titres de panneaux plus lisibles. */
+.ed-add { border-color: transparent; border-radius: 10px; }
+.ed-section { border-top-color: var(--border-subtle); }
+.ed-top { box-shadow: 0 1px 12px rgb(0 0 0 / .18); position: relative; z-index: 3; }
+[data-theme="snowlight"] select { color-scheme: light; }
+
+/* Panneaux masqués */
+.ed.hide-help .ed-help { display: none; }
+
+/* Barre flottante de la vue 3D */
+.ed-viewbar { position: absolute; z-index: 3; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 20px); padding: 5px;
+  border: 1px solid var(--border-subtle); border-radius: 14px; background: color-mix(in srgb, var(--bg-window) 80%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--shadow-md); }
+.ed-viewbar .ed-tool, .ed-viewbar select { height: 30px; min-width: 30px; font-size: 12px; border-color: transparent; border-radius: 9px; }
+.ed-viewbar select { min-width: 0; width: auto; padding: 0 28px 0 10px; }
+.ed.previewing .ed-viewbar, .ed.previewing .ed-hud { display: none; }
+/* La pastille « non enregistré » passe sous la barre quand la vue est étroite. */
+.ed .ed-view { container-type: inline-size; }
+@container (max-width: 760px) { .ed-dirty { top: auto; bottom: 46px; } }
+
+.ed-render-panel { position: absolute; z-index: 5; top: 56px; left: 10px; width: min(300px, calc(100% - 20px)); max-height: calc(100% - 68px); overflow-y: auto;
+  display: grid; gap: 10px; align-content: start; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-window); box-shadow: var(--shadow-lg); }
+.ed-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.ed-presets .ed-tool { height: 32px; font-size: 12px; }
+
+.ed-hud { position: absolute; z-index: 2; top: 58px; right: 12px; margin: 0; padding: 8px 10px; border-radius: 10px; pointer-events: none;
+  background: rgb(5 9 11 / .72); color: #f4ead2; font: 11px/1.55 var(--font-mono); text-align: right; }
+
+/* Guides de composition */
+.ed-thirds { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(33.33% - 1px), rgb(255 255 255 / .28) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), rgb(255 255 255 / .28) 66.66%, transparent calc(66.66% + 1px)),
+    linear-gradient(transparent calc(33.33% - 1px), rgb(255 255 255 / .28) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), rgb(255 255 255 / .28) 66.66%, transparent calc(66.66% + 1px)); }
+.ed-frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; outline: 1px solid rgb(255 255 255 / .6); box-shadow: 0 0 0 4000px rgb(0 0 0 / .45); }
+.ed-view { overflow: hidden; }
+
+/* Recherche dans la hiérarchie */
+.ed-panel .ed-search { width: 100%; margin-bottom: 8px; height: 30px; }
+.ed-row.filtered-out { display: none; }
+#ed-hierarchy.filtering .ed-hint { display: none; }
+
+/* Préférences et palette */
+.ed-dialog.ed-prefs { width: min(520px, calc(100vw - 32px)); }
+.ed-prefs-body { display: grid; gap: 8px; margin: 12px 0; }
+.ed-palette { width: min(560px, calc(100vw - 32px)); margin: 12vh auto auto; padding: 8px; border: 1px solid var(--border-strong); border-radius: 16px;
+  background: var(--bg-window); color: var(--text-primary); box-shadow: var(--shadow-lg); }
+.ed-palette::backdrop { background: rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ed-palette .ed-palette-input { width: 100%; height: 40px; font-size: 15px; }
+.ed-palette-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 52vh; overflow-y: auto; }
+.ed-palette-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 9px; cursor: pointer; }
+.ed-palette-row[aria-selected=true] { background: var(--surface-selected); }
+.ed-palette-row small { color: var(--text-muted); font-size: 11px; }
+.ed-palette-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-palette-row kbd { font: 11px var(--font-mono); color: var(--text-secondary); }

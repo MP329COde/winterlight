@@ -1,0 +1,27 @@
+{
+  "id": "piece-mur-gauche-mxz3qwnz",
+  "name": {
+    "fr": "Mur gauche"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        0.2,
+        4.62,
+        12
+      ],
+      "position": [
+        0,
+        2.31,
+        0
+      ],
+      "color": "#fff4de",
+      "roughness": 0.8,
+      "metalness": 0,
+      "bevel": 0.008,
+      "finish": "plaster",
+      "texture": "wood_floor"
+    }
+  ]
+}

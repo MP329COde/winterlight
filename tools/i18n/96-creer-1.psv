@@ -1,0 +1,21 @@
+Ma création|My creation|Mi creación|Meine Kreation|La mia creazione|A minha criação|我的作品|マイ作品
+Quelque chose ne va pas :|Something is wrong:|Algo no va bien:|Etwas stimmt nicht:|Qualcosa non va:|Algo está errado:|出了点问题：|問題があります：
+{prefix} : {message}|{prefix}: {message}|{prefix}: {message}|{prefix}: {message}|{prefix}: {message}|{prefix}: {message}|{prefix}：{message}|{prefix}：{message}
+Aperçu impossible|Preview failed|Vista previa imposible|Vorschau nicht möglich|Anteprima impossibile|Pré-visualização impossível|无法预览|プレビューできません
+Modification annulée.|Change undone.|Cambio deshecho.|Änderung rückgängig gemacht.|Modifica annullata.|Alteração anulada.|已撤销更改。|変更を元に戻しました。
+Partir de|Start from|Partir de|Ausgehen von|Parti da|Partir de|起点|ベース
+Nouvelle création|New creation|Nueva creación|Neue Kreation|Nuova creazione|Nova criação|新建作品|新しい作品
+Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.|Saved creations join your scenes. The full editor (materials, scattering, pre-rendering) remains available in the source code: npm run editor.|Las creaciones guardadas se añaden a tus escenas. El editor completo (materiales, dispersión, prerenderizado) sigue disponible en el código fuente: npm run editor.|Gespeicherte Kreationen erscheinen bei deinen Szenen. Der vollständige Editor (Materialien, Verteilen, Vorberechnung) ist im Quellcode verfügbar: npm run editor.|Le creazioni salvate si aggiungono alle scene. L’editor completo (materiali, dispersione, precalcolo) resta disponibile nel codice sorgente: npm run editor.|As criações guardadas juntam-se às suas cenas. O editor completo (materiais, dispersão, pré-cálculo) continua disponível no código-fonte: npm run editor.|保存的作品会加入您的场景。完整编辑器（材质、散布、预渲染）可在源代码中使用：npm run editor。|保存した作品はシーンに追加されます。フルエディター（マテリアル、散布、事前レンダリング）はソースコードから使えます：npm run editor。
+Nom de la création|Creation name|Nombre de la creación|Name der Kreation|Nome della creazione|Nome da criação|作品名称|作品名
+Actions|Actions|Acciones|Aktionen|Azioni|Ações|操作|操作
+Rétablir (Ctrl+Y)|Redo (Ctrl+Y)|Rehacer (Ctrl+Y)|Wiederholen (Strg+Y)|Ripeti (Ctrl+Y)|Refazer (Ctrl+Y)|重做 (Ctrl+Y)|やり直す (Ctrl+Y)
+Enregistrer (application de bureau)|Save (desktop app)|Guardar (aplicación de escritorio)|Speichern (Desktop-App)|Salva (app desktop)|Guardar (aplicação de ambiente de trabalho)|保存（桌面应用）|保存（デスクトップアプリ）
+Sections de l’éditeur|Editor sections|Secciones del editor|Bereiche des Editors|Sezioni dell’editor|Secções do editor|编辑器分区|エディターのセクション
+Ajouter un élément|Add an item|Añadir un elemento|Element hinzufügen|Aggiungi un elemento|Adicionar um elemento|添加元素|要素を追加
+Mes modèles|My models|Mis modelos|Meine Modelle|I miei modelli|Os meus modelos|我的模型|マイモデル
+Éléments de la scène|Scene items|Elementos de la escena|Elemente der Szene|Elementi della scena|Elementos da cena|场景元素|シーンの要素
+Aucun élément : ajoutez-en avec les boutons ci-dessus.|No items yet: add some with the buttons above.|Sin elementos: añade algunos con los botones de arriba.|Keine Elemente: Füge mit den Schaltflächen oben welche hinzu.|Nessun elemento: aggiungine con i pulsanti qui sopra.|Sem elementos: adicione com os botões acima.|还没有元素：请用上方按钮添加。|要素がありません。上のボタンで追加してください。
+Cliquez sur un élément pour le régler. Flèches haut et bas pour parcourir la liste, Suppr pour retirer.|Click an item to adjust it. Up and down arrows browse the list, Delete removes.|Haz clic en un elemento para ajustarlo. Flechas arriba y abajo para recorrer la lista, Supr para quitar.|Element anklicken zum Einstellen. Pfeiltasten blättern durch die Liste, Entf entfernt.|Clicca un elemento per regolarlo. Frecce su e giù per scorrere, Canc per rimuovere.|Clique num elemento para o ajustar. Setas para cima e baixo percorrem a lista, Delete remove.|点击元素进行调整。上下方向键浏览列表，Delete 删除。|要素をクリックして調整します。上下キーで移動、Deleteで削除。
+Réglages de|Settings for|Ajustes de|Einstellungen für|Impostazioni di|Definições de|设置：|設定：
+Nom de l’élément|Item name|Nombre del elemento|Name des Elements|Nome dell’elemento|Nome do elemento|元素名称|要素名
+Position|Position|Posición|Position|Posizione|Posição|位置|位置

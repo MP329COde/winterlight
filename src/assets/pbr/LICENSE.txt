@@ -1,0 +1,12 @@
+Textures photographiques de Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).
+brick: red_brick · stone: rustic_stone_wall_02 · planks: weathered_brown_planks · paint: weathered_planks
+slate: roof_slates_03 · tile: clay_roof_tiles_02 · plaster: white_rough_plaster · bark: bark_brown_02
+render: plastered_wall · cobble: cobblestone_floor_08 · drystone: stacked_stone_wall · ashlar: japanese_stone_wall
+timber: rough_wood · pine: brown_planks_09 · varnish: wood_table_001 · thatch: thatch_roof_angled
+velvet: velour_velvet · hessian: hessian_230
+snow : texture calculée pour Winterlight (neige fraîche), sans source extérieure.
+
+veneer-color.webp et enamel-color.webp : versions grises de varnish-color.webp et paint-color.webp (même licence).
+
+Textures d'ambientCG (https://ambientcg.com), licence CC0 1.0, réduites à 1024 px en WebP :
+siding (lames verticales) : Planks008 · parquet : WoodFloor051

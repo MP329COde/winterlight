@@ -3,11 +3,14 @@
 mod desktop;
 mod host;
 mod library;
+mod packs;
 mod screensaver;
+mod studio;
 mod still;
 #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
 mod smoke;
 mod sync;
+mod shortcuts;
 mod tray;
 mod updates;
 
@@ -168,7 +171,16 @@ async fn set_autostart(window: tauri::WebviewWindow, enabled: bool) -> Result<bo
 #[tauri::command]
 fn baked_dir(app: AppHandle) -> Option<String> {
     let dir = app.path().resource_dir().ok()?.join("baked");
-    dir.join("index.json").is_file().then(|| dir.to_string_lossy().into_owned())
+    dir.join("index.json").is_file().then(|| plain_path(&dir.to_string_lossy()).to_owned())
+}
+
+/// Windows rend le dossier des ressources sous la forme « \\?\C:\… », où « / » n'est plus un
+/// séparateur : le frontal n'y trouvait aucune boucle.
+fn plain_path(path: &str) -> &str {
+    match path.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest,
+        _ => path,
+    }
 }
 
 #[tauri::command]
@@ -240,6 +252,7 @@ fn main() {
             Some(vec![BACKGROUND_ARG]),
         ))
         .plugin(updates::plugin())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Desktop::default())
         .manage(sync::WallpaperSettings::default())
         .manage(still::StillState::default())
@@ -262,6 +275,7 @@ fn main() {
                     let _ = main.set_focus();
                 }
             }
+            studio::migrate_local(app.handle());
             desktop::spawn_monitor_watch(app.handle().clone());
             host::spawn_watch(app.handle().clone());
             if standalone_saver {
@@ -289,12 +303,15 @@ fn main() {
     #[cfg(all(debug_assertions, feature = "native-smoke-test", target_os = "macos"))]
     let builder = builder
         .invoke_handler(tauri::generate_handler![
-            set_wallpaper, get_desktop_capabilities, set_autostart, set_tray_state, quit_app, hide_main, baked_dir,
+            set_wallpaper, get_desktop_capabilities, shortcuts::set_global_shortcuts, set_autostart, set_tray_state, quit_app, hide_main, baked_dir,
             sync::begin_wallpaper_sync, sync::sync_wallpaper_settings, sync::get_wallpaper_settings,
             host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page, updates::open_report_page,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
             still::set_still_wallpaper, still::restore_still_wallpaper,
             library::library_list, library::library_install, library::library_installed, library::library_remove, library::creation_save,
+            packs::packs_list, packs::packs_installed, packs::packs_install, packs::packs_refresh,
+            studio::studio_list, studio::studio_read, studio::studio_write, studio::studio_remove, studio::studio_dir,
+            studio::studio_export, studio::studio_import, studio::open_studio, studio::open_library_issue,
             smoke::smoke_result, smoke::smoke_render, smoke::smoke_sync, smoke::smoke_synced,
             smoke::smoke_pause_begin, smoke::smoke_paused, smoke::smoke_finish, smoke::smoke_tray
         ])
@@ -314,6 +331,7 @@ fn main() {
         get_desktop_capabilities,
         set_autostart,
         set_tray_state,
+        shortcuts::set_global_shortcuts,
         quit_app,
         hide_main,
         baked_dir,
@@ -335,7 +353,20 @@ fn main() {
         library::library_install,
         library::library_installed,
         library::library_remove,
-        library::creation_save
+        library::creation_save,
+        packs::packs_list,
+        packs::packs_installed,
+        packs::packs_install,
+        packs::packs_refresh,
+        studio::studio_list,
+        studio::studio_read,
+        studio::studio_write,
+        studio::studio_remove,
+        studio::studio_dir,
+        studio::studio_export,
+        studio::studio_import,
+        studio::open_studio,
+        studio::open_library_issue
     ]);
 
     builder
@@ -354,4 +385,16 @@ fn main() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::plain_path;
+
+    #[test]
+    fn le_prefixe_verbatim_disparait_devant_une_lettre_de_lecteur() {
+        assert_eq!(plain_path(r"\\?\C:\App\baked"), r"C:\App\baked");
+        assert_eq!(plain_path(r"\\?\UNC\serveur\partage"), r"\\?\UNC\serveur\partage");
+        assert_eq!(plain_path("/usr/lib/Winterlight/baked"), "/usr/lib/Winterlight/baked");
+    }
 }

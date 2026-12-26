@@ -1,0 +1,43 @@
+/* Atelier 3D et bibliothèques : complète tree-editor.css / component-editor.css (classes te-*). */
+.me .te-inspector, .ml .te-inspector { display: flex; flex-direction: column; gap: var(--space-4); overflow-y: auto; min-height: 0; padding: var(--space-4) var(--space-3); }
+.me .te-inspector { grid-area: insp; min-width: 0; background: var(--bg-window); border-left: 1px solid var(--border-subtle); }
+.me-section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.me-section[hidden] { display: none; }
+.me-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: none; }
+.me-actions .ed-button { height: auto; min-height: 30px; min-width: 0; padding: 4px var(--space-2); font-size: 12px; white-space: normal; }
+.me-actions .ed-button[hidden] { display: none; }
+.me-row { display: flex; gap: 6px; min-width: 0; }
+.me-row > * { flex: 1; min-width: 0; }
+.me-row .ed-button { height: auto; min-height: 30px; padding: 4px var(--space-2); font-size: 12px; white-space: normal; }
+.me select, .me input[type=text], .me input[type=number], .me textarea, .ml select, .ml input[type=text], .ml textarea {
+  width: 100%; min-width: 0; min-height: 30px; padding: 4px var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-field);
+  background: var(--surface-2); color: var(--text-primary); }
+.me textarea, .ml textarea { resize: vertical; font: 400 11.5px/1.5 var(--font-mono); }
+.me input[type=color] { width: 100%; height: 30px; padding: 2px; border: 1px solid var(--border-control); border-radius: var(--radius-field); background: var(--surface-2); }
+.me input[type=range] { width: 100%; }
+.me-triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.me-check { display: flex; align-items: center; gap: var(--space-2); }
+.me-parts { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.me-part { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: 28px; padding: 2px var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-field); cursor: pointer; }
+.me-part span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.me-part small { color: var(--text-muted); }
+.me-part:hover { background: var(--surface-3); }
+.me-part[aria-selected=true] { background: var(--surface-selected); border-color: var(--border-strong); }
+.me-kind-recipe { background: var(--accent-primary); }
+.me-kind-model { background: var(--accent-cool); }
+.me .te-status[data-tone=error], .ml .te-status[data-tone=error] { color: var(--danger); }
+.me .te-status[data-tone=success], .ml .te-status[data-tone=success] { color: var(--accent-primary); }
+
+/* Bibliothèques : liste, puis contenu sur toute la largeur restante. */
+.te.ml { grid-template-columns: var(--te-side-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main"; }
+.ml .te-main { grid-template-rows: auto minmax(0, 1fr) 30px; }
+.ml-body { min-height: 0; overflow-y: auto; padding: var(--space-4); display: grid; align-content: start; gap: var(--space-5, 20px); }
+.ml-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); max-width: 900px; }
+.ml-form label { display: grid; gap: 4px; min-width: 0; }
+.ml-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ml-items label { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 6px var(--space-2); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field); cursor: pointer; }
+.ml-items label:has(input:checked) { background: var(--surface-selected); border-color: var(--border-strong); }
+.ml-items span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ml-remote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); max-width: 900px; }

@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "id": "chalet",
+  "base": "forest",
+  "label": {
+    "fr": "Chalet"
+  },
+  "camera": {
+    "position": [
+      0,
+      3.0,
+      9
+    ],
+    "target": [
+      0,
+      1.9,
+      -5
+    ],
+    "fov": 40
+  },
+  "settings": {
+    "skyMood": "blueHour"
+  },
+  "elements": [
+    {
+      "id": "chalet",
+      "type": "house",
+      "position": [
+        0,
+        0,
+        -6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "chalet",
+        "tint": "#ffffff",
+        "width": 4.4,
+        "depth": 3,
+        "stories": 2,
+        "wallColor": "#6b4a32",
+        "roofColor": "#ffffff",
+        "doorColor": "#7d1f24",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Chalet"
+    },
+    {
+      "id": "sapin",
+      "type": "tree",
+      "position": [
+        3.4,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "nordmann",
+        "height": 3,
+        "palette": "classic",
+        "lightColor": "warm",
+        "bulbs": 200,
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      },
+      "name": "Sapin illuminé"
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [
+        -3.1,
+        0,
+        -2.8
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.4,
+        "scarf": "red",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 2,
+        "arms": true,
+        "seed": 7
+      },
+      "name": "Bonhomme de neige"
+    },
+    {
+      "id": "lanterne-gauche",
+      "type": "lantern",
+      "position": [
+        -1.4,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.4,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.1
+      },
+      "name": "Lanterne gauche"
+    },
+    {
+      "id": "lanterne-droite",
+      "type": "lantern",
+      "position": [
+        1.4,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.4,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.1
+      },
+      "name": "Lanterne droite"
+    },
+    {
+      "id": "buches",
+      "type": "logpile",
+      "position": [
+        -4.2,
+        0,
+        -5.4
+      ],
+      "rotation": [
+        0,
+        28,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 0.5,
+        "width": 1.3,
+        "rows": 4,
+        "snow": true,
+        "seed": 2
+      },
+      "name": "Bois de chauffage"
+    },
+    {
+      "id": "luge",
+      "type": "sled",
+      "position": [
+        2.1,
+        0.03,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 1.1,
+        "wood": "#8a5a32",
+        "runners": "metal",
+        "rope": true,
+        "snow": true
+      },
+      "name": "Luge"
+    },
+    {
+      "id": "congere",
+      "type": "snowdrift",
+      "position": [
+        -4,
+        0,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "width": 2.6,
+        "depth": 1.5,
+        "height": 0.34,
+        "seed": 3
+      },
+      "name": "Congère"
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "format": 1,
+  "id": "salon-de-musique",
+  "base": "tree",
+  "label": {
+    "fr": "Salon : la soirée musicale",
+    "en": "Living room: the musical evening"
+  },
+  "camera": {
+    "position": [1.9, 2.6, 7.7],
+    "target": [0.9, 1.55, -1],
+    "fov": 43
+  },
+  "elements": [
+    {
+      "id": "piano-1",
+      "type": "toy",
+      "position": [3.7, 0, -1.95],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "piano",
+        "color": "#1a1512",
+        "accent": "#ece6da",
+        "ribbon": "#6d1a28",
+        "wood": "honey",
+        "size": 1.5
+      },
+      "name": "Piano droit"
+    },
+    {
+      "id": "banker-1",
+      "type": "fixture",
+      "position": [3.15, 1.8, -2.05],
+      "rotation": [0, 12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "banker",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 0.45,
+        "motion": "natural",
+        "shade": "#1f5a3c",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.3
+      },
+      "name": "Lampe de banquier"
+    },
+    {
+      "id": "candelabra-1",
+      "type": "tabletop",
+      "position": [4.35, 1.8, -2.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "candelabra",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.1
+      },
+      "name": "Candélabre"
+    },
+    {
+      "id": "harp-1",
+      "type": "toy",
+      "position": [5.75, 0, -1.75],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "harp",
+        "color": "#c9932e",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.6
+      },
+      "name": "Harpe"
+    },
+    {
+      "id": "guitar-1",
+      "type": "toy",
+      "position": [1.95, 0, -1.7],
+      "rotation": [0, 18, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "guitar",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.5
+      },
+      "name": "Guitare"
+    },
+    {
+      "id": "sidetable-1",
+      "type": "furniture",
+      "position": [3.1, 0, 1.75],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sidetable",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Guéridon"
+    },
+    {
+      "id": "violin-1",
+      "type": "toy",
+      "position": [3.1, 0.9, 1.75],
+      "rotation": [0, 30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "violin",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "walnut",
+        "size": 0.95
+      },
+      "name": "Violon"
+    },
+    {
+      "id": "tripod-1",
+      "type": "fixture",
+      "position": [-4.1, 0, -1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "tripod",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.7
+      },
+      "name": "Lampadaire trépied"
+    },
+    {
+      "id": "armchair-1",
+      "type": "furniture",
+      "position": [-3.6, 0, 0.9],
+      "rotation": [0, 58, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "armchair",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#cbbda3",
+        "accent": "#a3131d",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Fauteuil"
+    },
+    {
+      "id": "teddy-1",
+      "type": "toy",
+      "position": [-1.55, 0, 1.3],
+      "rotation": [0, 25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "teddy",
+        "color": "#8a5a34",
+        "accent": "#e0c39a",
+        "ribbon": "#a3131d",
+        "wood": "honey",
+        "size": 1.1
+      },
+      "name": "Ours en peluche"
+    },
+    {
+      "id": "globes-1",
+      "type": "fixture",
+      "position": [3.2, 5.2, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.6
+      },
+      "name": "Trio de globes"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [3.6, 3.2, 0.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc487",
+        "intensity": 9,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lumière"
+    }
+  ]
+}

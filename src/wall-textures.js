@@ -64,21 +64,30 @@ export const wallGenerators = {
     }, { normalStrength: .8 });
   },
 
-  // Papier peint à petit motif répété (médaillon à quatre lobes) : une encre sur fond clair.
+  // Toile imprimée à l'encre : rameaux feuillus et baies, un rang sur deux décalé et retourné.
   toile(size, { tone = [.93, .9, .83], ink = [.33, .38, .45], seed = 23 } = {}) {
     return buildPbr(size, (u, v) => {
-      // Grille de motifs : 4 colonnes × 4 rangs par tuile, un médaillon centré sur chaque cellule.
-      const cx = (u * 4) % 1 - .5, cy = (v * 4) % 1 - .5;
-      const angle = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
-      const lobes = .17 + .05 * Math.cos(angle * 4) + .02 * Math.cos(angle * 8);
-      const motif = smooth(.012, -.012, r - lobes) * (1 - .6 * smooth(.06, .04, r)) + smooth(.035, .015, r);
-      const m = Math.min(1, motif);
+      const row = Math.floor(v * 4), x = u * 3 + (row % 2) * .5, column = Math.floor(x);
+      const flip = (row + column) % 2 ? -1 : 1;
+      const cx = (x - column - .5) * flip * 1.33, cy = (v * 4) % 1 - .5;
+      const bend = x0 => .12 * Math.sin(x0 * 3.2);
+      // Tige, puis feuilles en amande le long de la tige, de part et d'autre.
+      let motif = Math.abs(cx) < .42 ? smooth(.018, .006, Math.abs(cy - bend(cx))) : 0;
+      for (let i = 0; i < 7; i++) {
+        const at = -.36 + i * .12, side = i % 2 ? 1 : -1, turn = side * .75;
+        const dx = cx - at, dy = cy - bend(at);
+        const along = dx * Math.cos(turn) + dy * Math.sin(turn), across = -dx * Math.sin(turn) + dy * Math.cos(turn);
+        const k = along / (.2 - i * .012);
+        if (k <= 0 || k >= 1) continue;
+        const width = .045 * Math.sin(Math.PI * k);
+        motif = Math.max(motif, smooth(width + .006, width - .006, Math.abs(across)) * (1 - .55 * smooth(.01, .002, Math.abs(across))));
+      }
+      for (const [bx, by] of [[.4, .13], [.45, .03], [.34, .05]]) motif = Math.max(motif, smooth(.036, .024, Math.hypot(cx - bx, cy - by)));
       const n = fbm(u * 8, v * 8, [8, 8], 4, seed);
       const fibre = tileNoise(u * 256, v * 256, [256, 256], seed + 1);
       const s = (.96 + .04 * n) * (.98 + .02 * fibre);
-      const base = tone.map(c => c * s);
-      const c = base.map((x, i) => mix(x, ink[i] * (.9 + .1 * n), m * .75));
-      return [...c, m * .06 + fibre * .04 + n * .05, .8 - m * .15 + fibre * .04];
+      const c = tone.map((c0, i) => mix(c0 * s, ink[i] * (.85 + .25 * n), motif * .85));
+      return [...c, motif * .06 + fibre * .04 + n * .05, .8 - motif * .15 + fibre * .04];
     }, { normalStrength: .8 });
   },
 
@@ -207,28 +216,28 @@ export const wallGenerators = {
 
   // Moellons de pierre sèche irréguliers : pierres de tailles variées, joints sombres, faces bombées.
   stonewall(size, { tone = [.5, .47, .43], mortar = [1, 1, 1], seed = 29 } = {}) {
-    const cells = 5, rows = 4;
+    const cells = 4, rows = 6, wrap = (n, m) => ((n % m) + m) % m;
     return buildPbr(size, (u, v) => {
-      const warp = fbm(u * 3, v * 3, [3, 3], 3, seed + 7) - .5;
-      const x = u * cells + warp * .3, y = v * rows + warp * .2;
+      const warp = fbm(u * 3, v * 3, [3, 3], 3, seed + 7) - .5, warp2 = fbm(u * 5, v * 5, [5, 5], 3, seed + 8) - .5;
+      const x = u * cells + warp * .5, y = v * rows + warp2 * .5;
       const cx = Math.floor(x), cy = Math.floor(y);
-      const fx = x - cx, fy = y - cy;
-      const id = hash2(((cx % cells) + cells) % cells, ((cy % rows) + rows) % rows, seed);
-      const id2 = hash2(((cx % cells) + cells) % cells, ((cy % rows) + rows) % rows, seed + 5);
-      // Bord irrégulier : la distance au joint est modulée par un bruit propre à chaque pierre.
-      const jag = (tileNoise(u * 40, v * 40, [40, 40], seed + 2) - .5) * .12;
-      const edge = Math.min(Math.min(fx, 1 - fx) * 1.2, Math.min(fy, 1 - fy)) + jag;
-      const seam = smooth(.04, .09, edge);
-      const dome = Math.pow(smooth(.02, .3, edge), .6);
-      const n = fbm(u * 10, v * 10, [10, 10], 4, seed + 1);
+      let d1 = 9, d2 = 9, id = 0, id2 = 0;
+      for (let i = cx - 2; i <= cx + 2; i++) for (let j = cy - 2; j <= cy + 2; j++) {
+        const wi = wrap(i, cells), wj = wrap(j, rows);
+        const d = Math.hypot((x - i - .15 - .7 * hash2(wi, wj, seed)) * 1.15, y - j - .2 - .6 * hash2(wi, wj, seed + 9));
+        if (d < d1) { d2 = d1; d1 = d; id = hash2(wi, wj, seed + 3); id2 = hash2(wi, wj, seed + 5); }
+        else if (d < d2) d2 = d;
+      }
+      const edge = d2 - d1 + (tileNoise(u * 40, v * 40, [40, 40], seed + 2) - .5) * .1;
+      const seam = smooth(.05, .13, edge);
+      const dome = Math.pow(smooth(.02, .45, edge), .55);
+      const n = fbm(u * 10, v * 10, [10, 10], 5, seed + 1);
       const grain = tileNoise(u * 160, v * 160, [160, 160], seed + 3);
-      const value = .7 + .4 * id;
-      const stone = tone.map((c, i) => c * value * (1 + .08 * (id2 - .5) * (i === 0 ? 1 : -1)) * (.9 + .15 * grain) * (.92 + .12 * n));
-      const mortarColor = [.3, .28, .25].map((c, i) => c * mortar[i] * (.8 + .3 * grain));
-      const c = stone.map((x, i) => mix(mortarColor[i], x, seam));
-      const height = dome * .8 + .03 * grain - (1 - seam) * .05;
-      const roughness = mix(.97, .8 + .12 * grain, seam);
-      return [...c, height, roughness];
+      const value = .72 + .45 * id;
+      const stone = tone.map((c, i) => c * value * (1 + .16 * (id2 - .5) * (1 - i)) * (.88 + .2 * grain) * (.7 + .6 * n));
+      const c = stone.map((x0, i) => mix([.3, .28, .25][i] * mortar[i] * (.8 + .3 * grain), x0, seam));
+      const height = dome * .7 + .25 * n * seam + .04 * grain;
+      return [...c, height, mix(.97, .8 + .12 * grain, seam)];
     }, { normalStrength: 3 });
   },
 

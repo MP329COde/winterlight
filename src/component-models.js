@@ -46,7 +46,9 @@ export const BUILTIN_DECOR_MODELS = {
     cierges: 'Cierges d’église', warmers: 'Bougies chauffe-plat', lantern: 'Lanterne vitrée', threearm: 'Chandelier à trois branches'
   } },
   garlandModel: { label: 'Guirlande du manteau', scenes: hearths, choices: {
-    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
+    fir: 'Branches de sapin', berries: 'Feuillage et baies de houx', eucalyptus: 'Eucalyptus argenté', citrus: 'Sapin, oranges et cannelle',
+    velvet: 'Sapin et nœuds de velours', bells: 'Sapin et clochettes', baubles: 'Sapin et boules de verre', snowy: 'Sapin enneigé',
+    wire: 'Fil de cuivre lumineux', none: 'Sans guirlande'
   } },
   logModel: { label: 'Bois dans le foyer', scenes: hearths, choices: {
     stack: 'Bûches empilées', crossed: 'Rondins croisés', kindling: 'Petit bois', birch: 'Bouleau à écorce blanche',
@@ -71,14 +73,16 @@ export const BUILTIN_DECOR_MODELS = {
     classic: 'Parquet à lames', herringbone: 'Parquet à chevrons', wideplanks: 'Grandes lames de chêne', checker: 'Damier noir et blanc',
     terracotta: 'Tomettes en terre cuite', slate: 'Dalles d’ardoise', flagstone: 'Dallage en pierre', marble: 'Marbre veiné',
     concrete: 'Béton ciré', carpet: 'Moquette de laine', cementtile: 'Carreaux de ciment',
-    paintedboards: 'Lames de bois peintes en blanc', mosaic: 'Mosaïque de smalt', pebble: 'Galets de rivière', boucle: 'Moquette bouclée'
+    paintedboards: 'Lames de bois peintes en blanc', mosaic: 'Mosaïque de smalt', pebble: 'Galets de rivière', boucle: 'Moquette bouclée',
+    versailles: 'Parquet Versailles', basketweave: 'Parquet à damier'
   } },
   wallModel: { label: 'Murs de la pièce', scenes: ['fireplace', 'tree'], choices: {
     classic: 'Revêtement d’origine', limewash: 'Badigeon à la chaux', stripes: 'Papier peint rayé', toile: 'Toile de Jouy',
     brickwall: 'Brique apparente', whitebrick: 'Brique peinte en blanc', logwall: 'Rondins de chalet', shiplap: 'Lambris horizontal',
     beadboard: 'Lambris à baguettes', stonewall: 'Pierre sèche', velvet: 'Tenture de velours', tadelakt: 'Enduit ciré', concretewall: 'Béton banché',
     damask: 'Papier damassé', woodpanel: 'Panneaux de bois peints', roughcast: 'Crépi rustique', faience: 'Carreaux de faïence blancs',
-    burntwood: 'Bois brûlé', embossed: 'Papier gaufré'
+    burntwood: 'Bois brûlé', embossed: 'Papier gaufré', tartan: 'Tartan de laine', snowflakes: 'Papier peint aux flocons',
+    firwallpaper: 'Papier peint aux sapins'
   } },
   baseboardModel: { label: 'Plinthes', scenes: ['fireplace', 'tree'], choices: {
     simple: 'Plinthe droite', moulded: 'Plinthe moulurée', tall: 'Plinthe haute', none: 'Sans plinthe'
@@ -86,6 +90,18 @@ export const BUILTIN_DECOR_MODELS = {
   treeStandModel: { label: 'Pied du sapin', scenes: ['fireplace', 'tree'], choices: {
     auto: 'Celui du modèle de sapin', bowl: 'Vasque en céramique', log: 'Rondin', bucket: 'Seau en zinc',
     crossstand: 'Croisillon en bois', crate: 'Caisse de bois', basket: 'Grand panier tressé', pedestal: 'Socle blanc de plâtre', none: 'Sans pied'
+  } },
+  treeTrimModel: { label: 'Suspensions du sapin', scenes: interiors, choices: {
+    mix: 'Assortiment traditionnel', candy: 'Friandises et sucres d’orge', nordic: 'Étoiles de bois et de paille',
+    crystal: 'Glaçons et flocons de cristal', bells: 'Clochettes et nœuds de velours', gingerbread: 'Pain d’épices', none: 'Boules seules'
+  } },
+  treeGarlandModel: { label: 'Guirlande du sapin', scenes: interiors, choices: {
+    ribbon: 'Ruban de velours', beads: 'Perles dorées et nacrées', tinsel: 'Lamé scintillant', popcorn: 'Popcorn et canneberges',
+    paperchain: 'Chaîne de papier', pompoms: 'Pompons de laine', oranges: 'Oranges séchées et cannelle', bells: 'Cordon à clochettes', none: 'Sans guirlande'
+  } },
+  treeTopperModel: { label: 'Cimier du sapin', scenes: interiors, choices: {
+    star: 'Étoile à cinq branches', starburst: 'Étoile rayonnante', snowflake: 'Flocon de cristal', angel: 'Ange aux ailes déployées',
+    spire: 'Flèche de verre soufflé', bow: 'Grand nœud de velours', none: 'Sans cimier'
   } },
   rockModel: { label: 'Rochers', scenes: outdoors, choices: {
     granite: 'Blocs de granit', slate: 'Dalles de schiste', moraine: 'Galets de moraine', none: 'Sans rochers'
@@ -190,6 +206,26 @@ const FAMILY_INFO = {
       skirtTint: tint('Teinte de la jupe', 'Couleur multipliée sur la jupe')
     }
   },
+  treeTrimModel: {
+    description: 'Décorations suspendues en plus des boules du sapin.',
+    params: {
+      density: factor('Quantité', 'Nombre de suspensions', .25, 2),
+      scale: factor('Taille', 'Taille des suspensions', .6, 1.6)
+    }
+  },
+  treeGarlandModel: {
+    description: 'Guirlande enroulée autour du sapin.',
+    params: {
+      scale: factor('Taille', 'Grosseur des éléments de la guirlande', .6, 1.6),
+      tint: tint('Teinte', 'Couleur multipliée sur la guirlande (le ruban suit la palette)')
+    }
+  },
+  treeTopperModel: {
+    description: 'Ornement posé à la cime du sapin.',
+    params: {
+      scale: factor('Taille', 'Taille du cimier', .6, 1.6)
+    }
+  },
   candleModel: {
     description: 'Bougies posées sur le manteau de la cheminée.',
     params: {
@@ -291,7 +327,7 @@ const FAMILY_INFO = {
 };
 
 // Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
-export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss'], wallModel: ['tint', 'scale', 'gloss', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'] };
+export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss'], wallModel: ['tint', 'scale', 'gloss', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'], treeTrimModel: ['density', 'scale'], treeGarlandModel: ['scale', 'tint'], treeTopperModel: ['scale'] };
 
 // Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
 export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {
@@ -441,6 +477,16 @@ const onError = (family, id, error) => console.error(`content/components/${famil
 
 export const COMPONENT_PRESETS = mergeComponentPresets(customFiles, { onError });
 
+// Décors des créations installées depuis la bibliothèque ([famille, id, JSON brut]), conservés quand
+// l'éditeur recharge les siens.
+const libraryComponents = new Map();
+export function addLibraryComponents(files) {
+  for (const [family, id, raw] of files) if (isComponentFamily(family)) libraryComponents.set(`${family}/${id}`, [family, id, raw]);
+  const next = mergeComponentPresets([...customFiles, ...libraryComponents.values()], { onError });
+  for (const [family, list] of Object.entries(next)) COMPONENT_PRESETS[family].splice(0, Infinity, ...list);
+  return COMPONENT_PRESETS;
+}
+
 // Mise à jour à chaud (éditeur) : remplace les modèles personnalisés par files ([famille, id, JSON brut])
 // ou par la réponse de GET /__editor/components ({ famille: { presets } }). Les listes de
 // COMPONENT_PRESETS sont modifiées en place. Les tables dérivées de decor-models.js se
@@ -452,7 +498,7 @@ export function setCustomComponents(files) {
         .map(({ id, name, base, params }) => [family, id, { id, name, base, ...(params && Object.keys(params).length ? { params } : {}) }])
       : []);
   }
-  const next = mergeComponentPresets(files, { onError });
+  const next = mergeComponentPresets([...libraryComponents.values(), ...files], { onError });
   for (const [family, list] of Object.entries(next)) COMPONENT_PRESETS[family].splice(0, Infinity, ...list);
   return COMPONENT_PRESETS;
 }

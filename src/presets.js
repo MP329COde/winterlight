@@ -1,6 +1,7 @@
 // Préréglages de personnalisation : un ensemble nommé de réglages visuels, enregistrable,
 // applicable, exportable et importable. Module pur : ni DOM ni WebGL.
 import { validateSettings, defaults, sanitizeDecorOverrides } from './settings.js';
+import { sanitizeLightRig } from './light-rig.js';
 import { visualSettings } from './photo-bake.js';
 
 export const PRESET_STORAGE_KEY = 'winterlight.presets.v1';
@@ -21,7 +22,7 @@ const cleanName = name => (typeof name === 'string' ? name.trim().slice(0, NAME_
 function knownValues(values) {
   return Object.fromEntries(Object.entries(values)
     .filter(([key]) => key in defaults && !PRESET_EXCLUDED.has(key))
-    .map(([key, value]) => [key, key === 'decorOverrides' ? sanitizeDecorOverrides(value) : value]));
+    .map(([key, value]) => [key, key === 'decorOverrides' ? sanitizeDecorOverrides(value) : key === 'lightRig' ? sanitizeLightRig(value) : value]));
 }
 
 export function capturePreset(name, settings) {
@@ -31,7 +32,8 @@ export function capturePreset(name, settings) {
 
 export function applyPreset(settings, preset) {
   const values = knownValues(preset.values ?? {});
-  return validateSettings({ ...settings, ...values, profile: 'custom' });
+  // Préréglage sans éclairage enregistré : celui d'origine.
+  return validateSettings({ ...settings, lightRig: {}, ...values, profile: 'custom' });
 }
 
 export function loadPresets(storage = globalThis.localStorage) {

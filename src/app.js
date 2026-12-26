@@ -1,5 +1,6 @@
 import './style.css';
 import './theme.css';
+import './startup.css';
 import { icon } from './icons.js';
 import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
@@ -11,7 +12,14 @@ import { mountCreatorPanel } from './creator-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
 import { createAmbientView } from './ambient-view.js';
 import { posterUrls } from './photo-store.js';
-import { startOnboarding } from './onboarding.js';
+import { createStartup, askStartup } from './startup.js';
+import { initWeatherPanel } from './weather-panel.js';
+import { createVideoMode, hasVideoLoops } from './video-mode.js';
+import { createLoopDownloads } from './loop-downloads.js';
+import { sceneValue } from './loop-geometry.js';
+import { startOnboarding, detectHardware, priorityChoices, planSummary } from './onboarding.js';
+import { planMachine, PRIORITIES } from './machine-plan.js';
+import { benchmarkEngine } from './benchmark.js';
 import treeCatalog from './tree-catalog.json' with { type: 'json' };
 import { decorModels, decorBase } from './decor-models.js';
 import { builtinBases, COMPONENT_FAMILIES, resolveComponent, BUILTIN_DECOR_MODELS } from './component-models.js';
@@ -20,13 +28,22 @@ import { BUILTIN_TREE_DEFINITIONS } from './tree-model-data.js';
 import packageInfo from '../package.json' with { type: 'json' };
 import logoUrl from '../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { invoke } from '@tauri-apps/api/core';
-import { AudioEngine } from './audio.js';
+import { AudioEngine, CHANNELS } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
 import { initPageCustomize } from './page-customize.js';
 import { initScreenProfiles } from './screen-profiles-ui.js';
 import { embedScreens } from './screen-profiles.js';
+import { initLightStudio } from './light-studio.js';
+import { initDecorPage } from './decor-page.js';
+import { initFeaturesUi, PINNED_PAGES } from './features-ui.js';
+import { applyDayCycle } from './day-cycle.js';
+import { fadeApply, sceneChanged } from './scene-fade.js';
+import { createMoments } from './moments.js';
+import { skyArea } from './scene-view.js';
+import { actionFor, accelerator, shortcutLabel, nextScene, ACTIONS } from './shortcuts.js';
+import { recordingsFor, TRACKS } from './recorded-sounds.js';
 
 const app = document.querySelector('#app');
 // Version du paquet ; l'application de bureau affiche celle que rapporte Tauri (identique au build).
@@ -36,6 +53,12 @@ try { storage = window.localStorage; } catch { storage = null; }
 const diagnostics = new Diagnostics(storage);
 diagnostics.record('startup');
 let settings = loadSettings(storage);
+// Démarrage prudent (src/startup.js) : sur un appareil faible ou après un plantage, rien de lourd sans accord.
+const startup = createStartup(storage);
+const firstVisit = (() => { try { return storage?.getItem('winterlight.settings.v1') == null; } catch { return false; } })();
+if (firstVisit && startup.tier === 'weak') settings = validateSettings({ ...settings, profile: 'tv', ...profiles.tv });
+let videoMode = null, bootReady = () => {}, weatherPanel = null;
+const cautious = startup.ask || startup.choice === 'video';
 // Profils par écran (src/screen-profiles.js) : stockés à part des réglages, joints à leur synchronisation vers le bureau.
 const screenProfiles = initScreenProfiles({
   storage, settings: () => settings, onChange: () => update(),
@@ -46,14 +69,16 @@ const screenProfiles = initScreenProfiles({
 let presets = loadPresets(storage);
 // Moteur 3D et textures de la première scène : chargés en parallèle de la langue et de l'interface.
 const engineModule = import('./engine.js');
-const startupTextures = engineModule.then(module => module.prefetchStartupTextures(settings)).catch(() => {});
+const startupTextures = cautious ? Promise.resolve() : engineModule.then(module => module.prefetchStartupTextures(settings)).catch(() => {});
 await ensureLanguage(resolveLanguage(settings.language));
 setLanguage(resolveLanguage(settings.language));
 // Fonds créés avec l'éditeur (content/scenes) : ajoutés à la galerie et au sélecteur rapide.
 const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sceneLanguage = resolveLanguage(settings.language);
-const customSceneCards = customScenes().map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || t('Fond personnalisé'))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
-const customSceneOptions = customScenes().length ? `<optgroup label="Fonds personnalisés">${customScenes().map(data => `<option value="${data.id}" data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
+// Brouillons (fond vide sans aucun élément) : gardés dans l'éditeur, absents de la galerie.
+const shownScenes = customScenes().filter(data => data.base !== 'empty' || data.elements.length);
+const customSceneCards = shownScenes.map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || t('Fond personnalisé'))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
+const customSceneOptions = shownScenes.length ? `<optgroup label="Fonds personnalisés">${shownScenes.map(data => `<option value="${data.id}" data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
 // Case d'atlas d'un choix du décor : celle de sa base intégrée (un modèle personnalisé n'a pas de case propre).
 const atlasIndex = (family, id) => builtinBases(family).indexOf(decorBase(family, id));
 const hearthSwatches = Object.entries(decorModels.hearthModel.choices).filter(([id]) => id !== 'none').map(([id,label]) => {
@@ -92,9 +117,12 @@ app.innerHTML = `
       <a href="#accueil" aria-label="Vue d’ensemble">${icon('home')}<span>Vue d’ensemble</span></a>
       <a href="#scenes" aria-label="Scènes">${icon('scenes')}<span>Scènes</span></a>
       <a href="#bibliotheque" aria-label="Bibliothèque">${icon('library')}<span>Bibliothèque</span></a>
-      <a href="#creer" aria-label="Créer">${icon('decor')}<span>Créer</span></a>
+      <a href="#creer" aria-label="Créer">${icon('tree')}<span>Créer</span></a>
       <a href="#bureau" aria-label="Bureau et écrans">${icon('display')}<span>Bureau et écrans</span></a>
       <a href="#personnalisation" aria-label="Personnalisation">${icon('decor')}<span>Personnalisation</span></a>
+      <a href="#decor" aria-label="Décor">${icon('stringlights')}<span>Décor</span></a>
+      <a href="#eclairage" aria-label="Éclairage">${icon('lighting')}<span>Éclairage</span></a>
+      <a href="#meteo" aria-label="Météo">${icon('scenes')}<span>Météo</span></a>
       <a href="#rendu" aria-label="Rendu photoréaliste">${icon('effects')}<span>Rendu photoréaliste</span></a>
       <a href="#performances" aria-label="Performances" data-advanced>${icon('performance')}<span>Performances</span></a>
       <a href="#audio" aria-label="Audio">${icon('audio')}<span>Audio</span></a>
@@ -111,7 +139,7 @@ app.innerHTML = `
         <div class="hero" id="preview">
           <canvas id="scene" aria-label="Aperçu 3D d’une cheminée et d’un sapin"></canvas>
           <div class="load-panel" id="load-card" role="dialog" aria-labelledby="load-title" hidden>
-            <div class="load-titlebar" id="load-drag"><span class="load-mark" aria-hidden="true"></span><strong id="load-title"></strong><button type="button" id="load-close" class="load-x" aria-label="Masquer">×</button></div>
+            <div class="load-titlebar" id="load-drag"><span class="load-mark" aria-hidden="true"></span><strong id="load-title"></strong><button type="button" id="load-close" class="load-x" aria-label="Masquer">${icon('close')}</button></div>
             <div class="load-body">
               <svg class="load-logo" viewBox="0 0 64 64" aria-hidden="true"><g class="load-flake"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="32" cy="32" r="5" fill="currentColor"/></g></svg>
               <div class="load-bar"><i id="load-fill"></i></div>
@@ -120,8 +148,8 @@ app.innerHTML = `
             <div class="load-actions"><button type="button" id="load-cancel" class="button secondary">Annuler</button></div>
           </div>
           <div class="hero-top"><span class="badge"><span class="dot"></span> Aperçu en direct</span><span class="badge" id="preview-fps" data-i18n-skip hidden></span></div>
-          <button id="presentation" class="preview-expand presentation-button" type="button" aria-label="Mode présentation : plein écran avec travelling lent, pour une télévision" hidden>▶ <span>Présentation</span></button>
-          <button id="fullscreen-preview" class="preview-expand" type="button" aria-label="Afficher l’aperçu en plein écran" aria-controls="preview" aria-pressed="false" hidden>⛶ <span>Plein écran</span></button>
+          <button id="presentation" class="preview-expand presentation-button" type="button" aria-label="Mode présentation : plein écran avec travelling lent, pour une télévision" hidden>${icon('play')} <span>Présentation</span></button>
+          <button id="fullscreen-preview" class="preview-expand" type="button" aria-label="Afficher l’aperçu en plein écran" aria-controls="preview" aria-pressed="false" hidden>${icon('fullscreen')} <span>Plein écran</span></button>
           <div class="hero-bottom"><div><p>VOTRE AMBIANCE</p><h2 id="scene-title">Au coin du feu</h2><span id="scene-description">Un intérieur chaleureux, inspiré de vos ressources.</span></div><div class="hero-actions"><button id="wallpaper" class="button light" type="button" hidden>Activer sur le bureau</button><button id="wallpaper-pause" class="button light" type="button" hidden>Mettre le bureau en pause</button><button id="pause" class="button light" type="button">Mettre l’aperçu en pause</button></div></div>
           <p id="error" class="error" role="alert" hidden></p>
           <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
@@ -177,6 +205,21 @@ app.innerHTML = `
         <h2>Créer une scène</h2>
         <p class="lede">Choisissez un décor, ajoutez des éléments en un clic et placez-les avec des curseurs : l’aperçu se met à jour en direct. Aucune compétence technique n’est nécessaire.</p>
         <div id="creer-body" class="creator-body"></div>
+      </section>
+      <section id="machine" class="panel">
+        <p class="eyebrow">VOTRE MACHINE</p><h2>Adapter à cette machine</h2>
+        <p class="intro">Winterlight mesure cet appareil, puis règle qualité, cadence, batterie et chaleur selon ce que vous privilégiez.</p>
+        <label class="field">Priorité<select id="priority">${priorityChoices.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select><span class="hint" id="priority-detail"></span></label>
+        <button id="calibrate" class="button secondary" type="button">Mesurer et appliquer</button>
+        <p class="hint" id="calibrate-result" aria-live="polite"></p>
+        <div data-advanced>
+          <p class="hint">Quand la cadence chute, l’adaptation automatique peut réduire :</p>
+          <label class="setting-row"><span><strong>Occlusion ambiante</strong><small>Les ombres de contact ; la perte la moins visible.</small></span><input id="adaptAo" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Résolution</strong><small>L’image devient un peu moins nette.</small></span><input id="adaptScale" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Flocons</strong><small>La neige devient moins dense.</small></span><input id="adaptSnow" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Cadence</strong><small>Moins d’images par seconde, en dernier recours.</small></span><input id="adaptFps" type="checkbox" role="switch" /></label>
+          <label class="field">Résolution minimale <output id="adaptMinScale-value"></output><input id="adaptMinScale" type="range" min="0.35" max="1" step="0.05" /></label>
+        </div>
       </section>
       <section id="bureau" class="panel desktop-panel">
         <p class="eyebrow">INTÉGRATION AU SYSTÈME</p><h2>Bureau et écrans</h2>
@@ -274,13 +317,24 @@ app.innerHTML = `
           <label class="field" data-light-custom>Couleurs personnalisées<input id="lightCustomColors" type="text" maxlength="120" autocomplete="off" placeholder="#ff3b30, #ffffff, #34c759" /><span class="hint">De 1 à 6 couleurs hexadécimales séparées par des virgules, réparties en cycle sur les ampoules.</span></label>
           <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
           <label class="field" data-interior-tree>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
-          <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
+          <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="dawn">Aube</option><option value="day">Plein jour</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
           <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Taille des flocons <output id="snowSize-value"></output><input id="snowSize" type="range" min="0.5" max="2" step="0.1" /></label>
           <label class="field" data-falling-snow-scenes>Style des flocons<select id="snowStyle"><option value="fine">Fins et denses</option><option value="fluffy">Gros et duveteux</option><option value="blizzard">Tempête</option></select></label>
-          <label class="field" data-falling-snow-scenes>Accumulation de la neige<select id="snowAccumulation"><option value="off">Désactivée</option><option value="slow">Lente (environ 30 min)</option><option value="normal">Normale (environ 10 min)</option><option value="fast">Rapide (environ 3 min)</option></select><span class="hint">La neige s'accumule au sol et sur les surfaces horizontales pendant la session.</span></label>
+          <label class="field" data-falling-snow-scenes>Accumulation de la neige<select id="snowAccumulation"><option value="off">Désactivée</option><option value="slow">Lente (environ 30 min)</option><option value="normal">Normale (environ 10 min)</option><option value="fast">Rapide (environ 3 min)</option><option value="thaw">Fonte (redoux)</option></select><span class="hint">La neige s'accumule ou fond pendant la session.</span></label>
           <label class="field" data-falling-snow-scenes>Épaisseur maximale de la neige <output id="snowDepthMax-value"></output><input id="snowDepthMax" type="range" min="0.5" max="2" step="0.1" /></label>
           <label class="field" data-camera-scenes>Angle de la caméra <output id="cameraAngle-value"></output><input id="cameraAngle" type="range" min="-20" max="20" step="1" /></label>
+        <div class="living">
+          <h3>Ambiance vivante</h3>
+          <p class="hint">Facultatif : tout est désactivé tant que vous ne l’activez pas.</p>
+          <label class="setting-row"><span><strong>Suivre l’heure réelle</strong><small>Aube, jour, crépuscule et nuit. Le jour, le rendu passe en temps réel et sollicite davantage l’ordinateur.</small></span><input id="dayCycle" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Fondu entre les scènes</strong><small>L’ancienne scène s’efface en douceur, rotation des favoris comprise.</small></span><input id="sceneFade" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Traîneau dans le ciel</strong><small>Il traverse le ciel de temps en temps.</small></span><input id="momentSleigh" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Renne à la fenêtre</strong><small>Dans les scènes avec une fenêtre.</small></span><input id="momentDeer" type="checkbox" role="switch" /></label>
+          <label class="setting-row"><span><strong>Étoile filante</strong><small>Un trait de lumière, très bref.</small></span><input id="momentStar" type="checkbox" role="switch" /></label>
+          <label class="field">Fréquence des moments rares<select id="momentFrequency"><option value="rare">Rare (toutes les 4 à 10 minutes)</option><option value="sometimes">De temps en temps (2 à 4 minutes)</option><option value="often">Souvent (30 à 90 secondes)</option></select></label>
+          <button id="moment-preview" class="button secondary" type="button">Voir un aperçu</button>
+          </div>
         </section>
         <section id="performances" class="panel" data-advanced>
           <p class="eyebrow">MAÎTRISER LES RESSOURCES</p><h2>Performances</h2><p class="intro">Réduisez la résolution, les images par seconde et les détails pour alléger le rendu.</p>
@@ -299,6 +353,52 @@ app.innerHTML = `
           <p class="hint">Le rendu se suspend lorsque la fenêtre est masquée. Les mesures système détaillées figurent dans « Bureau et écrans ».</p>
         </section>
       </div>
+      <section id="decor" class="panel decor-section">
+        <p class="eyebrow">VOTRE DÉCOR</p><h2>Décor et guirlandes</h2>
+        <p class="intro">Réglez chaque élément de la scène, tracez vos guirlandes, ajoutez ou recolorez ce que vous voulez.</p>
+        <h3>Guirlandes</h3>
+        <div class="decor-toolbar">
+          <label class="field">Préréglage de guirlande<select data-decor-preset></select></label>
+          <button type="button" class="button primary" data-draw>Tracer dans l’aperçu</button>
+          <button type="button" class="button secondary" data-ceiling>Tour du plafond</button>
+          <button type="button" class="button secondary" data-mantel hidden>Remplacer la guirlande de cheminée</button>
+        </div>
+        <div data-tree hidden>
+          <h3>Sapin</h3>
+          <div class="decor-toolbar">
+            <button type="button" class="button secondary" data-dress>Habiller le sapin d’une guirlande</button>
+            <label class="setting-row"><span><strong>Ampoules d’origine du sapin</strong></span><input type="checkbox" role="switch" data-tree-lights /></label>
+          </div>
+        </div>
+        <h3>Ajouter un élément</h3>
+        <div class="decor-toolbar">
+          <label class="field">Type d’élément<select data-decor-type></select></label>
+          <button type="button" class="button secondary" data-add>Poser dans l’aperçu</button>
+          <button type="button" class="button secondary" data-pick>Choisir dans l’aperçu</button>
+        </div>
+        <p class="hint" data-decor-status role="status"></p>
+        <div class="decor-bar" data-decor-bar hidden><button type="button" class="button primary" data-done>Terminer</button><button type="button" class="button secondary" data-cancel>Annuler</button></div>
+        <h3>Éléments de la scène</h3>
+        <ul class="decor-list" data-decor-list></ul>
+        <div data-decor-editor></div>
+        <h3>Objets du décor modifiés</h3>
+        <ul class="decor-objects" data-decor-objects></ul>
+        <div class="decor-actions"><button type="button" class="button secondary" data-reset-scene>Rétablir le décor de cette scène</button></div>
+      </section>
+      <section id="meteo" class="panel weather-panel"></section>
+      <section id="eclairage" class="panel light-panel">
+        <p class="eyebrow">STUDIO DE LUMIÈRE</p><h2>Éclairage</h2>
+        <p class="intro">Choisissez une ambiance, puis réglez chaque lumière de la scène. L’aperçu suit vos gestes.</p>
+        <h3>Ambiances</h3>
+        <div class="light-scenes" data-light-scenes-grid></div>
+        <h3>Lumières de la scène</h3>
+        <div class="light-groups" data-light-groups></div>
+        <h3>Lune, ombres et halo</h3>
+        <div class="light-globals" data-light-globals></div>
+        <h3>Mes lampes</h3>
+        <div class="light-place"><button type="button" class="button primary" data-place-lamp>Poser une lampe</button><p class="hint" data-place-hint role="status"></p></div>
+        <div data-light-lamps></div>
+      </section>
       <section id="rendu" class="panel render-panel">
         <p class="eyebrow">IMAGE PHOTORÉALISTE</p><h2>Rendu photoréaliste</h2>
         <p class="intro">Éclairage physique, matériaux PBR, réflexions de l’environnement et étalonnage de type caméra. Chaque réglage s’applique immédiatement.</p>
@@ -342,17 +442,26 @@ app.innerHTML = `
       </section>
       <section id="audio" class="panel audio-panel">
         <p class="eyebrow">AMBIANCE SONORE</p><h2>Une atmosphère à écouter</h2>
-        <p class="intro">Sons synthétiques facultatifs. Aucun son ne démarre sans votre action.</p>
-        <label class="setting-row"><span><strong>Crépitement</strong><small>Ambiance de feu synthétique.</small></span><input id="audio-fire-enabled" type="checkbox" role="switch" /></label>
-        <label class="setting-row"><span><strong>Vent</strong><small>Souffle hivernal synthétique.</small></span><input id="audio-wind-enabled" type="checkbox" role="switch" /></label>
-        <label class="setting-row"><span><strong>Forêt</strong><small>Ambiance synthétique discrète, sans enregistrement naturel.</small></span><input id="audio-forest-enabled" type="checkbox" role="switch" /></label>
+        <p class="intro">Ambiance facultative. Aucun son ne démarre sans votre action.</p>
+        <label class="field">Origine des sons<select id="soundSource"><option value="synthetic">Sons synthétiques</option><option value="recorded">Enregistrements (domaine public)</option></select><span class="hint">Le vent reste synthétique.</span></label>
+        <label class="setting-row"><span><strong>Crépitement</strong><small>Feu qui crépite.</small></span><input id="audio-fire-enabled" type="checkbox" role="switch" /></label>
+        <label class="setting-row"><span><strong>Vent</strong><small>Souffle d’hiver.</small></span><input id="audio-wind-enabled" type="checkbox" role="switch" /></label>
+        <label class="setting-row"><span><strong>Forêt</strong><small>Brise et oiseaux, en sourdine.</small></span><input id="audio-forest-enabled" type="checkbox" role="switch" /></label>
+        <label class="setting-row"><span><strong>Horloge</strong><small>Tic-tac discret.</small></span><input id="audio-clock-enabled" type="checkbox" role="switch" /></label>
+        <label class="setting-row" id="music-row"><span><strong>Musique</strong><small>Morceaux de Noël libres de droits.</small></span><input id="audio-music-enabled" type="checkbox" role="switch" /></label>
+        <label class="field" id="music-track">Morceau<select id="musicTrack">${TRACKS.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
         <label class="field">Volume général <output id="audioMaster-value"></output><input id="audioMaster" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume du feu <output id="audioFire-value"></output><input id="audioFire" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume du vent <output id="audioWind-value"></output><input id="audioWind" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume de la forêt <output id="audioForest-value"></output><input id="audioForest" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="field">Volume de l’horloge <output id="audioClock-value"></output><input id="audioClock" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="field">Volume de la musique <output id="audioMusic-value"></output><input id="audioMusic" type="range" min="0" max="1" step="0.05" /></label>
         <p id="audio-status" class="hint" role="status">Le son est coupé quand la fenêtre est masquée.</p>
       </section>
-      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><div class="appearance-fields"><div class="field theme-field"><span id="theme-label">Thème</span><div class="theme-cards" role="group" aria-labelledby="theme-label"><button type="button" class="theme-card" data-theme-choice="midnight" aria-pressed="false"><strong>Sombre</strong><small data-i18n-skip>Midnight Pine</small></button><button type="button" class="theme-card" data-theme-choice="snowlight" aria-pressed="false"><strong>Clair</strong><small data-i18n-skip>Snowlight</small></button><button type="button" class="theme-card" data-theme-choice="system" aria-pressed="false"><strong>Système</strong><small>Selon votre ordinateur</small></button></div><select id="theme" hidden><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></div><label class="field">Langue<select id="language" data-i18n-skip><option value="auto">Auto</option>${LANGUAGES.map(code => `<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join('')}</select></label></div><button id="restart-onboarding" class="button secondary" type="button">Relancer l’assistant de configuration</button></section>
+      <section id="apparence" class="panel appearance"><div><p class="eyebrow">UNE INTERFACE À VOTRE IMAGE</p><h2>Apparence</h2><p class="intro">Choisissez votre thème d’interface.</p></div><div class="appearance-fields"><div class="field theme-field"><span id="theme-label">Thème</span><div class="theme-cards" role="group" aria-labelledby="theme-label"><button type="button" class="theme-card" data-theme-choice="midnight" aria-pressed="false"><strong>Sombre</strong><small data-i18n-skip>Midnight Pine</small></button><button type="button" class="theme-card" data-theme-choice="snowlight" aria-pressed="false"><strong>Clair</strong><small data-i18n-skip>Snowlight</small></button><button type="button" class="theme-card" data-theme-choice="system" aria-pressed="false"><strong>Système</strong><small>Selon votre ordinateur</small></button></div><select id="theme" hidden><option value="midnight">Midnight Pine</option><option value="snowlight">Snowlight</option><option value="system">Système</option></select></div><label class="field">Langue<select id="language" data-i18n-skip><option value="auto">Auto</option>${LANGUAGES.map(code => `<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join('')}</select></label></div><button id="restart-onboarding" class="button secondary" type="button">Relancer l’assistant de configuration</button>
+        <div class="shortcuts"><h3>Raccourcis clavier</h3><p class="hint">Cliquez un champ puis tapez la combinaison voulue.</p><label class="field">Mettre en pause ou reprendre<input id="shortcutPause" type="text" readonly data-shortcut /></label><label class="field">Scène suivante<input id="shortcutNext" type="text" readonly data-shortcut /></label><label class="field">Couper ou rétablir le son<input id="shortcutMute" type="text" readonly data-shortcut /></label>
+        <label class="setting-row" id="global-shortcuts-row" hidden><span><strong>Actifs dans toutes les applications</strong><small>Les combinaisons choisies sont réservées à Winterlight tant que l’option est active.</small></span><input id="globalShortcuts" type="checkbox" role="switch" /></label>
+        <p id="shortcut-status" class="hint" role="status"></p></div></section>
       <section id="backup" class="panel backup-panel">
         <p class="eyebrow">VOS PRÉFÉRENCES</p><h2>Sauvegarde des réglages</h2>
         <p class="intro">Exportez vos préférences ou remplacez-les avec une sauvegarde Winterlight. Les sons restent désactivés au démarrage.</p>
@@ -425,6 +534,7 @@ let desktopState = null;
 const media = matchMedia('(prefers-color-scheme: light)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lookKeys = Object.keys(looks.natural);
+const adaptKeys = ['adaptAo', 'adaptScale', 'adaptSnow', 'adaptFps'];
 const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'textureQuality'];
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene', 'wallpaperLayout'];
@@ -564,7 +674,8 @@ function showError(message, code) {
   if (code) diagnostics.record(code);
   $('error').textContent = t(message); $('error').hidden = false;
   clearTimeout(showError.timer);
-  showError.timer = setTimeout(() => { $('error').hidden = true; }, 12000);
+  // Un moteur 3D absent ne revient pas seul : le message reste, sinon l'aperçu noir n'est plus expliqué.
+  if (code !== 'render-start-failed') showError.timer = setTimeout(() => { $('error').hidden = true; }, 12000);
 }
 function updateTheme() {
   document.documentElement.dataset.theme = settings.theme === 'system' ? (media.matches ? 'snowlight' : 'midnight') : settings.theme;
@@ -703,9 +814,66 @@ function renderFineTune(visible) {
   }
 }
 
+// Réglages envoyés au rendu : ceux de l'utilisateur, ajustés à l'heure réelle si l'option est active.
+let committed = null, features = null, lightStudio = null, decorPage = null, moments = null, shownSettings = null, muted = false, registeredShortcuts = '';
+const shown = () => applyDayCycle(settings);
+function applyToEngine() {
+  if (videoMode) void videoMode.show(shown());
+  if (!engine) return;
+  const next = shown(), apply = () => engine.apply(next);
+  if (settings.sceneFade && sceneChanged(shownSettings, next)) fadeApply(engine, $('scene'), apply); else apply();
+  shownSettings = next;
+}
+const volumes = () => ({ master: muted ? 0 : settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest,
+  clock: settings.audioClock, music: settings.audioMusic });
+let audioSignature = '';
+function syncAudio() {
+  if (!audio) return;
+  audio.setVolumes(volumes());
+  // Changement d'origine ou de morceau : les pistes en cours sont relancées.
+  const signature = `${settings.soundSource}|${settings.musicTrack}`;
+  if (signature === audioSignature) return;
+  audioSignature = signature;
+  audio.recordings = recordingsFor(settings);
+  for (const name of [...audio.channels.keys()]) void audio.setChannel(name, false).then(() => audio.setChannel(name, true))
+    .catch(() => { $(`audio-${name}-enabled`).checked = false; });
+}
+function syncExtras(previous) {
+  if (previous && previous.pinPreview !== settings.pinPreview) showPage(currentSection);
+  features?.sync(settings);
+  lightStudio?.sync();
+  decorPage?.sync();
+  moments?.refresh();
+  $('skyMood').disabled = settings.dayCycle;
+  $('momentFrequency').disabled = !(settings.momentSleigh || settings.momentDeer || settings.momentStar);
+  const mac = /Mac/.test(navigator.platform);
+  for (const key of Object.values(ACTIONS)) $(key).value = shortcutLabel(settings[key], mac);
+  if (!native) return;
+  const wanted = settings.globalShortcuts ? Object.fromEntries(Object.entries(ACTIONS).map(([action, key]) => [action, settings[key]])) : {};
+  const signature = JSON.stringify(wanted);
+  if (signature === registeredShortcuts) return;
+  registeredShortcuts = signature;
+  invoke('set_global_shortcuts', { shortcuts: wanted }).then(() => { $('shortcut-status').textContent = ''; })
+    .catch(error => { $('shortcut-status').textContent = t('Raccourci global refusé : {error}', { error: String(error) }); });
+}
+// Pause, scène suivante, son coupé : raccourcis clavier et module natif.
+function runAction(action) {
+  if (action === 'pause') $(desktopActive ? 'wallpaper-pause' : 'pause').click();
+  else if (action === 'next') {
+    const next = nextScene(settings, SCENES);
+    if (next.scene === 'photo') {
+      settings = { ...settings, photoIndex: next.photoIndex, skyMood: referenceScenes[next.photoIndex].mood };
+      if (settings.scene === 'photo') update(); else selectScene('photo');
+    } else selectScene(next.scene);
+  } else if (action === 'mute') { muted = !muted; audio?.setVolumes(volumes()); $('audio-status').textContent = t(muted ? 'Son coupé.' : 'Son rétabli.'); }
+}
+
 function update(save = true) {
   let success = true;
+  const previous = committed;
   settings = validateSettings(settings);
+  if (save && previous) features?.record(previous, settings);
+  committed = settings;
   if (save) noteUsage();
   renderRecommendations();
   updateLanguage();
@@ -727,7 +895,12 @@ function update(save = true) {
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'lamps', 'wildlife']) $(key).checked = settings[key];
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'lamps', 'wildlife', ...adaptKeys]) $(key).checked = settings[key];
+  $('priority').value = settings.priority;
+  $('priority-detail').textContent = t(priorityChoices.find(([value]) => value === settings.priority)[2]);
+  $('adaptMinScale').value = settings.adaptMinScale;
+  $('adaptMinScale-value').textContent = percent(settings.adaptMinScale);
+  $('adaptMinScale').disabled = !settings.adaptScale;
   $('fps-value').textContent = fpsLabel(settings.fps);
   $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
@@ -741,7 +914,7 @@ function update(save = true) {
   $('automatic-description').textContent = t(activeScene === 'tree'
     ? 'Réduit puis rétablit progressivement la résolution selon la cadence.'
     : 'Réduit la résolution puis les flocons si la cadence reste faible, et les rétablit progressivement.');
-  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(`${key}-value`).textContent = percent(settings[key]);
+  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest', 'audioClock', 'audioMusic']) $(`${key}-value`).textContent = percent(settings[key]);
   $('summary-profile').textContent = t(labels[settings.profile]);
   $('summary-scene').textContent = recipe ? `${t(scenes.photo.name)} · ${t(recipe.name)}` : t(scenes[settings.scene].name);
   const emptyRoom = settings.scene === 'tree' && settings.treeModel === 'none';
@@ -754,7 +927,7 @@ function update(save = true) {
     const favorite = settings.favorites.includes(scene);
     button.setAttribute('aria-pressed', String(favorite));
     button.setAttribute('aria-label', `${t(favorite ? 'Retirer des favoris' : 'Ajouter aux favoris')}${colon()}${t(scenes[scene].name)}`);
-    button.textContent = favorite ? `★ ${t('Favori')}` : `☆ ${t('Ajouter aux favoris')}`;
+    button.innerHTML = `${icon(favorite ? 'starfilled' : 'star')} ${escapeHtml(t(favorite ? 'Favori' : 'Ajouter aux favoris'))}`;
   });
   document.querySelectorAll('[data-scene-card]').forEach(card => { card.hidden = favoritesOnly && !settings.favorites.includes(card.dataset.sceneCard); });
   $('filter-favorites').setAttribute('aria-pressed', String(favoritesOnly));
@@ -765,6 +938,8 @@ function update(save = true) {
   $('framePhoto-remove').hidden = !settings.framePhoto;
   $('framePhoto-crop').hidden = !settings.framePhoto;
   $('rotation').value = settings.rotation;
+  for (const key of ['dayCycle', 'sceneFade', 'momentSleigh', 'momentDeer', 'momentStar', 'globalShortcuts']) $(key).checked = settings[key];
+  for (const key of ['momentFrequency', 'soundSource', 'musicTrack', 'audioClock', 'audioMusic']) $(key).value = settings[key];
   $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
   const sceneHasHearth = recipe?.hearth !== false;
   document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = !sceneHasHearth || (activeScene !== 'fireplace' && activeScene !== 'cabin'); });
@@ -805,8 +980,9 @@ function update(save = true) {
   $('previous-scene').disabled = previousScene === null;
   $('summary-render').textContent = `${fpsLabel(settings.fps)} max · ${percent(settings.scale)}`;
   updateTheme();
+  weatherPanel?.refresh();
   paintRanges();
-  try { engine?.apply(settings); lastGoodSettings = settings; }
+  try { applyToEngine(); lastGoodSettings = settings; }
   catch (error) {
     console.error('Mise à jour du rendu en échec :', error);
     if (!recoverPreview()) {
@@ -814,7 +990,8 @@ function update(save = true) {
       success = false;
     }
   }
-  audio?.setVolumes({ master: settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest });
+  syncAudio();
+  syncExtras(previous);
   if (save && !saveSettings(storage, settings)) {
     showError('Impossible de conserver les réglages sur cet appareil.', 'storage-failed');
     success = false;
@@ -871,7 +1048,7 @@ function updateLanguage() {
   } }).catch(() => {});
 }
 // Navigation : le lien actif et le fil d'Ariane suivent la section visible.
-const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bibliotheque: 'BIBLIOTHÈQUE', creer: 'CRÉER', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
+const sectionNames = { accueil: 'VUE D’ENSEMBLE', scenes: 'SCÈNES', bibliotheque: 'BIBLIOTHÈQUE', creer: 'CRÉER', bureau: 'BUREAU ET ÉCRANS', personnalisation: 'PERSONNALISATION', decor: 'DÉCOR', eclairage: 'ÉCLAIRAGE', meteo: 'MÉTÉO', performances: 'PERFORMANCES', rendu: 'RENDU PHOTORÉALISTE', audio: 'AUDIO', apparence: 'APPARENCE', backup: 'SAUVEGARDE', diagnostics: 'ASSISTANCE', apropos: 'À PROPOS' };
 let currentSection = 'accueil';
 function updateSection() {
   $('topbar-section').textContent = t(sectionNames[currentSection] || sectionNames.accueil);
@@ -883,8 +1060,8 @@ function updateSection() {
 }
 // Une page par entrée du menu : seules les sections de la page choisie sont affichées. Les liens
 // internes (#performances, #bibliotheque…) et le fil d'Ariane suivent la page.
-const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], creer: ['accueil', 'creer'], bureau: ['bureau'],
-  personnalisation: ['personnalisation'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
+const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], creer: ['accueil', 'creer'], bureau: ['machine', 'bureau'],
+  personnalisation: ['personnalisation'], decor: ['decor'], eclairage: ['eclairage'], meteo: ['meteo'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
   apparence: ['apparence', 'backup'], apropos: ['apropos'] };
 let pageCustomize = null; // Personnalisation locale des pages (src/page-customize.js).
 const pageOf = id => {
@@ -895,7 +1072,10 @@ function showPage(page, { focus = false } = {}) {
   if (!pages[page]) page = 'accueil';
   // La page Performances détaillée est masquée en mode simple : retour à l’accueil.
   if (page === 'performances' && settings.uiMode === 'simple') page = 'accueil';
-  for (const id of Object.values(pages).flat()) { const section = document.getElementById(id); if (section) section.hidden = !pages[page].includes(id); }
+  const pinned = settings.pinPreview && PINNED_PAGES.includes(page);
+  const visible = pinned ? ['accueil', ...pages[page]] : pages[page];
+  document.documentElement.toggleAttribute('data-pinned', pinned);
+  for (const id of Object.values(pages).flat()) { const section = document.getElementById(id); if (section) section.hidden = !visible.includes(id); }
   // Conteneurs de mise en page (grilles) : masqués quand aucune de leurs sections n'est affichée.
   document.querySelectorAll('main .content > :not(section):not(footer)').forEach(box => {
     const inner = [...box.querySelectorAll(':scope > section[id]')];
@@ -924,7 +1104,26 @@ pageCustomize.onPage(currentSection);
 // Le moteur 3D (three.js et les scènes, l'essentiel du code) est construit après l'interface : les écouteurs
 // sont posés et html[data-app-ready] est levé sans attendre ni son chargement, ni les textures, ni la
 // construction de la scène ; data-engine-ready indique que l'aperçu a démarré (ou échoué).
-(async () => {
+// Lecteur vidéo sans moteur 3D (src/video-mode.js) : « Passer en 3D » le remplace par l'aperçu calculé.
+async function enterVideoMode() {
+  const downloads = await createLoopDownloads(loop => {
+    const value = sceneValue(loop), select = $('quick-scene');
+    if (select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+  }).catch(() => null);
+  videoMode = createVideoMode($('preview'), {
+    onDownloads: downloads ? () => downloads.open() : null,
+    onFull: () => { videoMode.dispose(); videoMode = null; startup.remember('light'); void startEngine('light'); }
+  });
+  await videoMode.show(settings);
+  if (paused) videoMode.setPaused(true);
+}
+async function startEngine(choice) {
+  // 3D allégée : profil télé et temps réel (une boucle vidéo ajoutée à la scène doublerait la mémoire).
+  if (choice === 'light') { settings = validateSettings({ ...settings, profile: 'tv', ...profiles.tv, renderMode: 'realtime' }); saveSettings(storage, settings); }
+  // Message visible pendant la construction et la compilation de la scène (plusieurs secondes sur les grandes).
+  const waiting = Object.assign(document.createElement('p'), { className: 'preview-loading', role: 'status', textContent: t('Préparation de la scène…') });
+  $('preview').append(waiting);
+  const reveal = () => { if (engine?.warming) setTimeout(reveal, 250); else waiting.remove(); };
   try {
     // Au plus 4 s d'attente : un worker lent ne retarde jamais la scène, qui génère alors elle-même ce qui manque.
     await Promise.all([
@@ -932,16 +1131,33 @@ pageCustomize.onPage(currentSection);
       Promise.race([startupTextures, new Promise(resolve => setTimeout(resolve, 4000))])
     ]);
     ({ Engine: EngineClass } = await engineModule);
-    engine = new EngineClass($('scene'), settings, message => handleContextLost(message), reportEngineStats);
+    startup.begin();
+    engine = new EngineClass($('scene'), shown(), message => handleContextLost(message), reportEngineStats);
+    // Réussi seulement quand la scène est compilée et a tenu quelques secondes.
+    const confirm = () => { if (!engine) return; if (engine.warming) setTimeout(confirm, 1000); else setTimeout(() => startup.succeed(), 5000); };
+    confirm();
+    reveal();
     if (reducedMotion.matches) { paused = true; engine.setRunning(false); $('pause').textContent = t('Reprendre l’aperçu'); }
     else if (paused) engine.setRunning(false);
     else syncPreviewRunning();
   } catch {
+    startup.succeed(); // erreur signalée, pas un plantage
+    waiting.remove();
     showError('Le rendu 3D ne peut pas démarrer. Vérifiez la disponibilité de WebGL puis rechargez la page.', 'render-start-failed');
     $('pause').disabled = true;
   }
   update(false);
+}
+(async () => {
+  let choice = startup.choice;
+  if (startup.ask) {
+    choice = await askStartup($('preview'), { crashed: startup.crashed, videos: await hasVideoLoops().catch(() => false) });
+    startup.remember(choice);
+  }
+  if (choice === 'video') await enterVideoMode();
+  else await startEngine(choice);
   document.documentElement.dataset.engineReady = 'true';
+  bootReady();
 })();
 function reportEngineStats(stats) {
   const cadence = stats.fps === null ? t('Cadence non mesurée') : t('Dernière cadence observée : {fps}', { fps: fpsLabel(Math.round(stats.fps)) });
@@ -954,6 +1170,30 @@ function reportEngineStats(stats) {
   updateLoadCard(stats.photo);
   $('resource-stats').textContent = `${t('Neige')}${colon()}${kib(stats.snowBytes)} · ${t('Sapin')}${colon()}${kib(stats.treeBytes)} · ${t('Feu')}${colon()}${kib(stats.firePixelBytes)}${performance.memory ? ` · JavaScript${colon()}${Math.round(performance.memory.usedJSHeapSize / 1048576)} ${unit('Mio')}` : ''}.`;
 }
+weatherPanel = initWeatherPanel({ section: $('meteo'), getSettings: () => settings, getEngine: () => engine, canvas: () => $('scene'),
+  patch: values => { settings = validateSettings({ ...settings, ...values }); update(); } });
+lightStudio = initLightStudio({ section: $('eclairage'), preview: $('preview'), canvas: () => $('scene'), getSettings: () => settings, getEngine: () => engine,
+  onPage: () => currentSection === 'eclairage', patch: values => { settings = { ...settings, ...values }; update(); } });
+decorPage = initDecorPage({ section: $('decor'), preview: $('preview'), canvas: () => $('scene'), getSettings: () => settings, getEngine: () => engine,
+  onPage: () => currentSection === 'decor', patch: values => { settings = { ...settings, ...values }; update(); } });
+features = initFeaturesUi({ getSettings: () => settings, getEngine: () => engine, currentPage: () => currentSection,
+  patch: values => { settings = { ...settings, ...values }; update(); } });
+moments = createMoments($('preview'), { getSettings: () => settings, area: () => {
+  const zone = skyArea(engine), canvas = $('scene');
+  if (!zone || !canvas.clientWidth) return null;
+  // Fractions du canevas ramenées à celles de la carte d'aperçu.
+  const box = $('preview').getBoundingClientRect(), view = canvas.getBoundingClientRect();
+  return { ...zone, x: (view.left - box.left + zone.x * view.width) / box.width, y: (view.top - box.top + zone.y * view.height) / box.height,
+    width: zone.width * view.width / box.width, height: zone.height * view.height / box.height };
+} });
+$('moment-preview').addEventListener('click', () => {
+  const kinds = [settings.momentSleigh && 'sleigh', settings.momentDeer && 'deer', settings.momentStar && 'star'].filter(Boolean);
+  if (!(kinds.length ? kinds : ['star', 'sleigh', 'deer']).some(kind => moments.play(kind))) $('fullscreen-status').textContent = t('Aucun ciel visible dans cette scène.');
+});
+if (native) $('global-shortcuts-row').hidden = false;
+// Suivi de l'heure : une vérification par minute suffit.
+setInterval(() => { if (settings.dayCycle && engine && shown().skyMood !== shownSettings?.skyMood) applyToEngine(); }, 60_000);
+showPage(currentSection);
 update(false);
 media.addEventListener('change', updateTheme);
 // Aperçu hors écran (autre page du menu : la section Vue d'ensemble est masquée) : le moteur s'arrête au lieu de
@@ -1108,14 +1348,61 @@ $('library-builtin')?.addEventListener('click', event => {
 });
 renderBuiltinLibrary();
 $('previous-scene').addEventListener('click', () => { if (previousScene) selectScene(previousScene); });
+for (const key of ['dayCycle', 'sceneFade', 'momentSleigh', 'momentDeer', 'momentStar', 'globalShortcuts']) $(key).addEventListener('change', event => {
+  settings = { ...settings, [key]: event.target.checked }; update();
+});
+for (const key of ['momentFrequency', 'soundSource', 'musicTrack']) $(key).addEventListener('change', event => {
+  settings = { ...settings, [key]: event.target.value }; update();
+});
+for (const key of ['audioClock', 'audioMusic']) $(key).addEventListener('input', event => {
+  settings = { ...settings, [key]: Number(event.target.value) }; update();
+});
+for (const key of Object.values(ACTIONS)) $(key).addEventListener('keydown', event => {
+  if (event.key === 'Tab' || event.key === 'Escape') return;
+  event.preventDefault(); event.stopPropagation();
+  const value = accelerator(event, /Mac/.test(navigator.platform));
+  if (!value) return;
+  if (Object.values(ACTIONS).some(other => other !== key && settings[other] === value)) { $('shortcut-status').textContent = t('Cette combinaison est déjà utilisée.'); return; }
+  $('shortcut-status').textContent = '';
+  settings = { ...settings, [key]: value }; update();
+});
+document.addEventListener('keydown', event => {
+  // Raccourcis globaux actifs : le module natif les reçoit déjà, même fenêtre au premier plan.
+  if (event.repeat || (native && settings.globalShortcuts) || event.target.matches?.('[data-shortcut]')) return;
+  const action = actionFor(event, settings, /Mac/.test(navigator.platform));
+  if (action) { event.preventDefault(); runAction(action); }
+});
 for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input', event => {
   settings = { ...settings, profile: 'custom', [key]: Number(event.target.value) }; update();
 });
 for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'lamps', 'wildlife']) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'lamps', 'wildlife', ...adaptKeys]) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
+});
+$('adaptMinScale').addEventListener('input', event => { settings = { ...settings, adaptMinScale: Number(event.target.value) }; update(); });
+// La priorité règle aussitôt batterie et chaleur ; « Mesurer et appliquer » ajoute qualité et cadence.
+$('priority').addEventListener('change', event => {
+  const { batteryMode, gpuTempLimit, cpuTempLimit, pauseOnLoad, cpuLoadLimit } = PRIORITIES[event.target.value];
+  settings = { ...settings, priority: event.target.value, pauseOnHeat: true, batteryMode, gpuTempLimit, cpuTempLimit, pauseOnLoad, cpuLoadLimit };
+  $('calibrate-result').textContent = '';
+  update();
+});
+// Le moteur 3D arrive après l'interface : la première installation attend qu'il existe (20 s au plus).
+const measureMachine = async () => {
+  for (let i = 0; !engine && i < 100; i++) await new Promise(done => setTimeout(done, 200));
+  return benchmarkEngine(engine);
+};
+$('calibrate').addEventListener('click', async () => {
+  const button = $('calibrate'), result = $('calibrate-result');
+  button.disabled = true; result.textContent = t('Analyse du matériel…');
+  try {
+    const [hardware, bench] = [await detectHardware(), await measureMachine().catch(() => null)];
+    const plan = planMachine(hardware, bench, settings.priority);
+    settings = { ...settings, ...plan.settings }; update();
+    result.textContent = planSummary(plan);
+  } finally { button.disabled = false; }
 });
 $('theme').addEventListener('change', event => { settings = { ...settings, theme: event.target.value }; update(); });
 document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { settings = { ...settings, theme: button.dataset.themeChoice }; update(); }));
@@ -1277,7 +1564,7 @@ $('pause').addEventListener('click', () => {
   if (released && paused) { restorePreview(true); }
   previewPausedForWallpaper = false;
   previewOverride = paused;
-  paused = !paused; engine?.setRunning(!paused); $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
+  paused = !paused; engine?.setRunning(!paused); videoMode?.setPaused(paused); $('pause').textContent = t(paused ? 'Reprendre l’aperçu' : 'Mettre l’aperçu en pause');
 });
 const preview = $('preview');
 const fullscreenButton = $('fullscreen-preview');
@@ -1328,13 +1615,14 @@ document.addEventListener('fullscreenchange', () => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.fullscreenElement === preview) void toggleFullscreen(true);
 });
-for (const name of ['fire', 'wind', 'forest']) $(`audio-${name}-enabled`).addEventListener('change', async event => {
+for (const name of CHANNELS) $(`audio-${name}-enabled`).addEventListener('change', async event => {
   const control = event.target;
   control.disabled = true;
   try {
     if (!audio && control.checked) {
       audio = new AudioEngine(() => { diagnostics.record('audio-failed'); $('audio-status').textContent = t('Le son a été interrompu par le système.'); });
-      audio.setVolumes({ master: settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest });
+      audio.setVolumes(volumes());
+      audio.recordings = recordingsFor(settings); audioSignature = `${settings.soundSource}|${settings.musicTrack}`;
     }
     await audio?.setChannel(name, control.checked);
     $('audio-status').textContent = t('Le son est coupé quand la fenêtre est masquée.');
@@ -1413,12 +1701,12 @@ function updateHostView() {
   if (!native || !hostState) return;
   updateMemoryGauge();
   const unknown = t('non mesurée');
-  const temp = value => value == null ? unknown : `${Math.round(value)} °C`;
-  const load = value => value == null ? unknown : `${Math.round(value)} %`;
+  // Une mesure absente (capteurs indisponibles) n'est pas répétée à côté d'une mesure connue.
+  const sensors = (load, temp) => [load == null ? null : `${Math.round(load)} %`, temp == null ? null : `${Math.round(temp)} °C`].filter(Boolean).join(' · ') || unknown;
   const thermal = ['nominal', 'correct', 'sérieux', 'critique'];
   const rows = [
-    ['Processeur', `${load(hostState.cpuLoad)} · ${temp(hostState.cpuTemp)}`],
-    ['Carte graphique', `${load(hostState.gpuLoad)} · ${temp(hostState.gpuTemp)}`],
+    ['Processeur', sensors(hostState.cpuLoad, hostState.cpuTemp)],
+    ['Carte graphique', sensors(hostState.gpuLoad, hostState.gpuTemp)],
     ...(hostState.thermal != null ? [['État thermique', t(thermal[hostState.thermal])]] : []),
     ['Mémoire de Winterlight', hostState.memoryMb == null ? unknown : `${hostState.memoryMb} ${unit('Mio')} / ${desktopFormats.memoryLimit(settings.memoryLimit)}`],
     ['Alimentation', t(hostState.onBattery ? 'Batterie' : 'Secteur')]
@@ -1541,7 +1829,7 @@ function createPreview(running, { quiet = false } = {}) {
   const fresh = old.cloneNode(false);
   old.replaceWith(fresh);
   try {
-    engine = new EngineClass(fresh, settings, message => handleContextLost(message), previewStats);
+    engine = new EngineClass(fresh, shown(), message => handleContextLost(message), previewStats);
     engine.setRunning(running);
     syncPreviewRunning();
     $('pause').disabled = false;
@@ -1779,8 +2067,9 @@ window.__winterlightHost = (event, payload) => {
       $('update-progress').hidden = true;
       $('update-status').textContent = t('Installation… Winterlight va redémarrer.');
       break;
+    case 'shortcut': runAction(String(payload)); break;
     case 'hidden': audio?.dispose(); audio = null;
-      for (const name of ['fire', 'wind', 'forest']) $(`audio-${name}-enabled`).checked = false;
+      for (const name of CHANNELS) $(`audio-${name}-enabled`).checked = false;
       break;
   }
 };
@@ -1912,7 +2201,7 @@ async function initializeDesktop() {
 
 function openOnboarding() {
   startOnboarding({
-    settings, native, desktop: () => desktopState,
+    settings, native, desktop: () => desktopState, measure: () => measureMachine(),
     apply: async (patch, options = {}) => {
       settings = validateSettings({ ...settings, ...patch });
       update();
@@ -1930,6 +2219,8 @@ function openOnboarding() {
 
 updateLanguage();
 const desktopReady = native ? restoreDesktop.then(() => initializeDesktop()) : Promise.resolve();
-if (!settings.onboarded) desktopReady.finally(() => openOnboarding());
+// Après le choix du démarrage prudent, jamais par-dessus ; inutile devant un fond vidéo (télé).
+const bootDone = new Promise(resolve => { bootReady = resolve; });
+if (!settings.onboarded) Promise.allSettled([desktopReady, bootDone]).then(() => { if (!videoMode) openOnboarding(); });
 // Interface prête : tous les écouteurs sont posés (le module attend plusieurs secondes au démarrage, voir plus haut) ; les tests e2e s'en servent.
 document.documentElement.dataset.appReady = 'true';

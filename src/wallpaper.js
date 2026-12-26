@@ -2,6 +2,10 @@ import { Engine, prefetchStartupTextures } from './engine.js';
 import { SCENES } from './scene-registry.js';
 import { createAmbientView } from './ambient-view.js';
 import { loadSettings, validateSettings } from './settings.js';
+import { applyDayCycle } from './day-cycle.js';
+import { fadeApply, sceneChanged } from './scene-fade.js';
+import { createMoments } from './moments.js';
+import { skyArea } from './scene-view.js';
 import { pauseReasons, wallpaperSettings, createMemoryGovernor, memoryBudget } from './host-rules.js';
 import { rotationPool } from './rotation.js';
 import { referenceScenes } from './reference-scenes.js';
@@ -90,12 +94,16 @@ function effective() {
 // Réglages déjà appliqués au moteur : l'hôte envoie son état toutes les 3 s, et chaque apply() recalcule les
 // ombres, la neige et les cibles de rendu. Sans changement des réglages effectifs, rien n'est refait
 // (c'était un à-coup toutes les 3 s sur le fond animé).
-let appliedKey = '';
+let appliedKey = '', applied = null;
+const shown = () => applyDayCycle(effective());
 function applyEffective() {
-  const next = effective(), key = JSON.stringify(next);
+  const next = shown(), key = JSON.stringify(next);
   if (key === appliedKey) return;
   appliedKey = key;
-  engine.apply(next);
+  // Une fenêtre de fond se croit masquée alors qu'elle s'affiche : document.hidden ne compte pas ici.
+  if (next.sceneFade && sceneChanged(applied, next)) fadeApply(engine, canvas, () => engine.apply(next), { visible: () => true });
+  else engine.apply(next);
+  applied = next;
 }
 
 function syncRunning() {
@@ -131,6 +139,10 @@ function scheduleStill() {
   }, 9000);
 }
 
+// Moments rares : seulement quand le fond est animé.
+const moments = createMoments(document.body, { getSettings: effective, visible: () => !!engine?.running, area: () => skyArea(engine) });
+setInterval(() => { if (engine && settings.dayCycle) applyEffective(); }, 60_000);
+
 function applySettings(next) {
   if (!engine) return;
   try {
@@ -139,6 +151,7 @@ function applySettings(next) {
     settings = validateSettings(next);
     ambient?.set({ drift: settings.screensaverDrift, clock: settings.screensaverClock });
     applyEffective();
+    moments.refresh();
     engine.setViewSpan(spanFor(settings));
     canvas.dataset.scene = engine.sceneId;
     syncRunning();
@@ -155,16 +168,18 @@ const ambient = screensaver ? createAmbientView(document.body, canvas, { drift: 
   locale: settings.language === 'auto' ? undefined : settings.language }) : null;
 // Textures de la scène générées dans les workers avant la construction (qui les générait sur le fil principal),
 // sans attendre plus de 3 s : un échec ou un worker lent ne retarde jamais le fond.
-await Promise.race([prefetchStartupTextures(effective()), new Promise(done => setTimeout(done, 3000))]);
+await Promise.race([prefetchStartupTextures(shown()), new Promise(done => setTimeout(done, 3000))]);
 try {
-  appliedKey = JSON.stringify(effective());
-  engine = new Engine(canvas, effective(), message => fail(message), stats => {
+  applied = shown();
+  appliedKey = JSON.stringify(applied);
+  engine = new Engine(canvas, applied, message => fail(message), stats => {
     if (stats.fps !== null) canvas.dataset.fps = String(Math.round(stats.fps));
   });
   engine.setViewSpan(spanFor(settings));
   canvas.dataset.scene = engine.sceneId;
   syncRunning();
   scheduleStill();
+  moments.refresh();
   reducedMotion.addEventListener('change', syncRunning);
 } catch (error) {
   fail(String(error), error);

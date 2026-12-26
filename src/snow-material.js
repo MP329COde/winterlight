@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { snowWetUniforms } from './snow-accumulation.js';
+import { SHELTER_OFFSET } from './snow-shelter.js';
 
 // Flocons rendus comme un objectif photographique les verrait :
 //  - position calculée sur le GPU à partir de graines fixes (voir snow.js, même loi) ;
@@ -30,6 +32,11 @@ export const snowVertex = `
   uniform vec2 heights;  // haut, bas du volume de chute
   uniform sampler2D field;
   uniform float useField;
+  uniform float acrossSpread; // répartition en travers : > 0 plus sur les côtés (spreadAcross, weather.js)
+  uniform sampler2D roofs; // hauteur des toits et objets ajoutés (snow-shelter.js)
+  uniform float useRoofs;
+  uniform vec3 shelterMin; // pièce fermée : aucun flocon à l'intérieur (vide si min > max)
+  uniform vec3 shelterMax;
   uniform float fieldRise; // relèvement (m) du sol enneigé, même loi que le shader du sol (snow-ground.js)
   uniform vec3 snowLight;
   varying vec3 vLight;
@@ -58,13 +65,22 @@ export const snowVertex = `
   float hg(float g, float c) { return (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-4), 1.5); }
   float scatterPhase(float c) { return .7 + .3 * hg(.55, c) + .004 * hg(.92, c); }
 
+  // Horloge périodique : chaque pulsation est arrondie au multiple le plus proche de 2π / 3600 s (écart
+  // < 0,001 rad/s, invisible) ; le repli de l'horloge toutes les heures ne fait donc sauter aucun flocon.
+  float W(float w) { return floor(w * 572.957795 + .5) / 572.957795; }
   vec2 sway(float t, float p) {
     float amplitude = .55 + .9 * fract(p * 3.17);
-    float spin = 2.6 + 1.6 * sin(p * 4.3);
-    float gust = pow(.5 + .5 * sin(t * .19 + .3 * sin(p)), 4.0);
+    float spin = W(2.6 + 1.6 * sin(p * 4.3));
+    float gust = pow(.5 + .5 * sin(t * W(.19) + .3 * sin(p)), 4.0);
     return swayScale * vec2(
-      amplitude * (.06 * sin(t * .8 + p) + .025 * sin(t * 1.93 + p * 2.7)) + .012 * sin(t * spin + p * 5.1) + .22 * gust,
-      amplitude * .045 * sin(t * .57 + p * 1.9) + .012 * cos(t * spin + p * 5.1) + .05 * gust);
+      amplitude * (.06 * sin(t * W(.8) + p) + .025 * sin(t * W(1.93) + p * 2.7)) + .012 * sin(t * spin + p * 5.1) + .22 * gust,
+      amplitude * .045 * sin(t * W(.57) + p * 1.9) + .012 * cos(t * spin + p * 5.1) + .05 * gust);
+  }
+  // Turbulence (snowTurbulence dans snow.js) : tourbillons liés au lieu.
+  vec2 turbulence(float t, float y, float z, float x) {
+    return swayScale * min(1.0, t * .25) * vec2(
+      .16 * sin(y * 1.3 + t * W(.7) + z * .45) * sin(z * .8 - t * W(.31)) + .07 * sin(z * 1.9 + y * 2.1 - t * W(1.3)),
+      .09 * sin(y * 1.7 - t * W(.55) + x * .6) + .05 * sin(x * 1.6 + y * 2.6 + t * W(.9)));
   }
   // Vitesse latérale (dérivée centrée) : sert à la traînée de l'obturateur.
   vec2 swayRate(float t, float p) {
@@ -81,11 +97,17 @@ export const snowVertex = `
     float height = heights.x - heights.y;
     vec2 s = sway(time, phase);
     float y = heights.x - mod(heights.x - position.y + fall * speed, height);
-    float x = domain.x + mod(position.x - domain.x + drift + s.x, max(domain.y, 1e-4));
-    float z = position.z + s.y;
+    vec2 eddy = turbulence(time, y, position.z, position.x);
+    float x = domain.x + mod(position.x - domain.x + drift + s.x + eddy.x, max(domain.y, 1e-4));
+    float z = position.z + s.y + eddy.y;
+    float across = (x - domain.x) / max(domain.y, 1e-4);
+    x = domain.x + (across - acrossSpread * .85 * sin(6.2831853 * across) / 6.2831853) * domain.y;
     vec3 p = vec3(x, y, z);
     float floorY = heights.y;
     if (useField > .5) floorY = texture2D(field, vec2((x - domain.x) / domain.y, (z - domain.z) / max(domain.w, 1e-4))).r + fieldRise;
+
+    // Vue du dessus, −z en haut de l'image : la profondeur se lit à l'envers.
+    if (useRoofs > .5) floorY = max(floorY, texture2D(roofs, vec2((x - domain.x) / domain.y, 1.0 - (z - domain.z) / max(domain.w, 1e-4))).r - ${SHELTER_OFFSET.toFixed(1)});
 
     vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * viewPosition;
@@ -144,7 +166,8 @@ export const snowVertex = `
 
     // Jamais moins de 1,6 px : en dessous, la lumière est étalée sur 1,6 px et atténuée.
     float minimum = 1.6;
-    float energy = diameter < minimum ? (diameter / minimum) * (diameter / minimum) : 1.0;
+    // Exposant 1 (et non 2) : un flocon lointain reste un grain perceptible, comme sur une photo.
+    float energy = diameter < minimum ? diameter / minimum : 1.0;
     diameter = max(diameter, minimum);
     vRadius = diameter * .5;
     vLength = streak;
@@ -159,12 +182,15 @@ export const snowVertex = `
     // se perd aussi dans la diffusion de l'air chargé de neige.
     vAlpha *= mix(1.0, .75, smoothstep(6.0, 22.0, depth));
     vAlpha *= smoothstep(heights.x, heights.x - .35, y);
-    vAlpha *= step(floorY, y);
+    // Le flocon s'enfonce dans la neige sur ses derniers centimètres au lieu de s'éteindre d'un coup.
+    vAlpha *= smoothstep(floorY - .005, floorY + .05, y);
+    if (all(greaterThan(p, shelterMin)) && all(lessThan(p, shelterMax))) vAlpha = 0.0;
   }
 `;
 
 export const snowFragment = `
   uniform int flakeStyle;
+  uniform float snowWet; // redoux : la chute s'arrête presque
   uniform vec3 snowLight;
   uniform vec3 snowTint; // teinte multiplicative des flocons (blanc = inchangé)
   uniform vec3 fogColor;
@@ -179,6 +205,7 @@ export const snowFragment = `
   varying float vSize;
   varying float vSeed;
   varying float vDepth;
+  float W(float w) { return floor(w * 572.957795 + .5) / 572.957795; } // horloge périodique (voir le vertex shader)
   void main() {
     if (vAlpha < .002) discard;
     // Coordonnées en pixels autour du centre du sprite.
@@ -191,10 +218,10 @@ export const snowFragment = `
     float detail = focus * smoothstep(3.0, 9.0, radius * 2.0) * (1.0 - smoothstep(2.0, 8.0, vLength));
     // Le flocon tournoie en tombant : rotation lente propre à chacun, et léger aplatissement
     // quand il se présente de biais (plaquette vue par la tranche).
-    float spin = time * (vSeed - .5) * 2.4 + vSeed * 40.0;
+    float spin = time * W((vSeed - .5) * 2.4) + vSeed * 40.0;
     float cs = cos(spin), sn = sin(spin);
     vec2 turned = mat2(cs, sn, -sn, cs) * local;
-    turned.y /= mix(1.0, .62 + .38 * abs(cos(time * (.9 + vSeed) + vSeed * 17.0)), detail);
+    turned.y /= mix(1.0, .62 + .38 * abs(cos(time * W(.9 + vSeed) + vSeed * 17.0)), detail);
     float d = length(turned);
     float angle = atan(turned.y, turned.x);
     if (flakeStyle == 0) {
@@ -209,7 +236,7 @@ export const snowFragment = `
     float r = d / max(radius, 1e-3);
     // Bord anticrénelé : au moins un pixel, plus doux si l'image est floue.
     // Un flocon est un agrégat translucide : même net, son bord se fond sur près de la moitié du rayon.
-    float soft = max(1.0, radius * mix(.5, .95, vBlur));
+    float soft = max(1.0, radius * mix(.5, 1.0, vBlur));
     float coverage = 1.0 - smoothstep(radius - soft, radius + .5, d);
     // Agrégat net : un amas de cristaux, pas un disque plein. Densité inégale (grumeaux) et
     // cœur plus dense que la frange, que la lumière traverse.
@@ -229,8 +256,10 @@ export const snowFragment = `
     float bokeh = smoothstep(.25, .8, vBlur);
     float rim = smoothstep(.5, .92, r) * (1.0 - smoothstep(.92, 1.1, r));
     float mottle = .9 + .1 * sin(q.x * .35 + vSeed * 31.0) * sin(q.y * .29 - vSeed * 19.0);
-    coverage *= mix(1.0, (.62 + .3 * rim) * mottle, bokeh);
-    float alpha = coverage * vAlpha;
+    coverage *= mix(1.0, (.5 + .14 * rim) * mottle, bokeh);
+    // Traînée : elle s'éteint vers ses deux bouts, au lieu d'une gélule au contour net.
+    coverage *= 1.0 - .75 * bokeh * smoothstep(.35, 1.0, length(q) / (radius + .5 * vLength));
+    float alpha = coverage * vAlpha * (1.0 - .85 * snowWet);
     if (alpha < .003) discard;
     // Un flocon renvoie et diffuse vers l'avant presque toute la lumière reçue (albédo ≈ 0,9) ;
     // vLight porte déjà la diffusion directionnelle et les sources proches.
@@ -239,7 +268,7 @@ export const snowFragment = `
     // sur la lumière. Au loin, simple point qui scintille ; de près, l'éclat reste concentré au cœur.
     float glint = 0.0;
     if (flakeStyle == 2) {
-      float facet = pow(max(0.0, sin(time * (1.7 + 1.9 * vSeed) + vSeed * 60.0)), 48.0);
+      float facet = pow(max(0.0, sin(time * W(1.7 + 1.9 * vSeed) + vSeed * 60.0)), 48.0);
       glint = facet * 3.2 * mix(1.0, 1.0 - smoothstep(0.0, radius * .6, d), detail);
       scatter *= .85;
     }
@@ -261,12 +290,14 @@ export function createSnowMaterial() {
     lights: true,
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
+      snowWet: snowWetUniforms.snowWet,
       viewportHeight: { value: 1 }, pixelRatio: { value: 1 },
       sizeScale: { value: 1 }, swayScale: { value: 1 }, flakeStyle: { value: 0 }, snowTint: { value: new THREE.Color(1, 1, 1) },
       fall: { value: 0 }, drift: { value: 0 }, time: { value: 0 }, fallRate: { value: 1 }, driftRate: { value: 0 },
       shutter: { value: 1 / 60 }, focusDistance: { value: 8 }, aperture: { value: .03 },
       domain: { value: new THREE.Vector4(0, 1, 0, 1) }, heights: { value: new THREE.Vector2(1, 0) },
-      field: { value: field }, useField: { value: 0 }, fieldRise: { value: 0 },
+      shelterMin: { value: new THREE.Vector3(1, 1, 1) }, shelterMax: { value: new THREE.Vector3(-1, -1, -1) },
+      field: { value: field }, useField: { value: 0 }, acrossSpread: { value: 0 }, roofs: { value: field }, useRoofs: { value: 0 }, fieldRise: { value: 0 },
       snowLight: { value: new THREE.Color(.55, .65, .8) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }
     },
     vertexShader: snowVertex, fragmentShader: snowFragment,

@@ -1,0 +1,390 @@
+{
+  "id": "meuble-table-manger-mxz3xwtj",
+  "name": {
+    "fr": "Table à manger"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        3,
+        0.07,
+        1.1
+      ],
+      "position": [
+        0,
+        0.74,
+        0
+      ],
+      "color": "#fff6ea",
+      "roughness": 0.45,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.7,
+        0.9
+      ],
+      "position": [
+        -1.15,
+        0.35,
+        0
+      ],
+      "color": "#fff6ea",
+      "roughness": 0.45,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.12,
+        0.7,
+        0.9
+      ],
+      "position": [
+        1.15,
+        0.35,
+        0
+      ],
+      "color": "#fff6ea",
+      "roughness": 0.45,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        2.3,
+        0.1,
+        0.1
+      ],
+      "position": [
+        0,
+        0.2,
+        0
+      ],
+      "color": "#fff6ea",
+      "roughness": 0.45,
+      "metalness": 0,
+      "bevel": 0.012,
+      "finish": "plaster",
+      "texture": "oak_veneer_01"
+    },
+    {
+      "shape": "box",
+      "size": [
+        2.2,
+        0.008,
+        0.32
+      ],
+      "position": [
+        0,
+        0.779,
+        0
+      ],
+      "color": "#8f2f28",
+      "roughness": 0.95,
+      "metalness": 0,
+      "bevel": 0.0012,
+      "finish": "fabric"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.07,
+        0.06,
+        0.07
+      ],
+      "position": [
+        -0.6,
+        0.81,
+        0
+      ],
+      "color": "#b99246",
+      "roughness": 0.35,
+      "metalness": 0.8,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.035,
+        0.22,
+        0.035
+      ],
+      "position": [
+        -0.6,
+        0.95,
+        0
+      ],
+      "color": "#f2ead8",
+      "emissive": "#ffb45c",
+      "roughness": 0.8,
+      "emissiveIntensity": 0.25,
+      "bevel": 0.0053
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.07,
+        0.06,
+        0.07
+      ],
+      "position": [
+        0,
+        0.81,
+        0
+      ],
+      "color": "#b99246",
+      "roughness": 0.35,
+      "metalness": 0.8,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.035,
+        0.22,
+        0.035
+      ],
+      "position": [
+        0,
+        0.95,
+        0
+      ],
+      "color": "#f2ead8",
+      "emissive": "#ffb45c",
+      "roughness": 0.8,
+      "emissiveIntensity": 0.25,
+      "bevel": 0.0053
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.07,
+        0.06,
+        0.07
+      ],
+      "position": [
+        0.6,
+        0.81,
+        0
+      ],
+      "color": "#b99246",
+      "roughness": 0.35,
+      "metalness": 0.8,
+      "bevel": 0.008,
+      "finish": "metal"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.035,
+        0.22,
+        0.035
+      ],
+      "position": [
+        0.6,
+        0.95,
+        0
+      ],
+      "color": "#f2ead8",
+      "emissive": "#ffb45c",
+      "roughness": 0.8,
+      "emissiveIntensity": 0.25,
+      "bevel": 0.0053
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        -1.1,
+        0.785,
+        -0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        -1.1,
+        0.785,
+        0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        -0.55,
+        0.785,
+        -0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        -0.55,
+        0.785,
+        0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        0,
+        0.785,
+        -0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        0,
+        0.785,
+        0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        0.55,
+        0.785,
+        -0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        0.55,
+        0.785,
+        0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        1.1,
+        0.785,
+        -0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    },
+    {
+      "shape": "cylinder",
+      "size": [
+        0.26,
+        0.015,
+        0.26
+      ],
+      "position": [
+        1.1,
+        0.785,
+        0.34
+      ],
+      "color": "#f4f0e8",
+      "roughness": 0.25,
+      "metalness": 0,
+      "bevel": 0.0023,
+      "finish": "ceramic"
+    }
+  ]
+}

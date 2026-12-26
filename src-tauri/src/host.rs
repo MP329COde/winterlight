@@ -8,6 +8,67 @@ use std::sync::Mutex;
 use sysinfo::{Components, Gpus, Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use tauri::{AppHandle, Manager};
 
+#[cfg(target_os = "macos")]
+fn responsible_for(pid: u32) -> u32 {
+    extern "C" {
+        fn responsibility_get_pid_responsible_for_pid(pid: libc::pid_t) -> libc::pid_t;
+    }
+    // SAFETY : appel système sans pointeur ; une valeur négative signale un processus inconnu.
+    u32::try_from(unsafe { responsibility_get_pid_responsible_for_pid(pid as libc::pid_t) }).unwrap_or(0)
+}
+
+// Mémoire propre à un processus : additionner la mémoire résidente comptait les pages partagées
+// entre les processus WebView autant de fois qu'il y a de processus. `resident` sert de repli.
+
+/// macOS : « empreinte » du Moniteur d'activité (mémoire graphique comprise).
+#[cfg(target_os = "macos")]
+fn footprint(pid: u32, resident: u64) -> u64 {
+    // SAFETY : la structure a la taille attendue par la version V2 demandée.
+    unsafe {
+        let mut info: libc::rusage_info_v2 = std::mem::zeroed();
+        let out = (&mut info as *mut libc::rusage_info_v2).cast::<libc::rusage_info_t>();
+        if libc::proc_pid_rusage(pid as libc::c_int, libc::RUSAGE_INFO_V2, out) == 0 {
+            info.ri_phys_footprint
+        } else {
+            resident
+        }
+    }
+}
+
+/// Windows 11 : plage de travail privée, comme le Gestionnaire des tâches.
+#[cfg(windows)]
+fn footprint(pid: u32, resident: u64) -> u64 {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX2};
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    // SAFETY : la poignée est fermée ici, et `cb` annonce la taille réelle de la structure.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return resident;
+        }
+        let mut counters: PROCESS_MEMORY_COUNTERS_EX2 = std::mem::zeroed();
+        counters.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32;
+        let out = (&mut counters as *mut PROCESS_MEMORY_COUNTERS_EX2).cast::<PROCESS_MEMORY_COUNTERS>();
+        let read = GetProcessMemoryInfo(process, out, counters.cb) != 0;
+        CloseHandle(process);
+        if read && counters.PrivateWorkingSetSize > 0 {
+            counters.PrivateWorkingSetSize as u64
+        } else {
+            resident
+        }
+    }
+}
+
+/// Linux : part proportionnelle (PSS).
+#[cfg(not(any(target_os = "macos", windows)))]
+fn footprint(pid: u32, resident: u64) -> u64 {
+    std::fs::read_to_string(format!("/proc/{pid}/smaps_rollup"))
+        .ok()
+        .and_then(|text| text.lines().find_map(|line| line.strip_prefix("Pss:")?.trim().strip_suffix("kB")?.trim().parse::<u64>().ok()))
+        .map_or(resident, |kib| kib * 1024)
+}
+
 #[derive(Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HostState {
@@ -20,7 +81,7 @@ pub struct HostState {
     pub gpu_temp: Option<f32>,
     /// macOS : 0 nominal, 1 correct, 2 sérieux, 3 critique.
     pub thermal: Option<u8>,
-    /// Mémoire résidente de Winterlight et de ses processus WebView, en Mio.
+    /// Mémoire occupée par Winterlight et ses processus WebView, en Mio.
     pub memory_mb: Option<u64>,
     pub idle_seconds: Option<f64>,
 }
@@ -134,13 +195,23 @@ impl Sampler {
         let mut index = 0;
         while index < family.len() {
             let parent = family[index];
-            family.extend(processes.iter().filter(|(_, p)| p.parent() == Some(parent)).map(|(pid, _)| *pid));
+            // Sous Linux, les threads figurent aussi dans la liste avec la mémoire de tout leur processus :
+            // les additionner multipliait la mesure par leur nombre.
+            family.extend(processes.iter().filter(|(_, p)| p.parent() == Some(parent) && p.thread_kind().is_none()).map(|(pid, _)| *pid));
             index += 1;
             if family.len() > 64 {
                 break;
             }
         }
-        let bytes: u64 = family.iter().filter_map(|pid| processes.get(pid)).map(|p| p.memory()).sum();
+        // macOS : les processus WebKit (page, GPU, réseau) sont lancés par launchd, pas par l'application ;
+        // le système les lui rattache comme « responsable ». Sans eux, la mesure était près de 50 fois trop basse.
+        #[cfg(target_os = "macos")]
+        for pid in processes.keys() {
+            if !family.contains(pid) && responsible_for(pid.as_u32()) == me.as_u32() {
+                family.push(*pid);
+            }
+        }
+        let bytes: u64 = family.iter().filter_map(|pid| processes.get(pid).map(|p| footprint(pid.as_u32(), p.memory()))).sum();
         (bytes > 0).then_some(bytes / (1024 * 1024))
     }
 
@@ -259,5 +330,16 @@ mod tests {
         assert_eq!(classify("coretemp Package id 0"), Some(false));
         assert_eq!(classify("k10temp Tctl"), Some(false));
         assert_eq!(classify("nvme Composite"), None);
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    #[test]
+    fn l_empreinte_du_processus_courant_est_mesuree() {
+        let mut ballast = vec![0u8; 32 << 20];
+        ballast.iter_mut().step_by(4096).for_each(|byte| *byte = 1);
+        assert!(super::footprint(std::process::id(), 0) > 32 << 20);
+        std::hint::black_box(&ballast);
     }
 }

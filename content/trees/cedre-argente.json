@@ -1,0 +1,41 @@
+{
+  "id": "cedre-argente",
+  "name": {
+    "fr": "Cèdre argenté",
+    "en": "Silver cedar"
+  },
+  "species": "cedar",
+  "base": "pot",
+  "tiers": 24,
+  "droop": 0.36,
+  "shoot": 0.46,
+  "irregularity": 0.15,
+  "seed": 210,
+  "tint": [
+    0.38,
+    0.47,
+    0.44
+  ],
+  "branchDensity": 1.6,
+  "crownWidth": 1.05,
+  "needleLength": 1.1,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}

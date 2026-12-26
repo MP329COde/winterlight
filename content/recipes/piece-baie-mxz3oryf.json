@@ -1,0 +1,188 @@
+{
+  "id": "piece-baie-mxz3oryf",
+  "name": {
+    "fr": "Baie vitrée"
+  },
+  "parts": [
+    {
+      "shape": "box",
+      "size": [
+        4.32,
+        4.46,
+        0.012
+      ],
+      "position": [
+        0,
+        2.23,
+        0
+      ],
+      "color": "#cfe4f2",
+      "roughness": 0.04,
+      "metalness": 0,
+      "bevel": 0.0018,
+      "opacity": 0.1
+    },
+    {
+      "shape": "box",
+      "size": [
+        4.32,
+        0.08,
+        0.1
+      ],
+      "position": [
+        0,
+        0.04,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        4.32,
+        0.08,
+        0.1
+      ],
+      "position": [
+        0,
+        4.42,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.08,
+        4.46,
+        0.1
+      ],
+      "position": [
+        -2.12,
+        2.23,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.08,
+        4.46,
+        0.1
+      ],
+      "position": [
+        2.12,
+        2.23,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.04,
+        4.46,
+        0.06
+      ],
+      "position": [
+        -1.08,
+        2.23,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.04,
+        4.46,
+        0.06
+      ],
+      "position": [
+        0,
+        2.23,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.04,
+        4.46,
+        0.06
+      ],
+      "position": [
+        1.08,
+        2.23,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        4.32,
+        0.04,
+        0.06
+      ],
+      "position": [
+        0,
+        1.487,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    },
+    {
+      "shape": "box",
+      "size": [
+        4.32,
+        0.04,
+        0.06
+      ],
+      "position": [
+        0,
+        2.973,
+        0
+      ],
+      "color": "#1f1e1d",
+      "roughness": 0.5,
+      "metalness": 0.35,
+      "bevel": 0.005,
+      "finish": "plaster"
+    }
+  ]
+}

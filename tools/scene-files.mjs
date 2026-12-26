@@ -10,6 +10,9 @@ import {
 import {
   COMPONENT_DIR, COMPONENT_FAMILIES, isComponentFamily, mergeComponentPresets, serializeComponentModel, validateComponentModel
 } from '../src/component-models.js';
+import { validateRecipe } from '../src/model-parts.js';
+import { recipeTextures } from './textures.mjs';
+import { recipeToGlb } from '../src/model-glb.js';
 import { BUILTIN_TREE_DEFINITIONS, BUILTIN_TREE_IDS, mergeTreeDefinitions, serializeTreeModel, validateTreeModel } from '../src/tree-model-data.js';
 
 export const MAX_MODEL_BYTES = 64 * 1024 * 1024;
@@ -234,5 +237,71 @@ export async function deleteComponent(dir, family, id) {
     return false;
   }
   await rm(path);
+  return true;
+}
+
+// Objets 3D de l'atelier : la recette (content/recipes/<id>.json) reste modifiable, et
+// content/models/<id>.glb, que les scènes utilisent, en est régénéré à chaque enregistrement.
+export async function listRecipes(dir) {
+  const folder = inside(dir, 'recipes');
+  if (!existsSync(folder)) return [];
+  const result = [];
+  for (const name of (await readdir(folder)).filter(file => file.endsWith('.json')).sort()) {
+    const id = name.slice(0, -5);
+    try {
+      const data = validateRecipe(JSON.parse(await readFile(join(folder, name), 'utf8')), { expectedId: id });
+      result.push({ id, name: data.name, parts: data.parts.length, model: `content/models/${id}.glb` });
+    } catch (error) { result.push({ id, error: error.message }); }
+  }
+  return result;
+}
+
+export async function readRecipe(dir, id) {
+  const path = inside(dir, 'recipes', `${checkId(id)}.json`);
+  if (!existsSync(path)) return null;
+  return validateRecipe(JSON.parse(await readFile(path, 'utf8')), { expectedId: id });
+}
+
+// glb : fichier produit ailleurs (Blender) ; sinon il est généré ici, sans dépendance.
+export async function saveRecipe(dir, raw, { id = raw?.id, create = false, glb = null } = {}) {
+  checkId(id);
+  if (raw?.id !== undefined && raw.id !== id) throw Object.assign(new Error(`L’id « ${raw.id} » ne correspond pas à l’adresse « ${id} ».`), { status: 400 });
+  const data = validateRecipe({ ...raw, id }, { expectedId: id });
+  const folder = inside(dir, 'recipes');
+  const path = inside(folder, `${id}.json`);
+  const known = existsSync(path);
+  if (create && known) throw Object.assign(new Error(`L’objet « ${id} » existe déjà.`), { status: 409 });
+  // Un modèle importé du même nom ne doit pas être écrasé en silence.
+  if (!known && existsSync(inside(dir, 'models', `${id}.glb`))) {
+    throw Object.assign(new Error(`Un modèle importé s’appelle déjà « ${id}.glb » : choisissez un autre identifiant.`), { status: 409 });
+  }
+  const model = await saveModel(dir, `${id}.glb`, Buffer.from(glb ?? recipeToGlb(data, { textures: await recipeTextures(dir, data) })));
+  await mkdir(folder, { recursive: true });
+  await writeAtomic(path, `${JSON.stringify(data, null, 2)}\n`);
+  return { recipe: data, model };
+}
+
+// Scènes et sapins qui citent un fichier de content/models.
+export async function modelUses(dir, name) {
+  const needle = JSON.stringify(`content/models/${modelFileName(name)}`), uses = [];
+  for (const folder of ['scenes', 'trees']) {
+    const path = inside(dir, folder);
+    if (!existsSync(path)) continue;
+    for (const file of (await readdir(path)).filter(item => item.endsWith('.json'))) {
+      if ((await readFile(join(path, file), 'utf8')).includes(needle)) uses.push(`${folder}/${file}`);
+    }
+  }
+  return uses;
+}
+
+// Supprime un modèle et, le cas échéant, sa recette ; refusé s'il est utilisé (sauf force).
+export async function deleteModel(dir, name, { force = false } = {}) {
+  const path = modelPath(dir, name), file = modelFileName(name);
+  const recipe = inside(dir, 'recipes', `${file.replace(/\.(glb|gltf)$/, '')}.json`);
+  if (!existsSync(path)) return false;
+  const uses = await modelUses(dir, file);
+  if (uses.length && !force) throw Object.assign(new Error(`« ${file} » est utilisé par ${uses.join(', ')} : retirez-le d’abord.`), { status: 409, errors: uses });
+  await rm(path);
+  if (file.endsWith('.glb')) await rm(recipe, { force: true });
   return true;
 }

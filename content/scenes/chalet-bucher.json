@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "chalet-bucher",
-  "base": "cabin",
+  "base": "forest",
   "label": {
     "fr": "Chalet : bûcher et traîneau"
   },
@@ -193,6 +193,77 @@
         "seed": 5
       },
       "name": "congere"
+    },
+    {
+      "id": "cabane",
+      "type": "house",
+      "position": [
+        -0.6,
+        0,
+        -6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "chalet",
+        "tint": "#ffffff",
+        "width": 3.8,
+        "depth": 2.8,
+        "stories": 2,
+        "wallColor": "#6b4a32",
+        "roofColor": "#ffffff",
+        "doorColor": "#7d1f24",
+        "lit": true,
+        "snow": true
+      },
+      "name": "Cabane"
+    },
+    {
+      "id": "lanterne-seuil",
+      "type": "lantern",
+      "position": [
+        0.30000000000000004,
+        0,
+        -3.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 0.4,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.2
+      },
+      "name": "Lanterne du seuil"
     }
-  ]
+  ],
+  "camera": {
+    "position": [
+      0,
+      3.0,
+      8.6
+    ],
+    "target": [
+      0,
+      1.6,
+      -3
+    ],
+    "fov": 42
+  }
 }

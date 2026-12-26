@@ -52,7 +52,7 @@ const humanize = key => key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^.
 export function describeParams(type, { paramLabels = {}, valueLabels = {}, treeModels = [] } = {}) {
   const spec = ELEMENT_TYPES[type];
   if (!spec) return [];
-  return Object.entries(spec.params).map(([key, rule]) => {
+  return Object.entries(spec.params).filter(([, rule]) => rule.type !== 'path').map(([key, rule]) => {
     const field = {
       key, type, kind: rule.type === 'treeModel' ? 'enum' : rule.type,
       label: spec.labels?.[key] ?? paramLabels[key] ?? humanize(key), help: spec.help?.[key] ?? '',
@@ -60,6 +60,7 @@ export function describeParams(type, { paramLabels = {}, valueLabels = {}, treeM
     };
     if (rule.type === 'number') Object.assign(field, { min: rule.min, max: rule.max, step: rule.step ?? .01, integer: !!rule.integer });
     else if (rule.type === 'enum') field.options = rule.values.map(value => ({ value, label: spec.valueLabels?.[value] ?? valueLabels[value] ?? String(value) }));
+    else if (rule.type === 'set') field.options = rule.values.map(value => ({ value, label: spec.valueLabels?.[value] ?? valueLabels[value] ?? String(value) }));
     else if (rule.type === 'treeModel') {
       const list = treeModels.length ? treeModels : [{ id: spec.defaults[key], label: spec.defaults[key] }];
       field.options = list.map(item => ({ value: item.id, label: item.label ?? item.id }));
@@ -73,6 +74,8 @@ export function coerceParam(field, raw) {
   if (field.kind === 'bool') return typeof raw === 'boolean' ? raw : undefined;
   if (field.kind === 'color') return typeof raw === 'string' && HEX.test(raw) ? raw.toLowerCase() : undefined;
   if (field.kind === 'enum') return field.options.some(option => option.value === raw) ? raw : undefined;
+  if (field.kind === 'set') return Array.isArray(raw) && raw.every(item => field.options.some(option => option.value === item)) ? field.options.map(option => option.value).filter(value => raw.includes(value)) : undefined;
+  if (field.kind === 'colors') return Array.isArray(raw) && raw.length <= 12 && raw.every(item => typeof item === 'string' && HEX.test(item)) ? raw.map(item => item.toLowerCase()) : undefined;
   const number = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw;
   if (!finite(number)) return undefined;
   const bounded = Math.max(field.min, Math.min(field.max, number));
@@ -189,11 +192,15 @@ export function createPresetStore(storage, key = PRESETS_KEY) {
   };
 }
 
+// Objets qui pendent sous leur point d'attache : posés à hauteur d'accroche plutôt qu'enfoncés dans le sol.
+const HANG_HEIGHT = { wreath: 1.4, stocking: 1.3, icicles: 2.4 };
+export const startPosition = type => [0, HANG_HEIGHT[type] ?? 0, type === 'light' ? 1 : -.5];
+
 // Élément prêt à insérer dans une scène à partir d'un modèle.
 export function elementFromPreset(preset, takenIds) {
   return {
     id: uniqueId(preset.type, takenIds), type: preset.type, name: preset.name,
-    position: [0, 0, preset.type === 'light' ? 1 : -.5], rotation: [0, 0, 0], scale: [preset.size, preset.size, preset.size],
+    position: startPosition(preset.type), rotation: [0, 0, 0], scale: [preset.size, preset.size, preset.size],
     params: cleanParams(preset.type, preset.params)
   };
 }
@@ -257,3 +264,74 @@ export function friendlyErrors(errors, elements = []) {
     return message;
   });
 }
+
+// --- Préférences de la page (localStorage) --------------------------------------------------------------------
+export const PREFS_KEY = 'winterlight.creator.prefs.v1';
+export const STEP_CHOICES = { fine: .01, normal: .05, large: .25 };
+export const DEFAULT_PREFS = Object.freeze({ help: true, compact: false, pinPreview: true, step: 'normal' });
+
+export function sanitizePrefs(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const result = {};
+  for (const [key, fallback] of Object.entries(DEFAULT_PREFS)) {
+    const value = source[key];
+    result[key] = key === 'step' ? (Object.hasOwn(STEP_CHOICES, value) ? value : fallback) : (typeof value === 'boolean' ? value : fallback);
+  }
+  return result;
+}
+
+const readJson = (storage, key) => { try { return JSON.parse(storage?.getItem(key) ?? 'null'); } catch { return null; } };
+const writeJson = (storage, key, value) => { try { storage?.setItem(key, JSON.stringify(value)); return !!storage; } catch { return false; } };
+
+export const readPrefs = storage => sanitizePrefs(readJson(storage, PREFS_KEY));
+export const writePrefs = (storage, prefs) => writeJson(storage, PREFS_KEY, sanitizePrefs(prefs));
+
+// --- Brouillon récupérable --------------------------------------------------------------------------------------
+// Copie de la création en cours : un rechargement ou un retour en arrière ne la perd plus.
+export const DRAFT_KEY = 'winterlight.creator.draft.v1';
+
+export function createDraftStore(storage, key = DRAFT_KEY) {
+  return {
+    save: (draft, existing = false) => writeJson(storage, key, { draft, existing: !!existing }),
+    // validate : lève une erreur si la scène relue n'est plus acceptable ; le brouillon est alors ignoré.
+    load(validate = () => {}) {
+      const entry = readJson(storage, key);
+      if (!entry?.draft || !Array.isArray(entry.draft.elements)) return null;
+      try { validate(entry.draft); } catch { return null; }
+      return { draft: entry.draft, existing: !!entry.existing };
+    },
+    clear() { try { storage?.removeItem(key); } catch { /* stockage indisponible */ } }
+  };
+}
+
+// --- Ambiances en un clic -----------------------------------------------------------------------------------------
+export const MOODS = [
+  { id: 'veillee', label: 'Veillée au chaud', settings: { skyMood: 'blueHour', look: 'cozy', snow: true, snowSpeed: .6, wind: 0, fog: false, exposure: 1.05 } },
+  { id: 'nuit', label: 'Nuit silencieuse', settings: { skyMood: 'night', look: 'natural', snow: true, snowSpeed: .35, wind: 0, fog: true, exposure: .95 } },
+  { id: 'tempete', label: 'Tempête de neige', settings: { skyMood: 'night', look: 'frost', snow: true, snowSpeed: 1.8, wind: .65, fog: true, exposure: 1 } },
+  { id: 'film', label: 'Comme au cinéma', settings: { skyMood: 'dusk', look: 'cinematic', snow: true, snowSpeed: .8, wind: .15, fog: true, exposure: 1 } },
+  { id: 'carte', label: 'Vieille carte postale', settings: { skyMood: 'dusk', look: 'vintage', snow: true, snowSpeed: .7, wind: -.1, fog: false, exposure: 1.1 } }
+];
+export const moodOf = settings => MOODS.find(mood => Object.entries(mood.settings).every(([key, value]) => settings?.[key] === value))?.id ?? null;
+
+// Variante au hasard : listes, couleurs, cases et graine changent ; les dimensions choisies restent.
+export function randomizeParams(type, params, random = Math.random) {
+  const spec = ELEMENT_TYPES[type];
+  if (!spec) return {};
+  const result = cleanParams(type, params);
+  const pick = list => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+  for (const [key, rule] of Object.entries(spec.params)) {
+    if (rule.type === 'enum' && key !== 'kind') result[key] = pick(rule.values);
+    else if (rule.type === 'color') result[key] = `#${[0, 1, 2].map(() => (48 + Math.floor(random() * 200)).toString(16).padStart(2, '0')).join('')}`;
+    else if (key === 'seed') result[key] = Math.floor(random() * 1000);
+  }
+  return result;
+}
+
+// Intervalle minimal entre deux reconstructions de l'aperçu : assez long pour l'anti-rebond de l'application (150 ms),
+// et plus espacé quand la scène est chargée.
+export const previewInterval = count => Math.min(600, 190 + Math.max(0, count) * 3);
+
+const fold = text => String(text ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+// Recherche dans la liste des éléments, sans tenir compte des accents ni de la casse.
+export const matchesQuery = (query, ...texts) => fold(texts.join(' ')).includes(fold(query).trim());

@@ -1,17 +1,20 @@
 // Atelier des modèles (onglet « Atelier des modèles ») : à gauche, la liste recherchable de toutes les
 // familles du décor et des sapins, groupée par catégorie ; à droite, l'atelier de la famille choisie
 // (createTreeEditor pour les sapins, createComponentEditor réglé sur la famille sinon).
-// createWorkshop(container, { api, onChange }) → { element, show(id), trees, components, activeId, setActive }
+// La catégorie « Créations » ouvre l'atelier 3D (model-editor.js) et les bibliothèques (library-manager.js).
+// createWorkshop(container, { api, onChange }) → { element, show(id), trees, components, current, activeId, setActive }
 import { el } from './fields.js';
 import { t } from '../i18n.js';
 import { createTreeEditor } from './tree-editor.js';
 import { createComponentEditor } from './component-editor.js';
+import { createModelEditor } from './model-editor.js';
+import { createLibraryManager } from './library-manager.js';
 import { COMPONENT_FAMILIES } from '../component-models.js';
-import { TREES_ENTRY, groupWorkshopEntries, workshopEntries } from './workshop-index.js';
+import { LIBRARIES_ENTRY, OBJECTS_ENTRY, TREES_ENTRY, groupWorkshopEntries, workshopEntries } from './workshop-index.js';
 import './workshop-view.css';
 
 export function createWorkshop(container, { api = {}, onChange } = {}) {
-  const entries = workshopEntries(Object.fromEntries(Object.entries(COMPONENT_FAMILIES).map(([family, spec]) => [family, spec.label])), { treesLabel: t('Sapins') });
+  const entries = workshopEntries(Object.fromEntries(Object.entries(COMPONENT_FAMILIES).map(([family, spec]) => [family, spec.label])), { treesLabel: t('Sapins'), objectsLabel: t('Atelier 3D'), librariesLabel: t('Bibliothèques') });
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const state = { id: TREES_ENTRY, query: '' };
   let trees = null, components = null, switching = 0;
@@ -20,12 +23,15 @@ export function createWorkshop(container, { api = {}, onChange } = {}) {
   const list = el('nav', { className: 'ws-list', ariaLabel: t('Familles de modèles') });
   const treesHost = el('div', { className: 'ws-host ed-models-host', hidden: true });
   const decorHost = el('div', { className: 'ws-host ed-models-host', hidden: true });
+  // Ateliers « Créations » : un hôte chacun, créés à la première demande.
+  const studios = Object.fromEntries([[OBJECTS_ENTRY, createModelEditor], [LIBRARIES_ENTRY, createLibraryManager]]
+    .map(([id, create]) => [id, { create, view: null, host: el('div', { className: 'ws-host ed-models-host', hidden: true }) }]));
   const element = el('div', { className: 'ws' },
     el('div', { className: 'ws-side' },
       el('header', { className: 'ws-side-head' }, el('strong', { textContent: t('Atelier des modèles') }),
         el('small', { textContent: t('Les modèles enregistrés sont aussitôt proposés dans les scènes.') })),
       search, list),
-    el('div', { className: 'ws-main' }, treesHost, decorHost));
+    el('div', { className: 'ws-main' }, treesHost, decorHost, ...Object.values(studios).map(studio => studio.host)));
   container.append(element);
 
   function renderList() {
@@ -47,7 +53,14 @@ export function createWorkshop(container, { api = {}, onChange } = {}) {
   async function show(id) {
     if (!byId.has(id)) return;
     const token = ++switching;
-    if (id === TREES_ENTRY) {
+    for (const [key, studio] of Object.entries(studios)) if (key !== id) { studio.host.hidden = true; studio.view?.setActive(false); }
+    if (studios[id]) {
+      const studio = studios[id];
+      studio.view ??= studio.create(studio.host, { api, onChange });
+      treesHost.hidden = decorHost.hidden = true; studio.host.hidden = false;
+      trees?.setActive(false); components?.setActive(false);
+      studio.view.setActive(true);
+    } else if (id === TREES_ENTRY) {
       trees ??= createTreeEditor(treesHost, { api, onChange });
       treesHost.hidden = false; decorHost.hidden = true;
       components?.setActive(false);
@@ -88,6 +101,12 @@ export function createWorkshop(container, { api = {}, onChange } = {}) {
     get trees() { return trees; },
     get components() { return components; },
     get activeId() { return state.id; },
-    setActive(active) { if (!active) { trees?.setActive(false); components?.setActive(false); } else show(state.id); }
+    // Atelier affiché (enregistrement, raccourcis) et modifications en attente dans les créations.
+    get current() { return studios[state.id]?.view ?? (state.id === TREES_ENTRY ? trees : components); },
+    get dirty() { return Object.values(studios).some(studio => studio.view?.dirty); },
+    setActive(active) {
+      if (!active) { trees?.setActive(false); components?.setActive(false); Object.values(studios).forEach(studio => studio.view?.setActive(false)); }
+      else show(state.id);
+    }
   };
 }

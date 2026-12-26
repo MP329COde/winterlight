@@ -1,0 +1,166 @@
+{
+  "id": "guirlande-lumineuse",
+  "name": {
+    "fr": "Guirlande lumineuse"
+  },
+  "parts": [
+    {
+      "shape": "tube",
+      "name": "branche",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#2e5a2e",
+      "roughness": 0.95,
+      "radius": 0.09,
+      "points": [
+        [
+          -1.5,
+          0,
+          0
+        ],
+        [
+          -0.75,
+          -0.12,
+          0.05
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.75,
+          -0.12,
+          -0.05
+        ],
+        [
+          1.5,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "tube",
+      "name": "branche2",
+      "position": [
+        0,
+        0.03,
+        0.03
+      ],
+      "color": "#24481f",
+      "roughness": 0.95,
+      "radius": 0.07,
+      "points": [
+        [
+          -1.5,
+          0.03,
+          0.03
+        ],
+        [
+          -0.75,
+          -0.09,
+          0.08
+        ],
+        [
+          0,
+          0.03,
+          0.03
+        ],
+        [
+          0.75,
+          -0.09,
+          -0.02
+        ],
+        [
+          1.5,
+          0.03,
+          0.03
+        ]
+      ]
+    },
+    {
+      "shape": "sphere",
+      "name": "ampoule1",
+      "size": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "position": [
+        -1.2,
+        0.08,
+        0
+      ],
+      "emissive": "#ffb347",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "name": "ampoule2",
+      "size": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "position": [
+        -0.6,
+        -0.02,
+        0.05
+      ],
+      "emissive": "#ffb347",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "name": "ampoule3",
+      "size": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "emissive": "#ffb347",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "name": "ampoule4",
+      "size": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "position": [
+        0.6,
+        -0.02,
+        -0.05
+      ],
+      "emissive": "#ffb347",
+      "emissiveIntensity": 2.2
+    },
+    {
+      "shape": "sphere",
+      "name": "ampoule5",
+      "size": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "position": [
+        1.2,
+        0.08,
+        0
+      ],
+      "emissive": "#ffb347",
+      "emissiveIntensity": 2.2
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { snowGroundHeight } from './snow.js';
 import { createSky, skyMoods } from './sky.js';
-import { enhanceMaterial, glintUniforms } from './materials.js';
+import { createAurora } from './aurora.js';
+import { createAlpineMaterial } from './alpine.js';
+import { enhanceMaterial } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
 import { createBoulderGeometry, createSnowCapGeometry, boulderSpots, MAX_BOULDERS } from './boulders.js';
@@ -11,94 +13,6 @@ import { createDistantCabin, createBranchSnowfall, clearConifers } from './life-
 import { createFox } from './life-pets.js';
 import { onSceneRender } from './life-common.js';
 import { hiddenKeys } from './base-trees.js';
-
-// Aurore : voiles repliés (draperies), émission HDR. Le bord inférieur, net, suit une ligne qui
-// ondule et se replie ; là où le voile se présente par la tranche, la lumière s'additionne (plis plus
-// brillants). Rayons fins verticaux qui glissent latéralement, vert de l'oxygène (557,7 nm) en bas,
-// rouge-magenta (630 nm, azote) en haut, intensité qui pulse lentement, extinction près de l'horizon.
-const auroraVertex = `
-  varying vec2 uv0;
-  varying vec3 vWorld;
-  void main() {
-    uv0 = uv;
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorld = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-const auroraFragment = `
-  varying vec2 uv0;
-  varying vec3 vWorld;
-  uniform float time;
-  uniform float intensity;
-  uniform int style;
-  // Modèle d'aurore : vitesse d'ondulation, teintes du bas (primary) et du haut (secondary).
-  uniform float auroraSpeed;
-  uniform vec3 primary, secondary;
-  #define T (time * auroraSpeed)
-  float hash(float n) { return fract(sin(n) * 43758.5453); }
-  float noise(float x) { float i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(hash(i), hash(i+1.0), f); }
-  // Ligne de base d'un voile et sa pente : plis lents, plus petites ondulations qui se propagent.
-  float fold(float x, float seed) {
-    return .06*sin(x*2.1 + seed + T*.05) + .065*sin(x*5.3 - seed*1.7 - T*.09) + .035*sin(x*9.7 + seed*3.1 + T*.17)
-      + .04*(noise(x*4.0 + seed*7.0 + T*.04) - .5);
-  }
-  // Un voile : retourne (luminance, hauteur relative au-dessus du bord).
-  vec2 curtain(vec2 uv, float seed, float level, float reach) {
-    float x = uv.x * 3.0;
-    float base = level + fold(x, seed);
-    float slope = (fold(x + .01, seed) - fold(x - .01, seed)) / .02;
-    float y = uv.y - base;
-    // Bord inférieur net, maximum juste au-dessus, décroissance vers le haut plus ou moins longue.
-    float edge = smoothstep(-.006, .012, y);
-    float height = y / reach;
-    float body = edge * (exp(-max(height, 0.0) * 2.2) * .8 + .2 * exp(-max(height, 0.0) * .6)) * (1.0 - smoothstep(.75, 1.4, height));
-    // Sous le bord : la lumière du voile, diffusée par l'air et la brume, fond progressivement vers
-    // le bas (pas d'aplat sombre à bord net sous l'aurore).
-    body += (1.0 - edge) * (.34 * exp(max(y, -1.0) * 6.0) + .14 * exp(max(y, -1.0) * 1.8));
-    // Liseré lumineux : c'est le bord inférieur de l'aurore qui est net, et il brille.
-    body += edge * .55 * exp(-max(height, 0.0) * 22.0);
-    // Pli vu par la tranche : la lumière traverse plus de voile.
-    float folds = 1.0 + 1.6 * smoothstep(.15, 1.2, abs(slope));
-    // Rayons fins verticaux qui glissent le long du voile.
-    float drift = T * (.25 + .1 * seed);
-    float rays = .35 + .65 * noise(uv.x*230.0 + seed*40.0 + drift*8.0) * (.5 + .5*noise(uv.x*61.0 - drift*3.0 + seed*9.0));
-    rays = mix(rays, 1.0, .25 * smoothstep(0.0, .1, -y + .1));
-    rays = mix(1.0, rays, edge);
-    // Chaque voile n'occupe qu'une partie du ciel : il naît, s'étire et s'efface le long de l'horizon.
-    float presence = smoothstep(.28, .62, noise(x * .9 + seed * 5.3 + T * .015));
-    return vec2(body * folds * rays * presence, max(height, 0.0));
-  }
-  void main() {
-    vec2 uv = uv0;
-    if (style == 2) uv = vec2(uv.x*1.4, uv.y + .06*sin(uv.x*27.0+T*.09));
-    vec2 a1 = curtain(uv, 0.0, .45, .34), a2 = curtain(uv, 2.7, .56, .24), a3 = curtain(uv, 5.1, .38, .18);
-    float a = a1.x + .65*a2.x + .4*a3.x;
-    float h = (a1.x*a1.y + .65*a2.x*a2.y + .4*a3.x*a3.y) / max(a, 1e-4);
-    if (style == 1) {
-      float arc = uv.y - .5 + .9*(uv.x-.5)*(uv.x-.5) - .014*sin(T*.12);
-      float above = max(arc, 0.0);
-      float lit = smoothstep(-.008, .01, arc);
-      a = (lit * exp(-above*9.0) * (.6 + .4*noise(uv.x*180.0 + T*.6)) + (1.0 - lit) * (.3 * exp(max(arc, -1.0) * 6.0) + .12 * exp(max(arc, -1.0) * 1.8))) * .9;
-      h = above * 4.0;
-    }
-    // Pulsation lente, décalée le long du voile.
-    a *= .72 + .28 * sin(T*.31 + uv.x*4.0) * sin(T*.17 + 1.3);
-    float fade = smoothstep(0.0, .15, uv0.x) * (1.0 - smoothstep(.85, 1.0, uv0.x)) * (1.0 - smoothstep(.8, 1.0, uv0.y)) * smoothstep(0.0, .2, uv0.y);
-    // Extinction par la brume vers l'horizon (hauteur angulaire vue depuis la caméra).
-    float elevation = normalize(vWorld - cameraPosition).y;
-    // Près de l'horizon, le voile s'éteint mais sa lumière diffuse subsiste en lueur douce.
-    float clear = smoothstep(.0, .16, elevation);
-    a = mix(min(a, .25) * .5, a, clear);
-    vec3 green = vec3(.1, 1.0, .42);
-    vec3 red = vec3(.7, .08, .42);
-    vec3 color = mix(green * primary, red * secondary, smoothstep(.25, 1.0, h));
-    // Liseré rose-magenta sous le bord inférieur des voiles les plus actifs.
-    color += vec3(.5, .05, .3) * primary * exp(-h * 40.0) * .25;
-    if (style == 2) color = mix(vec3(.69,.12,.48) * primary, vec3(.22,.15,.65) * secondary, clamp(h, 0.0, 1.0));
-    gl_FragColor = vec4(color * a * fade * .4 * intensity, 1.0);
-  }
-`;
 
 // Étoiles brillantes du dôme : magnitudes en loi de puissance (beaucoup de faibles, quelques
 // brillantes à petite aigrette de diffusion), couleur selon la température (bleutées à orangées),
@@ -208,7 +122,8 @@ function smoothHeights(attribute, columns, rows, passes) {
 // roughness : découpage des crêtes (1 = inchangé) ; règle la décroissance des octaves en
 // conservant l'amplitude totale.
 // detail : finesse de la grille (1 = complète ; qualité basse : ≈ 0,55, soit trois fois moins de triangles).
-export function mountainGeometry(width, depth, peak, seed, roughness = 1, detail = 1) {
+// summits : grands sommets [position 0..1, demi-largeur, surélévation] qui rythment la ligne de crête.
+export function mountainGeometry(width, depth, peak, seed, roughness = 1, detail = 1, summits = []) {
   const gain = Math.min(.85, .5 * roughness);
   const sum = g => 1 + g + g*g + g**3 + g**4;
   const norm = sum(.5) / sum(gain);
@@ -231,13 +146,14 @@ export function mountainGeometry(width, depth, peak, seed, roughness = 1, detail
     }
     h *= norm;
     const mask = Math.sin(Math.PI * Math.min(1, Math.max(0, v))) * (1 - Math.pow(Math.abs(u - .5) * 2, 4));
-    p.setY(i, Math.max(0, h * peak * mask - 1));
+    const crest = summits.reduce((sum, [at, half, lift]) => sum + lift * Math.exp(-(((u - at) / half) ** 2)), 1);
+    p.setY(i, Math.max(0, h * peak * mask * crest - 1));
     const roll = .68 + .23*Math.cos(u*14 + seed) + .09*Math.sin(u*29 + v*3);
     // Collines : assez hautes pour dépasser la lisière de la forêt (à .72 elles restaient cachées).
-    hills.setY(i, (.16*h + roll) * peak * mask * 1.25);
+    hills.setY(i, (.16*h + roll) * peak * mask * 1.25 * (.6 + .4 * crest));
     const fault = fbm(u*8 + seed, v*5, [20, 20], 3, seed);
     const outcrops = Math.max(0, 1 - 2.6*Math.abs(Math.sin(u*19 + v*2 + seed + fault*2)));
-    spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask);
+    spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask*crest);
   }
   for (const attribute of [p, hills, spires]) smoothHeights(attribute, segmentsX + 1, segmentsZ + 1, 2);
   geometry.computeVertexNormals();
@@ -259,7 +175,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(hemisphere);
   const moonlight = new THREE.DirectionalLight(0xb8cdf0, 1.6);
   moonlight.name = 'moonlight';
-  moonlight.position.set(-7, 12, 4); moonlight.castShadow = true;
+  moonlight.position.set(-11, 8.5, 3); moonlight.castShadow = true;
   moonlight.shadow.mapSize.set(1024, 1024);
   moonlight.shadow.camera.left = -16; moonlight.shadow.camera.right = 16;
   moonlight.shadow.camera.top = 16; moonlight.shadow.camera.bottom = -16;
@@ -269,15 +185,15 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(moonlight);
 
   const sky = createSky(scene, textures.moon());
-  sky.material.uniforms.moonDirection.value.set(-.32, .3, -1).normalize();
+  sky.material.uniforms.moonDirection.value.set(-.3, .36, -1).normalize();
 
   // Sol de neige : relief doux, congères au pied des arbres et micro-relief texturé.
   // Micro-relief en espace monde (rides de vent, congères, grain) et traces au sol seulement ;
-  // paillettes plus grosses et plus nombreuses : elles survivent à la distance de la caméra.
+  // paillettes, voile rasant et diffusion : voir materials.js.
   const snowSet = textures.pbr('snow', {}, [30, 30]);
   const makeSnow = tracks => addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({
     ...snowSet, color: 0xdfe8f2, roughness: .9, normalScale: new THREE.Vector2(1.2, 1.2)
-  }), { glints: 1.5, glintScale: 34 }), { tracks });
+  }), { glints: 1 }), { tracks });
   const snowMaterial = makeSnow(true);
   const capMaterial = makeSnow(false);
 
@@ -522,19 +438,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   stars.frustumCulled = false; stars.renderOrder = -9; stars.name = 'stars';
   scene.add(stars);
 
-  const auroraMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-      time: { value: 0 }, intensity: { value: 1 }, style: { value: 0 }, auroraSpeed: { value: 1 },
-      primary: { value: new THREE.Color(1, 1, 1) }, secondary: { value: new THREE.Color(1, 1, 1) }
-    }, vertexShader: auroraVertex, fragmentShader: auroraFragment,
-    // Dessinée avec le ciel, avant les objets opaques (le mélange additif reste actif) : les montagnes,
-    // dessinées ensuite, la masquent. En transparence, elle passait devant la chaîne la plus lointaine,
-    // teintait la roche en vert et n'en laissait dépasser que des éclats sombres sur la crête.
-    transparent: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
-  });
-  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(110, 30, 1, 1), auroraMaterial);
-  aurora.position.set(4, 16, -55); aurora.rotation.x = .25;
-  aurora.renderOrder = -8; aurora.userData.noAO = true; aurora.name = 'aurora';
+  const { mesh: aurora, material: auroraMaterial } = createAurora();
   scene.add(aurora);
 
   // Brume basse derrière la dernière rangée d'arbres : sépare la forêt de l'horizon.
@@ -546,39 +450,33 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // étagée : un relief lisible au lieu de collines vertes indistinctes sous l'aurore.
   let farRange = null;
   if (!night) {
-    const farRock = aerialPerspective(enhanceMaterial(new THREE.MeshStandardMaterial({
-      ...textures.pbr('stone', { tone: [.2, .21, .24], cells: 10, seed: 51 }, [18, 6]), roughness: .95
-    }), { snowCover: 1, snowColor: 0xd2dcea, glints: 0 }), { lift: .62, from: 3, to: 16 });
-    farRange = new THREE.Mesh(mountainGeometry(210, 40, 17, 7, 1.1, quality === 'low' ? .55 : 1), farRock);
+    const farRock = createAlpineMaterial({ fog });
+    farRange = new THREE.Mesh(mountainGeometry(210, 40, 15, 7, 1.15, quality === 'low' ? .55 : 1,
+      [[.33, .08, .3], [.45, .04, .15], [.66, .09, .4], [.8, .04, .25]]), farRock);
     farRange.name = 'far-range';
     farRange.position.set(0, -1, -84);
     scene.add(farRange);
   }
 
-  // Hauteur de l'aurore : le voile s'étire vers le haut, son bord inférieur reste en place.
-  const auroraBase = { y: aurora.position.y, z: aurora.position.z, half: 15 };
   let fox = null; // renard, créé à la demande (réglage wildlife)
   function applySettings(rawSettings) {
     const settings = resolveDecorSettings(rawSettings);
     setRocks(settings.rockModel, decorParams(settings, 'rockModel'));
     const auroraParams = decorParams(settings, 'auroraModel');
-    aurora.scale.y = auroraParams.height;
-    aurora.position.y = auroraBase.y + auroraBase.half * (auroraParams.height - 1) * Math.cos(aurora.rotation.x);
-    aurora.position.z = auroraBase.z - auroraBase.half * (auroraParams.height - 1) * Math.sin(aurora.rotation.x);
+    auroraMaterial.uniforms.reach.value = auroraParams.height;
     auroraMaterial.uniforms.auroraSpeed.value = auroraParams.speed;
     auroraMaterial.uniforms.primary.value.set(auroraParams.primary);
     auroraMaterial.uniforms.secondary.value.set(auroraParams.secondary);
     auroraMaterial.uniforms.style.value = { curtains: 0, arc: 1, ribbons: 2 }[settings.auroraModel];
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
-    sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
+    sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, dawn: 0, day: 0, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
     fog.color.setHex(mood.fog);
-    auroraMaterial.uniforms.intensity.value = ({ night: .55, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
+    farRange?.material.userData.setMood(settings.skyMood, settings.moonLight);
+    auroraMaterial.uniforms.intensity.value = ({ night: .55, dawn: 0, day: 0, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
     stars.visible = settings.stars && settings.skyMood === 'night';
     moonlight.color.setHex(mood.moonLight);
-    moonlight.intensity = 1.6 * settings.moonLight * (settings.skyMood === 'night' ? 1 : .8);
-    hemisphere.intensity = .12 + .3 * mood.ambient;
-    glintUniforms.glintDirection.value.copy(moonlight.position).normalize();
-    glintUniforms.glintStrength.value = settings.moonLight;
+    moonlight.intensity = 2.1 * settings.moonLight * (settings.skyMood === 'night' ? 1 : settings.skyMood === 'day' ? 1.35 : .8);
+    hemisphere.intensity = .1 + .26 * mood.ambient;
     // Renard (réglage wildlife) : construit à la première activation, dans la neige de la clairière.
     if (settings.wildlife && !fox) {
       fox = createFox();
@@ -589,8 +487,16 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     if (fox) fox.group.visible = settings.wildlife;
   }
 
+  // Sol qui s'affaisse (début d'accumulation, fonte) : rochers et sapins, plantés dans le manteau de
+  // référence, restaient suspendus. Ils se découvrent de la hauteur enfouie, puis descendent avec la neige.
+  function followSnow(rise) {
+    rocks.position.y = rockSnow.position.y = Math.min(0, rise + .1);
+    stones.position.y = stoneCaps.position.y = Math.min(0, rise + .04) - rocks.position.y;
+    for (const mesh of forest.meshes) mesh.position.y = Math.min(0, rise + .2);
+  }
+
   return {
-    moonlight, aurora, auroraMaterial, stars, starMaterial, fog, sky, applySettings, valleyMist,
+    followSnow, moonlight, aurora, auroraMaterial, stars, starMaterial, fog, sky, applySettings, valleyMist,
     snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees,
     setTreesVisible(value) { forest.setTreesVisible(value); branchSnow.material.visible = value; }, hut,
     dispose: forest.dispose

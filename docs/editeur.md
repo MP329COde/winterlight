@@ -37,15 +37,39 @@ Les colonnes s'adaptent à la fenêtre (de 1024 à 2560 px de large) et se redim
 
 L'inspecteur, à droite, affiche les champs de l'élément sélectionné : position, rotation en degrés et échelle, puis ses paramètres (silhouette et hauteur du sapin, décorations, guirlande, forme et papier d'un cadeau, cire et flamme d'une bougie, couleur, intensité et portée d'une lumière, matériau d'une forme ou d'un modèle). Un ↺ ramène un champ à sa valeur par défaut ; un double-clic sur un curseur fait de même. Avec plusieurs objets sélectionnés, la poignée agit sur le groupe autour de son centre. Sans sélection, l'inspecteur affiche les propriétés de la scène : nom, caméra du précalcul (« Utiliser la vue actuelle ») et ambiance (ciel, étalonnage, neige, brume, guirlandes, feu…). Une ambiance propre à la scène est marquée ↺.
 
+## Guirlandes
+
+- **Dessiner** : « Dessiner une guirlande… », choisissez un préréglage dans la barre, cliquez les points d’accroche, puis Entrée.
+- **Poser automatiquement** : sélectionnez un objet, choisissez « Sur le dessus », « Encadrement », « En spirale autour » ou « Le long d’une pente » ; « Tour du plafond » n’a besoin d’aucune sélection.
+- **Ajuster** : les points d’une guirlande sélectionnée se déplacent à la souris.
+- **Préréglages** (18) : changent l’apparence, gardent le tracé.
+- **Réglages** : essence (sapin, épicéa, pin, cèdre, houx, lierre, gui, eucalyptus, olivier, laurier, magnolia, buis, mélange), épaisseur, taille et teinte des rameaux, givre, quatorze décors et leurs couleurs, douze formes d’ampoules, suite de couleurs libre, taille, éclat, halo, pendants, douilles et fil. La plupart se règlent aussi segment par segment.
+- Les couronnes partagent les essences et les décors.
+
+## Rendu de l'aperçu et personnalisation
+
+La barre posée sur la vue 3D ne change que **l'aperçu** : ni la scène enregistrée, ni le précalcul, ni l'application. Les choix sont mémorisés sur l'ordinateur (`winterlight.editor.render`, `winterlight.editor.prefs`).
+
+- **Rendu** : préréglages *Économe*, *Équilibré* (défaut), *Aperçu final*, *Maximal* ; réglages détaillés (résolution, images par seconde, ombres, anticrénelage, occlusion ambiante, halo, textures, détail des sapins et du feu, flocons). Une retouche passe en « Personnalisé ». La cadence peut suivre l'écran (**Maximum de l'écran**, utilisé par *Maximal*) ; si la machine ne tient pas, elle descend par divisions régulières. Ni la cadence ni la définition ne dépassent ce que l'écran peut afficher, et les valeurs sont recalculées quand la fenêtre change d'écran. **Ralentir au repos** descend à 12 i/s après 20 s sans interaction ou quand la fenêtre perd le focus. **Statistiques** affiche i/s, temps processeur par image, définition, appels de dessin, triangles, géométries et textures.
+- **Mode d'affichage** : rendu, argile, fil de fer, normales. **Vue** : face, gauche, droite, dessus, trois quarts.
+- <img src="icons/pause.svg" alt="pause" width="16" height="16"> fige l'animation (l'image n'est redessinée que lorsqu'elle change), <img src="icons/download.svg" alt="capture" width="16" height="16"> enregistre l'image de la vue, **<img src="icons/panelleft.svg" alt="panneau gauche" width="16" height="16"> <img src="icons/panelright.svg" alt="panneau droit" width="16" height="16">** (touches `[` et `]`) masquent les panneaux.
+- **<img src="icons/gear.svg" alt="engrenage" width="16" height="16"> Préférences** : thème (nuit ou neige), couleur d'accent, densité, taille du texte, grille, poignée, contour, repère caméra, lignes des tiers, cadre de diffusion (16:9, 16:10, 21:9, 9:16), champ de vision, pas d'aimantation.
+- **⚙ Préférences > Menus** : taille des menus et boutons, disposition des panneaux (quatre), libellés de la barre, place de la barre de la vue, emplacement de l’assistant, animations. Le volet ne voile pas l’éditeur : chaque choix se voit aussitôt.
+- **Ctrl+K** ouvre la palette de commandes (actions, ajout d'éléments, sélection par nom, ouverture d'une scène). Le champ au-dessus de la hiérarchie la filtre.
+
+Code : [`studio.js`](../src/editor/studio.js) (interface), [`studio-render.js`](../src/editor/studio-render.js) (vue 3D), [`render-options.js`](../src/editor/render-options.js) et [`prefs.js`](../src/editor/prefs.js) (logique pure, testée par `test/editor-studio.test.js`).
+
 ## Modifier une scène existante
 
 Choisissez la scène dans la liste en haut à gauche : les cinq ambiances et les seize décors 3D sont modifiables. Les modifications sont enregistrées dans `content/scenes/<id>.json` (par exemple `content/scenes/tree.json` ou `content/scenes/photo-3.json`) ; la scène procédurale d'origine reste intacte et le fichier ne contient que les différences :
 
 - les éléments ajoutés : sapin décoré, cadeau, bougie, lumière, forme simple, modèle 3D et, pour l'extérieur, traces dans la neige, congère, bonhomme de neige, lanterne, tas de bûches, luge. « Disperser… » en place d'un coup de nombreux, tous différents (graine par élément), dans une zone rectangulaire ou circulaire avec un espacement minimal ;
+- décorations extérieures : arche lumineuse, sucre d’orge géant, étoile lumineuse, porte d’entrée, boîte aux lettres, banc, braséro, stalactites, étal de marché. Pour composer une place ou un parc : traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé, allée pavée (elle épouse le relief), muret, sculptures de glace, fontaine gelée, feu de camp. « Aligner des copies… » répète l’élément choisi en rangée, en allée (deux rangées face à face) ou en cercle, l’original restant le premier point ; un seul Ctrl+Z annule le lot ;
+- le **catalogue de modèles** (bouton « Catalogue de modèles… » de la bibliothèque) : plus de 1 800 modèles prêts à poser, en 18 catégories (sapins, arbres d’hiver, luminaires, jouets et instruments, mobilier, charpente, portes, fenêtres, maisons, jardin…), avec vignette et recherche. Ce sont des formes déclinées en finitions (bois, couleurs, métaux) ; une fois posé, un modèle se règle comme n'importe quel élément. Après l'ajout d'un objet à une collection, relancer `node tools/model_effects.mjs` ;
 - les objets d'origine masqués (`remove`) : œil dans la hiérarchie, H ou Suppr ;
 - les objets d'origine déplacés (`overrides`) : sélectionnez-les puis utilisez la poignée ; « Rétablir la position d'origine » annule le déplacement.
 
-Les objets nommés `famille:variante` (conifères de la fenêtre, variantes de décor…) sont regroupés et repliés dans la hiérarchie ; ▸ déplie les sous-objets.
+Les objets nommés `famille:variante` (conifères de la fenêtre, variantes de décor…) sont regroupés et repliés dans la hiérarchie ; <img src="icons/chevronright.svg" alt="déplier" width="16" height="16"> déplie les sous-objets.
 
 ## Ateliers de modèles (onglet « Modèles »)
 
@@ -55,6 +79,10 @@ Deux ateliers créent des modèles réutilisables ; un modèle enregistré est a
 - **Décors** (`content/components/<famille>/<id>.json`) : cheminée, feu, neige, nuages, aurore, bougies, guirlande, bûches, réserve de bois, cadeaux, tapis, assise, suspension, rochers, montagnes. Choisissez la famille et un modèle de base intégré, puis ajustez ses paramètres ; « Tout à neutre » revient au modèle de base. L'aperçu affiche le décor dans une scène qui l'utilise (« Vue de la scène » revient à son cadrage).
 
 Dans les deux ateliers : « Avant / après » affiche la version de référence (enregistrée, ou modèle de départ) pour comparer ; « Varier » tire une variante plausible ; « Recadrer » (ou double-clic dans l'aperçu) recentre ; annuler et rétablir (Ctrl+Z, Ctrl+Maj+Z) sont propres à l'atelier ; « Tout annuler » abandonne les modifications. La liste propose Nouveau, Dupliquer, Renommer et, pour un modèle intégré remplacé, « Rétablir l'original » ; un point • signale un modèle non enregistré.
+
+## Assistant IA
+
+Le bouton **Assistant** (Ctrl+J) ouvre une discussion avec une IA (locale ou par API) qui travaille dans la scène : voir [assistant-ia.md](assistant-ia.md), qui couvre aussi le serveur MCP et Blender.
 
 ## Créer un nouveau fond
 
@@ -68,13 +96,23 @@ Points de départ : `fireplace` (intérieur avec cheminée), `forest` (forêt en
 
 ## Ajouter un modèle 3D
 
-Déposez un fichier `.glb` (recommandé : un seul fichier, textures incluses) ou `.gltf` dans la vue, ou utilisez « Importer un modèle… ». Le fichier est copié dans `content/models/` sous un nom assaini, puis placé au sol au centre de la vue. Les ombres sont activées ; l'option « Remplacer le matériau » applique une couleur, une rugosité, une émission ou une texture procédurale de l'application. Un `.gltf` qui référence des fichiers externes (`.bin`, images) ne fonctionne qu'en développement : convertissez-le en `.glb` pour le livrer. Taille maximale : 64 Mio.
+Déposez un fichier `.glb` (recommandé : un seul fichier, textures incluses) ou `.gltf` dans la vue, ou utilisez « Importer des modèles… » (plusieurs fichiers à la fois ; ils sont posés côte à côte et sélectionnés ensemble). Chaque fichier est copié dans `content/models/` sous un nom assaini, puis placé au sol au centre de la vue. Les ombres sont activées ; l'option « Remplacer le matériau » applique une couleur, une rugosité, une émission ou une texture procédurale de l'application. Un `.gltf` qui référence des fichiers externes (`.bin`, images) ne fonctionne qu'en développement : convertissez-le en `.glb` pour le livrer. Taille maximale : 64 Mio.
 
 Les modèles de `content/models/` sont inclus au build de l'application.
+
+**Licences des modèles en ligne.** « Modèles en ligne » ne montre par défaut que les licences compatibles avec le projet : domaine public (CC0) et licences avec attribution (CC-BY, MIT, Apache, BSD). Les licences non commerciales, sans dérivés, à partage identique, « libres de droits » ou inconnues sont écartées ; le choix « Toutes les licences » les montre, sans permettre de les ajouter. L'assistant IA ne propose que des modèles compatibles (`src/asset-licenses.js`).
+
+## Laboratoire de test (développement)
+
+- `node tools/lab/run.mjs --category deciduous --light jour --out dossier` : planches de vignettes rendues par le moteur dans Chrome (lumières `jour`, `soir`, `nuit`) ;
+- `node tools/lab/run.mjs --audit --unique --out dossier` : mesures de chaque modèle (temps de construction, triangles, appels de dessin, lumières, objets flottants, erreurs) dans `audit.json` ;
+- `node tools/lab/bench.mjs --profile balanced --profile high --out dossier` : temps par image et capture de chaque scène.
 
 ## Précalculer
 
 « Précalculer » enregistre la scène puis lance `node tools/bake.mjs --variants <id> --gpu` en priorité basse ; la progression s'affiche dans la vue. La **file planifiée** ([`tools/bake-queue.mjs`](../tools/bake-queue.mjs)) précalcule plus tard, dans une plage horaire choisie (par exemple la nuit), avec pause sur batterie ou quand la machine est utilisée ; le précalcul est incrémental : un élément arrêté reprend là où il en était. Le build local précalcule de toute façon les variantes manquantes du catalogue. Pour une publication, lancez ensuite le workflow « Précalcul » sur GitHub : le build de la CI ne précalcule jamais et échoue si une boucle manque (voir la section précalcul du README).
+
+**Mise à jour automatique** : `npm run bake:auto` surveille `src/` et `content/` et recalcule sur le GPU les seules boucles périmées (ajouter `--publish` pour les publier). En développement, une boucle calculée par un ancien moteur n'est plus diffusée (rendu en temps réel en attendant). Dans l'application, une boucle rendue sur la machine est écartée dès que le moteur ou la scène change ; il suffit de relancer « Rendre sur cette machine ».
 
 ## Partager une création
 
@@ -109,6 +147,23 @@ Types d'éléments : `tree`, `gift`, `candle`, `light`, `primitive`, `model`, et
 ## Sécurité
 
 Le serveur de l'éditeur écoute sur 127.0.0.1. Ses écritures exigent un en-tête propre à l'éditeur et une origine locale, et restent confinées au dossier `content/` : identifiants limités à `[a-z0-9-]`, noms de modèles assainis, extensions `.glb` et `.gltf` uniquement, contenu glTF vérifié. La variable `WINTERLIGHT_CONTENT_DIR` redirige ce dossier (utilisée par les tests).
+
+## Éditeur complet dans l'application
+
+L'application de bureau ouvre le même éditeur dans sa propre fenêtre (Bibliothèque ou page Créer → « Ouvrir l'éditeur complet »). Il travaille sur **l'atelier**, un dossier des données de l'application (`studio/content/…`), sans serveur de développement ni dépôt : [`src/studio/editor-api.js`](../src/studio/editor-api.js) remplace les appels HTTP, avec les mêmes validations ([`src/studio/content-store.js`](../src/studio/content-store.js)) et des accès fichiers limités côté natif ([`src-tauri/src/studio.rs`](../src-tauri/src/studio.rs)).
+
+| Dans l'application | Au lieu de |
+|---|---|
+| **Rendre** : boucle vidéo calculée sur la machine (WebCodecs), enregistrée dans `studio/baked/<id>/` | Précalculer (`tools/bake.mjs`) |
+| **Proposer** : archive créée dans Téléchargements et ticket pré-rempli | `tools/library.mjs propose` |
+| **Exporter** : fichier `.winterlight.tar.gz` à partager | export JSON |
+| Assistant IA, Blender et bibliothèques `.wlpack` indisponibles | — |
+
+Les fonds livrés ou installés s'ouvrent aussi : les enregistrer en crée une version personnelle. Les créations de la page Créer vivent dans le même atelier.
+
+## Page « Décor » de l'application
+
+Sans ouvrir l'éditeur : tracer une guirlande dans l'aperçu ou faire le tour du plafond, ajouter n'importe quel type d'élément, régler chaque élément de la scène (affichage, place, taille, orientation, tous ses paramètres), retoucher un objet du décor choisi d'un clic (couleur, couleur unie sans texture, rugosité, aspect métal, place, taille, orientation, masquage). La guirlande de cheminée figure dans la liste des éléments : un clic la remplace par une guirlande entièrement réglable. Le sapin décoré peut recevoir une guirlande en spirale du même moteur, et ses ampoules d'origine s'éteignent à part (réglage `treeLights`). Les changements sont rangés dans le réglage `sceneCustom`, scène par scène ; les fichiers de scène ne sont pas modifiés. Un décor personnalisé ne correspond plus à la boucle vidéo livrée : la scène s'affiche alors en temps réel.
 
 ## Page « Créer » de l'application
 

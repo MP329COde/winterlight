@@ -1,0 +1,41 @@
+{
+  "id": "sapin-opulent",
+  "name": {
+    "fr": "Sapin opulent",
+    "en": "Opulent fir"
+  },
+  "species": "fir",
+  "base": "wood",
+  "tiers": 34,
+  "droop": 0.12,
+  "shoot": 0.4,
+  "irregularity": 0.07,
+  "seed": 200,
+  "tint": [
+    0.2,
+    0.34,
+    0.19
+  ],
+  "branchDensity": 1.8,
+  "crownWidth": 1.15,
+  "needleLength": 1.05,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}

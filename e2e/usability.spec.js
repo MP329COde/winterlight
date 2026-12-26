@@ -24,7 +24,8 @@ test('les réglages rapides proposent les cinq ambiances et les seize décors no
   await page.goto('/');
   const quick = page.locator('#quick-scene');
   // 5 ambiances + 16 décors de référence + les fonds personnalisés livrés avec l'application (content/scenes).
-  const custom = await page.evaluate(async () => (await import('/src/scene-registry.js')).customScenes().length);
+  // Les brouillons (fond vide sans élément) restent dans l'éditeur, hors de la galerie.
+  const custom = await page.evaluate(async () => (await import('/src/scene-registry.js')).customScenes().filter(data => data.base !== 'empty' || data.elements.length).length);
   expect(custom).toBeGreaterThan(0);
   await expect(quick.locator('option')).toHaveCount(21 + custom);
   const recipes = await page.evaluate(async () => {

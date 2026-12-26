@@ -1,0 +1,41 @@
+{
+  "id": "sapin-du-salon",
+  "name": {
+    "fr": "Grand sapin du salon",
+    "en": "Living room fir"
+  },
+  "species": "fir",
+  "base": "basket",
+  "tiers": 32,
+  "droop": 0.15,
+  "shoot": 0.38,
+  "irregularity": 0.08,
+  "seed": 202,
+  "tint": [
+    0.22,
+    0.36,
+    0.2
+  ],
+  "branchDensity": 1.75,
+  "crownWidth": 1.05,
+  "needleLength": 1,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}

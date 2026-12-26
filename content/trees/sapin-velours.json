@@ -1,0 +1,41 @@
+{
+  "id": "sapin-velours",
+  "name": {
+    "fr": "Sapin velours",
+    "en": "Velvet fir"
+  },
+  "species": "fir",
+  "base": "pot",
+  "tiers": 36,
+  "droop": 0.18,
+  "shoot": 0.34,
+  "irregularity": 0.05,
+  "seed": 207,
+  "tint": [
+    0.15,
+    0.3,
+    0.2
+  ],
+  "branchDensity": 1.9,
+  "crownWidth": 1,
+  "needleLength": 1.15,
+  "profile": [
+    0.2808,
+    0.3392,
+    0.3184,
+    0.2974,
+    0.2763,
+    0.255,
+    0.2336,
+    0.212,
+    0.1903,
+    0.1683,
+    0.146,
+    0.1235,
+    0.1006,
+    0.0772,
+    0.0531,
+    0.0281,
+    0.004
+  ]
+}
