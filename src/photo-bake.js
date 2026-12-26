@@ -1,3 +1,4 @@
+import { GARLAND_DEFAULTS } from './garland-style.js';
 import { WEATHER_DEFAULTS } from './weather.js';
 // Mode photographique : la caméra est fixe et chaque image est précalculée AU BUILD
 // (tools/bake.mjs, CI) puis livrée avec l'application sous forme de vidéo en boucle.
@@ -65,9 +66,10 @@ function fnv1a(text) {
 export function visualSettings(settings) {
   const effective = photographicSettings(settings);
   // Éclairage d'origine : absent de la clé, les boucles livrées avant le studio de lumière restent valables.
-  // Météo : de même, une valeur par défaut reste absente de la clé.
+  // Météo et guirlandes : de même, une valeur par défaut reste absente de la clé.
+  const added = { ...WEATHER_DEFAULTS, ...GARLAND_DEFAULTS };
   const plain = key => ((key === 'lightRig' || key === 'sceneCustom') && !Object.keys(effective[key] ?? {}).length) || (key === 'treeLights' && effective[key] !== false) ||
-    (Object.hasOwn(WEATHER_DEFAULTS, key) && JSON.stringify(effective[key]) === JSON.stringify(WEATHER_DEFAULTS[key]));
+    (Object.hasOwn(added, key) && JSON.stringify(effective[key]) === JSON.stringify(added[key]));
   return Object.fromEntries(Object.keys(effective).filter(key => !NON_VISUAL.has(key) && !plain(key)).sort().map(key => [key, effective[key]]));
 }
 

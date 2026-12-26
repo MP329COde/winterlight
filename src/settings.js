@@ -4,7 +4,8 @@ import { COMPONENT_FAMILIES, isComponentFamily, validateParam } from './componen
 import { SCENES } from './scene-registry.js';
 import { sanitizeLightRig } from './light-rig.js';
 import { sanitizeSceneCustom } from './scene-custom.js';
-import { WEATHER_DEFAULTS, WEATHER_FLAGS, WEATHER_RANGES, sanitizeProgram } from './weather.js';
+import { GARLAND_CHOICES, GARLAND_DEFAULTS, GARLAND_RANGES } from './garland-style.js';
+import { WEATHER_CHOICES, WEATHER_DEFAULTS, WEATHER_FLAGS, WEATHER_RANGES, sanitizeProgram } from './weather.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
 // Scènes procédurales, puis fonds décrits dans content/scenes/ (liste vivante : l'éditeur peut en ajouter).
@@ -61,6 +62,10 @@ const schema = {
   // Météo personnalisée (src/weather.js) : couche permanente, répartition, nuages, boucle.
   ...Object.fromEntries(Object.entries(WEATHER_RANGES).map(([key, rule]) => [key, range(rule.min, rule.max)])),
   ...Object.fromEntries(Object.keys(WEATHER_FLAGS).map(key => [key, bool])),
+  ...Object.fromEntries(Object.entries(WEATHER_CHOICES).map(([key, values]) => [key, choice(...values)])),
+  // Guirlandes personnalisées depuis l'application (src/garland-style.js).
+  ...Object.fromEntries(Object.entries(GARLAND_CHOICES).map(([key, values]) => [key, choice(...values)])),
+  ...Object.fromEntries(Object.entries(GARLAND_RANGES).map(([key, [min, max]]) => [key, range(min, max)])),
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, choice(...Object.keys(spec.choices))])),
   scene: { type: 'enum', values: SCENES },
   photoIndex: range(0, 15, true),
@@ -178,7 +183,8 @@ export const defaults = {
   momentSleigh: false, momentDeer: false, momentStar: false, momentFrequency: 'rare',
   globalShortcuts: false, shortcutPause: 'CommandOrControl+Alt+P', shortcutNext: 'CommandOrControl+Alt+N', shortcutMute: 'CommandOrControl+Alt+M',
   decorOverrides: {}, lightRig: {}, sceneCustom: {},
-  ...WEATHER_DEFAULTS
+  ...WEATHER_DEFAULTS,
+  ...GARLAND_DEFAULTS
 };
 
 // Raccourci au format « Modificateur+…+Touche » (au moins un modificateur, hors Maj seule).

@@ -14,7 +14,13 @@ const SNOW = [
   ['snowAmount', 'Quantité de flocons', 0, 3, .1, percent],
   ['snowfallEdges', 'Où les flocons tombent', -1, 1, .1, signed('Centre', 'Côtés')],
   ['snowPermanent', 'Couche permanente au sol', 0, 1.5, .05, value => value ? percent(value) : t('Aucune')],
-  ['snowEdges', 'Où la neige s’entasse au sol (forêt et nuit)', -1, 1, .1, signed('Centre', 'Côtés')]
+  ['snowEdges', 'Où la neige s’entasse au sol (forêt et nuit)', -1, 1, .1, signed('Centre', 'Côtés')],
+  ['snowSway', 'Balancement des flocons', 0, 3, .1, percent]
+];
+const SNOW_TINTS = [['white', 'Blanc'], ['blue', 'Bleuté'], ['gold', 'Doré'], ['pink', 'Rosé']];
+const RAIN = [
+  ['rainAmount', 'Pluie', 0, 2, .05, value => value ? percent(value) : t('Aucune')],
+  ['lightning', 'Éclairs (extérieurs)', 0, 1, .05, value => value ? percent(value) : t('Aucun')]
 ];
 const CLOUDS = [
   ['cloudCover', 'Couverture du ciel', 0, 2, .05, percent],
@@ -28,7 +34,8 @@ const CLOUDS = [
 ];
 const STEP_FIELDS = [
   ['seconds', 'Durée (s)', 1, 3600, 1, 30], ['snowAmount', 'Neige (×)', 0, 3, .1, 1], ['wind', 'Vent', -1, 1, .1, 0],
-  ['cloudCover', 'Nuages (×)', 0, 2, .1, 1], ['cloudDrift', 'Vitesse des nuages', -6, 6, .5, 1]
+  ['cloudCover', 'Nuages (×)', 0, 2, .1, 1], ['cloudDrift', 'Vitesse des nuages', -6, 6, .5, 1],
+  ['rainAmount', 'Pluie (×)', 0, 2, .1, 0], ['lightning', 'Éclairs', 0, 1, .1, 0]
 ];
 // Exemple prêt à l'emploi : calme, chute épaisse, tempête, accalmie.
 export const SAMPLE_PROGRAM = [
@@ -36,6 +43,13 @@ export const SAMPLE_PROGRAM = [
   { seconds: 30, snowAmount: 1.6, wind: .2, cloudCover: 1.3, cloudDrift: 2 },
   { seconds: 25, snowAmount: 2.8, wind: .8, cloudCover: 1.9, cloudDrift: 4 },
   { seconds: 30, snowAmount: .8, wind: .1, cloudCover: 1, cloudDrift: 1 }
+];
+// La neige tourne à la pluie, l'orage éclate, puis le froid revient.
+export const STORM_PROGRAM = [
+  { seconds: 30, snowAmount: 1, rainAmount: 0, lightning: 0, wind: .1, cloudCover: 1, cloudDrift: 1 },
+  { seconds: 30, snowAmount: 0, rainAmount: .8, lightning: .2, wind: .3, cloudCover: 1.6, cloudDrift: 2 },
+  { seconds: 40, snowAmount: 0, rainAmount: 1.8, lightning: .9, wind: .7, cloudCover: 2, cloudDrift: 4 },
+  { seconds: 30, snowAmount: .6, rainAmount: .2, lightning: 0, wind: .2, cloudCover: 1.2, cloudDrift: 1.5 }
 ];
 
 const element = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -64,7 +78,12 @@ export function initWeatherPanel({ section, getSettings, patch, canvas, getEngin
     node.addEventListener('click', handler);
     return node;
   };
-  const addStep = button('Ajouter une étape', () => patch({ weatherProgram: [...program(), Object.fromEntries(STEP_FIELDS.map(field => [field[0], field[5]]))] }));
+  // La pluie et les éclairs partent du réglage courant : ajouter une étape ne les coupe pas.
+  const addStep = button('Ajouter une étape', () => patch({ weatherProgram: [...program(), Object.fromEntries(STEP_FIELDS.map(([name, , , , , fallback]) => [name, name === 'rainAmount' || name === 'lightning' ? getSettings()[name] : fallback]))] }));
+  const storm = button('Exemple : un orage', () => patch({ weatherProgram: STORM_PROGRAM.map(step => ({ ...step })) }));
+  const tint = element('select', { id: 'weather-snowColor' }, ...SNOW_TINTS.map(([value, textContent]) => element('option', { value, textContent })));
+  tint.addEventListener('change', () => patch({ snowColor: tint.value }));
+  controls.push({ key: 'snowColor', input: tint, choice: true });
   const sample = button('Exemple : une tempête passe', () => patch({ weatherProgram: SAMPLE_PROGRAM.map(step => ({ ...step })) }));
   const clear = button('Effacer le programme', () => patch({ weatherProgram: [] }));
   let drawn = '';
@@ -113,10 +132,11 @@ export function initWeatherPanel({ section, getSettings, patch, canvas, getEngin
   section.replaceChildren(
     element('p', { className: 'eyebrow', textContent: 'LE CIEL DE VOTRE SCÈNE' }), element('h2', { textContent: 'Météo' }),
     element('p', { className: 'intro', textContent: 'Réglez la neige et les nuages, programmez leur évolution et filmez le résultat.' }),
-    element('h3', { textContent: 'Neige' }), ...SNOW.map(slider),
+    element('h3', { textContent: 'Neige' }), ...SNOW.map(slider), element('label', { className: 'field' }, 'Couleur des flocons', tint),
+    element('h3', { textContent: 'Pluie et orage' }), ...RAIN.map(slider),
     element('h3', { textContent: 'Nuages' }), check('cloudsEverywhere', 'Nuages aussi en forêt et sur les fonds extérieurs'), ...CLOUDS.map(slider),
     element('h3', { textContent: 'Programme' }), check('weatherLoop', 'Rejouer en boucle'), total, steps,
-    element('div', { className: 'weather-actions' }, addStep, sample, clear),
+    element('div', { className: 'weather-actions' }, addStep, sample, storm, clear),
     element('h3', { textContent: 'Vidéo' }),
     ...(recorderType() ? [element('label', { className: 'field' }, 'Durée', length), element('div', { className: 'weather-actions' }, record), status]
       : [element('p', { className: 'hint', textContent: 'Ce navigateur ne permet pas d’enregistrer une vidéo.' })]),
@@ -125,9 +145,9 @@ export function initWeatherPanel({ section, getSettings, patch, canvas, getEngin
   return {
     refresh() {
       const settings = getSettings(), imposed = locked();
-      for (const { key, input, output, note, format, toggle } of controls) {
+      for (const { key, input, output, note, format, toggle, choice } of controls) {
         const fixed = key in imposed, value = fixed ? imposed[key] : settings[key];
-        if (toggle) input.checked = value; else { input.value = value; output.textContent = format(Number(value)); note.hidden = !fixed; }
+        if (toggle) input.checked = value; else if (choice) input.value = value; else { input.value = value; output.textContent = format(Number(value)); note.hidden = !fixed; }
         input.disabled = fixed;
       }
       drawSteps();

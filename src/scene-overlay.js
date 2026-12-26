@@ -580,6 +580,13 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   }
 
   const tinted = [];
+  // Matières choisies pour des objets du décor : un jeu par matière et répétition, réutilisé d'un réglage à l'autre.
+  const finishes = new Map();
+  function finish(name, repeat) {
+    const key = `${name}|${repeat}`;
+    if (!finishes.has(key)) finishes.set(key, textures.pbr(name, {}, [repeat, repeat]));
+    return finishes.get(key);
+  }
   function untint() {
     for (const [mesh, material, copy] of tinted.reverse()) { if (mesh.material === copy) mesh.material = material; copy.dispose(); }
     tinted.length = 0;
@@ -607,7 +614,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
           if (look.scale) object.scale.multiplyScalar(look.scale);
           if (look.turn) object.rotation.y += THREE.MathUtils.degToRad(look.turn);
         }
-        if (look.color === undefined && !look.plain && look.roughness === undefined && look.metalness === undefined) continue;
+        if (look.color === undefined && !look.plain && !look.texture && look.roughness === undefined && look.metalness === undefined) continue;
         object.traverse(mesh => {
           if (!mesh.isMesh || !mesh.material?.color || Array.isArray(mesh.material)) return;
           const copy = mesh.material.clone();
@@ -616,6 +623,13 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
           if (look.roughness !== undefined && 'roughness' in copy) copy.roughness = look.roughness;
           if (look.metalness !== undefined && 'metalness' in copy) copy.metalness = look.metalness;
           copy.onBeforeCompile = mesh.material.onBeforeCompile; copy.customProgramCacheKey = mesh.material.customProgramCacheKey;
+          // Nouvelle matière : elle remplace les cartes et les détails de surface d'origine.
+          if (look.texture && copy.isMeshStandardMaterial) {
+            const { color, ...maps } = finish(look.texture, look.repeat ?? 2);
+            copy.metalnessMap = null; copy.bumpMap = null;
+            Object.assign(copy, maps);
+            if (look.roughness === undefined) copy.roughness = 1;
+          }
           tinted.push([mesh, mesh.material, copy]); mesh.material = copy;
         });
       }

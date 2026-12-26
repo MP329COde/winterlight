@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 import { wallGenerators } from './wall-textures.js';
+import { textileGenerators } from './textile-textures.js';
 import { floorGeneratorsA } from './floor-textures-a.js';
 import { floorGeneratorsB } from './floor-textures-b.js';
 import { floorGeneratorsC, wallGeneratorsC } from './season-textures.js';
@@ -247,6 +248,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); r
 
 export const generators = {
   // Revêtements de sol et de mur (floorModel / wallModel) : src/floor-textures-*.js, src/wall-textures.js.
+  ...textileGenerators({ buildPbr, fbm, tileNoise }),
   ...wallGenerators, ...floorGeneratorsA, ...floorGeneratorsB, ...floorGeneratorsC, ...wallGeneratorsC,
   ornament(size, { seed = 73 } = {}) {
     return buildPbr(size, (u, v) => {

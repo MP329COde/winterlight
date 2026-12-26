@@ -22,6 +22,7 @@ const cloudFragment = `
   uniform float coverage, cloudOpacity, cloudSpeed;
   // Boucle (s, 0 = sans fin) et couloir de passage : quatre hauteurs de gauche à droite, largeur band.
   uniform float loopSeconds, band;
+  uniform float flash; // éclair d'orage, 0..1
   uniform vec4 path;
   float T;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -62,13 +63,16 @@ const cloudFragment = `
   void main() {
     float fade = smoothstep(0., .25, uv0.y) * (1.-smoothstep(.7, 1., uv0.y)) *
       smoothstep(0., .12, uv0.x) * (1.-smoothstep(.88, 1., uv0.x));
+    // Pixels transparents écartés avant le bruit fractal (le plus coûteux) : image identique.
+    if (fade <= 0.0) discard;
     float d = density(uv0);
+    if (d <= 0.0) discard;
     // Ombrage approximatif : échantillon décalé vers la lune.
     vec2 toMoon = normalize(moonUv.xy - uv0) * .025;
     float occlusion = density(uv0 + toMoon);
     float lit = clamp(1.0 - occlusion*.85, 0.0, 1.0);
     float silver = exp(-length((uv0 - moonUv.xy) * vec2(2.5, 1.2)) * 3.5) * (1.0 - d) * 2.5;
-    vec3 color = mix(shadeColor, litColor, lit) + litColor * silver * d;
+    vec3 color = mix(shadeColor, litColor, lit) + litColor * silver * d + flash * vec3(.75, .8, 1.0) * (.25 + d);
     gl_FragColor = vec4(color, min(1.0, d * fade * .65 * cloudOpacity));
   }
 `;
@@ -80,7 +84,7 @@ export function createCloudLayer() {
     uniforms: {
       time: { value: 0 }, moonUv: { value: new THREE.Vector3(.3, .6, 0) }, cloudStyle: { value: 0 },
       coverage: { value: 1 }, cloudOpacity: { value: 1 }, cloudSpeed: { value: 1 },
-      loopSeconds: { value: 0 }, band: { value: 0 }, path: { value: new THREE.Vector4(.5, .5, .5, .5) },
+      flash: { value: 0 }, loopSeconds: { value: 0 }, band: { value: 0 }, path: { value: new THREE.Vector4(.5, .5, .5, .5) },
       litColor: { value: new THREE.Color(.34, .4, .52) }, shadeColor: { value: new THREE.Color(.035, .045, .07) }
     },
     vertexShader: cloudVertex, fragmentShader: cloudFragment,

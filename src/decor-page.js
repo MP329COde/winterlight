@@ -4,7 +4,7 @@
 import './decor-page.css';
 import * as THREE from 'three';
 import { t } from './i18n.js';
-import { ELEMENT_TYPES, overlayKey } from './scene-data.js';
+import { ELEMENT_TYPES, TEXTURES, TEXTURE_LABELS, overlayKey } from './scene-data.js';
 import { sceneDataFor } from './scene-registry.js';
 import { describeParams } from './creator-logic.js';
 import { GARLAND_PRESETS, applyPreset } from './garland-presets.js';
@@ -140,6 +140,8 @@ export function initDecorPage({ section, preview, canvas, getSettings, getEngine
       <button type="button" class="decor-mini" data-object-reset aria-label="${esc(t('Valeurs d’origine'))}">↺</button>
       <details class="decor-group decor-object-more"><summary>${esc(t('Matière et place'))}</summary><div class="decor-fields">
         <label class="setting-row"><span><strong>${esc(t('Couleur unie, sans texture'))}</strong></span><input type="checkbox" role="switch" data-object-plain${item.plain ? ' checked' : ''} /></label>
+        <label class="field">${esc(t('Matière'))}<select data-object-texture>${TEXTURES.map(name => option(name, t(name === 'none' ? 'D’origine' : TEXTURE_LABELS[name]), name === (item.texture ?? 'none'))).join('')}</select></label>
+        ${item.texture ? slider('Répétition du motif', 'data-object-look="repeat"', .5, 20, .5, item.repeat ?? 2) : ''}
         ${NUDGES.map(([axis, label]) => slider(label, `data-object-axis="${axis}"`, -6, 6, .05, item.offset?.[axis] ?? 0)).join('')}
         ${LOOKS.map(([key, label, min, max, step, neutral]) => slider(label, `data-object-look="${key}"`, min, max, step, item[key] ?? neutral)).join('')}
       </div></details></li>`).join('');
@@ -166,7 +168,7 @@ export function initDecorPage({ section, preview, canvas, getSettings, getEngine
     // Les volets « Matière et place » ouverts le restent après reconstruction.
     const open = [...objectsBox.querySelectorAll('details[open]')].map(node => node.closest('[data-object]').dataset.object);
     // Le focus revient au même contrôle après reconstruction.
-    const focus = active && section.contains(active) ? ['data-key', 'data-item', 'data-index', 'data-select', 'data-preset', 'data-axis', 'data-object-axis', 'data-object-look', 'data-object-plain'].filter(name => active.hasAttribute(name)).map(name => `[${name}="${CSS.escape(active.getAttribute(name))}"]`).join('') : '';
+    const focus = active && section.contains(active) ? ['data-key', 'data-item', 'data-index', 'data-select', 'data-preset', 'data-axis', 'data-object-axis', 'data-object-look', 'data-object-plain', 'data-object-texture'].filter(name => active.hasAttribute(name)).map(name => `[${name}="${CSS.escape(active.getAttribute(name))}"]`).join('') : '';
     renderList(); renderEditor(); renderObjects();
     for (const name of open) objectsBox.querySelector(`[data-object="${CSS.escape(name)}"] details`)?.setAttribute('open', '');
     $('.decor-toolbar [data-mantel]').hidden = !hasMantel();
@@ -271,6 +273,7 @@ export function initDecorPage({ section, preview, canvas, getSettings, getEngine
         const item = scene.objects[row.dataset.object] ??= {};
         const data = input.dataset;
         if ('tint' in data) item.color = input.value;
+        else if ('objectTexture' in data) { if (input.value === 'none') { delete item.texture; delete item.repeat; } else item.texture = input.value; }
         else if ('objectPlain' in data) { if (input.checked) item.plain = true; else delete item.plain; }
         else if (data.objectAxis !== undefined) { item.offset ??= [0, 0, 0]; item.offset[Number(data.objectAxis)] = Number(input.value); }
         else if (data.objectLook) item[data.objectLook] = Number(input.value);

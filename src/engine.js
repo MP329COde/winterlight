@@ -3,7 +3,10 @@ import './shadow-filter.js';
 import { adaptPerformance } from './performance.js';
 import { FramePacer } from './frame-pacing.js';
 import { createCloudLayer } from './clouds.js';
-import { programAt } from './weather.js';
+import { SNOW_COLORS, programAt } from './weather.js';
+import { DROPS_PER_PARTICLE, createRain, lightningLevel } from './rain.js';
+import { garlandKey, garlandedData } from './garland-style.js';
+import { setWetness } from './wetness.js';
 import { createWorkQueue } from './work-queue.js';
 import { hearthFinishIds } from './hearth.js';
 import { FLAKES_PER_PARTICLE, createSnowBuffers, obstacleSignature, rebaseSnow, snowClock, snowDomain, snowHeightField } from './snow.js';
@@ -229,12 +232,13 @@ export class Engine {
   // Données de scène complétées par la page « Décor » de l'application (jamais dans l'éditeur).
   sceneOverlayData(settings) {
     const data = this.sceneDataOverride ?? sceneDataFor(settings);
-    return this.editing ? data : customizedData(data, settings);
+    return this.editing ? data : garlandedData(customizedData(data, settings), settings);
   }
 
   // Le décor personnalisé a changé sans reconstruction de la scène : seuls les éléments touchés sont refaits.
+  customSignature(settings) { return this.editing ? 'null' : JSON.stringify(settings.sceneCustom ?? null) + garlandKey(settings); }
   syncCustom(settings) {
-    const key = JSON.stringify(this.editing ? null : settings.sceneCustom ?? null);
+    const key = this.customSignature(settings);
     if (key === this.customKey) return;
     this.customKey = key;
     if (this.editing) return;
@@ -245,7 +249,7 @@ export class Engine {
   }
 
   createOverlay(settings, data = this.sceneOverlayData(settings)) {
-    this.customKey = JSON.stringify(this.editing ? null : settings.sceneCustom ?? null);
+    this.customKey = this.customSignature(settings);
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
@@ -282,11 +286,14 @@ export class Engine {
   updateProgram() {
     const settings = this.settings;
     if (this.baking || !settings.weatherProgram?.length) return;
+    // Les éclairs et la pluie du programme suivent les mêmes valeurs de l'instant.
     const now = programAt(settings.weatherProgram, this.time, settings, settings.weatherLoop);
     const values = this.weatherNow = { ...settings, ...now };
     const uniforms = this.snow.material.uniforms;
     uniforms.acrossSpread.value = values.snowfallEdges;
     this.setSnowDensity(this.adaptive.particles * Math.min(1, values.snowAmount / this.peakSnow(settings)));
+    this.setRainDensity(values.rainAmount);
+    this.setWet(values.rainAmount);
     const layer = this.forest?.cloudLayer ?? this.extraClouds;
     if (layer) layer.weather(decorParams(settings, 'cloudModel'), values);
     if (this.scene.fog?.isFogExp2 && 'fogDensity' in now) { this.scene.fog.density = values.fogDensity; uniforms.fogDensity.value = values.fogDensity; }
@@ -294,6 +301,43 @@ export class Engine {
   // Quantité de flocons la plus forte demandée : les tampons sont créés à cette taille.
   peakSnow(settings) {
     return Math.max(.01, settings.snowAmount ?? 1, ...(settings.weatherProgram ?? []).map(step => step.snowAmount ?? 0));
+  }
+  peakRain(settings) {
+    return Math.max(settings.rainAmount ?? 0, ...(settings.weatherProgram ?? []).map(step => step.rainAmount ?? 0));
+  }
+  rainEnabled() { return this.sceneKind !== 'tree' && this.peakRain(this.settings) > 0; }
+  precipitationEnabled() { return this.fallingSnowEnabled() || this.rainEnabled(); }
+  // Pluie : créée seulement quand on la demande (aucun coût sinon), à la taille de la plus forte averse.
+  applyRain(settings) {
+    const capacity = this.rainEnabled() ? Math.round(settings.particles * DROPS_PER_PARTICLE * this.peakRain(settings)) : 0;
+    if (this.rain && this.rain.capacity !== capacity) { this.scene.remove(this.rain.object); this.rain.dispose(); this.rain = null; }
+    if (capacity && !this.rain) { this.rain = createRain(capacity, this.snow.material.uniforms); this.scene.add(this.rain.object); this.needsWarmup = true; }
+    this.setRainDensity(settings.rainAmount);
+    // Éclairs : une lumière froide ajoutée aux extérieurs, éteinte entre deux coups.
+    const storm = !INTERIOR.has(this.sceneKind) && Math.max(settings.lightning, ...(settings.weatherProgram ?? []).map(step => step.lightning ?? 0)) > 0;
+    if (storm && !this.bolt) {
+      this.bolt = new THREE.DirectionalLight(0xbfd0ff, 0);
+      this.bolt.name = 'lightning'; this.bolt.position.set(-8, 14, -6);
+      this.scene.add(this.bolt); this.needsWarmup = true;
+    } else if (!storm && this.bolt) { this.scene.remove(this.bolt); this.bolt.dispose(); this.bolt = null; this.needsWarmup = true; }
+  }
+  setRainDensity(amount) {
+    if (!this.rain) return;
+    this.rain.setDensity(this.adaptive.particles * DROPS_PER_PARTICLE * amount);
+  }
+  // Intérieurs exceptés : la pluie ne mouille que les scènes en plein air.
+  setWet(level) {
+    const wet = INTERIOR.has(this.sceneKind) ? 0 : Math.round(Math.min(1, level || 0) * 10) / 10;
+    if (wet === (this.wet ?? 0)) return;
+    this.wet = wet;
+    setWetness(this.scene, wet);
+  }
+  updateStorm() {
+    const level = lightningLevel(this.time, (this.weatherNow ?? this.settings).lightning);
+    if (this.bolt) this.bolt.intensity = level * 3.5;
+    if (this.rain) this.rain.uniforms.flash.value = level;
+    const clouds = this.forest?.cloudLayer ?? this.extraClouds;
+    if (clouds) clouds.material.uniforms.flash.value = INTERIOR.has(this.sceneKind) ? 0 : level * .5;
   }
   updateEnvironment(settings) {
     const exterior = !INTERIOR.has(this.sceneKind);
@@ -344,7 +388,7 @@ export class Engine {
     uniforms.domain.value.set(domain.minX, domain.maxX - domain.minX, domain.minZ, domain.maxZ - domain.minZ);
     uniforms.heights.value.set(domain.top, domain.bottom);
     const outdoors = this.sceneKind === 'forest' || this.sceneKind === 'night';
-    const useField = this.fallingSnowEnabled() && (outdoors || this.snowObstacles.length > 0);
+    const useField = this.precipitationEnabled() && (outdoors || this.snowObstacles.length > 0);
     uniforms.useField.value = useField ? 1 : 0;
     if (!useField) return;
     const key = obstacleSignature(this.sceneKind, this.snowObstacles) + JSON.stringify(area ?? '');
@@ -360,7 +404,7 @@ export class Engine {
   updateSnowShelter() {
     const uniforms = this.snow.material.uniforms, root = this.overlay?.root;
     const outdoors = this.sceneKind === 'forest' || this.sceneKind === 'night' || this.sceneKind === 'empty';
-    if (!root || !outdoors || !this.fallingSnowEnabled()) { uniforms.useRoofs.value = 0; return; }
+    if (!root || !outdoors || !this.precipitationEnabled()) { uniforms.useRoofs.value = 0; return; }
     const stale = this.editing && Math.abs(this.time - (this.shelterAt ?? -Infinity)) > 2;
     if (!this.shelterDirty && !stale && uniforms.useRoofs.value) return;
     this.shelterDirty = false; this.shelterAt = this.time;
@@ -409,6 +453,7 @@ export class Engine {
       this.sampleStart = 0; this.sampleFrames = 0;
       this.measuredFps = null;
     }
+    this.setWet(0);
     this.renderer.shadowMap.enabled = settings.shadows;
     this.applyShadows(settings);
     this.updateEnvironment(settings);
@@ -469,8 +514,8 @@ export class Engine {
     this.renderer.shadowMap.needsUpdate = true;
     const flake = flakeLook(settings);
     this.snow.material.uniforms.sizeScale.value = settings.snowSize * flake.size;
-    this.snow.material.uniforms.swayScale.value = flake.sway;
-    this.snow.material.uniforms.snowTint.value.set(flake.color);
+    this.snow.material.uniforms.swayScale.value = flake.sway * settings.snowSway;
+    this.snow.material.uniforms.snowTint.value.set(flake.color).multiply(new THREE.Color(SNOW_COLORS[settings.snowColor]));
     this.snow.material.uniforms.flakeStyle.value = { flakes: 0, powder: 1, crystals: 2 }[settings.flakeModel];
     const source = this.cabin?.outside || this.moon;
     const snowUniforms = this.snow.material.uniforms;
@@ -499,6 +544,9 @@ export class Engine {
     this.updateSnowAccumulation();
     this.snowDepthAt = this.time;
     this.updateSnowMotion(0);
+    this.applyRain(settings);
+    this.updateStorm();
+    this.setWet(settings.rainAmount);
     this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
     this.resize(true);
     // Ombres activées ou coupées : tous les programmes changent de clé ; ils sont compilés sans
@@ -917,6 +965,8 @@ export class Engine {
     this.overlay?.animate(this.time, live);
     this.updateShelter();
     if (this.fallingSnowEnabled()) this.updateSnowMotion(dt);
+    this.rain?.update(this.time, dt, this.wind);
+    this.updateStorm();
     snowSparkleUniforms.snowTime.value = this.time % 3600;
     // Accumulation de la neige : recalculée au plus une fois par seconde (même schéma que les bougies).
     if (this.time - (this.snowDepthAt ?? -Infinity) >= 1 || this.time < (this.snowDepthAt ?? 0)) {
@@ -1050,6 +1100,7 @@ export class Engine {
   stop() { this.setRunning(false); }
   disposeScene() {
     this.extraClouds = null; // géométrie et matériau libérés avec la scène
+    this.rain = null; this.bolt = null; this.wet = 0;
     this.weatherNow = null;
     this.work?.clear();
     // Textures relevées avant de retirer les éléments ajoutés : après coup, ils ne sont plus dans la

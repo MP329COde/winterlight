@@ -32,6 +32,10 @@ import { AudioEngine, CHANNELS } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
+import { GARLAND_CHOICES, hasGarlands } from './garland-style.js';
+import { GARLAND_PRESETS } from './garland-presets.js';
+import { customizedData } from './scene-custom.js';
+import { ELEMENT_TYPES, overlayKey } from './scene-data.js';
 import { initPageCustomize } from './page-customize.js';
 import { initScreenProfiles } from './screen-profiles-ui.js';
 import { embedScreens } from './screen-profiles.js';
@@ -316,6 +320,13 @@ app.innerHTML = `
           <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option><option value="candy">Sucre d’orge</option><option value="forest">Forêt dorée</option><option value="ice">Glace</option><option value="sunset">Coucher de soleil</option><option value="heritage">Rétro</option><option value="custom">Personnalisées</option></select></label>
           <label class="field" data-light-custom>Couleurs personnalisées<input id="lightCustomColors" type="text" maxlength="120" autocomplete="off" placeholder="#ff3b30, #ffffff, #34c759" /><span class="hint">De 1 à 6 couleurs hexadécimales séparées par des virgules, réparties en cycle sur les ampoules.</span></label>
           <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
+          <label class="field" data-garlands hidden>Modèle de guirlande<select id="garlandPreset"></select><span class="hint">Change toute l’apparence des guirlandes tendues, sans toucher à leur tracé.</span></label>
+          <label class="field" data-garlands hidden>Couleurs des guirlandes tendues<select id="garlandColors"></select></label>
+          <label class="field" data-garlands hidden>Forme des ampoules<select id="garlandBulb"></select></label>
+          <label class="field" data-garlands hidden>Clignotement des guirlandes<select id="garlandBlink"></select></label>
+          <label class="field" data-garlands hidden>Intensité des ampoules <output id="garlandGlow-value"></output><input id="garlandGlow" type="range" min="0" max="3" step="0.1" /></label>
+          <label class="field" data-garlands hidden>Vitesse du clignotement <output id="garlandSpeed-value"></output><input id="garlandSpeed" type="range" min="0.2" max="4" step="0.1" /></label>
+          <label class="field" data-garlands hidden>Nombre d’ampoules <output id="garlandDensity-value"></output><input id="garlandDensity" type="range" min="0.4" max="2" step="0.1" /></label>
           <label class="field" data-interior-tree>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
           <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="dawn">Aube</option><option value="day">Plein jour</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
           <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
@@ -506,6 +517,13 @@ const $ = id => document.getElementById(id);
 const native = !!window.__TAURI_INTERNALS__;
 $('quick-look').innerHTML = $('look').innerHTML;
 $('quick-profile').innerHTML = $('profile').innerHTML;
+// Listes des guirlandes : tirées des préréglages et des libellés de l'éditeur, pour ne rien répéter.
+{
+  const labels = { ...ELEMENT_TYPES.stringlights.valueLabels, ...Object.fromEntries(GARLAND_PRESETS.map(preset => [preset.id, preset.label])) };
+  for (const [key, values] of Object.entries(GARLAND_CHOICES)) {
+    $(key).replaceChildren(...values.map(value => new Option(value === 'scene' ? 'Comme la scène' : labels[value], value)));
+  }
+}
 let engine, EngineClass;
 // État de l'avertissement de surconsommation (lu dès le premier rapport du moteur, voir updatePerfAdvice).
 let lowSince = 0;
@@ -539,8 +557,8 @@ const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'texture
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene', 'wallpaperLayout'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
-const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration'];
-const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'giftTagStyle'];
+const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration', 'garlandGlow', 'garlandSpeed', 'garlandDensity'];
+const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'giftTagStyle', ...Object.keys(GARLAND_CHOICES)];
 // Nouveautés pour vous : choix du décor jamais vus, proposés d’après les plus utilisés.
 const decorChoiceIds = () => Object.entries(BUILTIN_DECOR_MODELS).flatMap(([family, spec]) => Object.keys(spec.choices).filter(choice => choice !== 'none').map(choice => `${family}:${choice}`));
 let usageCounts = loadUsage(storage);
@@ -637,7 +655,7 @@ const desktopFormats = {
 };
 const formats = {
   framePhotoZoom: v => `× ${v.toFixed(1)}`, framePhotoX: v => signed(v, 'droite', 'gauche'), framePhotoY: v => signed(v, 'haut', 'bas'),
-  fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent, snowDepthMax: percent,
+  fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent, snowDepthMax: percent, garlandGlow: percent, garlandSpeed: v => `× ${number(v)}`, garlandDensity: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
   vignette: percent, grain: percent, chromaticAberration: percent
@@ -976,7 +994,9 @@ function update(save = true) {
   document.querySelectorAll('[data-camera-scenes]').forEach(element => { element.hidden = false; });
   document.querySelectorAll('[data-light-scenes]').forEach(element => { element.hidden = (!interior && !recipe) || (activeScene === 'tree' && !hasTree); });
   document.querySelectorAll('[data-falling-snow-scenes]').forEach(element => { element.hidden = activeScene === 'tree'; });
-  $('lightCustomColors').closest('label').hidden = settings.lightColor !== 'custom' || $('lightColor').closest('label').hidden;
+  const garlands = hasGarlands(customizedData(sceneData(overlayKey(settings)) ?? null, settings));
+  document.querySelectorAll('[data-garlands]').forEach(element => { element.hidden = !garlands; });
+  $('lightCustomColors').closest('label').hidden = !(garlands && settings.garlandColors === 'custom') && (settings.lightColor !== 'custom' || $('lightColor').closest('label').hidden);
   $('previous-scene').disabled = previousScene === null;
   $('summary-render').textContent = `${fpsLabel(settings.fps)} max · ${percent(settings.scale)}`;
   updateTheme();
