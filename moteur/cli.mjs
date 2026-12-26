@@ -16,13 +16,14 @@ import { assistant, fournisseurChoisi } from './ia/connexion.mjs';
 import { MATIERES, aDemander, appliquer, interroger, interrogerLieu, trancherLieu, interrogerSurfaces, interrogerZones } from './ia/assister.mjs';
 import { preparerCartes } from './io/textures.mjs';
 import { compterObjets, signaler } from './io/signalement.mjs';
+import { aVerifier, demanderAvis, planches, preuve, relire, verdicts } from './ia/verifier.mjs';
 import { versGlb } from './io/glb.mjs';
 import { creerSuivi, ecrireJson, etapeReprise } from './io/suivi.mjs';
 import { detecterSegments } from './mesures/segments.mjs';
 import { crediter } from './mesures/credit.mjs';
 import { detoureurs, detourer } from './inventaire/detourer.mjs';
 import { cadreZone, dansBoite, decouper, nouveaux, ramenerLigne, zonesAExaminer } from './inventaire/zones.mjs';
-import { assainir } from './inventaire/masques.mjs';
+import { assainir, cadre } from './inventaire/masques.mjs';
 import { carteBatie, inventorier, lireLieu, lireLigne } from './inventaire/fusion.mjs';
 import { INDICES_LIEU, VOCABULAIRE, motsPour, parMot, parType } from './inventaire/vocabulaire.mjs';
 import { encadrer, vueInventaire } from './inventaire/vues.mjs';
@@ -38,22 +39,25 @@ const AIDE = `Usage : node moteur/cli.mjs <photo> --ia oui|non --mode rapide|app
           Un gros problème est signalé à la fin et dans signalement.json.
   --ia    « non » (par défaut) : calcul seul ; « oui » : l'assistant choisi dans Winterlight reconnaît les matières et les objets douteux.
           La photo est alors envoyée à cet assistant : sur votre machine s'il est local, sinon à son service en ligne.
+  --valider « oui » (par défaut) : rien n'est retiré sans votre accord ; « non » : les erreurs certaines (assistant et détecteur
+          d'accord) sont retirées d'office, les doutes restent posés à l'import.
   --neuf  recalcule tout, sans reprendre les étapes enregistrées`;
 
 function options() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    ia: { type: 'string', default: 'non' }, mode: { type: 'string', default: 'approfondi' }, sortie: { type: 'string' },
+    ia: { type: 'string', default: 'non' }, mode: { type: 'string', default: 'approfondi' }, sortie: { type: 'string' }, valider: { type: 'string', default: 'oui' },
     neuf: { type: 'boolean', default: false }, aide: { type: 'boolean', short: 'h', default: false } } });
   if (values.aide) { console.log(AIDE); process.exit(0); }
   if (positionals.length !== 1 || !values.sortie) throw new Error(AIDE);
   if (!['oui', 'non'].includes(values.ia)) throw new Error('--ia attend « oui » ou « non ».');
   if (!['rapide', 'approfondi'].includes(values.mode)) throw new Error('--mode attend « rapide » ou « approfondi ».');
+  if (!['oui', 'non'].includes(values.valider)) throw new Error('--valider attend « oui » ou « non ».');
   return { ...values, photo: positionals[0] };
 }
 
 let choix;
 try { choix = options(); } catch (erreur) { console.error(erreur.message); process.exit(2); }
-const { photo, sortie: dossier, mode, ia, neuf } = choix;
+const { photo, sortie: dossier, mode, ia, neuf, valider } = choix;
 
 let arret = false;
 const coupure = new AbortController();
@@ -252,7 +256,7 @@ try {
       const f = await fournisseurChoisi();
       if (f.erreur) panneIa = f.erreur; else try {
         await journal.action('matières', `Assistant ${f.modele} : ${f.local ? 'sur cette machine' : 'service en ligne, la photo lui est envoyée'}`);
-        const { valeur } = await etapeReprise(dossier, 'assistant', `${cle}profil${MATIERES.map(m => m.id)}${choisi.id}${f.nom}${f.modele}${questions.map(v => v.o.id).join()}`, () => interrogerSurfaces({ photo: image, surfaces: questions.map(v => ({ id: v.o.id, type: v.o.type, masque: v.masque, part: v.part })), max: rapide ? 8 : 20, demander: assistant(f, { signal: coupure.signal }), avance: async (part, r) => { await suivi.avance('matieres', part * .8); await journal.action('matières', r.valeur && r.voix === r.essais ? `${r.id} : ${r.valeur}` : `${r.id} : réponse incertaine, ignorée`, { element: r.id }); await respirer(); } }));
+        const { valeur } = await etapeReprise(dossier, 'assistant', `${cle}profil${MATIERES.map(m => m.id)}${choisi.id}${f.nom}${f.modele}${questions.map(v => v.o.id).join()}`, () => interrogerSurfaces({ photo: image, surfaces: questions.map(v => ({ id: v.o.id, type: v.o.type, masque: v.masque, part: v.part })), max: rapide ? 8 : 20, dedans: lieu.lieu === 'dedans', demander: assistant(f, { signal: coupure.signal }), avance: async (part, r) => { await suivi.avance('matieres', part * .8); await journal.action('matières', r.valeur && r.voix === r.essais ? `${r.id} : ${r.valeur}` : `${r.id} : réponse incertaine, ignorée`, { element: r.id }); await respirer(); } }));
         for (const [id, a] of avisDe(s.objets, valeur.reponses)) avis.set(id, a);
       } catch (e) { if (arret) throw new Annule(); panneIa = e.message; }
       if (panneIa) await journal.action('matières', `Assistant indisponible : ${panneIa}`, { detail: 'le calcul continue seul' });
@@ -278,6 +282,33 @@ try {
   // Le moteur dit lui-même ce qui n'a pas bien marché, et quoi faire.
   const signal3d = signaler({ mode, detoureur: choisi?.nom ?? null, lieu, camera: { fragile, champ: camera.champ, bas, haut }, couverture: inventaire?.couverture ?? null, absents: mesures.absents, scene: !!scene3d, assistant: panneIa,
     objets: notes3d ? compterObjets(inventaire.elements, scene3d.ecrits, notes3d) : null });
+  // Vérification : objets fragiles d'après les mesures, second avis de l'assistant, puis relecture de leur zone par le détecteur.
+  if (notes3d && choisi) {
+    const candidats = aVerifier({ elements: inventaire.elements, scene: scene3d.ecrits, mesure: notes3d }); let avis = new Map(), relectures = [];
+    if (ia === 'oui' && !panneIa) {
+      const f = await fournisseurChoisi();
+      if (!f.erreur) try { avis = await demanderAvis({ candidats, photo: image, masques: inventaire.masques, demander: assistant(f, { signal: coupure.signal }) }); }
+      catch (e) { if (arret) throw new Annule(); panneIa = e.message; }
+    }
+    try {
+      for (const [i, p] of planches(image, candidats, inventaire.masques).entries()) {
+        const chemin = join(dossier, 'reprise', `relecture-${i + 1}.png`); await ecrirePng(chemin, p.image); const lues = [];
+        await detourer(choisi, chemin, { mots: [...new Set(candidats.map(c => parType(c.type).mot))], zoom: [] }, { signal, surLigne: async (ligne, entete) => { lues.push(...lireLigne(ligne, entete)); await respirer(); } });
+        relectures.push(...relire(p.cases, lues.map(d => ({ type: d.type, boite: cadre(d.masque) }))));
+      }
+    } catch (e) { if (arret) throw new Annule(); await journal.action('contrôle', `Relecture des zones impossible : ${e.message}`); relectures = []; }
+    const douteux = verdicts({ candidats, avis, relectures });
+    for (const v of douteux) { v.preuve = `preuve-${v.id}.jpg`; await ecrireJpeg(join(dossier, v.preuve), preuve(image, inventaire.masques[v.id], scene3d.image)); }
+    // Sans validation demandée, les seules erreurs certaines sont retirées ; les doutes restent à l'utilisateur.
+    const retires = valider === 'non' ? douteux.filter(v => v.verdict === 'erreur') : [];
+    if (retires.length) {
+      const ids = new Set(retires.flatMap(v => v.ids)), fichier = join(dossier, 'scene.json'), ecrite = JSON.parse(await readFile(fichier, 'utf8'));
+      await ecrireJson(fichier, { ...ecrite, elements: ecrite.elements.filter(e => !ids.has(e.id)) });
+      for (const v of retires) v.retire = true;
+    }
+    await ecrireJson(join(dossier, 'verification.json'), { version: 2, assistant: avis.size > 0, validation: valider === 'oui', elements: douteux });
+    if (douteux.length) await journal.action('contrôle', `${douteux.length} objets à vérifier${retires.length ? `, ${retires.length} retirés d’office` : ''}`, { detail: douteux.map(d => `${d.nom} (${d.verdict}) : ${d.raisons.join(', ')}`).join(' ; ') });
+  }
   await ecrireJson(join(dossier, 'signalement.json'), signal3d); for (const p of signal3d.problemes) await journal.action('contrôle', `${p.gravite === 'grave' ? 'GROS PROBLÈME' : 'À savoir'}, ${p.sujet} : ${p.message}`);
   await ecrireJpeg(join(dossier, 'controle-camera.jpg'), vueCamera);
   if (inventaire) await ecrireJpeg(join(dossier, 'controle-inventaire.jpg'), vueInventaire(image, inventaire));

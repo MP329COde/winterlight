@@ -98,10 +98,18 @@ export function appliquer(inventaire, reponses) {
 }
 
 // Même question sur les surfaces construites, vues à travers leur propre masque : [{ id, type, masque, part }], part en % de la photo.
-export async function interrogerSurfaces({ photo, surfaces, demander, max = 16, ensemble = 3, avance = async () => {} }) {
+export async function interrogerSurfaces({ photo, surfaces, demander, max = 16, ensemble = 3, dedans = false, avance = async () => {} }) {
   const file = surfaces.filter(s => s.part > .12).slice(0, max), reponses = []; let fait = 0; const image = async (vue, cote) => [(await encoderJpeg(vue, { coteMin: cote, coteMax: cote })).toString('base64')];
+  // Une réponse partagée est relue sur la surface seule, sans contour ; la seconde lecture ne vaut qu'unanime et sans contredire la première.
+  const lireMatiere = async s => {
+    const q = 'What is the surface outlined in red made of?', premier = await choisir(demander, q, MATIERES, await image(gros(photo, s.masque), 640));
+    let r = premier;
+    if (premier.voix < premier.essais) { const second = await choisir(demander, 'What is this surface made of?', MATIERES, await image(nu(photo, s.masque), 640)); if (second.id && second.voix === second.essais && (!premier.id || premier.id === second.id)) r = second; }
+    // Ni neige ni glace à l'intérieur d'une maison.
+    return dedans && (r.id === 'neige' || r.id === 'glace') ? { ...r, id: null } : r;
+  };
   const une = async s => {
-    const noter = (sujet, r) => { const n = { id: s.id, type: s.type, sujet, valeur: r.id, voix: r.voix, essais: r.essais }; reponses.push(n); return n; }, r = noter('matière', await choisir(demander, 'What is the surface outlined in red made of?', MATIERES, await image(gros(photo, s.masque), 640)));
+    const noter = (sujet, r) => { const n = { id: s.id, type: s.type, sujet, valeur: r.id, voix: r.voix, essais: r.essais }; reponses.push(n); return n; }, r = noter('matière', await lireMatiere(s));
     if (r.valeur === 'bois' && s.type === 'mur') { const vue = await image(nu(photo, s.masque), 900), sens = noter('sens', await choisir(demander, 'Look at the wall in this picture. How do its wall boards run?', SENS, vue)); if (sens.valeur === 'horizontal') noter('profil', await choisir(demander, 'Look at the wooden wall in this picture. What is it built of?', PROFILS, vue)); } await avance(++fait / file.length, r);
   };
   // Un assistant local répond à plusieurs questions à la fois presque aussi vite qu'à une seule.
