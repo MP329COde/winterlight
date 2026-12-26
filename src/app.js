@@ -2221,6 +2221,8 @@ updateLanguage();
 const desktopReady = native ? restoreDesktop.then(() => initializeDesktop()) : Promise.resolve();
 // Après le choix du démarrage prudent, jamais par-dessus ; inutile devant un fond vidéo (télé).
 const bootDone = new Promise(resolve => { bootReady = resolve; });
-if (!settings.onboarded) Promise.allSettled([desktopReady, bootDone]).then(() => { if (!videoMode) openOnboarding(); });
+// Adresse « voir le fond » ou mode télé : la scène d'abord, pas d'assistant par-dessus (ou caché dessous).
+const viewOnly = /(^#|&)(tv|fond)(&|$)/.test(location.hash) || new URLSearchParams(location.search).has('tv');
+if (!settings.onboarded && !viewOnly) Promise.allSettled([desktopReady, bootDone]).then(() => { if (!videoMode) openOnboarding(); });
 // Interface prête : tous les écouteurs sont posés (le module attend plusieurs secondes au démarrage, voir plus haut) ; les tests e2e s'en servent.
 document.documentElement.dataset.appReady = 'true';

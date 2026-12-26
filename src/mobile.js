@@ -57,7 +57,8 @@ rotate.className = 'wl-rotate';
 rotate.setAttribute('role', 'status');
 rotate.hidden = true;
 rotate.innerHTML = `<p>${t('Tournez votre téléphone en paysage pour profiter de la scène.')}</p><button type="button" class="button secondary">${t('Ne plus afficher')}</button>`;
-document.body.append(rotate);
+// Dans la page, sous l'aperçu : elle ne recouvre plus la scène ni les boutons.
+preview.after(rotate);
 
 function setDrawer(open) {
   drawerOpen = open && root.classList.contains('wl-stage');

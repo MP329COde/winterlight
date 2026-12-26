@@ -41,11 +41,17 @@ export function nextScene(list, current, step = 1) {
   return list[(index + step + list.length) % list.length];
 }
 
+/** Vrai si l'URL demande « voir le fond » (`#fond`) : la scène seule, sans les réglages du profil télé. */
+export function isViewUrl(hash = '') {
+  return hash.replace(/^#/, '').split('&').includes('fond');
+}
+
 export const AUTO_ROTATE_MS = 60000;
 export const IDLE_MS = 4000;
 
 // ——— Interface (DOM) ———
 
+const isTvBrowser = () => /SmartTV|SMART-TV|HbbTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey/.test(navigator.userAgent);
 const PAUSED_LABEL = 'Reprendre l’aperçu';
 const KEY_SCENE = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
@@ -71,6 +77,7 @@ export function initTvMode() {
     <label class="tv-field"><span>Défilement</span><select data-tv="auto"><option value="off">Désactivé</option><option value="60">Toutes les 60 s</option></select></label>
     <button type="button" class="tv-btn" data-tv="loops" aria-label="Scènes à télécharger" hidden>${icon('download')} <span>Télécharger</span></button>
     ${canCast ? '<button type="button" class="tv-btn" data-tv="cast">Diffuser sur la télé</button>' : ''}
+    <button type="button" class="tv-btn" data-tv="full" aria-label="Plein écran" hidden>${icon('fullscreen')} <span>Plein écran</span></button>
     <button type="button" class="tv-btn" data-tv="help" aria-expanded="false" aria-controls="tv-help">Aide</button>
     <button type="button" class="tv-btn" data-tv="quit" aria-label="Quitter le mode télé">Quitter</button>
     <p id="tv-help" class="tv-help" hidden>Sur la télé : AirPlay (Mac, iPhone, iPad : Recopie d’écran), Chromecast (Chrome : menu ⋮ › Caster l’onglet) ou câble HDMI depuis l’ordinateur. Puis ouvrez ce lien avec #tv.</p>
@@ -90,7 +97,7 @@ export function initTvMode() {
   entry.className = 'button light';
   entry.setAttribute('aria-controls', 'preview');
   entry.setAttribute('aria-pressed', 'false');
-  entry.textContent = 'Mode télé';
+  entry.textContent = 'Voir le fond';
   pauseButton.after(entry);
   translateTree(entry);
 
@@ -153,21 +160,25 @@ export function initTvMode() {
     try { wakeLock = await navigator.wakeLock?.request('screen') ?? null; } catch { wakeLock = null; }
   }
 
-  function enter({ gesture = true } = {}) {
+  // `tv` : réglages propres au téléviseur ; sinon la qualité choisie est conservée.
+  // `gesture` faux : ouverture par l'adresse, le plein écran attend un geste.
+  function enter({ gesture = true, tv = isTvBrowser() } = {}) {
     if (on) return;
     on = true;
     saved = { profile: quickProfile?.value, scene: quickScene.value };
     // Profil « télé » : le navigateur d'un téléviseur n'a pas le GPU d'un ordinateur (30 i/s, définition réduite).
-    if (quickProfile && quickProfile.querySelector('option[value="tv"]') && quickProfile.value !== 'tv') {
+    if (tv && quickProfile && quickProfile.querySelector('option[value="tv"]') && quickProfile.value !== 'tv') {
       quickProfile.value = 'tv';
       quickProfile.dispatchEvent(new Event('change', { bubbles: true }));
     }
     preview.classList.add('tv-mode');
     document.documentElement.classList.add('tv-mode-on');
     entry.setAttribute('aria-pressed', 'true');
-    start.hidden = gesture;
+    start.hidden = gesture || !tv;
+    q('full').hidden = !preview.requestFullscreen;
     wake();
-    if (gesture) void requestFull(); else say(t('Touchez l’écran pour démarrer.'));
+    if (gesture) void requestFull();
+    else if (tv) { say(t('Touchez l’écran pour démarrer.')); start.focus(); }
     void acquireWake();
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointermove', wake);
@@ -198,6 +209,8 @@ export function initTvMode() {
     document.removeEventListener('visibilitychange', onVisibility);
     if (document.fullscreenElement === preview) void document.exitFullscreen?.().catch?.(() => {});
     wasFullscreen = false;
+    // Ouvert par l'adresse : on la nettoie pour qu'un rechargement revienne à l'interface.
+    if (isViewUrl(location.hash) || /(^#|&)tv(&|$)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   }
 
   function onFullscreenChange() {
@@ -206,13 +219,13 @@ export function initTvMode() {
   function onVisibility() { if (on && document.visibilityState === 'visible') void acquireWake(); }
   function onPointer(event) {
     if (!on) return;
-    if (!start.hidden && event.target === start) { start.hidden = true; void requestFull(); void acquireWake(); say(''); }
     wake();
   }
   function onKey(event) {
     if (!on || loops?.isOpen) return;
     wake();
     if (event.key === 'Tab') return;
+    if (!start.hidden && event.key === 'Enter') { event.preventDefault(); start.click(); return; }
     if ((event.key === 'Enter' || event.key === ' ') && bar.contains(document.activeElement)) return; // le bouton visé agit lui-même
     if (event.key in KEY_SCENE) { event.preventDefault(); step(KEY_SCENE[event.key]); }
     else if (event.key === 'Enter' || event.key === ' ' || event.key === 'MediaPlayPause') { event.preventDefault(); togglePause(); }
@@ -230,6 +243,7 @@ export function initTvMode() {
     else if (control === 'pause') togglePause();
     else if (control === 'mute') toggleMute();
     else if (control === 'loops') loops?.open();
+    else if (control === 'full') { void requestFull(); wake(); }
     else if (control === 'quit') exit();
     else if (control === 'help') { const help = bar.querySelector('#tv-help'); help.hidden = !help.hidden; q('help').setAttribute('aria-expanded', String(!help.hidden)); }
     else if (control === 'cast') {
@@ -238,8 +252,13 @@ export function initTvMode() {
     }
   });
   bar.querySelector('[data-tv="auto"]').addEventListener('change', event => setRotation(event.target.value === 'off' ? 0 : Number(event.target.value)));
-  start.addEventListener('click', event => event.stopPropagation());
+  start.addEventListener('click', event => { event.stopPropagation(); start.hidden = true; void requestFull(); void acquireWake(); say(''); wake(); });
 
-  if (isTvUrl(location.search, location.hash)) enter({ gesture: false });
+  const openFromUrl = () => {
+    if (isTvUrl(location.search, location.hash)) enter({ gesture: false, tv: true });
+    else if (isViewUrl(location.hash)) enter({ gesture: false, tv: false });
+  };
+  window.addEventListener('hashchange', openFromUrl);
+  openFromUrl();
   return { enter, exit, get on() { return on; } };
 }
