@@ -1,0 +1,404 @@
+{
+  "format": 1,
+  "id": "p191",
+  "base": "tree",
+  "label": {
+    "fr": "La table du réveillon au pied du sapin, rouge et or"
+  },
+  "camera": {
+    "position": [-2.6, 2.4, 7.8],
+    "target": [0, 1.4, -1.4],
+    "fov": 40
+  },
+  "settings": {
+    "look": "cozy",
+    "exposure": 1.18,
+    "envIntensity": 1.15,
+    "contrast": 1.04,
+    "bloom": true,
+    "bloomStrength": 0.22,
+    "chromaticAberration": 0,
+    "grain": 0.05,
+    "snowSize": 0.7,
+    "snowSpeed": 0.5,
+    "fog": false,
+    "ornamentPalette": "classic"
+  },
+  "elements": [
+    {
+      "id": "furniture-1",
+      "type": "furniture",
+      "position": [-3, 0, 1],
+      "rotation": [0, 12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "diningset",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "furniture-1"
+    },
+    {
+      "id": "tabletop-1",
+      "type": "tabletop",
+      "position": [-3, 1.23, 1],
+      "rotation": [0, 12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "centerpiece",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-1"
+    },
+    {
+      "id": "tabletop-2",
+      "type": "tabletop",
+      "position": [-3.8, 1.23, 0.8],
+      "rotation": [0, 10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "candelabra",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-2"
+    },
+    {
+      "id": "tabletop-3",
+      "type": "tabletop",
+      "position": [-2.3, 1.23, 1.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "champagne",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-3"
+    },
+    {
+      "id": "tabletop-4",
+      "type": "tabletop",
+      "position": [-3.4, 1.23, 1.5],
+      "rotation": [0, 12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-4"
+    },
+    {
+      "id": "tabletop-5",
+      "type": "tabletop",
+      "position": [-2.6, 1.23, 0.5],
+      "rotation": [0, 190, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-5"
+    },
+    {
+      "id": "tabletop-6",
+      "type": "tabletop",
+      "position": [-2.8, 1.23, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "wine",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-6"
+    },
+    {
+      "id": "furniture-2",
+      "type": "furniture",
+      "position": [3.6, 0, -1.6],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "console",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "furniture-2"
+    },
+    {
+      "id": "tabletop-7",
+      "type": "tabletop",
+      "position": [3.6, 1.12, -1.6],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "yulelog",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-7"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [-1.3, 4.8, 6.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffcf9a",
+        "intensity": 80,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-1"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [3.6, 2.6, 1.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb469",
+        "intensity": 9,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-2"
+    },
+    {
+      "id": "light-3",
+      "type": "light",
+      "position": [-3.8, 2.4, 0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#b9ccff",
+        "intensity": 2.5,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-3"
+    },
+    {
+      "id": "fixture-1",
+      "type": "fixture",
+      "position": [1.9, 4.5, 0.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.4
+      },
+      "name": "fixture-1"
+    },
+    {
+      "id": "wreath-1",
+      "type": "wreath",
+      "position": [-3.9, 2.7, -2.55],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "berries",
+        "fullness": 1,
+        "frost": 0,
+        "decor": [],
+        "decorColors": [],
+        "ornaments": true,
+        "diameter": 0.9,
+        "bow": true,
+        "bowColor": "#a3131d",
+        "lights": true
+      },
+      "name": "wreath-1"
+    },
+    {
+      "id": "present-1",
+      "type": "present",
+      "position": [2.2, 0, 0.6],
+      "rotation": [0, 6.552373951558195, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "star",
+        "paper": "kraft",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.34,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-1"
+    },
+    {
+      "id": "present-2",
+      "type": "present",
+      "position": [3, 0, 1.5],
+      "rotation": [0, 20.677121547366085, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "flat",
+        "paper": "firs",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.49,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-2"
+    },
+    {
+      "id": "present-3",
+      "type": "present",
+      "position": [1.6, 0, 1.3],
+      "rotation": [0, -0.9630460156887075, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hexagon",
+        "paper": "chevron",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.19,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-3"
+    },
+    {
+      "id": "present-4",
+      "type": "present",
+      "position": [3.6, 0, -0.4],
+      "rotation": [0, -16.550367794255898, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stack",
+        "paper": "firs",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.17,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-4"
+    },
+    {
+      "id": "candle-1",
+      "type": "candle",
+      "position": [2.5, 0, 2.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.42,
+        "radius": 0.06,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "candle-1"
+    },
+    {
+      "id": "candle-2",
+      "type": "candle",
+      "position": [2.75, 0, 2.25],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.3,
+        "radius": 0.06,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "candle-2"
+    },
+    {
+      "id": "lantern-1",
+      "type": "lantern",
+      "position": [3.7, 0, 1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.55,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      },
+      "name": "lantern-1"
+    }
+  ]
+}
