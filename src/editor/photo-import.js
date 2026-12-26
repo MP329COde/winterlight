@@ -55,19 +55,21 @@ function askOptions(ed, ui, photo) {
   const assistant = el('select', { id: 'ed-photo-ia' },
     el('option', { value: 'non', textContent: t('Sans IA : calcul sur cette machine seulement') }),
     el('option', { value: 'oui', textContent: t('Avec l’assistant IA : il reçoit la photo') }));
+  const ask = el('input', { type: 'checkbox', id: 'ed-photo-validate', checked: true });
   const cancel = button(t('Fermer'), 'secondary'), launch = button(t('Lancer le calcul'), 'primary', { id: 'ed-photo-start' });
   cancel.addEventListener('click', () => box.dialog.close());
-  launch.addEventListener('click', () => run(ed, ui, box, photo, assistant.value));
+  launch.addEventListener('click', () => run(ed, ui, box, photo, assistant.value, ask.checked ? 'oui' : 'non'));
   box.show(t('Importer une photo'),
     el('p', { textContent: photo.name }),
     el('p', { textContent: t('Le calcul peut durer plusieurs minutes et faire chauffer la machine.') }),
     el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Assistant IA') }), assistant),
+    el('label', { className: 'ed-field' }, ask, el('span', { textContent: ` ${t('Me demander avant de corriger une erreur')}` })),
     ed.dirty ? el('p', { textContent: t('La scène de la photo remplacera la scène affichée : les modifications non enregistrées seront abandonnées.') }) : null,
     actions(cancel, launch));
   launch.focus();
 }
 
-async function run(ed, ui, box, photo, ia) {
+async function run(ed, ui, box, photo, ia, valider) {
   let id = null, cancelled = false;
   const bar = el('span'), step = el('p', { id: 'ed-photo-step', role: 'status', textContent: t('Envoi de la photo…') });
   const detail = el('p', { textContent: '' }), remaining = el('p', { id: 'ed-photo-remaining', textContent: '' });
@@ -89,7 +91,7 @@ async function run(ed, ui, box, photo, ia) {
   stop.focus();
 
   try {
-    ({ id } = await api.importStart(photo, ia));
+    ({ id } = await api.importStart(photo, ia, valider));
     if (cancelled) { await api.importCancel(id); return; }
     let next = 0, failures = 0, state;
     for (;;) {
@@ -123,12 +125,7 @@ async function run(ed, ui, box, photo, ia) {
     // importReconstruction signale son échec dans la barre d'état.
     if (ui.status.dataset.tone === 'error') throw new Error(ui.status.textContent);
     if (ed.tab !== 'scene') ed.setTab('scene');
-    const serious = state.problemes.filter(problem => problem.gravite === 'grave');
-    if (serious.length) {
-      const close = button(t('Fermer'), 'primary', { id: 'ed-photo-close' });
-      close.addEventListener('click', () => box.dialog.close());
-      box.show(t('Scène ouverte, à vérifier'), ...serious.map(problem => el('p', { textContent: `${problem.sujet} : ${problem.message}` })), actions(close));
-    } else box.dialog.close();
+    await showReview(ed, ui, box, state, id);
   } catch (error) {
     box.dialog.removeEventListener('close', cancel);
     if (cancelled) return;
@@ -138,6 +135,55 @@ async function run(ed, ui, box, photo, ia) {
   } finally {
     window.removeEventListener('pagehide', leave);
   }
+}
+
+// Après l'ouverture, les questions : les erreurs certaines et les doutes, preuve à l'appui, puis ce qui a été retiré d'office.
+export function doubtful(list, elements) {
+  const present = new Set(elements.map(element => element.id));
+  return (Array.isArray(list) ? list : []).filter(item => !item.retire)
+    .map(item => ({ ...item, ids: (item.ids ?? []).filter(id => present.has(id)) })).filter(item => item.ids.length);
+}
+
+async function proof(id, name) {
+  if (!name) return null;
+  try {
+    const source = URL.createObjectURL(await api.importFile(id, name));
+    const image = el('img', { src: source, alt: t('À gauche la photo, à droite la reconstruction') });
+    image.style.cssText = 'display:block;max-width:100%;max-height:220px';
+    image.addEventListener('load', () => URL.revokeObjectURL(source));
+    return image;
+  } catch { return null; }
+}
+
+const VERDICTS = { erreur: 'Erreur probable', doute: 'À confirmer', forme: 'Forme ou place à revoir' };
+
+async function showReview(ed, ui, box, state, id) {
+  const serious = state.problemes.filter(problem => problem.gravite === 'grave');
+  const items = doubtful(state.verification, ed.doc.elements);
+  const removed = (state.verification ?? []).filter(item => item.retire);
+  if (!serious.length && !items.length && !removed.length) { box.dialog.close(); return; }
+  // Une erreur confirmée est cochée d'avance ; un doute ne l'est jamais.
+  const checks = items.map(item => el('input', { type: 'checkbox', value: item.id, checked: item.verdict === 'erreur' }));
+  const images = await Promise.all(items.map(item => proof(id, item.preuve)));
+  // Les raisons viennent du moteur, en français.
+  const rows = items.map((item, i) => el('div', {},
+    el('label', { className: 'ed-field' }, checks[i], el('span', { textContent: ` ${item.nom} — ${t(VERDICTS[item.verdict] ?? VERDICTS.doute)} : ${item.raisons.map(reason => t(reason)).join(', ')}` })),
+    images[i]));
+  const close = button(t(items.length ? 'Tout garder' : 'Fermer'), items.length ? 'secondary' : 'primary', { id: 'ed-photo-close' });
+  close.addEventListener('click', () => box.dialog.close());
+  const remove = items.length ? button(t('Retirer la sélection'), 'primary', { id: 'ed-photo-remove' }) : null;
+  remove?.addEventListener('click', () => {
+    const picked = items.filter((item, i) => checks[i].checked).flatMap(item => item.ids.map(element => ({ kind: 'element', id: element })));
+    box.dialog.close();
+    if (!picked.length) return;
+    ed.select(picked.at(-1), picked.slice(0, -1));
+    ed.deleteSelection();
+  });
+  box.show(t('Scène ouverte, à vérifier'),
+    ...serious.map(problem => el('p', { textContent: `${problem.sujet} : ${problem.message}` })),
+    removed.length ? el('p', { textContent: t('Retirés d’office : {names}', { names: removed.map(item => item.nom).join(', ') }) }) : null,
+    items.length ? el('p', { textContent: t('Cochez les objets à retirer. Vous pourrez annuler.') }) : null,
+    ...rows, actions(close, ...(remove ? [remove] : [])));
 }
 
 function setStatusLine(ui, text, tone) {

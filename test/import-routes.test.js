@@ -46,6 +46,7 @@ test('import photo : calcul, avancement, journal et fichiers du résultat', () =
   assert.equal(state.pourcent, 100);
   assert.deepEqual(state.modeles, ['photo3d-test-vase.glb']);
   assert.equal(state.actions.length, 2);
+  assert.deepEqual(state.verification.map(item => item.ids), [['vase']]);
   assert.equal(state.suivant, 2);
   const next = await (await call('GET', `/__editor/import/${id}?depuis=1`)).json();
   assert.deepEqual(next.actions.map(item => item.action), ['Inventaire en cours']);
