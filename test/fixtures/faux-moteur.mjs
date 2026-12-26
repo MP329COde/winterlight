@@ -27,4 +27,5 @@ if (mode !== 'sans-scene') {
   ] }));
 }
 ecrire('signalement.json', JSON.stringify({ problemes: [] }));
+ecrire('verification.json', JSON.stringify({ version: 1, elements: [{ id: 'vase', nom: 'Vase', ids: ['vase'], raisons: ['reconnaissance peu sûre'], conseil: 'verifier' }] }));
 etat('Images de contrôle', 100, { fini: true, restant_s: 0 });
