@@ -1,0 +1,417 @@
+{
+  "format": 1,
+  "id": "emballage-des-cadeaux",
+  "base": "tree",
+  "label": {
+    "fr": "L’atelier d’emballage",
+    "en": "The wrapping workshop"
+  },
+  "camera": {
+    "position": [1.2, 2.7, 7.8],
+    "target": [0.2, 1.4, -1],
+    "fov": 40
+  },
+  "settings": {
+    "look": "cozy",
+    "exposure": 1.2,
+    "envIntensity": 1.15,
+    "contrast": 1.04,
+    "bloom": true,
+    "bloomStrength": 0.25,
+    "snowSize": 0.7,
+    "snowSpeed": 0.5
+  },
+  "elements": [
+    {
+      "id": "furniture-1",
+      "type": "furniture",
+      "position": [2.6, 0, 0.8],
+      "rotation": [0, -12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "diningtable",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": false
+      },
+      "name": "furniture-1"
+    },
+    {
+      "id": "present-1",
+      "type": "present",
+      "position": [2.1, 1.2, 0.9],
+      "rotation": [0, 15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "flat",
+        "paper": "kraft",
+        "bow": "twine",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-1"
+    },
+    {
+      "id": "present-2",
+      "type": "present",
+      "position": [3.2, 1.2, 0.6],
+      "rotation": [0, -10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "tall",
+        "paper": "foil",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 0.9,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-2"
+    },
+    {
+      "id": "tabletop-1",
+      "type": "tabletop",
+      "position": [2.7, 1.2, 1.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "letters",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-1"
+    },
+    {
+      "id": "furniture-2",
+      "type": "furniture",
+      "position": [2.2, 0, 2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stool",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "furniture-2"
+    },
+    {
+      "id": "furniture-3",
+      "type": "furniture",
+      "position": [-4, 0, -2.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "chest",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "furniture-3"
+    },
+    {
+      "id": "tabletop-2",
+      "type": "tabletop",
+      "position": [-4.3, 1.13, -2.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "candyjar",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-2"
+    },
+    {
+      "id": "tabletop-3",
+      "type": "tabletop",
+      "position": [-3.6, 1.13, -2.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pineconebowl",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "tabletop-3"
+    },
+    {
+      "id": "present-3",
+      "type": "present",
+      "position": [-2.6, 0, 0.6],
+      "rotation": [0, 20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stack",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-3"
+    },
+    {
+      "id": "present-4",
+      "type": "present",
+      "position": [-1.8, 0, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "round",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-4"
+    },
+    {
+      "id": "present-5",
+      "type": "present",
+      "position": [-0.8, 0, 2],
+      "rotation": [0, 25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cracker",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-5"
+    },
+    {
+      "id": "present-6",
+      "type": "present",
+      "position": [0.5, 0, 2.2],
+      "rotation": [0, -15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pouch",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-6"
+    },
+    {
+      "id": "present-7",
+      "type": "present",
+      "position": [1.3, 0, 1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "bottle",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-7"
+    },
+    {
+      "id": "present-8",
+      "type": "present",
+      "position": [-3.2, 0, 1.8],
+      "rotation": [0, 10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hexagon",
+        "paper": "gingham",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "present-8"
+    },
+    {
+      "id": "wreath-1",
+      "type": "wreath",
+      "position": [-4, 2.6, -2.55],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "berries",
+        "fullness": 1,
+        "frost": 0,
+        "decor": [],
+        "decorColors": [],
+        "ornaments": true,
+        "diameter": 0.9,
+        "bow": true,
+        "bowColor": "#a5141f",
+        "lights": true
+      },
+      "name": "wreath-1"
+    },
+    {
+      "id": "fixture-1",
+      "type": "fixture",
+      "position": [2.6, 3.9, 0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "industrial",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.5
+      },
+      "name": "fixture-1"
+    },
+    {
+      "id": "fixture-2",
+      "type": "fixture",
+      "position": [1.7, 1.2, 0.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "mushroom",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.1
+      },
+      "name": "fixture-2"
+    },
+    {
+      "id": "fixture-3",
+      "type": "fixture",
+      "position": [-3.9, 1.13, -1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "oillamp",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.1
+      },
+      "name": "fixture-3"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [-1.3, 4.8, 6.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffcf9a",
+        "intensity": 80,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-1"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [3.6, 2.6, 1.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb469",
+        "intensity": 9,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-2"
+    },
+    {
+      "id": "light-3",
+      "type": "light",
+      "position": [-3.8, 2.4, 0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#b9ccff",
+        "intensity": 5,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-3"
+    }
+  ]
+}

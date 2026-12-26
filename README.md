@@ -127,6 +127,10 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 
 Les seize décors sont des **interprétations procédurales en 3D** de seize images de référence (`fond_image/`) : bâtiments, toitures enneigées, fenêtres, garde-corps, mobilier, vaisselle, textiles et éclairages sont modélisés en volume. Aucune image n’est plaquée en fond, et aucune n’est incluse dans l’application.
 
+### Fonds de Noël composés en données
+
+31 fonds de Noël supplémentaires (`content/scenes/`), rendus en temps réel tant qu’aucune boucle n’est précalculée pour eux : La chapelle de minuit · Le marché aux chocolats chauds · Le départ du Père Noël · L’allée des sucres d’orge · Le village des igloos · La clairière des rennes lumineux · Le manoir illuminé · Le concert au kiosque · Le pont aux lanternes · Le chalet sous les aurores · La rue des boutiques de Noël · La crèche de la ferme · Le parc des bonshommes de neige · La fête foraine d’hiver · Le campement des lutins · Le jardin de cristal · Le matin de Noël · L’atelier d’emballage · La nuit des jouets · Le récital de Noël · Le goûter au pain d’épices · La veillée blanche · Les lettres au Père Noël · La nuit du réveillon · La verrière, matin de Noël · La verrière, nuit du réveillon · La verrière, au coin du poêle · La verrière face au lac gelé · La verrière, la grande tablée · La verrière, le grand sapin · Le chalet du lac gelé, réveillon.
+
 ## Installer l’application
 
 Les installateurs sont publiés dans [winterlight-releases](https://github.com/MP329COde/winterlight-releases/releases/latest) : `.dmg` (macOS universel), `-setup.exe` (Windows), `.AppImage`, `.deb` ou `.rpm` (Linux). La version légère télécharge les fonds à la demande ; les fichiers `-complet` embarquent tous les fonds de base et fonctionnent sans connexion.
