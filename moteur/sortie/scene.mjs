@@ -159,6 +159,19 @@ export function foyerDans({ size, hauteur }, flamme, m) {
   if (!flamme) return null; // Une flamme de taille 1 se voit large de 0,70 m et haute de 0,75 m ; sa forme est fixe : la taille retenue partage l'écart entre les deux.
   const s = borne(Math.sqrt(flamme.l * m / .7 * (flamme.h * m / .75)), .3, 1.5); return s > .8 * size ? null : { size: s, y: r3(.68 * (size * hauteur - s)) };
 }
+// Une guirlande qui court de tout près jusqu'au loin est presque toujours un support mal deviné : ses ampoules passeraient
+// devant l'objectif. Chaque point est alors mis à la distance médiane sur son rayon : même dessin sur la photo, sans la fuite.
+export function aDistance(points, oeil) {
+  const d = points.map(p => Math.hypot(...p.map((v, k) => v - oeil[k]))), tri = [...d].sort((a, b) => a - b), mi = tri[d.length >> 1];
+  return tri.at(-1) > 10 && tri.at(-1) > 4 * tri[0] ? points.map((p, i) => p.map((v, k) => oeil[k] + (v - oeil[k]) * mi / d[i])) : points;
+}
+// Des rondins bombent vers la pièce : le mur recule d'autant, sinon leur ventre cacherait les poutres et les cheminées qui le longent.
+export function reculer(points, oeil, d) {
+  const n = [0, 0, 0]; points.forEach((a, i) => { const b = points[(i + 1) % points.length]; for (let k = 0; k < 3; k++) { const u = (k + 1) % 3, v = (k + 2) % 3; n[k] += (a[u] - b[u]) * (a[v] + b[v]); } });
+  const long = Math.hypot(...n); if (!long) return points;
+  const sens = n.reduce((s, v, k) => s + v * (oeil[k] - points[0][k]), 0) < 0 ? -1 : 1;
+  return points.map(p => p.map((v, k) => v - n[k] / long * sens * d));
+}
 // L'application refuse un tracé qui s'écarte de plus de 80 m : un fil projeté très loin est rapproché le long du regard, sans bouger sur l'image.
 export function ramener(points, oeil, portee = 60) {
   const loin = Math.max(...points.map(p => Math.hypot(...p.map((v, k) => v - oeil[k]))));
@@ -227,7 +240,7 @@ export function versScene(resultat, { id, titre, camera, lieu, inventaire = null
     if (bois) { const vif = photo && inventaire?.masques[o.id] ? eclat(photo, inventaire.masques[o.id])?.couleur : null, parquet = o.type === 'sol' && !neige, brute = vif ? teinteBois(o.pieces[0].couleur, vif, neige) : null, c = brute ? calmer(blanc(brute), parquet ? .72 : .62).map(v => o.type === 'plafond' && !neige ? Math.min(250, v * REBOND) : v) : couleur; // un parquet brille : sa part claire est un reflet
       const loin = Math.hypot(...[0, 1, 2].map(k => pts.reduce((s, p) => s + p[k], 0) / pts.length + b0.position[k] - (k === 1 ? m : 0)));
       // Au loin, un joint est plus fin qu'un pixel et ne montre que la tranche des lames, qu'une lampe voisine éclaire de face : des points clairs. Les lames s'y touchent ; leur teinte les distingue.
-      const options = { jeu: loin > 8 || o.carte && !o.carte.pas ? 0 : .006, vers: plancher ? [0, 1e3, 0] : oeil, sens: sensDe(o, b0), trous: P.holes ?? [], ...(o.carte?.pas ? { pas: o.carte.pas } : {}), ...(o.avis?.profil === 'rondins' && b0.type === 'wall' ? { profil: 'rond', jeu: 0, pas: Math.max(.24, o.carte?.pas ?? 0), bombe: neige ? .03 : .12 } /* dehors, les vitres sont posées à 6 cm du mur et non percées dedans */ : {}) }, l = lames(pts, options); pieces = o.carte?.matiere === 'bois' ? [texturer(o, c, pts, l.flat(), options)].filter(p => p.triangles.length) : l.map((triangles, i) => ({ couleur: c.map(v => Math.min(250, v * [1, 1.09, .9][i])), rugosite: .72, triangles })).filter(p => p.triangles.length); delete P.texture; delete P.textureRepeat; // De loin, un joint de 6 mm est plus fin qu'un pixel : très sombre, il scintillerait en pointillés. Son contraste baisse avec la distance.
+      const options = { jeu: loin > 8 || o.carte && !o.carte.pas ? 0 : .006, vers: plancher ? [0, 1e3, 0] : oeil, sens: sensDe(o, b0), trous: P.holes ?? [], ...(o.carte?.pas ? { pas: o.carte.pas } : {}), ...(o.avis?.profil === 'rondins' && b0.type === 'wall' ? { profil: 'rond', jeu: 0, pas: Math.max(.24, o.carte?.pas ?? 0), bombe: neige ? .03 : .12 } /* dehors, les vitres sont posées à 6 cm du mur et non percées dedans */ : {}) }, face = options.profil === 'rond' && !neige ? reculer(pts, oeil, options.bombe) : pts, l = lames(face, options); pieces = o.carte?.matiere === 'bois' ? [texturer(o, c, face, l.flat(), options)].filter(p => p.triangles.length) : l.map((triangles, i) => ({ couleur: c.map(v => Math.min(250, v * [1, 1.09, .9][i])), rugosite: .72, triangles })).filter(p => p.triangles.length); delete P.texture; delete P.textureRepeat; // De loin, un joint de 6 mm est plus fin qu'un pixel : très sombre, il scintillerait en pointillés. Son contraste baisse avec la distance.
       const joint = .45 + .37 * Math.max(0, Math.min(1, (loin - 4) / 8)); P.color = hex(c.map(v => v * joint)); if (P.sideColor) P.sideColor = hex(c.map(v => v * .8)); }
     else if (o.carte && b0.type !== 'roof') { const options = { jeu: 0, epaisseur: .004, vers: plancher || o.type === 'tapis' ? [0, 1e3, 0] : oeil, sens: b0.type === 'wall' ? 'pente' : [0, 0, 1], trous: P.holes ?? [] }; pieces = [texturer(o, couleur, pts, lames(pts, options).flat(), options)].filter(p => p.triangles.length); delete P.texture; delete P.textureRepeat; }
     else pieces = [{ couleur, rugosite: .45, metal: .3, triangles: nervures(pts) }].filter(p => p.triangles.length);
@@ -284,7 +297,7 @@ export function versScene(resultat, { id, titre, camera, lieu, inventaire = null
       elements.push({ ...base, type: 'model', model: chemin, position: c.o, rotation: [0, 0, 0] }); continue;
     }
     if (o.ligne && (o.type === 'garde-corps' || o.type === 'escalier' || o.type.startsWith('guirlande'))) {
-      const l = o.ligne, trace = ramener(l.points.map(p => p.map(x => x * m)), [0, m, 0]), c = centrer(trace), pts = c.rel(trace);
+      const l = o.ligne, brut = l.points.map(p => p.map(x => x * m)), trace = ramener(o.type.startsWith('guirlande') ? aDistance(brut, [0, m, 0]) : brut, [0, m, 0]), c = centrer(trace), pts = c.rel(trace);
       // Le garde-corps de l'application n'a pas de verre, et ajoute des barreaux aux grands panneaux : celui-ci est dessiné d'après la photo.
       if (o.type === 'garde-corps' && l.verre) { // Un poteau fin déborde sur le fond clair : sa vraie teinte est la part sombre de son masque.
         const t = photo ? (l.montants ?? []).map(i => inventaire.masques[i] && nuances(photo, inventaire.masques[i])?.sombre).filter(Boolean) : [], montant = t.length ? blanc([0, 1, 2].map(k => t.map(c => c[k]).sort((a, b) => a - b)[t.length >> 1])) : couleur, chemin = `content/models/${dossier}-${cle}.glb`;

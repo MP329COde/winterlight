@@ -17,7 +17,7 @@ export const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const engine = join(projectRoot, 'moteur/cli.mjs');
 const ID = /^[a-z0-9-]{1,40}$/;
-const FILE = /^(scene\.json|[a-z0-9][a-z0-9._-]{0,120}\.glb)$/i;
+const FILE = /^(scene\.json|[a-z0-9][a-z0-9._-]{0,120}\.glb|preuve-[a-z0-9-]{1,60}\.jpg)$/i;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 const failure = (status, message) => Object.assign(new Error(message), { status });
@@ -46,6 +46,8 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
   async function start(req, res, url, { readBody, send }) {
     const ia = url.searchParams.get('ia') ?? 'non';
     if (!['oui', 'non'].includes(ia)) throw failure(400, 'Choix de l’assistant invalide (ia=oui ou ia=non).');
+    const valider = url.searchParams.get('valider') ?? 'oui';
+    if (!['oui', 'non'].includes(valider)) throw failure(400, 'Choix de validation invalide (valider=oui ou valider=non).');
     if (!command && !existsSync(engine)) throw failure(501, 'Le moteur de reconstruction est absent de cette installation (moteur/cli.mjs).');
     if (active) throw failure(409, 'Une photo est déjà en cours de calcul. Attendez sa fin ou annulez-la.');
     if (Number(req.headers['content-length']) > MAX_PHOTO_BYTES) throw failure(413, 'Photo trop lourde (40 Mo au plus).');
@@ -58,8 +60,8 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       const photo = join(folder, 'photo', `${photoName(url.searchParams.get('name'))}${extension}`);
       await mkdir(dirname(photo), { recursive: true });
       await writeFile(photo, bytes);
-      const [program, ...args] = command?.({ photo, folder, ia })
-        ?? [process.execPath, engine, photo, '--mode', 'approfondi', '--ia', ia, '--sortie', folder];
+      const [program, ...args] = command?.({ photo, folder, ia, valider })
+        ?? [process.execPath, engine, photo, '--mode', 'approfondi', '--ia', ia, '--valider', valider, '--sortie', folder];
       const child = spawn(program, args, { cwd: projectRoot, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FORCE_COLOR: '0' } });
       const job = { id, folder, child, stderr: '', failed: null, cancelled: false };
       child.stderr.on('data', chunk => { job.stderr = (job.stderr + chunk).slice(-4000); });
@@ -94,12 +96,13 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
     // Résultat écrit : un nouveau calcul est possible même si le processus tarde à sortir.
     if (saved?.fini && active === job) active = null;
     let erreur = saved?.erreur ?? (saved?.fini || alive ? null : reason(job));
-    let modeles = [], problemes = [];
+    let modeles = [], problemes = [], verification = [];
     if (fini && !erreur) {
       if (!existsSync(join(folder, 'scene.json'))) {
         erreur = 'Aucune scène n’a pu être construite à partir de cette photo (détoureur non installé, ou lieu non reconnu).';
       } else modeles = (await readdir(folder)).filter(name => /\.glb$/i.test(name) && FILE.test(name)).sort();
       problemes = (await readJson(join(folder, 'signalement.json')))?.problemes ?? [];
+      verification = (await readJson(join(folder, 'verification.json')))?.elements ?? [];
     }
     let journal = '';
     try { journal = await readFile(join(folder, 'actions.jsonl'), 'utf8'); } catch { /* pas encore de journal */ }
@@ -108,7 +111,7 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       .map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
     return {
       id, etape: saved?.etape ?? null, pourcent: saved?.pourcent ?? 0, restant_s: fini ? null : saved?.restant_s ?? null,
-      fini, erreur, modeles, problemes, actions, suivant: lines.length
+      fini, erreur, modeles, problemes, verification, actions, suivant: lines.length
     };
   }
 
@@ -130,7 +133,7 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       const path = join(folder, name);
       if (!existsSync(path)) throw failure(404, 'Fichier introuvable.');
       res.statusCode = 200;
-      res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json; charset=utf-8' : 'model/gltf-binary');
+      res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json; charset=utf-8' : name.endsWith('.jpg') ? 'image/jpeg' : 'model/gltf-binary');
       res.setHeader('Cache-Control', 'no-store');
       createReadStream(path).pipe(res);
       return true;

@@ -42,6 +42,8 @@ export function chevron({ masque, vue, haut, etendue, metre = .55 }) {
   };
   const A = bout(axe.a), B = bout(axe.b); if (!A || !B) return null;
   const dir = unite(moins(B.p, A.p));
+  // À plat (moins de 15°), c'est une poutre ordinaire : la boîte posée sous le plafond la rend mieux, et les lames ne la couvrent pas.
+  if (Math.abs(dir[1]) < .26) return null;
   const coins = ({ p, large }) => { const e = unite(croix(dir, moins(p, [0, 1, 0]))), f = unite(croix(dir, e)), d = large / 2; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => p.map((v, k) => v + d * (i * e[k] + j * f[k]))); };
   const s = [...coins(A), ...coins(B)], centre = [0, 1, 2].map(k => s.reduce((n, p) => n + p[k], 0) / 8);
   const triangles = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].flatMap(f => [[f[0], f[1], f[2]], [f[0], f[2], f[3]]]).map(f => {
