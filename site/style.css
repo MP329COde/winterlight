@@ -441,3 +441,19 @@ h1, h2 { text-wrap: balance; }
 #theme-toggle[data-choice="light"] .sun, #theme-toggle[data-choice="dark"] .moon, #theme-toggle[data-choice="auto"] .auto { display: block; }
 @media (max-width: 600px) { .top-actions select { max-width: 92px; padding-left: 9px; } }
 html { transition: background-color .25s var(--ease); }
+
+/* En-tête sur téléphone : le bouton du menu reste à l'écran. */
+@media (max-width: 480px) {
+  .top { gap: 8px; padding-inline: 12px; }
+  .top .brand { font-size: 21px; gap: 6px; }
+  .top-actions { gap: 6px; }
+  .top-actions #snow-toggle, .top-actions [data-download] { display: none; }
+}
+/* Écrans peu hauts (télévision, téléphone en paysage) : les boutons d'accueil restent visibles sans défiler. */
+@media (max-height: 620px) and (min-width: 601px) {
+  .hero h1 { font-size: clamp(30px, 8vh, 48px); }
+  .hero .lede { margin-top: 10px; font-size: 15px; }
+  .hero .eyebrow { margin-bottom: 8px; }
+  .hero-text { padding-bottom: 20px; }
+  .hero .hero-text > * + * { margin-top: 12px; }
+}

@@ -2,6 +2,7 @@ import './compat.js';
 import './tv-mode.css';
 import './mobile.css';
 import './packs.css';
+import './responsive.css';
 const params = new URLSearchParams(location.search);
 const start = () => {
   if (params.has('wallpaper') || params.has('screensaver')) import('./wallpaper.js');
