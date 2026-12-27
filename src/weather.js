@@ -17,17 +17,23 @@ export const WEATHER_RANGES = {
   cloudDrift: range(-6, 6, 1),       // vitesse de déplacement, négative = vers la gauche
   cloudLoop: range(0, 600, 0),       // durée de la boucle des nuages en secondes, 0 = sans fin
   cloudBand: range(0, 1, 0),         // largeur du couloir de passage, 0 = tout le ciel
-  cloudPath1: range(0, 1, .5), cloudPath2: range(0, 1, .5), cloudPath3: range(0, 1, .5), cloudPath4: range(0, 1, .5)
+  cloudPath1: range(0, 1, .5), cloudPath2: range(0, 1, .5), cloudPath3: range(0, 1, .5), cloudPath4: range(0, 1, .5),
+  snowSway: range(0, 3, 1),          // balancement des flocons
+  rainAmount: range(0, 2, 0),        // pluie, 0 = aucune
+  lightning: range(0, 1, 0)          // fréquence des éclairs, 0 = aucun
 };
 export const WEATHER_FLAGS = { cloudsEverywhere: false, weatherLoop: true };
+// Teinte des flocons : multiplie la couleur du modèle de neige.
+export const SNOW_COLORS = { white: '#ffffff', blue: '#cfe0ff', gold: '#ffe2a8', pink: '#ffd3e4' };
+export const WEATHER_CHOICES = { snowColor: Object.keys(SNOW_COLORS) };
 
 export const WEATHER_DEFAULTS = Object.freeze({
   ...Object.fromEntries(Object.entries(WEATHER_RANGES).map(([key, rule]) => [key, rule.value])),
-  ...WEATHER_FLAGS, weatherProgram: Object.freeze([])
+  ...WEATHER_FLAGS, snowColor: 'white', weatherProgram: Object.freeze([])
 });
 
 // Ce qu'une étape du programme peut faire varier.
-export const PROGRAM_KEYS = ['snowAmount', 'wind', 'snowSpeed', 'cloudCover', 'cloudDrift', 'snowfallEdges', 'fogDensity'];
+export const PROGRAM_KEYS = ['snowAmount', 'wind', 'snowSpeed', 'cloudCover', 'cloudDrift', 'snowfallEdges', 'fogDensity', 'rainAmount', 'lightning'];
 const PROGRAM_BOUNDS = { wind: [-1, 1], snowSpeed: [0, 2], fogDensity: [0, .08] };
 export const PROGRAM_MAX_STEPS = 24;
 

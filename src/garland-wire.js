@@ -1,6 +1,6 @@
 // Fil d'une guirlande passant point par point, et rythmes de clignotement. Sans rendu : testable seul.
 export const MAX_POINTS = 64;
-export const BLINKS = ['scene', 'steady', 'blink', 'alternate', 'chase', 'wave', 'jump', 'sparkle', 'breathe'];
+export const BLINKS = ['scene', 'steady', 'blink', 'alternate', 'chase', 'wave', 'jump', 'sparkle', 'breathe', 'flicker', 'comet', 'ripple'];
 export const SEGMENT_SHAPES = ['swag', 'straight', 'arc', 'wave', 'zigzag', 'spiral', 'scallop', 'icicles', 'curtain'];
 export const SEGMENT_COLORS = ['warm', 'multicolor', 'cold', 'candy', 'custom'];
 export const BULB_SHAPES = ['mini', 'globe', 'star', 'icicle', 'retro', 'candle', 'pearl', 'snowflake', 'heart', 'lantern', 'bell', 'pinecone'];
@@ -65,6 +65,12 @@ export function blinkLevel(mode, time, index, speed = 1) {
   if (mode === 'jump') return Math.floor(index / 5) % 6 === [0, 3, 1, 4, 2, 5][((Math.floor(t * 2.6) % 6) + 6) % 6] ? 1.4 : .1;
   if (mode === 'sparkle') { const beat = Math.floor(t * 5 + hash(index)), v = hash(index * 3.1 + beat * 7.7); return v > .82 ? 1.4 : .3 + .25 * v; }
   if (mode === 'breathe') return .3 + .85 * (.5 - .5 * Math.cos(t * 1.6)) ** 1.5;
+  // « flicker » : flamme de bougie, chaque ampoule tremble à sa façon.
+  if (mode === 'flicker') return .85 + .22 * Math.sin(t * 11 + index * 2.4) * Math.sin(t * 6.3 + index * 5.1) + .08 * Math.sin(t * 23 + index);
+  // « comet » : une tête brillante et sa traîne parcourent la guirlande.
+  if (mode === 'comet') { const behind = (((t * 14 - index) % 30) + 30) % 30; return .1 + 1.3 * Math.exp(-behind / 4); }
+  // « ripple » : ondes qui partent du début de la guirlande, de plus en plus serrées.
+  if (mode === 'ripple') return .15 + 1.15 * Math.max(0, Math.sin(Math.sqrt(index + 1) * 2.2 - t * 4)) ** 3;
   return 1;
 }
 const hash = n => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };

@@ -19,7 +19,7 @@ export const VALUE_LABELS = {
   parcel: 'Paquet', hatbox: 'Boîte ronde', pouch: 'Sac en feutre', point: 'Ponctuelle', spot: 'Projecteur',
   box: 'Cube', sphere: 'Sphère', cylinder: 'Cylindre', cone: 'Cône', plane: 'Panneau', torus: 'Anneau',
   none: 'Aucune', planks: 'Parquet', stone: 'Pierre', plaster: 'Enduit', bark: 'Écorce', snow: 'Neige', fabric: 'Tissu',
-  wool: 'Laine', paper: 'Papier cadeau', wicker: 'Osier', night: 'Nuit', blueHour: 'Heure bleue', dusk: 'Crépuscule', dawn: 'Aube', day: 'Plein jour',
+  wool: 'Laine', paper: 'Papier cadeau', wicker: 'Osier', knit: 'Tricot', curlywool: 'Laine bouclée', felt: 'Feutre', plaid: 'Écossais', velour: 'Velours', leather: 'Cuir', veinedstone: 'Marbre', night: 'Nuit', blueHour: 'Heure bleue', dusk: 'Crépuscule', dawn: 'Aube', day: 'Plein jour',
   steady: 'Fixe', twinkle: 'Scintillement', breathe: 'Respiration', chase: 'Chenillard', fireplace: 'Cheminée',
   forest: 'Forêt', tree: 'Sapin', cabin: 'Chalet', empty: 'Studio vide', natural: 'Naturel', cinematic: 'Cinéma',
   cozy: 'Cosy', frost: 'Givre', vintage: 'Vintage'

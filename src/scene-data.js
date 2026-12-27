@@ -25,7 +25,12 @@ export const BASE_LABELS = {
   night: 'Nuit d’hiver en extérieur', cabin: 'Chalet', empty: 'Studio vide'
 };
 export const MODEL_EXTENSIONS = ['.glb', '.gltf'];
-export const TEXTURES = ['none', 'planks', 'stone', 'plaster', 'bark', 'snow', 'fabric', 'wool', 'paper', 'wicker'];
+export const TEXTURES = ['none', 'planks', 'stone', 'plaster', 'bark', 'snow', 'fabric', 'wool', 'paper', 'wicker', 'knit', 'curlywool', 'felt', 'plaid', 'velour', 'leather', 'veinedstone', 'frost'];
+export const TEXTURE_LABELS = {
+  planks: 'Planches', stone: 'Pierre', plaster: 'Plâtre', bark: 'Écorce', snow: 'Neige', fabric: 'Tissu', wool: 'Tapis de laine',
+  paper: 'Papier', wicker: 'Osier', knit: 'Tricot', curlywool: 'Laine bouclée', felt: 'Feutre', plaid: 'Écossais',
+  velour: 'Velours', leather: 'Cuir', veinedstone: 'Marbre', frost: 'Givre'
+};
 
 export class SceneDataError extends Error {
   constructor(errors) {
@@ -392,7 +397,7 @@ Object.assign(ELEMENT_TYPES, {
     wire: [choice(...WIRE_STYLES), 'single', 'Fil', 'Simple, torsadé, corde ou invisible.'],
     wireColor: [color, '#1c2a1e', 'Couleur du fil', 'Teinte du câble et des douilles.'],
     wireWidth: [num(.4, 3, .05), 1, 'Épaisseur du fil', 'Grosseur du câble.']
-  }, { warm: 'Blanc chaud', multicolor: 'Multicolore', cold: 'Blanc froid', candy: 'Rouge et blanc', custom: 'Couleur libre', scene: 'Comme la scène', blink: 'Tout clignote', alternate: 'Une sur deux', chase: 'Chenillard', wave: 'Vague', steady: 'Toujours allumée', jump: 'Lumière qui saute', sparkle: 'Scintillement', breathe: 'Respiration', mini: 'Mini', globe: 'Globe', star: 'Étoile', icicle: 'Glaçon', retro: 'Rétro', ...GARLAND_LABELS }),
+  }, { warm: 'Blanc chaud', multicolor: 'Multicolore', cold: 'Blanc froid', candy: 'Rouge et blanc', custom: 'Couleur libre', scene: 'Comme la scène', blink: 'Tout clignote', alternate: 'Une sur deux', chase: 'Chenillard', wave: 'Vague', steady: 'Toujours allumée', jump: 'Lumière qui saute', sparkle: 'Scintillement', breathe: 'Respiration', flicker: 'Flamme vacillante', comet: 'Comète', ripple: 'Ondes', mini: 'Mini', globe: 'Globe', star: 'Étoile', icicle: 'Glaçon', retro: 'Rétro', ...GARLAND_LABELS }),
   lightdecor: festive('Décor lumineux', 'outdoor', 'Décors illuminés : sapins, renne, ange, flocon, rideaux, lanternes, balises et plus.', {
     item: [choice('conetree', 'polytree', 'bush', 'curtain', 'iciclelights', 'wiredeer', 'snowflake', 'wireangel', 'comet', 'globes', 'paperlanterns', 'luminaries', 'stakes', 'candles', 'fireflies', 'moon', 'lightgifts'), 'conetree', 'Modèle', 'Objet affiché.'],
     colors: [choice('warm', 'cold', 'gold', 'multicolor', 'candy', 'ice'), 'warm', 'Couleurs', 'Teinte des ampoules.'],

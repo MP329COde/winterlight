@@ -83,6 +83,9 @@ export const surfaceProfiles = {
   snow: { macro: .08, micro: .25, frequency: 22, antiTile: true },
   fabric: { macro: .05, micro: .06, frequency: 40 },
   wool: { macro: .07, micro: .08, frequency: 30 },
+  knit: { macro: .05, micro: .06, frequency: 34 }, curlywool: { macro: .08, micro: .1, frequency: 30 },
+  felt: { macro: .06, micro: .08, frequency: 36 }, velour: { macro: .08, micro: .04, frequency: 40 },
+  leather: { macro: .1, micro: .08, frequency: 24 }, veinedstone: { macro: .08, micro: .03, frequency: 16 },
   wicker: { macro: .08, micro: .08, frequency: 20 },
   paper: { macro: .03, micro: .04, frequency: 30 },
   wallpaper: { macro: .06, micro: .05, frequency: 26 }

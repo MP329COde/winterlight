@@ -1,0 +1,28 @@
+Pluie et orage|Rain and storm|Lluvia y tormenta|Regen und Gewitter|Pioggia e temporale|Chuva e tempestade|雨与雷暴|雨と雷雨
+Pluie|Rain|Lluvia|Regen|Pioggia|Chuva|雨|雨
+Pluie (×)|Rain (×)|Lluvia (×)|Regen (×)|Pioggia (×)|Chuva (×)|雨（×）|雨（×）
+Éclairs|Lightning|Relámpagos|Blitze|Lampi|Relâmpagos|闪电|稲妻
+Éclairs (extérieurs)|Lightning (outdoors)|Relámpagos (exteriores)|Blitze (außen)|Lampi (esterni)|Relâmpagos (exteriores)|闪电（户外）|稲妻（屋外）
+Fréquence des éclairs (0 : aucun).|Lightning frequency (0: none).|Frecuencia de los relámpagos (0: ninguno).|Häufigkeit der Blitze (0: keine).|Frequenza dei lampi (0: nessuno).|Frequência dos relâmpagos (0: nenhum).|闪电频率（0：无）。|稲妻の頻度（0：なし）。
+Aucun|None|Ninguno|Keine|Nessuno|Nenhum|无|なし
+Exemple : un orage|Example: a thunderstorm|Ejemplo: una tormenta|Beispiel: ein Gewitter|Esempio: un temporale|Exemplo: uma trovoada|示例：一场雷雨|例：雷雨
+Balancement des flocons|Flake sway|Balanceo de los copos|Schaukeln der Flocken|Oscillazione dei fiocchi|Balanço dos flocos|雪花摆动|雪の揺れ
+Couleur des flocons|Flake colour|Color de los copos|Farbe der Flocken|Colore dei fiocchi|Cor dos flocos|雪花颜色|雪の色
+Quantité de flocons|Amount of snow|Cantidad de copos|Flockenmenge|Quantità di fiocchi|Quantidade de flocos|雪花数量|雪の量
+Couche permanente au sol|Permanent snow cover|Capa permanente en el suelo|Dauerhafte Schneedecke|Strato permanente al suolo|Camada permanente no chão|地面常驻积雪|地面の根雪
+Couverture du ciel|Cloud cover|Cobertura del cielo|Bewölkung|Copertura del cielo|Cobertura do céu|云量|雲の量
+Vitesse des nuages|Cloud speed|Velocidad de las nubes|Wolkengeschwindigkeit|Velocità delle nuvole|Velocidade das nuvens|云的速度|雲の速さ
+Blanc|White|Blanco|Weiß|Bianco|Branco|白色|白
+Bleuté|Bluish|Azulado|Bläulich|Azzurrato|Azulado|淡蓝|青み
+Doré|Golden|Dorado|Golden|Dorato|Dourado|金色|金色
+Rosé|Pinkish|Rosado|Rosa|Rosato|Rosado|淡粉|ピンク
+Modèle de guirlande|Garland style|Modelo de guirnalda|Girlandenmodell|Modello di ghirlanda|Modelo de grinalda|彩灯串样式|ガーランドの種類
+Change toute l’apparence des guirlandes tendues, sans toucher à leur tracé.|Changes the whole look of hanging garlands without moving them.|Cambia todo el aspecto de las guirnaldas colgadas sin mover su trazado.|Ändert das gesamte Aussehen der gespannten Girlanden, ohne ihren Verlauf zu ändern.|Cambia tutto l’aspetto delle ghirlande tese senza spostarne il percorso.|Muda todo o aspeto das grinaldas suspensas sem alterar o traçado.|改变悬挂彩灯串的整体外观，走向保持不变。|吊りガーランドの見た目を一括で変えます。配置はそのままです。
+Couleurs des guirlandes tendues|Hanging garland colours|Colores de las guirnaldas colgadas|Farben der gespannten Girlanden|Colori delle ghirlande tese|Cores das grinaldas suspensas|悬挂彩灯串颜色|吊りガーランドの色
+Clignotement des guirlandes|Garland blinking|Parpadeo de las guirnaldas|Blinken der Girlanden|Lampeggio delle ghirlande|Piscar das grinaldas|彩灯串闪烁方式|ガーランドの点滅
+Intensité des ampoules|Bulb brightness|Intensidad de las bombillas|Helligkeit der Lämpchen|Intensità delle lampadine|Intensidade das lâmpadas|灯泡亮度|電球の明るさ
+Vitesse du clignotement|Blink speed|Velocidad del parpadeo|Blinkgeschwindigkeit|Velocità del lampeggio|Velocidade do piscar|闪烁速度|点滅の速さ
+Nombre d’ampoules|Number of bulbs|Número de bombillas|Anzahl der Lämpchen|Numero di lampadine|Número de lâmpadas|灯泡数量|電球の数
+Flamme vacillante|Flickering flame|Llama vacilante|Flackernde Flamme|Fiamma tremolante|Chama tremeluzente|摇曳烛光|ゆらめく炎
+Comète|Comet|Cometa|Komet|Cometa|Cometa|彗星|彗星
+Ondes|Ripples|Ondas|Wellen|Onde|Ondas|波纹|波紋
