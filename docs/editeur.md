@@ -84,6 +84,26 @@ Dans les deux ateliers : « Avant / après » affiche la version de référence 
 
 Le bouton **Assistant** (Ctrl+J) ouvre une discussion avec une IA (locale ou par API) qui travaille dans la scène : voir [assistant-ia.md](assistant-ia.md), qui couvre aussi le serveur MCP et Blender.
 
+## Importer une photo (développement)
+
+Le bouton **Importer une photo** reconstruit une scène 3D à partir d'une image JPEG ou PNG de 40 Mo au plus. Le calcul est fait par le [moteur](../moteur/README.md). Il peut durer plusieurs minutes et faire chauffer la machine. Fermer la boîte l'annule. Il n'existe que dans l'éditeur lancé par `npm run editor` : le bouton est absent de l'application de bureau.
+
+| Réglage | Effet |
+|---|---|
+| Sans IA | Tout est calculé sur la machine. |
+| Avec l'assistant IA | La photo est envoyée au fournisseur réglé dans l'assistant ; un modèle local la garde sur la machine. |
+| Me demander avant de corriger une erreur | Coché d'office. L'assistant vérifie le résultat, le moteur recalcule la zone signalée, et les cas douteux sont posés en questions à la fin, preuve à l'appui. |
+
+### Signaler un défaut
+
+Sur une scène importée depuis cet appareil, **Signaler un défaut** ouvre la photo et la reconstruction côte à côte. Entourez le défaut sur l'une des deux : la sélection s'accroche aux objets visés. **Analyser** donne l'avis de l'assistant, s'il est demandé, puis propose trois corrections :
+
+- chercher de nouveau un objet manquant dans la zone ;
+- retirer les objets sélectionnés ;
+- changer leur matière.
+
+Rien ne change avant **Corriger**, et « Annuler » rétablit la scène. Retirer est immédiat ; chercher et changer de matière relancent le moteur, ce qui prend quelques minutes. Une recherche peut ne pas retrouver l'objet.
+
 ## Créer un nouveau fond
 
 Bouton « + Nouveau fond », ou en ligne de commande :

@@ -1,6 +1,9 @@
 // De l'inventaire à la scène : l'enveloppe, puis chaque objet posé sur ce qui le porte, puis l'échelle en mètres.
+import { charpenteOuverte } from './charpente.mjs';
+import { formeLit, garnirLit, poserLit } from './lit.mjs';
 import { aCoteDuSiege, dansPlateau, surComptoir, surMeuble, vuDenHaut } from './comptoir.mjs';
 import { fermerCoins } from './coins.mjs';
+import { trierLaBaie } from './baie-vue.mjs';
 import { auvent, auventPorche, marchesAuMur } from './auvent.mjs';
 import { dossiers, autresDossiers, estDossier, piecesDossier, garnir } from './garnir.mjs';
 import { empiler } from './colonne.mjs';
@@ -24,7 +27,7 @@ import { assiseVue, ORIENTES, affiner, angleDe, centre, deuxAiles, orienter, pro
 import { cacheDeduit } from './cache-deduit.mjs';
 import { devantVus } from './devant-vus.mjs';
 import { contreLeMur, devantLesCaches } from './contre-mur.mjs';
-import { distanceSignee, hautButte, hauteurNeige, nappe, surSolPlat } from './neige.mjs';
+import { distanceSignee, hautButte, hauteurNeige, nappe, surSolPlat, butteHabitee } from './neige.mjs';
 import { montagnes } from './montagnes.mjs';
 import { alleeNeige, cheminDegage, reliefNeige } from './relief.mjs';
 import { neigeSurGlace, neigeSurPlan } from './banquise.mjs';
@@ -35,9 +38,13 @@ import { dresser } from './dresser.mjs';
 import { flammesSur, pierreAuSol, paysage, polygoneAuSol, rivage, terreFerme, vasqueAuSol, arrierePlan } from './dehors.mjs';
 import { couche } from './interieur.mjs';
 import { poserSurPlancher, retenirAuGardeCorps } from './retenir.mjs';
+import { joindrePlancher } from './joindre-plancher.mjs';
 import { jointif, prolongerPorche, suiteDuGardeCorps } from './porche.mjs';
+import { clotureSurPoteaux } from './cloture.mjs';
+import { facadesEnPignon } from './pignon-facade.mjs';
 import { cloturesSansGarde, montantDeBalcon, barre, borde, coupes, escalier, gardeCorps, guirlande, limonDe, perron, piedDeMur, planDe, rampeIntegree, surMarche } from './lineaires.mjs';
 import { exterieur3d, pan, percerPlan } from './exterieur.mjs';
+import { abriterDeLaNeige, batirVerriere } from './verriere.mjs';
 import { derriereVitres } from './derriere.mjs';
 import { panDePierre, plancherDeMezzanine } from './etage.mjs';
 import { relierGardes, rangerSurMezzanine } from './mezzanine-meubles.mjs';
@@ -112,7 +119,11 @@ export function boisProfond(s, { inventaire, largeur: W, hauteur: H, fabriques =
 export function construire({ camera, largeur: W, hauteur: H, inventaire, profondeur, segments = [], lieu = 'dedans', photo = null, fabriques = {}, avance = () => {}, rapide = false }) {
   inventaire = assainir(inventaire);
   const nuage = creerNuage({ camera, largeur: W, hauteur: H, inventaire, profondeur, lieu }), { vue } = nuage, cache = occultations(inventaire, W, H);
-  const interieur = lieu === 'dedans', piece = interieur ? construirePiece({ nuage, inventaire, largeur: W, hauteur: H }) : { plafonds: [], murs: [] }, env = interieur ? enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, cache, segments, photo }) : exterieur3d({ nuage, inventaire, largeur: W, hauteur: H, segments, photo }), niveaux = env.niveaux ?? new Map(), objets = env.objets, faits = new Map(objets.map(o => [o.id, o]));
+  const interieur = lieu === 'dedans', piece = interieur ? construirePiece({ nuage, inventaire, largeur: W, hauteur: H }) : { plafonds: [], murs: [] };
+  trierLaBaie({ inventaire, nuage, baie: piece.murs.find(m => m.baie) ?? null, photo }); // avant de bâtir : ce qui est dehors change de nom
+  const env = interieur ? enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, cache, segments, photo }) : exterieur3d({ nuage, inventaire, largeur: W, hauteur: H, segments, photo }), niveaux = env.niveaux ?? new Map(), objets = env.objets, faits = new Map(objets.map(o => [o.id, o]));
+  // Une véranda n'a pas de façade : sa charpente vitrée se bâtit montant par montant.
+  if (!interieur) for (const o of batirVerriere({ nuage, inventaire, objets, W, H })) { objets.push(o); faits.set(o.id, o); }
   const conduits = inventaire.elements.filter(e => e.type === 'conduit');
   for (const o of objets.filter(o => o.type === 'poteau')) if (conduits.some(c => commun(inventaire.masques[o.id], inventaire.masques[c.id]) > aire(inventaire.masques[o.id]) * .5)) { objets.splice(objets.indexOf(o), 1); faits.delete(o.id); }
   const par = new Map(inventaire.elements.map(e => [e.id, e])), aFaire = inventaire.elements.filter(e => !faits.has(e.id) && TAILLES[e.type] && (!e.vu_par_vitre || !interieur && MOBILIER_VITRE.has(e.famille)) && (interieur || !PLANTES.has(e.type)));
@@ -206,6 +217,8 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
     for (const e of inventaire.elements.filter(e => e.type === 'porte' && !e.vu_par_vitre)) { const o = faits.get(e.id); if (o?.contour) { const y = o.contour.map(p => p[1]); const pied = Math.min(...y), hp = Math.max(...y) - pied; if (hp > .3 && (!interieur || pied === 0)) mesures.push({ id: e.id, m: 2.08 / hp, poids: Math.sqrt(e.aire) }); } }
     const m = echelleCentrale([...mesures, { ...OEIL, poids: OEIL.poids * (mesures.length < 3 ? 1.5 : 1) }]); if (m > .5 && m < 6) metre = 1 / m;
   }
+  // Un meuble abrité par une véranda, et ce qu'il porte.
+  const abri = e => !!(e.abrite || par.get(e.pose_sur)?.abrite);
   let k = 0; const places = interieur ? attabler({ elements: inventaire.elements, vue, W, H, metre }) : new Map();
   for (const e of aFaire.sort((a, b) => ordre(a) - ordre(b) || b.aire - a.aire)) {
     if (doublons.has(e.id) || env.ecartees?.includes(e.id) || !interieur && montantDeBalcon(e, inventaire.elements) || e.type === 'porte-bûches') continue; const v = (!interieur && e.type === 'poteau' ? appuiPlancher(e) ?? parPied(e) ?? surUnSupport(e) : null) ?? (e.type === 'flammes' ? foyer(e) : e.type === 'spot' ? auPlafond(e) : e.type === 'suspension' && interieur && !e.hors_champ?.length ? suspendue(e) : null) ?? placer(e); avance(++k / aFaire.length, e); if (!v) continue;
@@ -215,7 +228,7 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
     if (interieur && e.type === 'livre') { const max = .42 * metre, k = Math.max(v.l, v.p); if (k > max) { v.l = Math.min(v.l, max); v.p = Math.min(v.p, max); } }
     // Livre et assiette : la silhouette prend la taille de la photo, la place ne bouge pas.
     if (interieur) mettreALaPhoto(v, e, { W, H, f: ctxFocale, metre, vue });
-    if (interieur && !v.loin && ['table basse', 'table à manger', 'bureau', 'table', 'table de chevet'].includes(par.get(e.pose_sur)?.type) && faits.get(e.pose_sur)?.volume) { const t = faits.get(e.pose_sur).volume; Object.assign(v, vuDenHaut(e, v, t.y + t.h, (a, b, y) => percer(vue, [a / 1000 * W, b / 1000 * H], 1, y), metre)); Object.assign(v, dansPlateau(v, t)); }
+    if ((interieur || abri(e)) && !v.loin && ['table basse', 'table à manger', 'bureau', 'table', 'table de chevet'].includes(par.get(e.pose_sur)?.type) && faits.get(e.pose_sur)?.volume) { const t = faits.get(e.pose_sur).volume; Object.assign(v, vuDenHaut(e, v, t.y + t.h, (a, b, y) => percer(vue, [a / 1000 * W, b / 1000 * H], 1, y), metre)); Object.assign(v, dansPlateau(v, t)); }
     // Les bougies d'un plateau tressé restent dedans.
     if (interieur && !v.loin && e.type === 'bougie' && par.get(e.pose_sur)?.type === 'panier' && faits.get(e.pose_sur)?.volume) Object.assign(v, dansPlateau(v, faits.get(e.pose_sur).volume));
     const place = places.get(e.id); if (place) Object.assign(v, place, { h: Math.max(.7 * metre, Math.min(v.h, (e.type === 'chaise' ? .95 : .78) * metre)), ...(e.type === 'chaise' ? { l: .48 * metre, p: .5 * metre } : {}) });
@@ -235,6 +248,12 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
     if (detente && etoffe) { const n = nuances(photo, inventaire.masques[e.id]); dims = { ...dims, couleur: etoffe, toison: .3 * etoffe[0] + .59 * etoffe[1] + .11 * etoffe[2] > 140, ...(n ? { bois: n.sombre.map(v => Math.min(255, v * 1.25)) } : {}) }; }
     let brut = null; if (f && ORIENTES.has(e.type) && !place) { const s = orienter({ fabrique: f, dims, v, metre, camera, W, H, masque: inventaire.masques[e.id], cache: cache(e.id), nuage, id: e.id, vers: (detente || e.type === 'fauteuil') && assiseVue(e, inventaire.elements) ? [0, 0] : ['chaise', 'fauteuil', 'canapé'].includes(e.type) ? centre({ type: detente ? 'fauteuil' : e.type, v, elements: inventaire.elements, portee: 3.6 * metre, position: id => { const o = faits.get(id)?.volume, P = o ? null : nuage.points(id); return o ? [o.x, o.z] : P.length > 8 ? [0, 2].map(k => mediane(P.map(p => p[k]))) : null; } }) : null }); if (s) { brut = s.pieces; v.lacet = s.lacet; v.l = s.l * metre; v.p = s.p * metre; } }
     if (e.type === 'chaise' && !detente && !e.vu_par_vitre) { taillerChaise(v, { metre, plancher: interieur }); dims = { ...dims, l: v.l * m, h: v.h * m, p: v.p * m }; brut = null; }
+    if (interieur && e.type === 'lit' && !e.vu_par_vitre) {
+      const dessus = inventaire.elements.filter(o => o.pose_sur === e.id && o.type === 'plaid'), oreillers = inventaire.elements.filter(o => o.type === 'coussin' && (o.pose_sur === e.id || (o.boite[0] + o.boite[2]) / 2 > e.boite[0] && (o.boite[0] + o.boite[2]) / 2 < e.boite[2] && (o.boite[1] + o.boite[3]) / 2 > e.boite[1] - .5 * (e.boite[3] - e.boite[1]) && (o.boite[1] + o.boite[3]) / 2 < e.boite[3])).map(o => nuage.points(o.id)).filter(P => P.length > 3).map(P => [0, 1, 2].map(k => mediane(P.map(p => p[k]))));
+      const lit = poserLit({ lit: [e, ...dessus].flatMap(o => nuage.points(o.id)), oreillers, bornes: env.etendue, metre });
+      // Le meuble prend le blanc de sa literie, pas la moyenne du bois, du drap et du plaid.
+      if (lit) { Object.assign(v, lit, { fixe: true }); const n = photo ? nuances(photo, inventaire.masques[e.id]) : null; dims = { ...dims, l: v.l / metre, h: v.h / metre, p: v.p / metre, ...(n ? { couleur: n.clair } : {}) }; brut = null; }
+    }
     let modele = null; if (f && !place && ['canapé', 'fauteuil'].includes(type3d) && !e.vu_par_vitre) {
       // Un plaid est jeté sur le siège : là où on le voit, le siège est dessous.
       const couvert = [inventaire.masques[e.id], ...inventaire.elements.filter(o => o.pose_sur === e.id && o.type === 'plaid').map(o => inventaire.masques[o.id])].filter(Boolean).reduce(union);
@@ -252,7 +271,7 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
     if (e.type === 'bateau' && inventaire.masques[e.id] && entraverser(v, { boite: cadre(inventaire.masques[e.id]), vue, metre })) { v.fixe = true; dims = { ...dims, l: v.l / metre, h: v.h / metre, p: v.p / metre }; brut = null; }
     // Une luge est basse : plus haut, on a mesuré avec elle ce qui est dressé derrière.
     if (e.type === 'luge' && v.h > .45 * metre) { v.h = .45 * metre; v.fixe = true; dims = { ...dims, h: .45 }; brut = null; }
-    const pieces = habiller(v, brut ?? f?.(dims) ?? [{ triangles: pave(dims.l, dims.h, dims.p), couleur: dims.couleur, rugosite: .7 }], metre);
+    const pieces = habiller(v, brut ?? (v.tete ? formeLit(dims) : f?.(dims)) ?? [{ triangles: pave(dims.l, dims.h, dims.p), couleur: dims.couleur, rugosite: .7 }], metre);
     const o = { id: e.id, type: e.type, ...(rosace ? { rosace } : {}), ...(modele ? { modele } : type3d !== e.type ? { modele: type3d } : {}), ...(etoffe ? { etoffe } : {}), volume: v, pieces, simple: !f, ...(aCote.has(e.id) ? { support: aCote.get(e.id) } : e.pose_sur && !v.loin ? { support: e.pose_sur } : {}) }; objets.push(o); faits.set(e.id, o);
   }
   // Un porte-bûches a un arceau à chaque bout du tas ; celui que la photo ne montre pas est déduit de l'autre.
@@ -268,6 +287,9 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
   if (interieur) devantLesCaches(objets, { elements: inventaire.elements, vue, W, H, metre });
   if (interieur) for (const id of empiler(objets, { inventaire, vue, W, H })) { const o = faits.get(id), v = o.volume, f = fabriques[o.type]; if (f) o.pieces = habiller(v, f({ type: o.type, l: v.l / metre, h: v.h / metre, p: v.p / metre, couleur: rgb(par.get(id).couleur), graine: 1 }), metre); }
   if (interieur) garnir(objets, { inventaire, vue, W, H, metre });
+  // Dans une véranda, coussins et plaids habillent leurs sièges comme dans une pièce.
+  else if (inventaire.elements.some(abri)) garnir(objets, { inventaire: { ...inventaire, elements: inventaire.elements.filter(abri) }, vue, W, H, metre });
+  if (interieur) garnirLit(objets, { inventaire, vue, W, H, metre, blanc: id => photo && inventaire.masques[id] ? nuances(photo, inventaire.masques[id])?.clair ?? null : null });
   if (interieur) cacheDeduit(objets, { elements: inventaire.elements, vue, W, H });
   if (interieur) devantVus(objets, { inventaire, vue, W, H });
   if (!interieur) for (const o of objets.filter(o => o.volumeDe && o.dalle && ['terrasse', 'porche'].includes(o.type))) {
@@ -275,17 +297,22 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
     if (c !== o.dalle.contour) { o.dalle.contour = c; o.pieces = [{ ...o.pieces[0], triangles: couche(c, o.dalle.y - o.dalle.epaisseur, o.dalle.epaisseur) }]; }
   }
   // Garde-corps, escaliers, guirlandes : après les volumes, car ils s'y accrochent.
-  const ctx = { niveaux, cadrer: !interieur, metre, inventaire, nuage, faits, planchers: () => objets.filter(o => o.dalle && niveaux.has(o.id)).map(o => ({ ...o.dalle, boite: par.get(o.id)?.boite })), W, H, focale: focale(camera.champ, H), etendue: env.etendue }, dedans3d = inventaire.elements.filter(e => !e.vu_par_vitre), etage = piece.plafonds.length > 1 ? Math.min(...piece.plafonds.map(p => p.valeur)) + .12 : undefined;
+  const ctx = { niveaux, cadrer: !interieur, baie: piece.murs.find(m => m.baie) ?? null, metre, inventaire, nuage, faits, planchers: () => objets.filter(o => o.dalle && niveaux.has(o.id)).map(o => ({ ...o.dalle, boite: par.get(o.id)?.boite })), W, H, focale: focale(camera.champ, H), etendue: env.etendue }, dedans3d = inventaire.elements.filter(e => !e.vu_par_vitre), etage = piece.plafonds.length > 1 ? Math.min(...piece.plafonds.map(p => p.valeur)) + .12 : undefined;
   const limons = new Map(interieur ? dedans3d.filter(e => e.type === 'escalier').map(e => [limonDe(e, inventaire.elements), e.id]).filter(([l]) => l).map(([l, id]) => [l.id, id]) : []); ctx.limons = limons;
   // L'escalier arrive à l'étage dont le plafond est au-dessus de lui sur la photo, pas au plus bas de la pièce.
   const etageDe = e => { const l = piece.plafonds.filter(p => { const b = p.e.boite; return Math.min(b[2], e.boite[2]) - Math.max(b[0], e.boite[0]) > .5 * (e.boite[2] - e.boite[0]) && b[1] < e.boite[1] && b[3] > e.boite[1] - 40; }).map(p => p.valeur); return l.length && piece.plafonds.length > 1 ? Math.min(...l) + .12 : etage; };
   const volee = (e, c) => { const r = escalier(e, c, etageDe(e)), l = r && [...limons].find(([, id]) => id === e.id); return l ? { ...r, limon: rgb(par.get(l[0]).couleur), limonId: l[0] } : r; };
-  for (const [type, f] of [...(interieur ? [['escalier', volee], ['garde-corps', (e, c) => { if (limons.has(e.id)) return null; const v = [...new Set(limons.values())].map(id => [par.get(id), faits.get(id)?.ligne]).find(([s, l]) => l?.cotes && borde(e, s)); return (v && rampeIntegree(e, v[1], c, etageDe(v[0]) - .12)) ?? gardeCorps(e, c); }]] : [['escalier', perron], ['garde-corps', gardeCorps]])]) for (const e of dedans3d.filter(e => e.type === type)) { const r = f(e, ctx); if (!r) continue; const o = { id: e.id, type, ligne: r, plan: type === 'garde-corps' ? r.plan ?? planDe(e, ctx) : undefined, pieces: r.pieces }; objets.push(o); faits.set(e.id, o); }
+  for (const [type, f] of [...(interieur ? [['escalier', volee], ['garde-corps', (e, c) => { if (limons.has(e.id)) return null; const v = [...new Set(limons.values())].map(id => [par.get(id), faits.get(id)?.ligne]).find(([s, l]) => l?.cotes && borde(e, s)); return (v && rampeIntegree(e, v[1], c, etageDe(v[0]) - .12)) ?? gardeCorps(e, c); }]] : [['escalier', perron], ['garde-corps', (e, c) => gardeCorps(e, c) ?? clotureSurPoteaux(e, c)]])]) for (const e of dedans3d.filter(e => e.type === type)) { const r = f(e, ctx); if (!r) continue; const o = { id: e.id, type, ligne: r, plan: type === 'garde-corps' ? r.plan ?? planDe(e, ctx) : undefined, pieces: r.pieces }; objets.push(o); faits.set(e.id, o); }
   // Une clôture sans garde-corps construit à sa place est une rambarde à lisses avec poteaux : construite comme un garde-corps sans verre.
   for (const e of cloturesSansGarde(dedans3d.filter(e => e.type === 'clôture' && !faits.has(e.id)), dedans3d.filter(e => e.type === 'garde-corps' && faits.has(e.id)))) { const r = gardeCorps({ ...e, type: 'garde-corps' }, ctx); if (!r) continue; const o = { id: e.id, type: 'garde-corps', ligne: r, plan: r.plan, pieces: r.pieces }; objets.push(o); faits.set(e.id, o); }
   if (!interieur) for (const g of objets.filter(o => o.type === 'garde-corps' && o.ligne?.plan?.axe === 2 && !o.ligne.rampe)) for (const o of objets.filter(o => o.volumeDe && o.dalle && ['terrasse', 'porche'].includes(o.type))) {
     const x = g.ligne.points.map(p => p[0]), c = retenirAuGardeCorps(o.dalle.contour, o.dalle.y, { x: [Math.min(...x), Math.max(...x)], profondeur: -g.ligne.plan.valeur, y: g.ligne.points[0][1] }, metre);
     if (c !== o.dalle.contour) { o.dalle.contour = c; o.pieces = [{ ...o.pieces[0], triangles: couche(c, o.dalle.y - o.dalle.epaisseur, o.dalle.epaisseur) }]; poserSurPlancher(g.ligne, o.dalle.y, metre); }
+  }
+  if (!interieur) for (const o of objets.filter(o => o.volumeDe && o.dalle && ['terrasse', 'porche'].includes(o.type))) {
+    const etendue = u => [Math.min(...u), Math.max(...u)], cotes = objets.filter(p => p.panneau?.axe === 0).map(p => ({ valeur: p.panneau.valeur, long: etendue(p.panneau.contour.map(q => q[0])) })), fonds = objets.filter(g => g.type === 'garde-corps' && g.ligne?.plan?.axe === 2 && !g.ligne.rampe).map(g => ({ valeur: g.ligne.plan.valeur, long: etendue(g.ligne.points.map(p => p[0])), ...(g.ligne.plan.ancre ? { portee: 2, ligne: g.ligne } : {}) }));
+    for (const f of fonds) if (f.ligne) poserSurPlancher(f.ligne, o.dalle.y, metre);
+    const c = joindrePlancher(o.dalle.contour, cotes, fonds, metre); if (c !== o.dalle.contour) { o.dalle.contour = c; o.pieces = [{ ...o.pieces[0], triangles: couche(c, o.dalle.y - o.dalle.epaisseur, o.dalle.epaisseur) }]; }
   }
   if (interieur) {
     relierGardes(objets, { metre });
@@ -360,11 +387,14 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
   // Un poteau debout sous le bord d'un toit monte jusqu'à lui si la photo le montre continuer, même teinte, au-dessus de son masque.
   // Celui qui porte un plancher s'arrête dessous.
   if (!interieur && photo) for (const o of objets.filter(o => o.type === 'poteau' && o.volume && !o.volume.porteur)) { const p = o.volume, porte = env.porteurs?.get(o.id), pans = objets.filter(t => t.type === 'toit' && t.pan && (!porte || t.id === porte || t.symetrique === porte)).map(t => t.pan), y = porte ? sousLePan(p, pans, metre) : rejoindre(p, pans, { vue, photo, metre, couleur: o.pieces[0].couleur }); if (y) { p.h = y - p.y; o.pieces = [{ ...o.pieces[0], triangles: poser(pave(p.l, p.h, p.p), { lacet: p.lacet ?? 0, position: [p.x, p.y, p.z] }) }]; } }
+  // Après les poteaux : le toit avancé jusqu'au pignon ne doit pas en étirer un jusqu'à lui.
+  if (!interieur) facadesEnPignon(objets, { inventaire, vue, W, H, metre });
   // L'auvent d'un porche couvre l'espace entre le mur et ses poteaux.
   if (!interieur) for (const t of objets.filter(o => o.type === 'toit' && o.pan && !o.deduit && par.get(o.id))) {
     const pts = auventPorche({ toit: par.get(t.id), poteaux: objets.filter(o => o.type === 'poteau' && o.volume && par.get(o.id)).map(o => ({ boite: par.get(o.id).boite, x: o.volume.x, z: o.volume.z })), murs: objets.filter(o => o.panneau && o.type === 'mur').map(o => o.panneau), vue, W, H, metre });
     if (pts) { t.pan.points = pts; t.auvent = true; t.pieces = [{ ...t.pieces[0], triangles: pan(pts, t.pan.epaisseur) }]; }
   }
+  if (!interieur) for (const o of charpenteOuverte({ inventaire, nuage, panneaux: objets.filter(o => o.panneau).map(o => o.panneau), metre })) if (!faits.has(o.id)) { objets.push(o); faits.set(o.id, o); }
   // Les guirlandes viennent en dernier : elles s'accrochent aux garde-corps, poutres, poteaux et portes déjà en place.
   for (const e of dedans3d.filter(e => e.type.startsWith('guirlande'))) for (const [i, r] of (guirlande(e, ctx) ?? []).entries()) { const o = { id: i ? `${e.id}-fil-${i + 1}` : e.id, type: e.type, ligne: r, pieces: r.pieces }; objets.push(o); if (!i) faits.set(e.id, o); }
   // Dehors, le pan de mur qui cache un garde-corps vu sur la photo est coupé.
@@ -420,8 +450,8 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
       surMurAuSol = o => { const x = o.dalle.contour.map(q => q[0]), z = o.dalle.contour.map(q => -q[1]), b = [[Math.min(...x), Math.max(...x)], [Math.min(...z), Math.max(...z)]]; return assise.some(({ bas, p }) => { if (bas > .15 * metre) return false; const u = p.contour.map(c => c[0]), [a, l] = p.axe === 0 ? [b[0], b[1]] : [b[1], b[0]]; return p.valeur > a[0] - metre && p.valeur < a[1] + metre && Math.min(...u) < l[1] && Math.max(...u) > l[0]; }); };
     const hauts = auSol ? [] : objets.filter(o => o.volumeDe && ['terrasse', 'porche'].includes(o.type) && o.dalle.y > .5 && !surMurAuSol(o));
     const sous = hauts.length ? Math.min(...hauts.map(o => o.dalle.y - o.dalle.epaisseur)) : 0, pieds = objets.filter(o => o.type === 'poteau' && o.volume && par.get(o.id) && o.volume.y + o.volume.h < sous + .2 * metre).map(o => { const b = par.get(o.id).boite; return { vu: (b[3] - b[1]) / 1000 * H / ctxFocale, distance: Math.hypot(o.volume.x, o.volume.z) }; });
-    const buttes = []; if (hauts.length) { const pts = [...hauts.flatMap(o => o.dalle.contour), ...objets.filter(o => o.panneau).flatMap(o => o.panneau.contour.map(([u]) => o.panneau.axe === 0 ? [o.panneau.valeur, -u] : [u, -o.panneau.valeur]))]; buttes.push({ contour: enveloppe(pts), y: Math.min(sous - .06, hautButte(sous, pieds)) }); 
-      const murs = objets.filter(o => o.panneau && o.type === 'mur'); for (const [i, p] of soubassements(murs.map(o => o.panneau), hauts.map(o => o.dalle.y), buttes[0].y, metre).entries()) objets.push({ id: `soubassement-${i + 1}`, type: 'soubassement', deduit: true, dehors: true, panneau: p, pieces: [{ couleur: [44, 38, 35], rugosite: .95, triangles: surMur(prisme(p.contour, p.epaisseur), p.axe, p.valeur) }] }); }
+    const buttes = [], debout = objets.filter(o => o.volume && ['personne', 'banc', 'luge', 'animal'].includes(o.type) && sols.some(z => z.id === par.get(o.id)?.pose_sur)).map(o => o.volume); if (hauts.length) { const pts = [...hauts.flatMap(o => o.dalle.contour), ...objets.filter(o => o.panneau).flatMap(o => o.panneau.contour.map(([u]) => o.panneau.axe === 0 ? [o.panneau.valeur, -u] : [u, -o.panneau.valeur]))]; const contour = enveloppe(pts); if (!butteHabitee(contour, debout)) buttes.push({ contour, y: Math.min(sous - .06, hautButte(sous, pieds)) }); 
+      const murs = objets.filter(o => o.panneau && o.type === 'mur'); for (const [i, p] of soubassements(murs.map(o => o.panneau), buttes.length ? hauts.map(o => o.dalle.y) : [], buttes[0]?.y, metre).entries()) objets.push({ id: `soubassement-${i + 1}`, type: 'soubassement', deduit: true, dehors: true, panneau: p, pieces: [{ couleur: [44, 38, 35], rugosite: .95, triangles: surMur(prisme(p.contour, p.epaisseur), p.axe, p.valeur) }] }); }
     const blancs = inventaire.elements.filter(e => e.type === 'neige au sol' && !e.vu_par_vitre && inventaire.masques[e.id]).map(e => inventaire.masques[e.id]), relief = photo && blancs.length ? reliefNeige({ photo, masques: blancs, vue, metre }) : null;
     // Le chemin vu sur la photo se creuse entre deux bourrelets et garde sa couleur, à demi recouvert de neige.
     const chemins = inventaire.elements.filter(e => e.type === 'chemin' && !e.vu_par_vitre && inventaire.masques[e.id]), voie = [...chemins].sort((a, b) => b.aire - a.aire)[0], allee = voie ? alleeNeige({ masques: chemins.map(e => inventaire.masques[e.id]), vue, metre, degage: sols[0] ? cheminDegage(rgb(voie.couleur), rgb(sols[0].couleur)) : 0 }) : null;
@@ -482,6 +512,7 @@ export function construire({ camera, largeur: W, hauteur: H, inventaire, profond
   }
   if (interieur) dresser(objets, { metre, elements: inventaire.elements, aspect: W / H, surPlan: (e, y) => deprojeter(vue, e.contour, 1, y, W, H) }); // en dernier : les guirlandes, tracées plus haut, sont aussi à coucher
   if (interieur) accorderChaises(objets, { metre }); // la table a maintenant toute sa longueur
+  abriterDeLaNeige(objets);
   return { objets, piece, plans: env.plans, nuage, metre: 1 / metre, mesures, etendue: env.etendue, haut: env.haut };
 }
 

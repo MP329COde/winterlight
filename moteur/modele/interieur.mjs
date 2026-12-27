@@ -5,10 +5,11 @@ import { pave, poser } from './formes.mjs';
 import { centile, mediane } from './nuage.mjs';
 import { percer } from './piece.mjs';
 import { petitsBois, plafondsDesEscaliers, teinteCadre, cadreBois } from './lineaires.mjs';
-import { aire, contour, decompresser, morceaux as composantes } from '../inventaire/masques.mjs';
+import { aire, commun, contour, decompresser, morceaux as composantes } from '../inventaire/masques.mjs';
 import { ajusterVolume, enveloppe, grille } from './volume.mjs';
 import { solive } from './solives.mjs';
 import { chevron } from './chevrons.mjs';
+import { faiteVitre, largeurComble, lireComble, murSousToit, penteDeComble, sousComble, souslaPente } from './comble.mjs';
 
 export const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const bornes = (l, k, q = .015) => [centile(l.map(p => p[k]), q), centile(l.map(p => p[k]), 1 - q)];
@@ -150,10 +151,22 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
   const part = m => m.faces.reduce((s, f) => s + f.e.aire, 0), grands = piece.murs.filter(m => m.sur && part(m) > 4);
   // Un canapé peut cacher tout le pied d'un grand mur : sans mur sûr de ce côté, le plus grand mur vu ferme quand même la pièce.
   for (const [axe, cote] of [[2, -1], [0, -1], [0, 1]]) { if (grands.some(m => m.axe === axe && Math.sign(m.valeur) === cote)) continue; const m = piece.murs.filter(m => m.axe === axe && Math.sign(m.valeur) === cote && !m.faces[0]?.seul && part(m) > 8).sort((a, b) => part(b) - part(a))[0]; if (m) grands.push(m); }
-  const haut = hauteurDePiece({ piece, grands, inventaire, nuage, W, H });
+  const comble = lireComble({ plafonds: piece.plafonds, murs: piece.murs, nuage });
+  const haut = comble ? comble.faite : hauteurDePiece({ piece, grands, inventaire, nuage, W, H });
+  // Sous les toits, le haut d'un mur suit les pans : u est la coordonnée le long du mur, axe et valeur son plan.
+  const toitDe = (axe, valeur) => axe === 0 ? () => sousComble(comble, valeur) : u => sousComble(comble, u);
+  const percerMur = (long, vert, trous, epaisseur, axe, valeur) => comble ? murSousToit(long, vert, trous, epaisseur, toitDe(axe, valeur), axe === 2 ? comble.axe : null) : murPerce(long, vert, trous, epaisseur);
+  // Le profil d'un mur sous les toits : son contour (u, y), au lieu d'un rectangle.
+  const profil = (long, vert, axe, valeur) => { if (!comble) return {}; const t = toitDe(axe, valeur), u = [long[0], ...(axe === 2 && comble.axe > long[0] && comble.axe < long[1] ? [comble.axe] : []), long[1]]; return { profil: [[long[0], vert[0]], [long[1], vert[0]], ...u.reverse().map(v => [v, Math.max(vert[0] + .05, Math.min(vert[1], t(v)))])] }; };
+  // Sous les toits, les murets de côté ferment la pièce même vus en petite part : les pans s'arrêtent sur eux.
+  if (comble) for (const cote of [-1, 1]) { if (grands.some(m => m.axe === 0 && Math.sign(m.valeur) === cote)) continue; const m = piece.murs.filter(m => m.axe === 0 && Math.sign(m.valeur) === cote && sousComble(comble, m.valeur) > .3).sort((a, b) => part(b) - part(a))[0]; if (m) grands.push(m); }
   for (const m of grands) { const i = m.valeur < 0 ? 0 : 1; etendue[m.axe][i] = m.valeur; }
   // Un mur sûr un peu au-delà du bord mesuré (petit mur, bord caché par un meuble) ferme aussi le sol et le plafond : sans lui, une bande de fond reste visible.
   for (const m of piece.murs) { if (!m.sur || m.axe === 1) continue; const i = m.valeur < 0 ? 0 : 1, bord = etendue[m.axe][i], gap = Math.abs(m.valeur) - Math.abs(bord); if (Math.sign(bord) === Math.sign(m.valeur) && gap > 0 && gap < Math.min(.5, .15 * Math.abs(bord))) etendue[m.axe][i] = m.valeur; }
+
+  // En travers, des murs de côté mesurés donnent la largeur ; sinon le pan descend jusqu'à un muret bas.
+  const travers = () => { if (!comble) return; const mesure = [-1, 1].map(c => grands.find(m => m.axe === 0 && Math.sign(m.valeur) === c)?.valeur), l = largeurComble(comble, etendue[0]); etendue[0] = [mesure[0] ?? l[0], mesure[1] ?? l[1]]; };
+  travers();
 
   // Un plafond vu jusqu'à un mur extérieur ne passe pas derrière lui : sa hauteur est au plus celle où chaque regard touche ce mur.
   for (const p of piece.plafonds.filter(p => !p.sur)) for (const m of grands.filter(m => etendue[m.axe].includes(m.valeur))) { const y = sousLeMur(p.valeur, deprojeter(vue, bords.get(p.id), m.axe, m.valeur, W, H).map(q => q[1])); if (y !== null) p.valeur = y; }
@@ -163,8 +176,12 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
 
   // Fond et côté non mesurés : la pièce s'arrête au plus loin de ce qu'on y voit.
   for (const e of inventaire.elements.filter(e => !e.vu_par_vitre && ['cuisine', 'mobilier', 'structure'].includes(e.famille))) for (const q of nuage.points(e.id)) for (const k of [0, 2]) if (!grands.some(m => m.axe === k && Math.sign(m.valeur) === Math.sign(q[k])) && Math.abs(q[k]) < 14) { etendue[k][0] = Math.min(etendue[k][0], q[k]); etendue[k][1] = Math.max(etendue[k][1], q[k]); }
+  travers();
   const sol = piece.sols.map(id => par.get(id)).sort((a, b) => b.aire - a.aire)[0];
-  if (sol) ajoute({ id: sol.id, type: 'sol', plan: { axe: 1, valeur: 0 }, dalle: { contour: [[etendue[0][0], -etendue[2][1]], [etendue[0][1], -etendue[2][1]], [etendue[0][1], -etendue[2][0]], [etendue[0][0], -etendue[2][0]]], y: 0, epaisseur: .03 }, pieces: [{ couleur: rgb(sol.couleur), rugosite: .6, triangles: poser(pave(etendue[0][1] - etendue[0][0], .03, etendue[2][1] - etendue[2][0]), { position: [(etendue[0][0] + etendue[0][1]) / 2, -.03, (etendue[2][0] + etendue[2][1]) / 2] }) }] });
+  // Derrière une baie, le « sol » reconnu est celui de la terrasse : celui de la pièce, caché, prend la teinte de ses murs, plus sombre.
+  const dehorsVu = sol && piece.murs.some(m => m.baie) && inventaire.elements.some(e => ['neige au sol', 'terrain', 'herbe', 'eau'].includes(e.type) && commun(inventaire.masques[e.id], inventaire.masques[sol.id]) > .7 * aire(inventaire.masques[sol.id]));
+  const teinteSol = sol && (dehorsVu ? rgb(inventaire.elements.filter(e => e.type === 'mur').sort((a, b) => b.aire - a.aire)[0]?.couleur ?? '#6b4a30').map(v => Math.round(v * .7)) : rgb(sol.couleur));
+  if (sol) ajoute({ id: sol.id, type: 'sol', plan: { axe: 1, valeur: 0 }, dalle: { contour: [[etendue[0][0], -etendue[2][1]], [etendue[0][1], -etendue[2][1]], [etendue[0][1], -etendue[2][0]], [etendue[0][0], -etendue[2][0]]], y: 0, epaisseur: .03 }, pieces: [{ couleur: teinteSol, rugosite: .6, triangles: poser(pave(etendue[0][1] - etendue[0][0], .03, etendue[2][1] - etendue[2][0]), { position: [(etendue[0][0] + etendue[0][1]) / 2, -.03, (etendue[2][0] + etendue[2][1]) / 2] }) }] });
   // Un second revêtement (parquet, tapis) est une zone posée sur le premier sol.
   for (const id of piece.sols) { const e = par.get(id); if (e === sol) continue; const q = prolongerSol(deprojeter(vue, e.contour, 1, 0, W, H).map(p => [p[0], -p[2]]), e, inventaire, [[etendue[0][0], etendue[0][1]], [-etendue[2][1], -etendue[2][0]]]); if (q.length > 2) ajoute({ id, type: 'sol', plan: { axe: 1, valeur: 0 }, dalle: { contour: q, y: .006, epaisseur: .004 }, pieces: [{ couleur: rgb(e.couleur), rugosite: .55, triangles: couche(q, .002, .004) }] }); }
   for (const e of inventaire.elements.filter(e => e.type === 'tapis' && !e.vu_par_vitre)) { // Table et canapés le découpent en morceaux sur la photo : on mesure tous ses pixels, pas seulement son plus grand contour.
@@ -174,7 +191,13 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
   const niveaux = []; for (const p of [...piece.plafonds].sort((a, b) => b.valeur - a.valeur)) { const n = niveaux.find(n => Math.abs(n.y / p.valeur - 1) < .04); if (n) n.liste.push(p); else niveaux.push({ y: p.valeur, liste: [p] }); }
   for (const n of niveaux) n.liste.sort((a, b) => b.e.aire - a.e.aire); // la dalle porte le nom de son plus grand morceau
   const fil = etendue[0][1] - etendue[0][0] > etendue[2][1] - etendue[2][0] ? 0 : 2; // les lames de tous les plafonds suivent la longueur de la pièce
-  niveaux.forEach((n, i) => n.liste.forEach((p, j) => {
+  if (comble) {
+    const X = etendue[0], Z = etendue[2];
+    for (const cote of [-1, 1]) {
+      const liste = piece.plafonds.filter(p => comble.pans.some(q => q.id === p.id && q.cote === cote)).sort((a, b) => b.e.aire - a.e.aire), p = liste[0], points = penteDeComble(comble, cote, X[cote < 0 ? 0 : 1], Z), biais = Math.hypot(1, comble.pente), t = .03 * biais;
+      ajoute({ id: p.id, type: 'plafond', lambris: true, pan: { points: points.map(q => [q[0], q[1] + t, q[2]]), epaisseur: .03 }, pieces: [{ couleur: rgb(p.e.couleur), rugosite: .7, triangles: [[points[0], points[1], points[2]], [points[0], points[2], points[3]], [points[0], points[2], points[1]], [points[0], points[3], points[2]]] }] });
+    }
+  } else niveaux.forEach((n, i) => n.liste.forEach((p, j) => {
     const q = deprojeter(vue, bords.get(p.id), 1, n.y, W, H).filter(q => q[2] < .5).map(q => [Math.min(etendue[0][1], Math.max(etendue[0][0], q[0])), -Math.min(etendue[2][1], Math.max(etendue[2][0], q[2]))]); if (q.length < 3) return;
     // Le plus haut plafond couvre toute la pièce ; en plusieurs morceaux, chacun prend sa part, de mur à mur.
     if (i === 0 && n.parts === undefined) { n.parts = null; if (n.liste.length > 1) for (const k of [2, 0]) { const t = n.liste.map(o => deprojeter(vue, bords.get(o.id), 1, n.y, W, H).map(q => q[k])), r = t.every(u => u.length > 2) ? partager(t, etendue[k]) : null; if (r) { n.parts = { k, r }; break; } } }
@@ -188,29 +211,33 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
   // Une charpente vue sans que rien ne soit reconnu entre les poutres : la pièce est fermée au-dessus d'elles, un peu plus sombre qu'elles.
   const charpente = piece.plafonds.length ? [] : inventaire.elements.filter(e => e.type === 'poutre' && !e.vu_par_vitre); if (charpente.length) { const forme = [[etendue[0][0], -etendue[2][1]], [etendue[0][1], -etendue[2][1]], [etendue[0][1], -etendue[2][0]], [etendue[0][0], -etendue[2][0]]], c = rgb(charpente.sort((a, b) => b.aire - a.aire)[0].couleur).map(v => Math.round(v * .7)); ajoute({ id: 'plafond-deduit', type: 'plafond', deduit: true, fil, plan: { axe: 1, valeur: haut }, dalle: { contour: forme, y: haut + .03, epaisseur: .03 }, pieces: [{ couleur: c, rugosite: .7, triangles: couche(forme, haut, .03) }] }); }
   const teinteMur = rgb(inventaire.elements.filter(e => e.type === 'mur').sort((a, b) => b.aire - a.aire)[0]?.couleur ?? '#a07a55');
-  for (const [axe, i, nom] of [[2, 0, 'mur-fond'], [0, 1, 'mur-droit'], [0, 0, 'mur-gauche']]) { if (piece.murs.some(m => (m.sur || grands.includes(m)) && m.axe === axe && Math.abs(m.valeur / etendue[axe][i] - 1) < .02)) continue; const k = axe === 0 ? 2 : 0; ajoute({ id: nom, type: 'mur', deduit: true, plan: { axe, valeur: etendue[axe][i] }, paroi: { axe, valeur: etendue[axe][i], long: etendue[k], vert: [0, haut], trous: [], epaisseur: E }, pieces: [{ couleur: teinteMur, rugosite: .75, triangles: surMur(murPerce(etendue[k], [0, haut], [], E), axe, etendue[axe][i] + (i ? 1 : -1) * E / 2) }] }); }
+  for (const [axe, i, nom] of [[2, 0, 'mur-fond'], [0, 1, 'mur-droit'], [0, 0, 'mur-gauche']]) { if (piece.murs.some(m => (m.sur || grands.includes(m)) && m.axe === axe && Math.abs(m.valeur / etendue[axe][i] - 1) < .02)) continue; const k = axe === 0 ? 2 : 0; ajoute({ id: nom, type: 'mur', deduit: true, plan: { axe, valeur: etendue[axe][i] }, paroi: { axe, valeur: etendue[axe][i], long: etendue[k], vert: [0, haut], trous: [], epaisseur: E, ...profil(etendue[k], [0, haut], axe, etendue[axe][i]) }, pieces: [{ couleur: teinteMur, rugosite: .75, triangles: surMur(percerMur(etendue[k], [0, haut], [], E, axe, etendue[axe][i]), axe, etendue[axe][i] + (i ? 1 : -1) * E / 2) }] }); }
 
   const bordDe = e => e.type === 'fenêtre' && !e.parent ? enveloppeImage(contourEntier(e, inventaire.masques[e.id]), e.contour) : e.contour;
   // Les cadres d'une maison sont d'une seule essence : une baie dont presque tout le pourtour est chaud le dit pour toutes les autres.
   const bois = piece.murs.flatMap(m => m.faces.map(f => f.e).filter(e => e.type === 'fenêtre' && !e.parent).map(e => cadreBois({ photo, forme: formeOuverture(deprojeter(vue, bordDe(e), m.axe, m.valeur, W, H), m.axe), axe: m.axe, valeur: m.valeur, vue, W, H }))).filter(c => c?.part >= .7).sort((p, q) => q.part - p.part)[0] ?? null;
   for (const m of piece.murs) {
     const trous = [], ouvertures = m.faces.map(f => f.e).filter(e => e.type !== 'mur');
-    const formesDe = new Map(ouvertures.map(e => [e.id, formeOuverture(deprojeter(vue, bordDe(e), m.axe, m.valeur, W, H), m.axe)]));
+    // Au pignon, la vitre suit le toit : son faîte se lit sur la plus grande baie, et chaque vitre du mur est coupée par lui.
+    const grande = comble && m.axe === 2 ? ouvertures.filter(e => e.type === 'fenêtre').sort((a, b) => b.aire - a.aire)[0] : null, faite = grande ? faiteVitre(comble, deprojeter(vue, bordDe(grande), m.axe, m.valeur, W, H)) : null;
+    const forme = e => { const points = deprojeter(vue, bordDe(e), m.axe, m.valeur, W, H), f = formeOuverture(points, m.axe); if (faite === null || e.type !== 'fenêtre') return f; const c = souslaPente([[f.a, f.bas], [f.b, f.bas], [f.b, f.haut0 ?? Math.max(...points.map(p => p[1]))], [f.a, f.haut0 ?? Math.max(...points.map(p => p[1]))]], comble, faite); return c.length > 2 ? { ...f, contour: c, pente: 0, haut: Math.max(...c.map(p => p[1])), pignon: true } : f; };
+    const formesDe = new Map(ouvertures.map(e => [e.id, forme(e)]));
     for (const e of ouvertures) {
-      const f = formeOuverture(deprojeter(vue, bordDe(e), m.axe, m.valeur, W, H), m.axe), enfant = e.parent && ouvertures.some(o => o.id === e.parent); if (!(f.b - f.a > 1e-3) || !(f.haut - f.bas > 1e-3)) continue;
+      const f = forme(e), enfant = e.parent && ouvertures.some(o => o.id === e.parent); if (!(f.b - f.a > 1e-3) || !(f.haut - f.bas > 1e-3)) continue;
       // Un seuil presque au sol est au sol : on ne laisse pas une baie flotter de deux centimètres.
-      if (f.bas < .06) { f.contour[0][1] = f.contour[1][1] = f.bas = 0; }
+      if (f.bas < .06) { for (const p of f.contour) if (Math.abs(p[1] - f.bas) < 1e-6) p[1] = 0; f.bas = 0; }
       const vitres = enfant ? [] : ouvertures.filter(o => o.parent === e.id).map(o => formesDe.get(o.id)).filter(o => o.b - o.a > 1e-3 && o.haut - o.bas > 1e-3);
       const ep = Math.min(.028, (f.b - f.a) * .12, (f.haut - f.bas) * .12), grille2 = !enfant && e.type !== 'porte' ? petitsBois({ photo, segments, forme: f, axe: m.axe, valeur: m.valeur, vue, bits: decompresser(inventaire.masques[e.id]), W, H }) : {}, baie = vitres.length > 1;
+      if (m.baie) horsDesVues(grille2, inventaire.elements.filter(o => o.par_la_baie && o.type === 'garde-corps').map(o => deprojeter(vue, o.contour, m.axe, m.valeur, W, H).map(q => q[1])));
       // Dans une baie composée, chaque vantail (une vitre qui n'en contient pas d'autre) a ses propres petits bois, lus sur la photo.
       const vantail = enfant && e.type === 'fenêtre' && photo && !contient(f, ouvertures.filter(o => o.id !== e.id && o.parent === e.parent).map(o => formesDe.get(o.id)));
       const lus = vantail ? petitsBois({ photo, segments, forme: f, axe: m.axe, valeur: m.valeur, vue, bits: decompresser(inventaire.masques[e.id]), W, H }) : null, petits = !!(lus?.montants.length || lus?.traverses.length);
       const g = fenetre(f.contour, { cadre: petits ? ep * .9 : enfant ? ep * .3 : ep, profondeur: enfant ? E * 1.5 : E * 1.3, ...(petits ? lus : baie ? {} : grille2) });
       if (baie) for (const [u0, u1, v0, v1] of quadrillage(f, vitres, grille2)) { const c = couper(couper(f.contour, 0, u0, u1), 1, v0, v1); if (c.length) g.cadre.push(...prisme(c, E * .5)); }
       if (grille2.montants?.length || grille2.traverses?.length) f.croisillons = grille2;
-      const porte = e.type === 'porte', teinte = rgb(e.couleur);
+      const porte = e.type === 'porte', teinte = rgb(e.couleur), essence = bois?.couleur ?? (m.baie ? teinteMur : null);
       ajoute({ id: e.id, type: e.type, plan: { axe: m.axe, valeur: m.valeur }, mur: m.id, contour: f.contour, pente: f.pente, ...(e.parent ? { parent: e.parent } : {}), pieces: [
-        { couleur: porte ? teinte : bois?.couleur ?? teinteCadre({ photo, forme: f, axe: m.axe, valeur: m.valeur, vue, W, H }) ?? [34, 34, 36], rugosite: .5, triangles: surMur(g.cadre, m.axe, m.valeur) },
+        { couleur: porte ? teinte : essence ?? teinteCadre({ photo, forme: f, axe: m.axe, valeur: m.valeur, vue, W, H }) ?? [34, 34, 36], rugosite: .5, triangles: surMur(g.cadre, m.axe, m.valeur) },
         ...(porte ? [{ couleur: teinte, rugosite: .6, triangles: surMur(prisme(f.contour, E * .6), m.axe, m.valeur) }] : enfant || !ouvertures.some(o => o.parent === e.id) ? [{ couleur: [225, 235, 242], rugosite: .05, opacite: .04, triangles: surMur(g.vitre, m.axe, m.valeur) }] : [])] });
       if (!enfant) trous.push(f);
     }
@@ -219,9 +246,9 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
     const mur = m.faces.map(f => f.e).filter(e => e.type === 'mur').sort((a, b) => b.aire - a.aire)[0], k = m.axe === 0 ? 2 : 0; let long, vert;
     if (grands.includes(m)) { long = etendue[k]; vert = [0, haut]; }
     else { const q = m.faces.flatMap(f => deprojeter(vue, f.e.contour, m.axe, m.valeur, W, H)); if (q.length < 3) continue; long = bornes(q, k, 0); vert = bornes(q, 1, 0); if (vert[0] < .3) vert[0] = 0; vert[1] = Math.min(vert[1], haut); }
-    const percees = passages(m, { inventaire, nuage, vue, W, H }); trous.push(...percees);
+    const percees = m.baie || comble && m.axe === 2 ? [] : passages(m, { inventaire, nuage, vue, W, H }); trous.push(...percees);
     percees.forEach((t, i) => ajoute({ id: `${m.id}-passage-${i + 1}`, type: 'passage', deduit: true, plan: { axe: m.axe, valeur: m.valeur }, pieces: annexe(m, t, { mur: rgb(mur?.couleur ?? '#a07a55'), sol: sol ? rgb(sol.couleur) : null }) }));
-    const tris = murPerce(long, vert, trous, E); if (tris.length) ajoute({ id: mur?.id ?? m.id, type: 'mur', plan: { axe: m.axe, valeur: m.valeur }, paroi: { axe: m.axe, valeur: m.valeur, long, vert, trous, epaisseur: E }, pieces: [{ couleur: rgb(mur?.couleur ?? '#a07a55'), rugosite: .75, triangles: surMur(tris, m.axe, m.valeur - Math.sign(-m.valeur || 1) * E * .5) }] });
+    const tris = percerMur(long, vert, trous, E, m.axe, m.valeur); if (tris.length) ajoute({ id: mur?.id ?? m.id, type: 'mur', plan: { axe: m.axe, valeur: m.valeur }, paroi: { axe: m.axe, valeur: m.valeur, long, vert, trous: trous.map(({ contour, ...t }) => t.pignon ? { ...t, contour, taille: true } : t) /* seule une vitre de pignon perce le mur selon son contour */, epaisseur: E, ...profil(long, vert, m.axe, m.valeur) }, pieces: [{ couleur: mur ? rgb(mur.couleur) : teinteMur, rugosite: .75, triangles: surMur(tris, m.axe, m.valeur - Math.sign(-m.valeur || 1) * E * .5) }] });
   }
 
   // Poutres et poteaux : boîtes parallèles aux axes ; un poteau descend jusqu'au sol s'il en touche presque un.
@@ -229,7 +256,7 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
   const cadres = inventaire.elements.filter(e => ['fenêtre', 'garde-corps'].includes(e.type) && !e.vu_par_vitre).map(e => e.boite), compris = b => cadres.some(c => b[0] > c[0] - 8 && b[2] < c[2] + 8 && b[1] > c[1] - 20 && b[3] < c[3] + 20);
   for (const e of inventaire.elements.filter(e => (e.type === 'poutre' || e.type === 'poteau' && !compris(e.boite)) && !e.vu_par_vitre)) {
     // Une poutre sous un plafond : sa silhouette, projetée sous le plafond, donne sa place ; l'ajustement sur la photo la affine sans la remonter au-dessus de la dalle.
-    if (e.type === 'poutre') { const c = chevron({ masque: inventaire.masques[e.id], vue, haut, etendue }); if (c) { ajoute({ id: e.id, type: e.type, bouts: c.bouts, pieces: [{ couleur: rgb(e.couleur), rugosite: .6, triangles: c.triangles }] }); continue; } }
+    if (e.type === 'poutre') { const c = chevron({ masque: inventaire.masques[e.id], vue, haut, etendue, comble }); if (c) { ajoute({ id: e.id, type: e.type, bouts: c.bouts, pieces: [{ couleur: rgb(e.couleur), rugosite: .6, triangles: c.triangles }] }); continue; } }
     if (e.type === 'poutre') { const hy = piece.plafonds.length ? Math.max(...piece.plafonds.map(p => p.valeur)) : nuage.points(e.id).length > 3 ? mediane(nuage.points(e.id).map(p => p[1])) + .06 : haut; const s = solive({ masque: inventaire.masques[e.id], vue, haut: hy, etendue }); if (s) { const v = ajusterVolume({ vue, g: grille(inventaire.masques[e.id], cache(e.id)), depart: s, attendu: { l: s.l }, poidsTaille: .3, fixes: ['y', 'lacet'], lacets: [s.lacet] }); if (v.recouvrement >= .15) v.h = Math.max(v.h, .08); // une poutre réduite à une feuille par l'ajustement ne se verrait plus
       if (v.recouvrement >= .15) ajoute({ id: e.id, type: e.type, volume: v, pieces: [{ couleur: rgb(e.couleur), rugosite: .6, triangles: poser(pave(v.l, v.h, v.p), { position: [v.x, v.y, v.z], lacet: v.lacet }) }] }); continue; } }
     const P = nuage.points(e.id); if (P.length < 4) continue; const c = [0, 1, 2].map(k => mediane(P.map(p => p[k]))), t = [0, 1, 2].map(k => Math.max(.05, bornes(P, k, .05)[1] - bornes(P, k, .05)[0])), poteau = e.type === 'poteau', g = grille(inventaire.masques[e.id], cache(e.id)), bas = bornes(P, 1, .02)[0];
@@ -237,10 +264,30 @@ export function enveloppe3d({ piece, nuage, inventaire, largeur: W, hauteur: H, 
     const v = essais.sort((a, b) => b.note - a.note)[0]; if (v.recouvrement < .15) continue;
     ajoute({ id: e.id, type: e.type, volume: v, pieces: [{ couleur: rgb(e.couleur), rugosite: .6, triangles: poser(pave(v.l, v.h, v.p), { position: [v.x, v.y, v.z] }) }] });
   }
-  return { objets, etendue, haut };
+  const baie = piece.murs.find(m => m.baie);
+  if (baie) for (const o of objets) { if (!par.get(o.id)?.par_la_baie) continue; const P = nuage.points(o.id); auDela(o, baie, P.length > 3 ? mediane(P.map(p => p[baie.axe])) : 0); }
+  return { objets, etendue, haut, comble };
 }
 // Plaque horizontale : contour [x, -z] à la hauteur y, vers le haut.
 export function couche(contour, y, epaisseur) { return prisme(contour, epaisseur).map(t => t.map(([a, b, c]) => [a, y + c + epaisseur / 2, -b])); }
+
+// À travers une baie, la main courante du dehors se lit comme un petit bois : les traverses à sa hauteur sont retirées.
+export function horsDesVues(grille, dehors) {
+  if (grille.traverses) grille.traverses = grille.traverses.filter(y => !dehors.some(l => l.length > 2 && y > Math.min(...l) - .06 && y < Math.max(...l) + .06));
+  return grille;
+}
+
+// Ce qui est vu à travers la baie reste au-delà d'elle : éloigné le long des regards, il garde sa place sur la photo.
+export function auDela(objet, { axe, valeur }, distance) {
+  const tris = objet.pieces.flatMap(p => p.triangles), s = Math.sign(valeur), oeil = [0, 1, 0];
+  const pres = Math.min(...tris.flatMap(t => t.map(q => q[axe] * s))), loin = Math.max(distance * s || 0, Math.abs(valeur) * 1.06);
+  if (!(pres > 0) || pres >= loin) return objet;
+  const k = Math.min(2.5, loin / pres), P = q => q.map((v, i) => oeil[i] + (v - oeil[i]) * k);
+  objet.pieces = objet.pieces.map(p => ({ ...p, triangles: p.triangles.map(t => t.map(P)) }));
+  if (objet.bouts) objet.bouts = objet.bouts.map(P);
+  if (objet.volume) { const v = objet.volume, [x, y, z] = P([v.x, v.y + v.h / 2, v.z]); Object.assign(v, { x, y: y - v.h * k / 2, z, l: v.l * k, h: v.h * k, p: v.p * k }); }
+  return objet;
+}
 
 // Les barres d'une baie dont on connaît plusieurs vitres : l'espace entre deux vitres voisines est une barre, qui court d'un
 // bord à l'autre de la baie et ne s'arrête que devant une vitre qu'elle couperait. Les lignes vues ailleurs s'y ajoutent.

@@ -1,5 +1,6 @@
 // Ce qui se décrit par une ligne plutôt que par un volume : garde-corps, escaliers, guirlandes, et les montants
 // d'une baie lus sur les arêtes de la photo. Module pur ; unité : hauteur de caméra.
+import { ampoulesSeparees, chapelets } from './chapelet.mjs';
 import { cadre, commun, decompresser } from '../inventaire/masques.mjs';
 import { continu, fils, supporter } from './fil.mjs';
 import { cylindre, pave, poser, sphere } from './formes.mjs';
@@ -15,8 +16,15 @@ export function barre(a, b, e, n = 5) { const d = b.map((v, k) => v - a[k]), L =
 function droite(p) { const s = []; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (Math.abs(p[j][0] - p[i][0]) > 1e-3) s.push((p[j][1] - p[i][1]) / (p[j][0] - p[i][0])); const b = s.length ? mediane(s) : 0; return { b, a: mediane(p.map(q => q[1] - b * q[0])) }; }
 
 // Plan vertical d'un élément : celui de la poutre ou du mur qu'il touche, sinon celui du nuage.
-export function planDe(e, { inventaire, nuage, faits, W, H, niveaux }) {
+export function planDe(e, ctx) {
+  const plan = planVu(e, ctx), { inventaire, nuage, niveaux, cadrer, W, H } = ctx;
+  if (!plan || !cadrer || e.type !== 'garde-corps' || e.par_la_baie || !niveaux?.size) return plan;
+  return auPoteau(e, plan, inventaire.elements, nuage.vue, Math.min(...niveaux.values()), W, H);
+}
+function planVu(e, { inventaire, nuage, faits, W, H, niveaux, baie }) {
   const P = nuage.points(e.id); if (P.length < 4) return null;
+  // Vu à travers la baie : parallèle à elle et au-delà ; le relief, flou à travers le verre, ne dit pas sa direction.
+  if (e.type === 'garde-corps' && e.par_la_baie && baie) { const v = mediane(P.map(p => p[baie.axe])); return { axe: baie.axe, valeur: Math.sign(baie.valeur) * Math.max(1.15 * Math.abs(baie.valeur), v * Math.sign(baie.valeur)) }; }
   if (e.type === 'garde-corps') { const b = auBordDe(e, P, [...faits.values()].filter(o => o.volumeDe && o.dalle), nuage.vue, W, H); if (b) return b; }
   // Dehors, un garde-corps se tient sur un plancher : son pied vu sur la photo, ramené à cette hauteur, donne sa vraie place.
   if (e.type === 'garde-corps' && niveaux?.size) {
@@ -146,12 +154,32 @@ export function derriereVerre(e, points, { inventaire, faits }) {
   return null;
 }
 // Une guirlande posée sur la main courante la cache : le contour s'arrête sous elle, mais la boîte du garde-corps garde son vrai sommet.
-// Une main courante horizontale plus haute que l'œil culmine à son bout proche, plus basse à son bout lointain. Rend sa hauteur, ou null.
+// Une main courante horizontale plus haute que l'œil culmine à son bout proche, plus basse à son bout lointain : dans les deux cas, le
+// rayon de ce bout-là est le plus bas des deux (l'autre, plus près ou plus loin, passe au-dessus de la lisse). Rend sa hauteur, ou null.
 export function sommetCache(e, elements, vue, { axe, valeur }, W, H) {
   const [x0, y0, x1, y1] = e.boite, us = e.contour.map(p => p[0]), n = 12, hauts = Array.from({ length: n }, (_, i) => coupes(e.contour, 0, Math.min(...us) + (i + .5) / n * (Math.max(...us) - Math.min(...us)))).filter(l => l.length > 1).map(l => Math.min(...l)); if (hauts.length < 6 || mediane(hauts) - y0 < .12 * (y1 - y0)) return null;
   const couvert = elements.filter(g => /^guirlande/.test(g.type) && g.boite[1] < mediane(hauts) && g.boite[3] > y0).reduce((s, g) => s + Math.max(0, Math.min(x1, g.boite[2]) - Math.max(x0, g.boite[0])), 0); if (couvert < .5 * (x1 - x0)) return null;
-  const l = [x0, x1].map(u => percer(vue, [u / 1000 * W, y0 / 1000 * H], axe, valeur)).filter(Boolean); return l.length === 2 ? (l[0][1] > 1 ? Math.min : Math.max)(l[0][1], l[1][1]) : null;
+  const l = [x0, x1].map(u => percer(vue, [u / 1000 * W, y0 / 1000 * H], axe, valeur)).filter(Boolean); return l.length === 2 ? Math.min(l[0][1], l[1][1]) : null;
 }
+// Un garde-corps qui resterait en l'air est posé trop près : le poteau qui le termine, et dont le pied se voit plus bas que lui,
+// dit où il se tient. plan : { axe, valeur } ; y : niveau du plancher. Rend le plan reculé, ou le plan inchangé.
+export function auPoteau(e, plan, elements, vue, y, W, H) {
+  const [x0, y0, x1, y1] = e.boite, l = e.contour.filter(p => p[1] > y1 - .35 * (y1 - y0));
+  if (!l.length) return plan;
+  // Une rambarde faite de plusieurs morceaux voisins s'est déjà placée d'un seul tenant : un poteau n'en déplace pas un seul.
+  const voisin = elements.some(g => g !== e && g.id !== e.id && g.type === 'garde-corps' && !g.vu_par_vitre && Math.max(g.boite[0] - x1, x0 - g.boite[2]) < (x1 - x0) / 2 && g.boite[1] < y1 && g.boite[3] > y0);
+  if (voisin) return plan;
+  const bas = percer(vue, [(x0 + x1) / 2000 * W, y1 / 1000 * H], plan.axe, plan.valeur);
+  if (!bas || bas[1] - y < .1) return plan; // le pied touche déjà le plancher
+  const pieds = elements.flatMap(p => {
+    const [a, b, c, d] = p.boite, u = (a + c) / 2;
+    if (p.type !== 'poteau' || p.vu_par_vitre || Math.min(Math.abs(u - x0), Math.abs(u - x1)) > c - a + 10 || b > y0 || d < y1 + 8 || d > y1 + .2 * (y1 - y0)) return []; // bien plus bas, le poteau descend sous le plancher (pilotis) : son pied n'en dit rien
+    const q = percer(vue, [u / 1000 * W, d / 1000 * H], 1, y), k = q ? q[plan.axe] / plan.valeur : 0;
+    return k > 1.05 && k < 1.45 ? [k] : [];
+  });
+  return pieds.length ? { ...plan, valeur: plan.valeur * Math.min(...pieds), ancre: true } : plan;
+}
+
 // Hauteur rendue d'un garde-corps : de sa lisse haute jusqu'au plancher. Quand le haut est caché par une guirlande, la lisse est le sommet de la boîte ; sinon la pose sur le plancher, sinon l'épaisseur vue.
 export function hauteurGarde({ cache, sommet, bas, pose, epaisseur }) {
   return Math.max(.3, Math.min(.75, cache ? sommet - bas : pose > 0 ? pose : epaisseur));
@@ -161,7 +189,7 @@ export function rentrerDans(t, autre, uA, dedans) { let lo = t, hi = autre; for 
 export function gardeCorps(brute, ctx) {
   const e = etendueEntiere(brute, ctx.inventaire.masques[brute.id], ctx.W, ctx.H);
   const r = rampe(e, ctx); if (r) return r;
-  const { vue } = ctx.nuage, brut = planDe(e, ctx) ?? derriereVerre(e, ctx.nuage.points(e.id), ctx); if (!brut) return null; const plan = devantBaie(brut, e, ctx), { axe, valeur } = plan, k = axe === 0 ? 2 : 0, q = deprojeter(vue, e.contour, axe, valeur, ctx.W, ctx.H); if (q.length < 4) return null;
+  const { vue } = ctx.nuage, brut = planDe(e, ctx) ?? derriereVerre(e, ctx.nuage.points(e.id), ctx); if (!brut) return null; const plan = e.par_la_baie && ctx.baie ? brut : devantBaie(brut, e, ctx), { axe, valeur } = plan, k = axe === 0 ? 2 : 0, q = deprojeter(vue, e.contour, axe, valeur, ctx.W, ctx.H); if (q.length < 4) return null;
   let a = centile(q.map(p => p[k]), .03), b = centile(q.map(p => p[k]), .97); const haut = [], bas = []; if (b - a < .08) return null;
   // Dehors, une main courante se projette dans sa boîte vue : un bout visible s’arrête où la photo le coupe, un bout coupé par le bord de l’image va jusqu’à ce bord.
   if (ctx.cadrer) { const hauteur0 = mediane(q.map(p => p[1])), pointA = t => axe === 0 ? [valeur, hauteur0, t] : [t, hauteur0, valeur], uA = t => vue.pixel(pointA(t))?.[0] ?? null, cote = e.hors_champ ?? [], gx0 = e.boite[0] / 1000 * ctx.W, gx1 = e.boite[2] / 1000 * ctx.W;
@@ -183,7 +211,7 @@ export function gardeCorps(brute, ctx) {
   const tiges = vus.length ? montants(e, ctx.inventaire) : [], large = tiges.map(o => { const y = (o.boite[1] + o.boite[3]) / 2, x = (o.boite[0] + o.boite[2]) / 2, d = Math.min(o.boite[2] - o.boite[0], o.aire * 1e4 / (o.boite[3] - o.boite[1])) / 2, q = deprojeter(vue, [[x - d, y], [x + d, y]], axe, valeur, ctx.W, ctx.H); return q.length > 1 ? Math.abs(q[1][k] - q[0][k]) : NaN; }).filter(Number.isFinite);
   // Dedans, un garde-corps de bois a la clarté du bois de la maison : sa moyenne porte déjà les vides sombres entre ses barreaux. Sombre ou dehors, elle est moitiée.
   const vu = rgb(e.couleur), part = !ctx.cadrer && vu[0] - vu[2] > 40 ? 1 : ctx.cadrer && vu[0] - vu[2] > 12 ? 1.15 : .5; // dehors, une rambarde de bois garde sa teinte
-  return { points, hauteur, plan: { axe, valeur }, espacement: .075, verre: !!v.length, ...(tiges.length ? { montants: tiges.map(o => o.id), ...(large.length ? { tige: mediane(large) } : {}) } : {}), pieces: [{ couleur: vu.map(c => c * part), rugosite: .5, triangles: t }, ...(v.length ? [{ couleur: [200, 215, 225], rugosite: .05, opacite: .2, triangles: v }] : [])] };
+  return { points, hauteur, plan: { axe, valeur, ...(plan.ancre ? { ancre: true } : {}) }, espacement: .075, verre: !!v.length, ...(tiges.length ? { montants: tiges.map(o => o.id), ...(large.length ? { tige: mediane(large) } : {}) } : {}), pieces: [{ couleur: vu.map(c => c * part), rugosite: .5, triangles: t }, ...(v.length ? [{ couleur: [200, 215, 225], rugosite: .05, opacite: .2, triangles: v }] : [])] };
 }
 
 // Une clôture de champ dont aucun garde-corps construit ne tient la place (boîtes recouvertes à plus de 70 %) est à construire : une même clôture
@@ -224,9 +252,15 @@ export function versBord(contour, [dx, dz]) {
 }
 // Une guirlande peut donner plusieurs fils séparés sur la photo : le plus grand garde le nom de l'élément.
 export function guirlande(e, ctx) {
-  const l = fils(ctx.inventaire.masques[e.id], { ampoules: e.type === 'guirlande lumineuse', autres: ctx.inventaire.elements.filter(o => o.id !== e.id && /^(guirlande|couronne)/.test(o.type)).map(o => ctx.inventaire.masques[o.id]) }).map(f => fil(e, f, ctx)).filter(Boolean); return l.length ? l : null;
+  // Une guirlande de la pièce ne s’accroche pas à ce qui est dehors, derrière la baie.
+  if (ctx.baie && !e.par_la_baie) ctx = { ...ctx, faits: new Map([...ctx.faits].filter(([id]) => !ctx.inventaire.elements.some(o => o.id === id && o.par_la_baie))) };
+  const masque = ctx.inventaire.masques[e.id], lumineuse = e.type === 'guirlande lumineuse', separees = lumineuse ? ampoulesSeparees(masque) : null, chaines = chapelets(masque, { ampoules: separees });
+  const traces = chaines.length ? chaines : fils(masque, { ampoules: lumineuse, autres: ctx.inventaire.elements.filter(o => o.id !== e.id && /^(guirlande|couronne)/.test(o.type)).map(o => ctx.inventaire.masques[o.id]) });
+  const l = traces.map(f => fil(e, f, ctx)).filter(Boolean); if (chaines.length) for (const f of l) f.separees = separees.points.length; return l.length ? l : null;
 }
-function fil(e, { points: c, epaisseur }, ctx) {
+// Un fil que rien ne porte pend face à la photo : un plan vu presque par la tranche (des ampoules isolées, au relief mêlé au fond) l'écraserait en un trait.
+export function planDuFil(axe, rayon) { return axe === 0 && Math.abs(rayon[0]) < .7 * Math.hypot(rayon[0], rayon[2]) ? 2 : axe; }
+function fil(e, { points: c, epaisseur, chapelet }, ctx) {
   const { inventaire, nuage, faits, W, H, focale } = ctx, { vue } = nuage, B = [0, 1].flatMap(k => [Math.min(...c.map(p => p[k])), Math.max(...c.map(p => p[k]))]), bo = [B[0] / W * 1000, B[2] / H * 1000, B[1] / W * 1000, B[3] / H * 1000];
   // Supports possibles : garde-corps et poutres, puis poteaux, puis portes et fenêtres. Elle pend juste devant eux.
   const devant = v => v.l > v.p ? { axe: 2, valeur: v.z } : { axe: 0, valeur: v.x }, supports = [...faits.values()].map(o => {
@@ -239,7 +273,8 @@ function fil(e, { points: c, epaisseur }, ctx) {
   // Sans garde-corps ni poutre, un fil vu sur la tranche d'un plancher est fixé à son bord avant.
   const bord = tenus > c.length * .5 ? null : (ctx.planchers?.() ?? []).find(f => f.boite && bo[0] > f.boite[0] - 12 && bo[2] < f.boite[2] + 12 && (bo[1] + bo[3]) / 2 > f.boite[1] && (bo[1] + bo[3]) / 2 < f.boite[3]);
   const surBord = bord ? c.map(p => { const r = vue.rayon(...p), L = Math.hypot(r[0], r[2]), t = versBord(bord.contour, [r[0] / L, -r[2] / L]); return t && { q: [r[0] / L * (t - .04), Math.max(bord.y - bord.epaisseur * 1.6, Math.min(bord.y, 1 + r[1] / L * t)), r[2] / L * (t - .04)], r: .02 }; }).filter(Boolean) : [];
-  let nu = null; if (surBord.length < 3 && libres === c.length) { const P = nuage.points(e.id); if (P.length < 4) return null; const axe = orientation(P) ?? 2; nu = { axe, valeur: mediane(P.map(p => p[axe])) }; }
+  let nu = null; if (surBord.length < 3 && libres === c.length) { const P = nuage.points(e.id); if (P.length < 4) return null; const axe = planDuFil(orientation(P) ?? 2, vue.rayon((B[0] + B[1]) / 2, (B[2] + B[3]) / 2)); // Le relief d'une ampoule isolée se mêle souvent au fond qu'on voit autour d'elle : un chapelet prend les plus proches de ses points, devant les arbres qu'il barre.
+    const v = P.map(p => p[axe]).sort((a, b) => Math.abs(a) - Math.abs(b)); nu = { axe, valeur: chapelet ? v[Math.floor(v.length * .2)] : mediane(v) }; }
   const sansSupport = { plan: nu };
   // Un point sans support prend celui du point porté le plus proche le long du fil.
   const plus = i => { for (let d = 0; d < c.length; d++) for (const k of [i - d, i + d]) if (portes[k]) return portes[k]; return sansSupport; };

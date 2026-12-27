@@ -1,4 +1,5 @@
 // De la surface construite à sa matière : ce que la photo en montre, redressé, puis recréé (textures/), et posé sur l'objet en vraies lames ou en peau fine.
+import { mesurerAssises } from './assises.mjs';
 import { cadre, compresser, decompresser } from '../inventaire/masques.mjs';
 import { extraireMatiere } from '../textures/index.mjs';
 import { retirerEclairage } from '../textures/eclairage.mjs';
@@ -41,8 +42,17 @@ export function surfacesVues(objets, inventaire, vue) {
 }
 
 // Réponses de l'assistant → Map id → { matiere, sens, source }. Seule une réponse unanime compte ; un sens incertain suit la plus grande surface de même matière.
-export function avisDe(objets, reponses = []) {
+// calcul : ce que la couleur dit seule (avisCalcul). Un sol, un mur ou un plafond qu'elle lit en bois n'est pas une étoffe : l'assistant a vu le tapis ou le siège posé devant.
+export function avisDe(objets, reponses = [], calcul = new Map()) {
+  const type = new Map(objets.map(o => [o.id, o.type])), etoffe = r => r.sujet === 'matière' && SOUPLES.has(r.valeur) && type.get(r.id) !== 'tapis' && PLATS.has(type.get(r.id)) && calcul.get(r.id)?.matiere === 'bois';
+  reponses = reponses.filter(r => !etoffe(r));
+  // Un sol d'étoffe sous des murs et un plafond de bois est un plancher mal lu (un textile posé dessus est un « tapis », à part) : la réponse est écartée.
+  const bati = [...calcul].filter(([id]) => ['mur', 'plafond'].includes(type.get(id))), boise = bati.length >= 3 && bati.filter(([, a]) => a.matiere === 'bois').length * 3 >= bati.length * 2;
+  if (boise) reponses = reponses.filter(r => !(r.sujet === 'matière' && SOUPLES.has(r.valeur) && type.get(r.id) === 'sol'));
+  // Entre étoffe et laine, l'assistant ne tranche pas sur un plaid : dit « tissu », il y ferait tisser des carreaux ; le plaid garde sa maille.
+  reponses = reponses.filter(r => !(r.sujet === 'matière' && r.valeur === 'tissu' && type.get(r.id) === 'plaid'));
   const m = new Map(), sur = r => r.valeur && r.voix === r.essais; for (const r of reponses) if (r.sujet === 'matière' && sur(r)) m.set(r.id, { matiere: r.valeur, source: 'assistant' });
+  if (boise) for (const o of objets) if (o.type === 'sol' && !m.has(o.id)) m.set(o.id, { matiere: 'bois', source: 'déduit du bâti' });
   // Une majorité ne suffit que si une surface voisine du même genre a donné la même réponse sans hésiter.
   const genre = new Map(objets.map(o => [o.id, o.type])); for (const r of reponses) if (r.sujet === 'matière' && r.valeur && !sur(r) && [...m].some(([id, a]) => a.matiere === r.valeur && genre.get(id) === genre.get(r.id) && a.source === 'assistant')) m.set(r.id, { matiere: r.valeur, source: 'assistant, par voisinage' });
   const murs = objets.filter(o => o.type === 'mur'), sens = new Map(reponses.filter(r => r.sujet === 'sens' && sur(r)).map(r => [r.id, r.valeur])), premier = sens.values().next().value;
@@ -78,11 +88,12 @@ export function recreerMatieres(vues, { photo, vue, metre, avis, max = 14 }) {
   const bilan = [], couches = [];
   for (const { o, plan, masque: entier } of vues) {
     const a = avis.get(o.id); if (!a?.matiere || SANS.has(a.matiere) || o.type === 'toit' || bilan.filter(b => b.matiere).length >= max) continue;
+    // Le relief de rondins, mesuré sur la photo, l'emporte sur le sens dit par l'assistant.
     const { masque, part } = dominante(entier, photo); if (part < .45) { bilan.push({ id: o.id, matiere: null, raison: 'plusieurs matières mêlées' }); continue; }
-    const r = redresser({ photo, masque, plan, vue, metre: 1 / metre }), accord = !a.sens || !r.sens || a.sens === r.sens, sens = a.sens === 'aucun' ? null : a.sens ?? r.sens ?? null, redresse = { ...r, sens, pas_m: accord && r.pas_m >= PAS[0] && (a.matiere !== 'bois' || r.pas_m <= PAS[1]) ? r.pas_m : null };
+    const r = redresser({ photo, masque, plan, vue, metre: 1 / metre }), vu = r.profil === 'rondins' ? r.sens : a.sens, accord = !vu || !r.sens || vu === r.sens, sens = vu === 'aucun' ? null : vu ?? r.sens ?? null, redresse = { ...r, sens, pas_m: accord && r.pas_m >= PAS[0] && (a.matiere !== 'bois' || r.pas_m <= PAS[1]) ? r.pas_m : null };
     const m = extraireMatiere({ redresse, indice: { matiere: a.matiere, sens }, graine: 1 }); bilan.push({ id: o.id, matiere: m.matiere, raison: m.raison, confiance: m.confiance, mesure: m.mesure, invente: m.invente }); if (!m.matiere) continue;
     const pas = redresse.pas_m && ['bois', 'métal', 'pierre'].includes(m.matiere) ? Math.round(redresse.pas_m * r.px_par_m) / r.px_par_m : null; o.carte = { ...m, sens, pas, plan: { u: plan.u, v: plan.v } };
-    if (o.type === 'mur' && m.matiere === 'bois' && sens === 'horizontal') couches.push({ o, pas: r.profil === 'rondins' ? r.pas_rondin_m : null });
+    if (o.type === 'mur' && m.matiere === 'bois' && sens === 'horizontal') couches.push({ o, pas: r.profil === 'rondins' ? r.pas_rondin_m : mesurerAssises(r) || null });
   }
   coucherRondins(couches); return bilan;
 }
@@ -130,7 +141,7 @@ const TABLES = new Set(['table basse', 'table à manger', 'table d’appoint']);
 export function matieresObjets(vus, { photo, vue, metre, avis, max = 8 }) {
   const faites = new Map(), bilan = [];
   for (const { o, masque } of vus) {
-    const genre = genreDe(o), a = avis.get(o.id); if (!a?.matiere || SANS.has(a.matiere) || SOUPLES.has(HABITUEL[genre]) && !SOUPLES.has(a.matiere)) continue; // Un coussin est petit et plein de plis : sa trame se lit mieux sur le siège qui le porte.
+    const genre = genreDe(o), a = avis.get(o.id), voulu = a?.source === 'utilisateur'; if (!a?.matiere || SANS.has(a.matiere) || !voulu && SOUPLES.has(HABITUEL[genre]) && !SOUPLES.has(a.matiere)) continue; // Un coussin est petit et plein de plis : sa trame se lit mieux sur le siège qui le porte.
     const [x0, y0, x1, y1] = cadre(masque), w = x1 - x0, h = y1 - y0, data = new Uint8Array(w * h * 3), valide = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) data.set(photo.data.subarray(3 * ((y + y0) * photo.width + x0), 3 * ((y + y0) * photo.width + x1)), 3 * y * w); for (let k = 0; k < masque.plages.length; k += 2) for (let i = masque.plages[k]; i < masque.plages[k] + masque.plages[k + 1]; i++) { const x = i % masque.w; valide[((i - x) / masque.w - y0) * w + x - x0] = 1; }
     const v = o.volume, p = [v.x, v.y + v.h / 2 - 1, v.z], D = Math.hypot(v.x, v.z), q = vue.pixel(p), r = vue.pixel([p[0] - v.z / D * .1, p[1], p[2] + v.x / D * .1]), px_par_m = q && r ? Math.hypot(q[0] - r[0], q[1] - r[1]) / .1 / metre : 0;
@@ -139,9 +150,9 @@ export function matieresObjets(vus, { photo, vue, metre, avis, max = 8 }) {
     const grain = HOUSSES.has(genre) ? sansTaches(data, valide, w, h, Math.max(3, Math.round(w / 40))) : data;
     let matiere = a.matiere, objet = genre;
     if (HOUSSES.has(genre) && matiere === 'tissu' && px_par_m > 8 && !repete(retirerEclairage({ data: grain, w, h }, valide, { teinte: .6, clarte: 2 }), valide, w, h, px_par_m)) { matiere = brun(data, valide) ? 'cuir' : 'tissu'; objet = 'housse'; }
-    const siege = o.type === 'coussin' && matiere === 'tissu' && ['canapé|tissu', 'fauteuil|tissu'].find(k => faites.get(k)), cle = siege || `${genre}|${matiere}`;
+    const siege = o.type === 'coussin' && matiere === 'tissu' && ['canapé|tissu', 'fauteuil|tissu'].find(k => faites.get(k)), cle = siege || `${genre}|${matiere}${genre === 'plaid' && o.pieces[0].couleur.reduce((t, v) => t + v, 0) > 330 ? '|clair' : ''}`; // une literie claire n'emprunte pas le motif d'un plaid sombre
     if (!faites.has(cle)) {
-      if (faites.size >= max) continue;
+      if (faites.size >= max && !voulu) continue;
       const m = px_par_m > 8 ? extraireMatiere({ redresse: { image: { data: grain, w, h }, valide, px_par_m, sens: null, pas_m: null }, indice: { matiere, sens: null, objet }, graine: 1 }) : { matiere: null, raison: 'objet trop loin' };
       bilan.push({ id: o.id, matiere: m.matiere, raison: m.raison, confiance: m.confiance, mesure: m.mesure, invente: m.invente }); faites.set(cle, m.matiere ? HOUSSES.has(genre) && o.etoffe ? reteinter(m, o.etoffe) : m : null);
     }

@@ -24,6 +24,9 @@ export function contourVu(e, masque) {
 }
 // Rayon d'un pixel ∩ plan quelconque (normale, point).
 export function percerPlan(vue, [u, v], n, o) { const r = vue.rayon(u, v), d = n[0] * r[0] + n[1] * r[1] + n[2] * r[2]; if (Math.abs(d) < 1e-5) return null; const t = (n[0] * o[0] + n[1] * (o[1] - 1) + n[2] * o[2]) / d; return t > .05 && t < 200 ? [r[0] * t, r[1] * t + 1, r[2] * t] : null; }
+// Une façade qui passerait à quelques centimètres de l'œil (0,15 hauteur de caméra) ne se voit que par la tranche : c'est
+// un reste de points lointains, et ce qu'on y percerait s'étirerait en travers de toute la vue.
+export const parLOeil = ({ valeur }) => Math.abs(valeur) < .15;
 // Dalle inclinée : contour 3D plan, épaisseur vers le bas.
 export function pan(points, epaisseur) {
   const o = points[0], u0 = points.reduce((m, p) => Math.hypot(...p.map((v, k) => v - o[k])) > Math.hypot(...m) ? p.map((v, k) => v - o[k]) : m, [0, 0, 0]), L = Math.hypot(...u0), u = u0.map(v => v / L); let n = [0, 0, 0];
@@ -101,6 +104,11 @@ export function rentrer(bornes, q, contour, W, H, vue) {
   for (let tour = 0; tour < 3; tour++) for (let i = 0; i < 4; i++) { const j = paire[i], span = Math.abs(B[j] - B[i]) || 1, grille = []; for (let k = -20; k <= 50; k++) { const C = B.slice(); C[i] = B[i] + k * .01 * span; grille.push({ C, v: ecart(C), k }); } const vmin = Math.min(...grille.map(g => g.v)); const g = grille.filter(g => g.v <= vmin + .5).sort((a, b) => Math.abs(a.k) - Math.abs(b.k))[0]; if (g && g.v < ecart(B)) B = g.C; }
   return [q(B[0], B[2]), q(B[1], B[2]), q(B[1], B[3]), q(B[0], B[3])];
 }
+// Le chapeau d'une cheminée, coiffé de neige, est lu comme un petit toit : bâti comme un pan, il dresserait une grande plaque.
+export function chapeau({ boite: [x0, y0, x1, y1] }, elements) {
+  return elements.some(o => { if (o.type !== 'cheminée de toit') return false; const [a, b, c, d] = o.boite; return Math.max(0, Math.min(x1, c) - Math.max(x0, a)) * Math.max(0, Math.min(y1, d) - Math.max(y0, b)) > .6 * (x1 - x0) * (y1 - y0); });
+}
+
 export function exterieur3d({ nuage: N, inventaire, largeur: W, hauteur: H, segments = [], photo = null }) {
   const { vue, w } = N, objets = [], niveaux = new Map(), els = inventaire.elements.filter(e => !e.vu_par_vitre), ajoute = o => { objets.push(o); return o; }, par = new Map(els.map(e => [e.id, e]));
   const point = i => { const r = vue.rayon((i % w + .5) / w * W, (Math.floor(i / w) + .5) / N.h * H), d = N.distance(i); return [r[0] * d, r[1] * d + 1, r[2] * d]; }, pixel = i => [(i % w + .5) / w * W, (Math.floor(i / w) + .5) / N.h * H];
@@ -140,7 +148,7 @@ export function exterieur3d({ nuage: N, inventaire, largeur: W, hauteur: H, segm
 
   // 2. Pans de toit : le plan le mieux tenu par le nuage ; une pente presque dans un axe y est ramenée.
   const cielId = els.find(e => e.type === 'ciel' && inventaire.masques[e.id])?.id, cielVu = cielId ? decompresser(inventaire.masques[cielId]) : null;
-  const toits = []; for (const e of els.filter(e => e.type === 'toit')) {
+  const toits = []; for (const e of els.filter(e => e.type === 'toit' && !chapeau(e, els))) {
     const r = plan(N.points(e.id)); if (!r || r.part < .4) continue; let n = r.normale.map(v => v * Math.sign(r.normale[1] || 1)); if (n[1] < .15) continue;
     if (n[1] > .985) n = [0, 1, 0]; else if (Math.abs(n[0]) < Math.abs(n[2]) * .4) n = [0, n[1], n[2]]; else if (Math.abs(n[2]) < Math.abs(n[0]) * .4) n = [n[0], n[1], 0]; const L = Math.hypot(...n); n = n.map(v => v / L);
     const pts = e.contour.map(([x, y]) => percerPlan(vue, [x / 1000 * W, y / 1000 * H], n, r.centre)).filter(Boolean); if (pts.length < 3) continue;
@@ -180,22 +188,25 @@ export function exterieur3d({ nuage: N, inventaire, largeur: W, hauteur: H, segm
   const plans = [];
   for (const axe of [0, 2]) { let l = faces[axe].slice(); while (l.length > 24) { const t = l.map(f => f.v).sort((a, b) => a - b); let m = 0, mieux = t[0]; for (const v of t.filter((_, i) => i % 4 === 0)) { const tol = Math.max(.12, Math.abs(v) * .04), n = t.filter(x => Math.abs(x - v) < tol).length; if (n > m) { m = n; mieux = v; } } if (m < 24) break; const tol = Math.max(.2, Math.abs(mieux) * .07), g = l.filter(f => Math.abs(f.v - mieux) < tol); plans.push({ axe, valeur: mediane(g.map(f => f.v)), cellules: g.map(f => f.i), n: g.length }); l = l.filter(f => Math.abs(f.v - mieux) >= tol); } }
 
+  for (let i = plans.length - 1; i >= 0; i--) if (plans[i].axe === 0 && enfilade(plans[i].cellules.map(c => vue.rayon(...pixel(c))))) plans.splice(i, 1);
+
   // 4. Ouvertures : leur axe vient de leurs arêtes fuyantes, leur plan de la façade qui les entoure.
   const axeDe = (bits, e) => { const n = { 0: 0, 2: 0 }; for (const s of segments) { const m = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2]; if (!bits[Math.min(H - 1, Math.floor(m[1])) * W + Math.min(W - 1, Math.floor(m[0]))]) continue; for (const axe of [0, 2]) { const k = axe === 0 ? 2 : 0, P = percer(vue, s.a, axe, axe === 0 ? Math.sign(vue.rayon(...m)[0]) * 4 : -5), Q = percer(vue, s.b, axe, axe === 0 ? Math.sign(vue.rayon(...m)[0]) * 4 : -5); if (P && Q && Math.abs(P[1] - Q[1]) < Math.abs(P[k] - Q[k]) * .06) n[axe] += s.longueur; } } return n; };
   // Des vitres voisines (une baie, un pignon vitré) forment un groupe et partagent un seul plan.
   // Une fenêtre et ses volets ouverts sont souvent vus aussi comme une seule grande fenêtre : la vitre est au milieu, les volets de chaque côté.
   const toutes = els.filter(e => e.famille === 'ouverture'), volets = voletsDe(toutes), vitreDe = new Map([...volets].map(([id, e]) => [e.id, toutes.find(o => o.id === id)])), ouvertures = sansDoubles(toutes.filter(e => !volets.has(e.id))), groupes = [];
   // Une vitre éclairée se juge sur sa part claire : ses croisillons et ses rideaux assombrissent sa teinte moyenne.
-  const allumee = e => { const q = photo && inventaire.masques[e.id] ? partClaire(photo, inventaire.masques[e.id]) : null; return q && q[0] > 135 && q[0] > q[2] * 1.45 ? q : null; };
+  const nuit = e => !!(photo && inventaire.masques[e.id] && vitreDeNuit(photo, inventaire.masques[e.id]));
+  const allumee = e => { const q = photo && inventaire.masques[e.id] && !nuit(e) ? partClaire(photo, inventaire.masques[e.id]) : null; return q && q[0] > 135 && q[0] > q[2] * 1.45 ? q : null; };
   for (const e of ouvertures.slice().sort((a, b) => b.aire - a.aire)) {
     const [x0, y0, x1, y1] = e.boite, touche = o => { const [a, b, c, d] = o.boite, m = 16; return x0 < c + m && x1 > a - m && y0 < d + 2.2 * m && y1 > b - 2.2 * m; }, l = groupes.filter(g => g.some(touche)); const n = [e, ...l.flat()]; for (const g of l) groupes.splice(groupes.indexOf(g), 1); groupes.push(n);
   }
   for (const g of groupes) {
     const voix = { 0: 0, 2: 0 }, tour = new Set(), cel = new Set(g.flatMap(e => N.dans(e.id))); for (const e of g) { const v = axeDe(decompresser(inventaire.masques[e.id]), e); voix[0] += v[0]; voix[2] += v[2]; }
     for (const i of cel) for (const d of [-2, 2, -3, 3, -2 * w, 2 * w, -3 * w, 3 * w, -2 - 2 * w, 2 + 2 * w]) if (!cel.has(i + d) && maison.has(i + d)) tour.add(i + d);
-    const P = [...tour].map(point), etend = k => centile(P.map(p => p[k]), .8) - centile(P.map(p => p[k]), .2), axe = voix[0] > voix[2] * 1.3 ? 0 : voix[2] > voix[0] * 1.3 ? 2 : P.length > 8 && etend(0) < etend(2) ? 0 : 2; if (P.length < 4) continue;
+    const P = [...tour].map(point), etend = k => centile(P.map(p => p[k]), .8) - centile(P.map(p => p[k]), .2), lu = voix[0] > voix[2] * 1.3 ? 0 : voix[2] > voix[0] * 1.3 ? 2 : P.length > 8 && etend(0) < etend(2) ? 0 : 2, axe = lu === 0 && enfilade([...cel].map(c => vue.rayon(...pixel(c)))) ? 2 : lu; if (P.length < 4) continue;
     const v = mediane(P.map(p => p[axe])), note = plans.filter(p => p.axe === axe).map(p => ({ p, n: p.cellules.filter(i => tour.has(i)).length * (Math.abs(p.valeur / v - 1) < .15 ? 1 : .3) })).sort((a, b) => b.n - a.n)[0]; let plan3 = note?.n >= Math.max(4, tour.size * .12) ? note.p : null;
-    if (!plan3) plan3 = plans.filter(p => p.axe === axe && Math.abs(p.valeur / v - 1) < .07).sort((a, b) => b.n - a.n)[0]; // presque confondus : une seule façade, sinon le mur cacherait ses propres fenêtres
+    if (!plan3) plan3 = plans.filter(p => p.axe === axe && Math.abs(p.valeur / v - 1) < .1).sort((a, b) => b.n - a.n)[0]; // presque confondus : une seule façade, sinon le mur cacherait ses propres fenêtres
     if (!plan3) plans.push(plan3 = { axe, valeur: v, cellules: [], n: 0, deduit: true }); (plan3.ouvertures ??= []).push(...g);
   }
 
@@ -234,24 +245,25 @@ export function exterieur3d({ nuage: N, inventaire, largeur: W, hauteur: H, segm
     const u = f.contour.map(c => c[0]), y = f.contour.map(c => c[1]), forme = { contour: f.contour, a: Math.min(...u), b: Math.max(...u), bas: Math.min(...y), haut: Math.max(...y) }, commun = { forme, axe: p.axe, valeur: p.valeur, vue, W, H }, bits = decompresser(masque);
     const traits = barres ? axesDe(barres) : petitsBois({ photo, segments, bits, ...commun }), carreaux = lireCarreaux({ photo, bits, ...commun, ...traits, dessinees: !!barres }), cadre = teinteCadre({ photo, ...commun });
     // Devant le verre opaque et derrière les barres : ce qu'on voit dedans, en petits volumes à part, qu'on peut déplacer ou retirer.
-    if (allumee(e) || rgb(e.couleur).reduce((s, v) => s + v) > 210) {
+    if (!nuit(e) && (allumee(e) || rgb(e.couleur).reduce((s, v) => s + v) > 210)) {
       const { lampes, meubles } = lireDedans({ photo, bits, ...commun }), dev = p.valeur + .04 * (p.axe === 2 ? 1 : -Math.sign(p.valeur)), poser = (nom, type, contour, couleur, retrait, plus) => ajoute({ id: `${e.id}-${nom}`, type, deduit: true, plan: { axe: p.axe, valeur: p.valeur }, pieces: [{ couleur, rugosite: .9, ...plus, triangles: surMur(prisme(contour, .004), p.axe, dev + retrait * (p.axe === 2 ? 1 : -Math.sign(p.valeur))) }] });
       lampes.forEach((l, i) => poser(`lampe-${i + 1}`, 'lampe d’intérieur', Array.from({ length: 8 }, (_, k) => [l.u + l.rayon * Math.cos(k * Math.PI / 4), l.y + l.rayon * Math.sin(k * Math.PI / 4)]), l.couleur, .012, { emission: .35 }));
       meubles.forEach((q, i) => { const d = Math.min(.04, (q.u1 - q.u0) * .2, (q.y1 - q.y0) * .4); poser(`meuble-${i + 1}`, 'meuble derrière la vitre', [[q.u0, q.y0], [q.u1, q.y0], [q.u1, q.y1 - d], [q.u1 - d, q.y1], [q.u0 + d, q.y1], [q.u0, q.y1 - d]], q.couleur, .009); });
     }
-    return { ...(carreaux ? { carreaux } : {}), ...(cadre ? { cadre } : {}) };
+    return { ...(carreaux ? { carreaux } : {}), ...(cadre ? { cadre } : {}), ...(nuit(e) ? { bois: [traits?.montants?.length ?? 0, traits?.traverses?.length ?? 0] } : {}) };
   }
   // 5. Murs et ouvertures en objets.
   plans.sort((a, b) => b.n - a.n).forEach((p, j) => {
+    if (parLOeil(p)) return; // vu par la tranche : ni mur ni fenêtres
     const k = p.axe === 0 ? 2 : 0, cadres = [];
-    for (const e of p.ouvertures ?? []) { let f = formeOuverture(deprojeter(vue, e.contour, p.axe, p.valeur, W, H), p.axe); if (e.type === 'porte') f = redresserPorte(f); if (!(f.b - f.a > .02) || !(f.haut - f.bas > .02) || f.b - f.a > 12) continue; if (derriereVitre(e, p.ouvertures)) continue;
+    for (const e of p.ouvertures ?? []) { let f = formeOuverture(deprojeter(vue, e.type === 'porte' ? contourVu(e, inventaire.masques[e.id]) : e.contour, p.axe, p.valeur, W, H), p.axe); if (e.type === 'porte') f = redresserPorte(f); // une porte coupée en deux par sa couronne est vue en entier if (!(f.b - f.a > .02) || !(f.haut - f.bas > .02) || f.b - f.a > 12) continue; if (derriereVitre(e, p.ouvertures)) continue;
       // Un garde-corps cache le bas d'une baie : elle descend jusqu'au plancher qui le porte.
       const sol = e.type === 'porte' ? null : basCache(e, f, els, [...niveaux.values()]); if (sol !== null) { for (const c of f.contour) if (c[1] <= f.bas + 1e-6) c[1] = sol; f.bas = sol; }
       const enfant = (p.ouvertures ?? []).some(o => o.id === e.parent), ep = Math.min(.045, (f.b - f.a) * .1, (f.haut - f.bas) * .1), porte = e.type === 'porte', av = p.valeur + .04 * (p.axe === 2 ? 1 : -Math.sign(p.valeur)); cadres.push(f);
       // La grande fenêtre place le mur ; la vitre et ses deux volets sont dessinés dedans.
       const v = vitreDe.get(e.id), g = v && formeOuverture(deprojeter(vue, v.contour, p.axe, p.valeur, W, H), p.axe); if (g && g.a > f.a && g.b < f.b && g.haut - g.bas > .02) {
         const m = photo ? inventaire.masques[e.id] : null, c = m ? teinteHors(photo, m, v.boite) : null, b = Math.min(.045, (g.b - g.a) * .1), cadre = fenetre(g.contour, { cadre: b, profondeur: E }), feu = allumee(v), dev = av + .015 * (p.axe === 2 ? 1 : -Math.sign(p.valeur));
-        ajoute({ id: v.id, type: v.type, plan: { axe: p.axe, valeur: p.valeur }, baie: { contour: g.contour, axe: p.axe, valeur: av, ...(feu ? { allumee: feu } : {}), ...habits(v, g, p) }, pieces: [{ couleur: c ?? [30, 30, 33], rugosite: .6, triangles: surMur(cadre.cadre, p.axe, av) }, { couleur: rgb(v.couleur), rugosite: .1, emission: .55, triangles: surMur(prisme(g.contour, .012), p.axe, av) }] });
+        ajoute({ id: v.id, type: v.type, plan: { axe: p.axe, valeur: p.valeur }, baie: { contour: g.contour, axe: p.axe, valeur: av, ...(feu ? { allumee: feu } : {}), ...(nuit(v) ? { nuit: true } : {}), ...habits(v, g, p) }, pieces: [{ couleur: c ?? [30, 30, 33], rugosite: .6, triangles: surMur(cadre.cadre, p.axe, av) }, { couleur: rgb(v.couleur), rugosite: .1, emission: .55, triangles: surMur(prisme(g.contour, .012), p.axe, av) }] });
         ajoute({ id: e.id, type: 'volet', plan: { axe: p.axe, valeur: p.valeur }, pieces: [{ couleur: c ?? rgb(e.couleur), rugosite: .8, triangles: surMur([[f.a, g.a], [g.b, f.b]].flatMap(([x, y]) => prisme([[x, g.bas], [y, g.bas], [y, g.haut], [x, g.haut]], .035)), p.axe, dev) }] }); continue;
       }
       // Les vitres d'une grande baie n'en font pas d'autres par-dessus : elles disent où passent ses barres.
@@ -262,7 +274,7 @@ export function exterieur3d({ nuage: N, inventaire, largeur: W, hauteur: H, segm
       // Une porte dont une zone est éclairée reçoit un vitrage émissif sur cette zone seulement ; le reste du vantail reste du bois.
       const lueur = porte && photo && inventaire.masques[e.id] ? zoneLumineuse(photo, inventaire.masques[e.id]) : null, vitreLueur = lueur ? formeOuverture(deprojeter(vue, [[lueur.boite[0], lueur.boite[1]], [lueur.boite[2], lueur.boite[1]], [lueur.boite[2], lueur.boite[3]], [lueur.boite[0], lueur.boite[3]]], p.axe, p.valeur, W, H), p.axe) : null;
       const vitreVue = vitreLueur && vitreLueur.b - vitreLueur.a > .02 && vitreLueur.haut - vitreLueur.bas > .02 ? vitreLueur : null;
-      for (const [n, forme] of formes.entries()) { const barres =!porte && !grille && formes.length === 1 && inventaire.masques[e.id] ? petitsBois({ photo, segments, forme: f, axe: p.axe, valeur: p.valeur, vue, bits: decompresser(inventaire.masques[e.id]), W, H }) : {}; const g = fenetre(forme, { cadre: ep, profondeur: E, ...barres }); ajoute({ id: n ? `${e.id}-${n + 1}` : e.id, type: e.type, plan: { axe: p.axe, valeur: p.valeur }, baie: { contour: forme, axe: p.axe, valeur: av, ...(grille ? { grille } : {}), ...(!porte && allumee(e) ? { allumee: allumee(e) } : {}), ...(porte ? {} : habits(e, { ...f, contour: forme }, p, grille ? quadrillage(f, vitres) : null)) }, ...(enfant ? { parent: e.parent } : {}), pieces: [{ couleur: porte ? rgb(e.couleur) : [30, 30, 33], rugosite: .5, triangles: surMur(g.cadre, p.axe, av) }, { couleur: rgb(e.couleur), rugosite: porte ? .6 : .1, emission: porte ? 0 : .55, triangles: surMur(prisme(forme, .012), p.axe, av) }, ...(vitreVue ? [{ couleur: lueur.couleur, rugosite: .1, emission: .55, triangles: surMur(prisme(vitreVue.contour, .02), p.axe, av) }] : [])] }); }
+      for (const [n, forme] of formes.entries()) { const barres =!porte && !grille && formes.length === 1 && inventaire.masques[e.id] ? petitsBois({ photo, segments, forme: f, axe: p.axe, valeur: p.valeur, vue, bits: decompresser(inventaire.masques[e.id]), W, H }) : {}; const g = fenetre(forme, { cadre: ep, profondeur: E, ...barres }); ajoute({ id: n ? `${e.id}-${n + 1}` : e.id, type: e.type, plan: { axe: p.axe, valeur: p.valeur }, baie: { contour: forme, axe: p.axe, valeur: av, ...(grille ? { grille } : {}), ...(!porte && allumee(e) ? { allumee: allumee(e) } : {}), ...(!porte && nuit(e) ? { nuit: true } : {}), ...(porte ? {} : habits(e, { ...f, contour: forme }, p, grille ? quadrillage(f, vitres) : null)) }, ...(enfant ? { parent: e.parent } : {}), pieces: [{ couleur: porte ? rgb(e.couleur) : [30, 30, 33], rugosite: .5, triangles: surMur(g.cadre, p.axe, av) }, { couleur: rgb(e.couleur), rugosite: porte ? .6 : .1, emission: porte ? 0 : .55, triangles: surMur(prisme(forme, .012), p.axe, av) }, ...(vitreVue ? [{ couleur: lueur.couleur, rugosite: .1, emission: .55, triangles: surMur(prisme(vitreVue.contour, .02), p.axe, av) }] : [])] }); }
       if (grille) { const masque = inventaire.masques[e.id], t = quadrillage(f, vitres, masque ? petitsBois({ photo, segments, forme: f, axe: p.axe, valeur: p.valeur, vue, bits: decompresser(masque), W, H }) : {}).flatMap(([u0, u1, v0, v1]) => formes.flatMap(forme => { const c = couper(couper(forme, 0, u0, u1), 1, v0, v1); return c.length > 2 ? prisme(c, E * .7) : []; })); if (t.length) ajoute({ id: `${e.id}-barres`, type: 'barres de fenêtre', deduit: true, plan: { axe: p.axe, valeur: p.valeur }, pieces: [{ couleur: [30, 30, 33], rugosite: .5, triangles: surMur(t, p.axe, av + .02 * (p.axe === 2 ? 1 : -Math.sign(p.valeur))) }] }); } }
     // Un mur par morceau visible : deux morceaux séparés par un renfoncement ne se rejoignent pas.
     const libre = new Set(p.cellules), morceaux = []; while (libre.size) { const d = [libre.values().next().value], m = []; libre.delete(d[0]); while (d.length) { const i = d.pop(); m.push(i); for (const a of [1, 2, 3]) for (const j of [i - a, i + a, i - a * w, i + a * w]) if (libre.delete(j)) d.push(j); } if (m.length >= 14) morceaux.push({ cel: m, cadres: [] }); }
@@ -316,6 +328,10 @@ export function devantQui(vue, pixel, panneaux) {
 function dedansConvexe(c, [x, y]) { let s = 0; for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length], v = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (Math.abs(v) < 1e-9) continue; if (s && Math.sign(v) !== s) return false; s = Math.sign(v); } return c.length > 2; }
 function convexe3(points, n) { const u = Math.abs(n[1]) > .99 ? [1, 0, 0] : (() => { const v = [n[2], 0, -n[0]], L = Math.hypot(...v); return v.map(x => x / L); })(), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], o = points[0], f = p => [u, v].map(a => a.reduce((s, x, k) => s + x * (p[k] - o[k]), 0)); return enveloppe(points.map(f)).map(([a, b]) => o.map((x, k) => x + u[k] * a + v[k] * b)); }
 function recouvre(a, b) { const c = l => [0, 1].map(k => [Math.min(...l.map(p => p[k])), Math.max(...l.map(p => p[k]))]), [p, q] = [c(a), c(b)], s = [0, 1].map(k => Math.max(0, Math.min(p[k][1], q[k][1]) - Math.max(p[k][0], q[k][0]))); return s[0] * s[1] / Math.max(1e-6, (q[0][1] - q[0][0]) * (q[1][1] - q[1][0])); }
+// Un mur qui file droit devant l'appareil serait vu par la tranche : la photo ne peut pas en montrer la face.
+// Ce qu'on lui attribuait est le fond de la rue. rayons : [x, y, z] vers les points qu'il devrait couvrir, dans le repère du bâti.
+export function enfilade(rayons, limite = .06) { const s = rayons.map(r => Math.abs(r[0]) / Math.hypot(r[0], r[2])).sort((a, b) => a - b); return s.length > 0 && s[s.length >> 1] < limite; }
+
 // La teinte d'une façade est celle de ses parties éclairées : la médiane de sa moitié la plus claire. Une médiane sur toute la surface
 // mêle l'ombre de l'avant-toit et des coins, et la façade sort plus sombre que sur la photo.
 export function teinteCellules(photo, pixels, part = .5) {
@@ -379,6 +395,12 @@ export function voletsDe(ouvertures) {
 const dansMasque = (masque, pas, f) => { const { w, plages } = masque; for (let k = 0; k < plages.length; k += 2) for (let i = plages[k]; i < plages[k] + plages[k + 1]; i += pas) f(i % w, Math.floor(i / w), w); };
 const lireA = (photo, x, y, w) => { const u = Math.min(photo.width - 1, Math.floor((x + .5) / w * photo.width)), v = Math.min(photo.height - 1, Math.floor((y + .5) / w * photo.width)), i = 3 * (v * photo.width + u); return [photo.data[i], photo.data[i + 1], photo.data[i + 2]]; };
 // Teinte du tiers le plus clair d'un masque.
+// Une vitre qui ne renvoie presque rien de chaud et beaucoup de bleu montre la nuit (ciel reflété, dehors vu à
+// travers) : ses cadres de bois éclairés ne font pas d'elle une fenêtre allumée.
+export function vitreDeNuit(photo, masque) {
+  let n = 0, chaud = 0, froid = 0; dansMasque(masque, 2, (x, y, w) => { const [r, , b] = lireA(photo, x, y, w); n++; if (r > 135 && r > b * 1.45) chaud++; if (b >= r * .95) froid++; });
+  return n >= 12 && chaud < .08 * n && froid > .2 * n;
+}
 function partClaire(photo, masque) { const l = []; dansMasque(masque, 2, (x, y, w) => l.push(lireA(photo, x, y, w))); if (l.length < 12) return null; const s = c => c[0] + c[1] + c[2], t = l.sort((a, b) => s(b) - s(a)).slice(0, Math.ceil(l.length / 3)); return [0, 1, 2].map(k => mediane(t.map(c => c[k]))); }
 // Une porte dont une part du vantail est nettement plus claire et plus chaude que le reste (vitrage éclairé) : sa boîte en millièmes et sa teinte. Une porte sombre, ou éclairée d'un bout à l'autre par une lampe, n'en a pas.
 export function zoneLumineuse(photo, masque) {

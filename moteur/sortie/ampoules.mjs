@@ -35,6 +35,8 @@ export function reglerFil({ allumes: n, longueur, parPixel, rameaux = false, sur
   return { density, bulbSize: r2(rameaux ? bulbSize : Math.min(bulbSize, 1.1)), halo: r2(pas(borne(Math.sqrt(k), .8, rameaux ? 1.8 : 1), .05)) };
 }
 const r2 = v => Math.round(v * 100) / 100;
+// Des ampoules vues une à une sur la photo : autant par mètre qu'on en compte (l'application en accepte 2 à 20), à leur grosseur habituelle.
+export const reglerChapelet = (nombre, longueur) => ({ density: pas(borne(nombre / longueur, 2, 12), .5), bulbSize: 1.1, halo: .8 });
 // Un sapin de l'application porte au plus 400 ampoules minuscules. La lumière qui manque est semée sur la face vue, au bout
 // d'un fil invisible : autant de points que la photo en montre, et une grosseur telle que la surface allumée soit la même.
 // Rend le nombre d'ampoules du sapin et, s'il en manque, les tracés (au plus 64 points chacun) et leur réglage. y compté depuis le pied.

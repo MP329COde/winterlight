@@ -16,6 +16,7 @@ import { assistant, fournisseurChoisi } from './ia/connexion.mjs';
 import { MATIERES, aDemander, appliquer, interroger, interrogerLieu, trancherLieu, interrogerSurfaces, interrogerZones } from './ia/assister.mjs';
 import { preparerCartes } from './io/textures.mjs';
 import { compterObjets, signaler } from './io/signalement.mjs';
+import { elementsDeZone, masquePolygone } from './correction/zone.mjs';
 import { aVerifier, demanderAvis, planches, preuve, relire, verdicts } from './ia/verifier.mjs';
 import { versGlb } from './io/glb.mjs';
 import { creerSuivi, ecrireJson, etapeReprise } from './io/suivi.mjs';
@@ -23,8 +24,8 @@ import { detecterSegments } from './mesures/segments.mjs';
 import { crediter } from './mesures/credit.mjs';
 import { detoureurs, detourer } from './inventaire/detourer.mjs';
 import { cadreZone, dansBoite, decouper, nouveaux, ramenerLigne, zonesAExaminer } from './inventaire/zones.mjs';
-import { assainir, cadre } from './inventaire/masques.mjs';
-import { carteBatie, inventorier, lireLieu, lireLigne } from './inventaire/fusion.mjs';
+import { assainir, cadre, iou } from './inventaire/masques.mjs';
+import { abrite, carteBatie, interieurOuvert, inventorier, lireLieu, lireLigne, vuParLaBaie } from './inventaire/fusion.mjs';
 import { INDICES_LIEU, VOCABULAIRE, motsPour, parMot, parType } from './inventaire/vocabulaire.mjs';
 import { encadrer, vueInventaire } from './inventaire/vues.mjs';
 import { ajusterBoite } from './modele/boite.mjs';
@@ -170,16 +171,32 @@ try {
         if (lieu.corrige) await journal.action('contrôle', `Assistant ${f.modele} : la photo est prise ${lieu.lieu === 'dedans' ? 'à l’intérieur' : 'à l’extérieur'}`, { detail: 'réponse unanime, elle remplace la lecture du détecteur' });
       } catch (e) { if (arret) throw new Annule(); panneIa = e.message; }
     }
-    const doute = lieu.confiance < .25;
-    await journal.action('inventaire', doute ? 'Lieu incertain : les deux vocabulaires sont essayés' : `Photo prise ${lieu.lieu === 'dedans' ? 'à l’intérieur' : 'à l’extérieur'}`, { detail: `confiance ${Math.round(lieu.confiance * 100)} %` });
-    await suivi.fin('lieu');
+    let doute, detections;
+    const inventorierLeLieu = async () => {
+      doute = lieu.confiance < .25;
+      await journal.action('inventaire', doute ? 'Lieu incertain : les deux vocabulaires sont essayés' : `Photo prise ${lieu.lieu === 'dedans' ? 'à l’intérieur' : 'à l’extérieur'}`, { detail: `confiance ${Math.round(lieu.confiance * 100)} %` });
+      await suivi.fin('lieu');
 
-    await suivi.debut('inventaire');
-    const utiles = [...new Set([...motsPour(lieu.lieu), ...(doute ? motsPour(lieu.lieu === 'dedans' ? 'dehors' : 'dedans') : [])])], deja = new Set(premiers);
-    const { valeur: vus } = await etapeReprise(dossier, 'detections', cle + choisi.id + (lieu.corrige ? lieu.lieu : ''), () => chercher('inventaire', { mots: utiles.map(v => v.mot).filter(m => !deja.has(m)), zoom: mode === 'approfondi' ? utiles.filter(v => v.zoom && (v.ou === 'tous' || doute || v.ou === lieu.lieu)).map(v => v.mot) : [] }));
-    const gardes = new Set(utiles.map(v => v.mot));
-    let detections = [...vuLieu.lignes, ...vus.lignes].filter(l => gardes.has(l.mot)).flatMap(l => lireLigne(l, vus.tete));
-    inventaire = inventorier(detections, image, { profondeur: mesures.profondeur, lieu: doute ? null : lieu.lieu });
+      await suivi.debut('inventaire');
+      const utiles = [...new Set([...motsPour(lieu.lieu), ...(doute ? motsPour(lieu.lieu === 'dedans' ? 'dehors' : 'dedans') : [])])], deja = new Set(premiers);
+      const { valeur: vus } = await etapeReprise(dossier, lieu.baie ? 'detections-baie' : 'detections', cle + choisi.id + (lieu.corrige ? lieu.lieu : ''), () => chercher('inventaire', { mots: utiles.map(v => v.mot).filter(m => !deja.has(m)), zoom: mode === 'approfondi' ? utiles.filter(v => v.zoom && (v.ou === 'tous' || doute || v.ou === lieu.lieu)).map(v => v.mot) : [] }));
+      const gardes = new Set(utiles.map(v => v.mot));
+      detections = [...vuLieu.lignes, ...vus.lignes].filter(l => gardes.has(l.mot)).flatMap(l => lireLigne(l, vus.tete));
+      // Intérieur ouvert vu de dehors : le mobilier d'intérieur qui n'avait pas été demandé est cherché à son tour.
+      if (!doute && lieu.lieu === 'dehors' && interieurOuvert(detections, image)) {
+        const reste = VOCABULAIRE.filter(v => abrite(v) && !gardes.has(v.mot) && !deja.has(v.mot));
+        const { valeur: dedans } = await etapeReprise(dossier, 'detections-abri', cle + choisi.id, () => chercher('inventaire', { mots: reste.map(v => v.mot), zoom: mode === 'approfondi' ? reste.filter(v => v.zoom).map(v => v.mot) : [] }));
+        detections = [...detections, ...dedans.lignes.flatMap(l => lireLigne(l, dedans.tete))];
+        await journal.action('contrôle', 'Un intérieur est ouvert sur le dehors : ses meubles sont cherchés aussi');
+      }
+      inventaire = inventorier(detections, image, { profondeur: mesures.profondeur, lieu: doute ? null : lieu.lieu });
+    };
+    await inventorierLeLieu();
+    if (lieu.lieu === 'dehors' && vuParLaBaie(inventaire)) {
+      lieu = { ...lieu, lieu: 'dedans', confiance: 1, corrige: true, baie: true };
+      await journal.action('contrôle', 'Le paysage n’est vu que par les fenêtres : la photo est prise à l’intérieur');
+      await inventorierLeLieu();
+    }
     await journal.action('inventaire', `Inventaire réuni : ${inventaire.elements.length} éléments, ${Math.round(inventaire.couverture * 100)} % de la photo expliqués`, { image: vueInventaire(image, inventaire), note: inventaire.couverture * 100 });
     if (inventaire.inexplique.length) await journal.action('contrôle', `${inventaire.inexplique.length} zones encore inexpliquées`, { detail: inventaire.inexplique.map(z => `${z.part} %`).join(', '), image: encadrer(vueInventaire(image, inventaire), inventaire.inexplique) });
     // En approfondi avec l'assistant : chaque zone que rien n'explique (plus de 0,5 % de la photo, 8 au plus) est recadrée et nommée
@@ -214,6 +231,23 @@ try {
         const noms = appliquer(inventaire, valeur.reponses).elements.filter(e => e.corrige).map(e => `${e.id} : ${e.type}`);
         await journal.action('contrôle', `Assistant ${f.modele} : ${valeur.reponses.length} objets douteux regardés, ${noms.length} renommés`, { detail: noms.join(', ') });
       } catch (e) { if (arret) throw new Annule(); panneIa = e.message; await journal.action('contrôle', `Assistant indisponible : ${panneIa}`, { detail: 'le calcul continue seul' }); }
+    }
+    // Défauts signalés par l'utilisateur (corrections.json) : chaque zone est relue ou vidée.
+    const corrections = JSON.parse(await readFile(join(dossier, 'corrections.json'), 'utf8').catch(() => '{"zones":[]}')).zones;
+    for (const [n, c] of corrections.entries()) {
+      const zone = () => masquePolygone(c.points, width, height), vises = () => new Set(elementsDeZone(inventaire.elements, inventaire.masques, zone()).map(e => e.id));
+      if (c.actions.includes('rechercher')) {
+        const xs = c.points.map(p => p[0] * 1000), ys = c.points.map(p => p[1] * 1000), boite = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], cadree = cadreZone(image, boite), chemin = join(dossier, 'reprise', `correction-${n}.png`);
+        const mots = motsPour(lieu.lieu).map(v => v.mot), { valeur } = await etapeReprise(dossier, `correction-${n}`, `${cle}${choisi.id}${boite.map(Math.round).join('/')}`, async () => {
+          await ecrirePng(chemin, decouper(image, cadree)); const lignes = [];
+          await detourer(choisi, chemin, { mots, zoom: mots }, { signal, surLigne: async (ligne, entete) => { lignes.push(ramenerLigne(ligne, entete, { x0: cadree.x0, y0: cadree.y0, W: width, H: height })); await respirer(); } });
+          return { lignes };
+        });
+        const trouves = dansBoite(valeur.lignes.flatMap(({ line, tete }) => lireLigne(line, tete)), boite, width, height);
+        if (trouves.length) { const anciens = inventaire.elements.filter(e => vises().has(e.id)).map(e => inventaire.masques[e.id]); detections = [...detections.filter(d => !anciens.some(m => iou(m, d.masque) > .5)), ...trouves]; inventaire = inventorier(detections, image, { profondeur: mesures.profondeur, lieu: doute ? null : lieu.lieu }); }
+        await journal.action('contrôle', `Défaut signalé : zone relue, ${trouves.length} objets trouvés`);
+      }
+      if (c.actions.includes('retirer')) { const ids = vises(); inventaire = { ...inventaire, elements: inventaire.elements.filter(e => !ids.has(e.id)) }; await journal.action('contrôle', `Défaut signalé : ${ids.size} objets retirés`); }
     }
     await suivi.fin('inventaire'); await respirer();
   } else await journal.action('inventaire', 'Aucun détoureur installé : inventaire impossible sur cette machine');
@@ -257,10 +291,12 @@ try {
       if (f.erreur) panneIa = f.erreur; else try {
         await journal.action('matières', `Assistant ${f.modele} : ${f.local ? 'sur cette machine' : 'service en ligne, la photo lui est envoyée'}`);
         const { valeur } = await etapeReprise(dossier, 'assistant', `${cle}profil${MATIERES.map(m => m.id)}${choisi.id}${f.nom}${f.modele}${questions.map(v => v.o.id).join()}`, () => interrogerSurfaces({ photo: image, surfaces: questions.map(v => ({ id: v.o.id, type: v.o.type, masque: v.masque, part: v.part })), max: rapide ? 8 : 20, dedans: lieu.lieu === 'dedans', demander: assistant(f, { signal: coupure.signal }), avance: async (part, r) => { await suivi.avance('matieres', part * .8); await journal.action('matières', r.valeur && r.voix === r.essais ? `${r.id} : ${r.valeur}` : `${r.id} : réponse incertaine, ignorée`, { element: r.id }); await respirer(); } }));
-        for (const [id, a] of avisDe(s.objets, valeur.reponses)) avis.set(id, a);
+        for (const [id, a] of avisDe(s.objets, valeur.reponses, avis)) avis.set(id, a);
       } catch (e) { if (arret) throw new Annule(); panneIa = e.message; }
       if (panneIa) await journal.action('matières', `Assistant indisponible : ${panneIa}`, { detail: 'le calcul continue seul' });
     }
+    const corriges = JSON.parse(await readFile(join(dossier, 'corrections.json'), 'utf8').catch(() => '{"zones":[]}')).zones;
+    for (const c of corriges.filter(c => c.actions.includes('matiere'))) for (const e of elementsDeZone(inventaire.elements, inventaire.masques, masquePolygone(c.points, width, height))) avis.set(e.id, { matiere: c.matiere, source: 'utilisateur' });
     for (const o of s.objets) if (avis.has(o.id)) o.avis = avis.get(o.id);
     const donnees = { photo: image, vue: s.nuage.vue, metre: s.metre, avis }, bilan = [...recreerMatieres(vues, { ...donnees, max: rapide ? 6 : 14 }), ...matieresObjets(meubles, { ...donnees, max: rapide ? 3 : 8 })]; habillerFoyers(s.objets, s.metre); await ecrireJson(join(dossier, 'matieres.json'), { matieres: bilan.map(b => ({ ...b, source: avis.get(b.id)?.source })) });
     await journal.action('matières', `${bilan.filter(b => b.matiere).length} matières recréées d’après la photo`, { detail: bilan.filter(b => b.matiere).map(b => `${b.id} : ${b.matiere}`).join(', ') }); await suivi.fin('matieres'); await respirer();
@@ -269,6 +305,7 @@ try {
     notes3d = mesurer({ objets: s.objets, masques: inventaire.masques, camera, largeur: width, hauteur: height, triangles: tris, image: image3d });
     const nom = `photo3d-${basename(photo).replace(/\.[^.]+$/, '').normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase().replace(/^-+|-+$/g, '').slice(0, 30) || 'scene'}`, sortie3d = versScene(s, { id: nom, titre: `Photo ${basename(photo)}`, camera, lieu: lieu.lieu, inventaire, photo: image });
     await ecrireJson(join(dossier, 'scene.json'), sortie3d.scene);
+    await ecrireJpeg(join(dossier, 'rendu.jpg'), image3d.image);
     await preparerCartes(sortie3d.modeles); for (const m of sortie3d.modeles) await writeFile(join(dossier, basename(m.chemin)), versGlb([m]));
     scene3d = { ...s, image: image3d.image, elements: sortie3d.scene.elements.length, ecrits: sortie3d.scene.elements, modeles: sortie3d.modeles.length };
     await journal.action('structure', `Scène 3D : ${scene3d.elements} éléments séparés, recouvrement moyen ${Math.round(notes3d.moyenne * 100)} %`, { detail: `caméra à ${s.metre.toFixed(2)} m, d’après ${s.mesures.length} objets de taille connue`, note: notes3d.moyenne * 100, image: scene3d.image });

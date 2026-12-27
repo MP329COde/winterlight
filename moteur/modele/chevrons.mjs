@@ -22,9 +22,11 @@ export function axeDuMasque(masque, elance = 4) {
 }
 
 // Distance (en multiples du rayon) à la première face de la pièce : plafond, fond, côtés. etendue : [[x0, x1], _, [z0, z1]].
-export function toucher(r, { haut, etendue }) {
+export function toucher(r, { haut, etendue, comble = null }) {
   const l = [];
-  if (r[1] > 1e-6) l.push((haut - 1) / r[1]);
+  // Sous les toits, le plafond est fait de deux pans : y = faîte − pente × |x − axe|.
+  if (comble) for (const s of [-1, 1]) { const d = r[1] + comble.pente * s * r[0]; if (d > 1e-6) l.push((comble.faite + comble.pente * s * comble.axe - 1) / d); }
+  else if (r[1] > 1e-6) l.push((haut - 1) / r[1]);
   if (r[0] > 1e-6) l.push(etendue[0][1] / r[0]); else if (r[0] < -1e-6) l.push(etendue[0][0] / r[0]);
   if (r[2] < -1e-6) l.push(etendue[2][0] / r[2]);
   const t = Math.min(...l.filter(v => v > 0)); return Number.isFinite(t) ? t : null;
@@ -32,18 +34,18 @@ export function toucher(r, { haut, etendue }) {
 
 // Rend { bouts: [p, q], large, triangles } ou null.
 // metre : unités par mètre (ne sert qu'à borner l'épaisseur).
-export function chevron({ masque, vue, haut, etendue, metre = .55 }) {
+export function chevron({ masque, vue, haut, etendue, comble = null, metre = .55 }) {
   const axe = axeDuMasque(masque); if (!axe) return null;
   const focale = 1 / (() => { const u = masque.w / 2, v = masque.h / 2, a = unite(vue.rayon(u, v)), b = unite(vue.rayon(u + 1, v)); return Math.hypot(...moins(a, b)); })();
   const bout = px => {
-    const r = vue.rayon(...px), t = toucher(r, { haut, etendue }); if (t === null) return null;
+    const r = vue.rayon(...px), t = toucher(r, { haut, etendue, comble }); if (t === null) return null;
     const loin = t * Math.hypot(...r), large = Math.max(.06 * metre, Math.min(.35 * metre, axe.large * loin / focale)), k = Math.max(.1, loin - large / 2) / loin * t;
     return { p: [r[0] * k, 1 + r[1] * k, r[2] * k], large: Math.max(.06 * metre, Math.min(.35 * metre, axe.large * k * Math.hypot(...r) / focale)) };
   };
   const A = bout(axe.a), B = bout(axe.b); if (!A || !B) return null;
   const dir = unite(moins(B.p, A.p));
   // À plat (moins de 15°), c'est une poutre ordinaire : la boîte posée sous le plafond la rend mieux, et les lames ne la couvrent pas.
-  if (Math.abs(dir[1]) < .26) return null;
+  if (!comble && Math.abs(dir[1]) < .26) return null;
   const coins = ({ p, large }) => { const e = unite(croix(dir, moins(p, [0, 1, 0]))), f = unite(croix(dir, e)), d = large / 2; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => p.map((v, k) => v + d * (i * e[k] + j * f[k]))); };
   const s = [...coins(A), ...coins(B)], centre = [0, 1, 2].map(k => s.reduce((n, p) => n + p[k], 0) / 8);
   const triangles = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].flatMap(f => [[f[0], f[1], f[2]], [f[0], f[2], f[3]]]).map(f => {

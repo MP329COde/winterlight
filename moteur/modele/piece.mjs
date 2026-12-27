@@ -4,6 +4,7 @@
 // surface déjà connue (le sol, puis de proche en proche murs et plafonds) ; le nuage de points sert de départ et de garde-fou.
 import { cadre, decompresser } from '../inventaire/masques.mjs';
 import { centile, mediane, plan } from './nuage.mjs';
+import { baieVue } from './baie-vue.mjs';
 
 const VERTICAUX = new Set(['mur', 'fenêtre', 'porte', 'porte vitrée']), PORTEURS = new Set(['mur', 'fenêtre', 'porte vitrée']);
 const NOMS = ['X', 'Y', 'Z'];
@@ -57,7 +58,7 @@ export function construirePiece(donnees, tours = 4) {
   let piece, avant = null; const suivi = [];
   for (let t = 0; t < tours; t++) {
     piece = unTour(donnees);
-    const sures = [...piece.sols.map(id => ({ id, axe: 1, valeur: 0 })), ...piece.murs.filter(m => m.sur).flatMap(m => m.faces.map(f => ({ id: f.e.id, axe: m.axe, valeur: m.valeur }))), ...piece.plafonds.filter(p => p.sur).map(p => ({ id: p.id, axe: 1, valeur: p.valeur }))];
+    const sures = [...piece.sols.map(id => ({ id, axe: 1, valeur: 0 })), ...piece.murs.filter(m => m.sur && !m.baie).flatMap(m => m.faces.map(f => ({ id: f.e.id, axe: m.axe, valeur: m.valeur }))), ...piece.plafonds.filter(p => p.sur).map(p => ({ id: p.id, axe: 1, valeur: p.valeur }))];
     const ecart = donnees.nuage.recaler(sures), cle = sures.map(s => s.id + s.valeur.toFixed(3)).join(); suivi.push({ surfaces: sures.length, ecart });
     if (cle === avant) break; avant = cle;
   }
@@ -70,9 +71,10 @@ function unTour({ nuage, inventaire, largeur: W, hauteur: H }) {
   const sols = els.filter(e => e.type === 'sol'), sol = new Uint8Array(W * H); for (const e of [...sols, ...els.filter(e => e.type === 'tapis')]) b(e.id).forEach((v, i) => { if (v) sol[i] = 1; });
 
   // 1. Chaque surface verticale : son axe, sa distance d'après le nuage, puis d'après son contact avec le sol.
-  const faces = [];
+  const faces = [], baie = baieVue({ inventaire, nuage, W, H });
   for (const e of els.filter(e => VERTICAUX.has(e.type))) {
     const P = nuage.points(e.id); if (P.length < 6) continue;
+    if (baie?.ids.has(e.id)) { faces.push({ e, axe: baie.axe, n: P.length, baie: true }); continue; }
     const lu = orientation(P); let axe = lu; if (e.type === 'mur' && !(e.hors_champ?.length && axe !== null)) axe = redresser(axe, P, ...[0, 2].map(k => vue.rayon(e.boite[k] / 1000 * W, (e.boite[1] + e.boite[3]) / 2000 * H)));
     if (axe === null) { faces.push({ e, axe: null, n: P.length }); continue; }
     const pied = frontiere(b(e.id), sol, cadre(inventaire.masques[e.id]), W, H, 0, 1, saut).map(p => percer(vue, p, 1, 0)).filter(Boolean).map(p => p[axe]);
@@ -80,12 +82,15 @@ function unTour({ nuage, inventaire, largeur: W, hauteur: H }) {
   }
   // 2. Les surfaces d'un même mur partagent un plan : on regroupe par axe et par distance proche.
   const murs = [];
-  for (const f of faces.filter(f => f.axe !== null).sort((a, b) => b.n - a.n)) {
+  for (const f of faces.filter(f => f.axe !== null && !f.baie).sort((a, b) => b.n - a.n)) {
     // Un pan redressé est une cloison à lui seul : il ne se fond pas dans le mur du fond, un peu plus loin.
     const d = f.nuage, m = f.seul ? null : murs.filter(m => !m.faces[0].seul && !m.faces.some(g => contraste(g.e, f.e)) && m.axe === f.axe && Math.sign(m.nuage) === Math.sign(d)).map(m => ({ m, r: Math.abs(m.nuage / d - 1) })).filter(x => x.r < (f.axe === 0 ? .2 : .1)).sort((a, b) => a.r - b.r)[0]?.m;
     if (m) { m.faces.push(f); const t = m.faces.reduce((s, g) => s + g.n, 0); m.nuage = m.faces.reduce((s, g) => s + g.nuage * g.n, 0) / t; } else murs.push({ axe: f.axe, nuage: d, faces: [f] });
   }
   murs.sort((a, b) => b.faces.reduce((s, f) => s + f.n, 0) - a.faces.reduce((s, f) => s + f.n, 0));
+  // Une vitre contenue dans une baie est dans le même mur qu'elle : vue à travers, sa distance ne dit rien.
+  for (const m of murs) for (const f of m.faces.filter(f => f.e.parent)) { const h = murs.find(o => o !== m && o.faces.some(g => g.e.id === f.e.parent)); if (h) { h.faces.push(f); m.faces = m.faces.filter(g => g !== f); } }
+  murs.splice(0, murs.length, ...murs.filter(m => m.faces.length));
   murs.forEach((m, i) => {
     m.id = `plan-mur-${i + 1}`;
     const pieds = m.faces.filter(f => f.pied !== null && Math.abs(f.pied / m.nuage - 1) < .25 && f.disperse < Math.abs(m.nuage) * .12);
@@ -95,6 +100,8 @@ function unTour({ nuage, inventaire, largeur: W, hauteur: H }) {
   // Un mur sûr absorbe les surfaces peu sûres, parallèles et proches : une fenêtre d'étage est sur le même mur.
   for (const m of murs.filter(m => m.sur)) for (const o of murs.filter(o => !o.sur && !o.faces[0]?.seul && o.axe === m.axe && Math.abs(o.nuage / m.valeur - 1) < .25 && Math.sign(o.nuage) === Math.sign(m.valeur))) { m.faces.push(...o.faces); o.faces = []; }
   murs.splice(0, murs.length, ...murs.filter(m => m.faces.length));
+  // La baie est son propre mur, sûr : elle ferme la pièce de ce côté.
+  if (baie) murs.push({ id: `plan-mur-${murs.length + 1}-baie`, axe: baie.axe, nuage: baie.valeur, valeur: baie.valeur, source: 'baie vitrée', sur: true, baie: true, ids: baie.ids, faces: faces.filter(f => f.baie) });
 
   // 3. Plafonds : hauteur lue sur la ligne commune avec un mur sûr, sinon dans le nuage.
   const plafonds = els.filter(e => e.type === 'plafond').map(e => {

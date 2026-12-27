@@ -36,7 +36,17 @@ export const OBJETS = {
     for (const [t, sens] of [[0, 1], [1, -1]]) { const a = anneau(t, 1), u = anneau(t, .86); for (let j = 0; j < M; j++) sens > 0 ? quad(bord, a[j], a[j + 1], u[j + 1], u[j]) : quad(bord, a[j], u[j], u[j + 1], a[j + 1]); }
     return [{ triangles: ext, couleur: c, rugosite: .55 }, { triangles: int, couleur: c.map(v => v * .75), rugosite: .7 }, { triangles: bord, couleur: c.map(v => Math.min(255, v * 1.2)), rugosite: .5 }];
   },
+  // Un passant debout : deux jambes, un manteau qui s'évase, les bras le long du corps et une tête. Sa couleur est celle de l'habit.
+  personne: ({ l, h, p = l * .6, couleur: c }) => {
+    const e = Math.min(p, h * .2), j = l * .24, habit = [...C(l * .34, h * .4, h * .42, 12, l * .25)];
+    for (const x of [-1, 1]) habit.push(...poser(arrondi(l * .15, h * .34, e * .55, l * .06, 2), { position: [x * l * .42, h * .46, 0] }));
+    habit.splice(0, habit.length, ...habit.map(t => t.map(([x, y, z]) => [x, y, Math.max(-e / 2, Math.min(e / 2, z))])));
+    return [{ triangles: habit, couleur: c, rugosite: 1 }, { triangles: [-1, 1].flatMap(x => P(j, h * .44, Math.min(e * .6, j), x * l * .15)), couleur: c.map(v => v * .55), rugosite: .9 },
+      { triangles: poser(sphere(Math.min(l * .21, h * .065), h * .075, Math.min(l * .21, h * .065), 12), { position: [0, h * .85, 0] }), couleur: [128, 92, 74], rugosite: .9 }];
+  },
   coussin: ({ l, h, p, couleur: c }) => [{ triangles: poser(coussin(l, h, p, 10)), couleur: c, rugosite: 1 }],
+  // Une porte vitrée que rien ne porte : son cadre et un montant par vantail, à jour, pour qu'on voie au travers.
+  'porte vitrée': ({ l, h, p, couleur: c }) => { const e = Math.min(.07, l / 8, h / 8), n = Math.max(1, Math.round(l / 1.1)); return [{ triangles: [...P(l, e, p), ...P(l, e, p, 0, h - e), ...Array.from({ length: n + 1 }, (_, i) => P(e, h - 2 * e, p, -l / 2 + e / 2 + i * (l - e) / n, e)).flat()], couleur: c, rugosite: .5 }]; },
   plaid: o => [{ triangles: drape(o), couleur: o.couleur, rugosite: 1 }],
   livre: ({ l, h, p, couleur: c }) => [{ triangles: [...P(l, h * .14, p), ...P(l, h * .14, p, 0, h * .86), ...P(l * .03, h, p, -l * .485)], couleur: c, rugosite: .6 }, { triangles: P(l * .95, h * .72, p * .95, 0, h * .14), couleur: [236, 228, 210], rugosite: .9 }],
   vase: ({ l, h, couleur: c }) => { const r = l / 2; return [{ triangles: [...C(r * .55, h * .25, 0, 18, r), ...C(r, h * .3, h * .25, 18, r * .85), ...C(r * .85, h * .25, h * .55, 18, r * .4), ...C(r * .4, h * .2, h * .8, 18, r * .6)], couleur: c, rugosite: .35 }]; },

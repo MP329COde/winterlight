@@ -84,6 +84,8 @@ export async function interroger({ photo, inventaire, lieu, demander, limites, a
 // autre chose qu'« autre » et qu'aucun des deux types n'est une partie de la pièce : rien n'est jamais retiré. « corrige » garde l'ancien type.
 // Un renommage ne peut pas contredire ce qui est mesuré : un arbre dont les pixels sont verts n'est pas un arbre nu.
 export function contredit(e, type) {
+  // Un luminaire plus de trois fois plus haut que large sur la photo tient debout au sol : ce n'est pas une lampe à poser.
+  if (type === 'lampe à poser' && e.type === 'lampadaire' && e.boite && e.boite[3] - e.boite[1] > 3 * (e.boite[2] - e.boite[0])) return true;
   if (type !== 'arbre nu' || e.type !== 'conifère' || !/^#[0-9a-f]{6}$/i.test(e.couleur ?? '')) return false;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(e.couleur.slice(i, i + 2), 16)); return g > r && g >= b;
 }

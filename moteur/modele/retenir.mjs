@@ -4,6 +4,8 @@ export function retenirAuGardeCorps(contour, y, rail, metre) {
   const [a, b] = rail.x, jeu = .1 * metre, limite = rail.profondeur - jeu;
   if (b - a < 1.5 * metre || rail.y - y < -.25 * metre || rail.y - y > .5 * metre) return contour;
   if (Math.min(...contour.map(p => p[1])) > limite - .3 * metre) return contour;
+  // Aucun plancher au-delà du garde-corps : il en ferme le fond, et ce qui est devant lui est bien le plancher.
+  if (Math.max(...contour.map(p => p[1])) < rail.profondeur + .3 * metre) return contour;
   // Un bout de plancher qui dépasse de peu le dernier poteau lui appartient encore.
   const xs = contour.map(p => p[0]), g = a - Math.min(...xs) < .9 * metre ? Math.min(...xs) : a, d = Math.max(...xs) - b < .5 * metre ? Math.max(...xs) : b, r = [];
   contour.forEach((p, i) => {

@@ -81,6 +81,14 @@ const httpApi = {
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
     return new File([await response.blob()], name);
   },
+  importZone: (id, points) => call('POST', `/__editor/import/${id}/zone`, { points }),
+  importFix: (id, mode, request) => call('POST', `/__editor/import/${id}/${mode}`, request),
+  importFixState: (id, mode) => call('GET', `/__editor/import/${id}/${mode}`),
+  async importPhoto(id) {
+    const response = await fetch(`/__editor/import/${id}/photo`, { headers });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
+    return response.blob();
+  },
   // keepalive : la demande part aussi quand la page se ferme.
   async importCancel(id) {
     const response = await fetch(`/__editor/import/${id}`, { method: 'DELETE', headers, keepalive: true });

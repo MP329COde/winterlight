@@ -21,6 +21,9 @@ export const onde = (x, y) => (bruit(x * .42 + 3.7, y * .42) * 2 + bruit(x * 1.1
 
 // Un escalier dont le pied est au niveau du sol et qui monte d'au moins une marche : le terrain est plat devant la maison.
 export const surSolPlat = points => { const y = points.map(p => p[1]); return Math.min(...y) < .05 && Math.max(...y) > .3; };
+// Des gens, des bancs, une luge que la photo pose sur la neige là où la butte passerait : on marche entre ces murs,
+// c'est une rue à plat et non une maison perchée. contour : [x, -z] ; poses : { x, z } de ce qui se tient au sol.
+export const butteHabitee = (contour, poses) => poses.filter(p => distanceSignee(contour, p.x, -p.z) > 0).length >= 2;
 // Haut d'une butte sous un plancher : la neige s'arrête sous les pieds qu'on voit dépasser. pieds : [{ vu, distance }], vu en part du champ
 // (hauteur vue / focale). sous : dessous du plancher.
 export function hautButte(sous, pieds) { const l = pieds.map(p => p.vu * p.distance).filter(h => h > 0 && h < sous * .9).sort((a, b) => a - b); return l.length ? sous - l[l.length >> 1] : sous; }

@@ -14,6 +14,18 @@ export function heure(ciel) {
   if (L < .02) return 'night'; if (chaud) return L > .35 ? 'dawn' : 'dusk'; return L > .4 ? 'day' : 'blueHour';
 }
 
+// En plein jour sans ciel visible, l'application laisserait son fond de nuit : un ciel couvert, de la teinte de la neige qu'il éclaire, le remplace.
+export function cielCouvert(neige) {
+  const c = [1, 3, 5].map(i => parseInt(neige.slice(i, i + 2), 16)), teinte = k => hex(c.map(v => v * k));
+  return { id: 'ciel', name: 'Ciel et lointains', type: 'horizon', position: [0, 0, 0], params: { mood: 'day', mountains: false, moon: 0, light: 1.6, custom: true, zenithColor: teinte(.62), horizonColor: teinte(.82), glowColor: teinte(.82) } };
+}
+
+// Sans ciel visible (sous-bois, rue étroite), la neige dit l'heure : au crépuscule elle vire au bleu sombre, en plein jour elle reste très claire.
+export function neigeDeJour(inventaire) {
+  const n = inventaire.elements.filter(e => e.type === 'neige au sol').sort((a, b) => b.aire - a.aire)[0];
+  return !!n && lum([1, 3, 5].map(i => parseInt(n.couleur.slice(i, i + 2), 16))) > .45;
+}
+
 // Dégradé réel du ciel : sa bande haute et sa bande basse, comparées à celles des ambiances de l'application (teinte et clarté).
 const AMBIANCES = { twilight: [[.02, .065, .2], [.27, .24, .43]], blueHour: [[.012, .03, .09], [.23, .3, .51]], dusk: [[.012, .02, .07], [.96, .42, .18]], dawn: [[.045, .085, .2], [1, .65, .58]], day: [[.16, .34, .66], [.85, .99, 1]], night: [[.0025, .005, .014], [.03, .05, .09]] };
 export function ambiance(photo, masque) {
@@ -25,6 +37,13 @@ export function ambiance(photo, masque) {
   return possibles.map(([nom, [z, h]]) => ({ nom, e: .5 * ecart(haut, z) + ecart(bas, h) })).sort((p, q) => p.e - q.e)[0].nom;
 }
 const lum2 = c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+// Un soir sans ciel visible (la forêt le cache) reste éclairé par lui : sans horizon, seules les lampes éclairaient et la neige sortait
+// deux fois trop sombre. La neige dit sa clarté, comme pour un ciel vu ; sa teinte donne celle du ciel.
+export function cielCache(neige) {
+  const c = [1, 3, 5].map(i => parseInt(neige.slice(i, i + 2), 16)), teinte = k => hex(c.map(v => v * k)), voute = .65 * lum(c.map(v => v * .62)) + .35, light = Math.round(Math.min(3, Math.max(2, 5.2 * lum(c) / voute)) * 10) / 10;
+  return { id: 'ciel', name: 'Ciel et lointains', type: 'horizon', position: [0, 0, 0], params: { mood: 'blueHour', mountains: false, moon: 0, light, custom: true, zenithColor: teinte(.45), horizonColor: teinte(.62), glowColor: teinte(.62) } };
+}
+
 // Part d'une surface couverte de neige : ses pixels presque aussi clairs que la neige au sol.
 export function enneigement(photo, masque, inventaire) {
   const n = inventaire.elements.filter(e => e.type === 'neige au sol').sort((a, b) => b.aire - a.aire)[0]; if (!n || !photo || !masque) return null; const s = .55 * lum([1, 3, 5].map(i => parseInt(n.couleur.slice(i, i + 2), 16))); let c = 0, t = 0;
@@ -160,7 +179,7 @@ export function mursVus({ objets, inventaire, photo, vue, m, lieu, sources = [] 
 }
 
 export function eclairer({ objets, inventaire, photo, metre: m, lieu, vue = null, max = 14, natifs = false }) {
-  const dedans = lieu === 'dedans', par = new Map(inventaire.elements.map(e => [e.id, e])), ciel = inventaire.elements.filter(e => e.type === 'ciel').sort((a, b) => b.aire - a.aire)[0], cc = ciel ? [1, 3, 5].map(i => parseInt(ciel.couleur.slice(i, i + 2), 16)) : dedans ? jourAuxFenetres(photo, inventaire) : null, vu = ciel && photo && inventaire.masques[ciel.id] ? ambiance(photo, inventaire.masques[ciel.id]) : null, mood = dedans && heure(cc) === 'day' ? 'day' : vu ?? heure(cc);
+  const dedans = lieu === 'dedans', par = new Map(inventaire.elements.map(e => [e.id, e])), ciel = inventaire.elements.filter(e => e.type === 'ciel').sort((a, b) => b.aire - a.aire)[0], cc = ciel ? [1, 3, 5].map(i => parseInt(ciel.couleur.slice(i, i + 2), 16)) : dedans ? jourAuxFenetres(photo, inventaire) : null, vu = ciel && photo && inventaire.masques[ciel.id] ? ambiance(photo, inventaire.masques[ciel.id]) : null, mood = dedans && heure(cc) === 'day' ? 'day' : vu ?? (cc ? heure(cc) : neigeDeJour(inventaire) ? 'day' : heure(null));
   const l = []; for (const o of objets) {
     const s = (dedans && o.type === 'lanterne' ? undefined : SOURCES[o.type]), v = o.volume; if (!s || !v || o.dehors && dedans || NATIVES.has(par.get(o.support)?.type)) continue;
     const e = photo && inventaire.masques[o.id] ? eclat(photo, inventaire.masques[o.id]) : null; if (e && e.valeur < .06 && o.type !== 'sapin décoré') continue; // éteinte sur la photo
@@ -198,18 +217,24 @@ export function eclairer({ objets, inventaire, photo, metre: m, lieu, vue = null
   const vuCiel = ciel && photo && inventaire.masques[ciel.id], teintes = vuCiel ? (vue && ajusterCiel(photo, vuCiel, vue, avantAffichage(dedans ? 1 : .9, chaleur))) || teintesCiel(photo, vuCiel) : null;
   // La neige dit combien de lumière tombe du ciel : elle est blanche, donc sa clarté sur la photo est celle de l'éclairage.
   const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blanche = inventaire.elements.filter(e => e.type === 'neige au sol' && !e.vu_par_vitre).sort((a, b) => b.aire - a.aire)[0], voute = teintes ? .65 * lum(rvb(teintes.horizon)) + .35 : null;
-  const besoin = dedans ? mood === 'day' ? .8 : .4 : blanche && voute ? Math.max(2, Math.min(5, 5.2 * lum(rvb(blanche.couleur)) / voute)) : 2.5, jourCiel = Math.round(Math.min(3, besoin) * 10) / 10;
+  // Ces forces sont réglées sur l'heure bleue ; le ciel de jour de l'application éclaire plus de trois fois plus à force égale : dehors de jour,
+  // la force baisse d'autant, sinon la neige brûle, et son halo voile toute l'image.
+  const pleinJour = !dedans && mood === 'day' && !!cc;
+  const besoin = dedans ? mood === 'day' ? .8 : .4 : (blanche && voute ? Math.max(2, Math.min(5, 5.2 * lum(rvb(blanche.couleur)) / voute)) : 2.5) * (pleinJour ? .8 / 2.6 : 1), jourCiel = Math.round(Math.min(3, besoin) * 10) / 10;
   // Au-delà du maximum de la lumière du ciel, c'est l'exposition qui monte ; les teintes du ciel baissent d'autant pour rester celles de la photo.
   const pose = dedans ? Math.round((mood === 'day' ? 1.22 : 1.5) * suivre(photo) * 100) / 100 : Math.round(Math.max(1, besoin / 3.25) * 100) / 100, voile = h => pose === 1 ? h : hex(rvb(h).map(v => { const x = lin(v) / pose; return 255 * (x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055); }));
-  const horizon = cc ? [{ id: 'ciel', name: 'Ciel et lointains', type: 'horizon', position: [0, 0, 0], params: { mood, mountains: inventaire.elements.some(e => e.type === 'montagne' || e.type === 'colline'), moon: 0, light: jourCiel, ...(teintes ? { custom: true, zenithColor: voile(teintes.zenith), horizonColor: voile(teintes.horizon), glowColor: voile(teintes.lueur) } : {}) } }] : [];
+  const horizon = cc ? [{ id: 'ciel', name: 'Ciel et lointains', type: 'horizon', position: [0, 0, 0], params: { mood, mountains: inventaire.elements.some(e => e.type === 'montagne' || e.type === 'colline'), moon: 0, light: jourCiel, ...(teintes ? { custom: true, zenithColor: voile(teintes.zenith), horizonColor: voile(teintes.horizon), glowColor: voile(teintes.lueur) } : {}) } }] : mood === 'day' && blanche ? [cielCouvert(blanche.couleur)] : !dedans && blanche ? [cielCache(blanche.couleur)] : [];
   if (photo && vue) mesurer(l.filter(s => !s.feu && s.type !== 'jour'), mursVus({ objets, inventaire, photo, vue, m, lieu, sources: l.filter(s => !s.feu) }), { m, pose });
   // Dedans, le sapin natif porte déjà ses lumières : une lueur en plus blanchit la table et le sol autour de lui.
   const double = s => natifs && (DEJA.has(s.type) && !s.propre || dedans && s.type === 'sapin décoré');
   const elements = l.filter(s => s.cd > (dedans ? .4 : .15) && !double(s)).map(s => { const nom = noms[s.type] ?? `Lumière ${s.type}`; n[nom] = (n[nom] ?? 0) + 1; return { id: `lumiere-${s.type.normalize('NFD').replace(/[^a-zA-Z]+/g, '-').toLowerCase().replace(/^-+|-+$/g, '')}-${n[nom]}`, name: `${nom} ${n[nom]}`, type: 'light', position: s.p.map(v => Math.round(v * m * 1000) / 1000), params: { kind: 'point', color: hex(s.couleur), intensity: Math.round(Math.min(200, s.cd) * 10) / 10, distance: s.portee, motion: s.feu ? 'flicker' : 'none', ...(s.type === 'spot' ? { kind: 'spot', angle: 1.05, penumbra: .9 } : {}) } }; }); // un spot encastré éclaire vers le bas, jamais son propre plafond
   // Dedans, les couleurs lues sur une photo chaude portent déjà la teinte des lampes, que le rendu éclaire une seconde fois : la saturation baisse d'autant (au plus d'un cinquième). Dehors, rien ne change.
-  return { retirer: dedans || mood !== 'day' ? ['studio-key', 'studio-sky'] : [], elements: [...horizon, ...elements], reglages: { ...(inventaire?.elements.some(e => e.type === 'sapin décoré') ? { treeGarlandModel: 'none' } : {}), skyMood: mood === 'twilight' ? 'blueHour' : mood, snow: false, aurora: false, stars: mood === 'night', fog: false, look: 'natural', toneMapping: 'neutral', exposure: pose, saturation: dedans && chaleur > 0 ? Math.round(100 - chaleur * 100 / 3) / 100 : 1, contrast: .9, vignette: 0, ...(chaleur ? { colorTemperature: Math.round(chaleur * 45) / 100 } : {}), ...(dedans ? { envIntensity: .35, ...(mood === 'day' ? { bloomStrength: .08 } : {}) } : {}) } };
+  return { retirer: dedans || mood !== 'day' || !cc && blanche ? ['studio-key', 'studio-sky'] : [], elements: [...horizon, ...elements], reglages: { ...(inventaire?.elements.some(e => e.type === 'sapin décoré') ? { treeGarlandModel: 'none' } : {}), skyMood: mood === 'twilight' ? 'blueHour' : mood, snow: false, aurora: false, stars: mood === 'night', fog: false, look: 'natural', toneMapping: 'neutral', exposure: pose, saturation: dedans && chaleur > 0 ? Math.round(100 - chaleur * 100 / 3) / 100 : 1, contrast: !cc && mood === 'day' ? 1 : .9, vignette: 0, ...(pleinJour ? REFLET_DE_JOUR : {}), ...(!cc && mood === 'day' ? { exposure: .8, bloomStrength: .08 } : {}), ...(pleinJour ? { bloomStrength: .08 } : {}), ...(chaleur ? { colorTemperature: Math.round(chaleur * 45) / 100 } : {}), ...(dedans ? { envIntensity: .35, ...(mood === 'day' ? { bloomStrength: .08 } : {}) } : {}) } };
 }
 
+// Dehors en plein jour, l'application reflète tout son ciel sur chaque matière : un voile bleu qui délave le bois et la pierre. Le reflet
+// baisse de moitié ; l’exposition ne monte pas, pour que la neige ne brûle pas.
+const REFLET_DE_JOUR = { envIntensity: .5 };
 // Une pièce sombre sur la photo ne doit pas sortir claire : l'exposition baisse avec la clarté moyenne de la photo (jusqu'à 20 %), sans jamais monter.
 export function suivre(photo) {
   if (!photo) return 1; const d = photo.data; let y = 0, n = 0; for (let i = 0; i < d.length; i += 3 * 37, n++) y += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
@@ -223,6 +248,9 @@ export function blancs(inventaire, lieu) {
   // Le rendu « neutral » assombrit surtout les teintes sombres : pierre, souche ou toit seraient noirs. On part de la couleur avant affichage.
   const avant = avantAffichage(lieu === 'dehors' ? .9 : 1), sans = lieu === 'dehors' ? c => avant(c).map(v => Math.min(250, srgb(v))) : c => c;
   const n = lieu === 'dehors' ? inventaire?.elements.filter(e => e.type === 'neige au sol' || e.type === 'terrain' && /^#([8-f].){3}$/.test(e.couleur)).sort((a, b) => b.aire - a.aire)[0] : null; if (!n) return sans;
-  const g = avant([1, 3, 5].map(i => parseInt(n.couleur.slice(i, i + 2), 16))).map(v => Math.max(1, Math.min(2.6, .8 / Math.max(v, .05)))); // Une surface très chaude est éclairée par des lampes, pas par le ciel : la lumière du soir ne l'a ni bleuie ni assombrie.
+  // En plein jour (ciel clair, ou neige elle-même très claire), la photo montre déjà les vraies teintes : les éclaircir délaverait le bois et la pierre.
+  const c = inventaire.elements.filter(e => e.type === 'ciel').sort((a, b) => b.aire - a.aire)[0], teinteDe = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  if (lum(teinteDe(n.couleur)) > .45 || c?.couleur && heure(teinteDe(c.couleur)) === 'day' && lum(teinteDe(n.couleur)) > .35) return sans;
+  const g = avant(teinteDe(n.couleur)).map(v => Math.max(1, Math.min(2.6, .8 / Math.max(v, .05)))); // Une surface très chaude est éclairée par des lampes, pas par le ciel : la lumière du soir ne l'a ni bleuie ni assombrie.
   return c => { const w = Math.max(0, Math.min(1, ((c[0] - c[2]) / Math.max(1, c[0]) - .4) / .3)); return avant(c).map((v, k) => Math.min(250, srgb(v * (1 + (g[k] - 1) * (1 - w))))); };
 }

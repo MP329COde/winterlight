@@ -14,6 +14,15 @@ export function separer(valeurs, cases = 64) {
   for (let i = 0; i < cases - 1; i++) { a += h[i]; sa += h[i] * i; if (!a || a === n) continue; const d = sa / a - (somme - sa) / (n - a), v = a * (n - a) * d * d; if (v > max) { max = v; k = i; } } return (k + 1) / cases;
 }
 
+// Le bois d'un plancher enneigé se lit entre les plaques : la neige, rendue à part, ne doit pas l'éclaircir une seconde fois.
+// neige : couleur '#rrggbb' du sol enneigé. Rend la teinte médiane des pixels nettement plus sombres qu'elle, ou null s'il y en a trop peu
+// ou si rien n'est enneigé.
+export function teinteSansNeige(masque, photo, neige) {
+  if (!masque || !neige) return null; const { w, h } = masque, s = .64 * lum([1, 3, 5].map(i => parseInt(neige.slice(i, i + 2), 16)), 0), bits = decompresser(masque), W = photo.width, H = photo.height, vus = []; let n = 0;
+  for (let i = 0; i < bits.length; i += 3) { if (!bits[i]) continue; n++; const j = Math.floor((Math.floor(i / w) + .5) / h * H) * W + Math.floor((i % w + .5) / w * W); if (lum(photo.data, j) <= s) vus.push([photo.data[3 * j], photo.data[3 * j + 1], photo.data[3 * j + 2]]); }
+  return vus.length > n * .25 && vus.length < n * .95 ? [0, 1, 2].map(k => vus.map(v => v[k]).sort((a, b) => a - b)[vus.length >> 1]) : null;
+}
+
 // pan : { points } en unités du modèle ; rend [{ points }], contours 3D dans le plan du pan, relevés de `epaisseur`.
 export function plaquesNeige(pan, masque, { photo, inventaire, vue, autres = [], epaisseur = .03, max = 6 }) {
   const n = inventaire.elements.filter(e => e.type === 'neige au sol').sort((a, b) => b.aire - a.aire)[0]; if (!n || !masque) return [];

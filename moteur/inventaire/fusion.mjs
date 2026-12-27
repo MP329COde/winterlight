@@ -6,6 +6,7 @@ import { gardeCorpsVitres, morceauxDeVerre, vitragesDePorte } from './vitrages.m
 import { rivesDeBalcon } from './rives.mjs';
 import { sansRampes } from './marches.mjs';
 import { prolongerPoteaux } from './montants.mjs';
+import { abriter } from './verriere.mjs';
 import { DEDUITS, INDICES_LIEU, parMot, parType, VOCABULAIRE } from './vocabulaire.mjs';
 
 // Grounding DINO note plus bas que SAM 3 : à confiance égale, son seuil est plus bas.
@@ -36,6 +37,33 @@ export function lireLieu(detections, w, h) {
   }
   const total = poids.dedans + poids.dehors;
   return { lieu: poids.dedans > poids.dehors ? 'dedans' : 'dehors', confiance: total ? Math.abs(poids.dedans - poids.dehors) / total : 0, poids };
+}
+
+// La photo est prise d'une pièce quand le paysage tient tout entier dans de grandes fenêtres : dehors, le ciel déborde
+// des vitres d'une façade. Lu sur l'inventaire, car les fenêtres ne sont pas cherchées avec les indices du lieu.
+const PAYSAGE = new Set(['ciel', 'relief', 'neige au sol', 'terrain', 'eau']), VITRES = new Set(['fenêtre', 'porte vitrée']);
+export function vuParLaBaie({ elements, masques }) {
+  const vitres = elements.filter(e => VITRES.has(e.type)).map(e => masques[e.id]), ciel = elements.filter(e => e.type === 'ciel').map(e => masques[e.id]);
+  if (!vitres.length || !ciel.length) return false;
+  const { w, h } = vitres[0], dans = new Uint8Array(w * h);
+  // Le cadre d'une vitre, pas son seul contour : un sapin devant le carreau le troue.
+  for (const m of vitres) { const [x0, y0, x1, y1] = cadre(m); for (let y = y0; y < y1; y++) dans.fill(1, y * w + x0, y * w + x1); }
+  const part = liste => { let n = 0, k = 0; for (const m of liste) for (let i = 0; i < m.plages.length; i += 2) for (let p = m.plages[i], f = p + m.plages[i + 1]; p < f; p++) { n++; k += dans[p]; } return n ? k / n : 0; };
+  const couvert = dans.reduce((a, v) => a + v, 0) / (w * h), paysage = elements.filter(e => PAYSAGE.has(e.type)).map(e => masques[e.id]);
+  return couvert > .3 && part(ciel) > .9 && part(paysage) > .85;
+}
+
+// Ce qui se voit dans le cadre des vitres : peut-être dehors (le relief tranche quand le mur de la baie est posé, voir modele/baie-vue).
+const TRAVERSE = new Set(['poutre', 'poteau', 'garde-corps', 'chaise', 'fauteuil']);
+export function parLaBaie({ elements, masques }) {
+  if (!vuParLaBaie({ elements, masques })) return;
+  const vitres = elements.filter(e => VITRES.has(e.type)).map(e => masques[e.id]), { w, h } = vitres[0], dans = new Uint8Array(w * h);
+  for (const m of vitres) { const [x0, y0, x1, y1] = cadre(m); for (let y = y0; y < y1; y++) dans.fill(1, y * w + x0, y * w + x1); }
+  for (const e of elements) {
+    if (!TRAVERSE.has(e.type)) continue;
+    const [x0, y0, x1, y1] = cadre(masques[e.id]); let n = 0, k = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { n++; k += dans[y * w + x]; }
+    if (k >= .6 * n) e.par_la_baie = true; // un montant passe devant : le reste suffit
+  }
 }
 
 // Deux noms pour un seul objet (porche et terrasse, souche et poteau, conduit et poteau) : même contour, un seul élément, sous le nom le plus sûr et avec le contour le plus complet. Rend ceux à retirer.
@@ -128,10 +156,19 @@ const FRAGMENTE = new Set(['mobilier', 'cuisine', 'feu']);
 const moins = (a, b) => { const x = decompresser(a), y = decompresser(b); for (let i = 0; i < x.length; i++) if (y[i]) x[i] = 0; return compresser(x, a.w, a.h); };
 const derive = (e, type, masque, plus = {}) => ({ ...e, type, voc: parType(type), masque, aire: aire(masque), autres: undefined, parent: undefined, ...plus });
 
+// Un même vantail détouré deux fois, son cadre par-ci, sa vitre par-là : les masques diffèrent mais les boîtes coïncident. La détection la plus sûre reste.
+export function vantauxDoubles(elements) {
+  const retires = new Set(), l = elements.filter(e => e.type === 'porte vitrée').sort((a, b) => b.score - a.score).map(e => [e, cadre(e.masque)]);
+  l.forEach(([a, p], i) => { if (retires.has(a)) return; for (const [b, q] of l.slice(i + 1)) { const c = Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1])), u = (p[2] - p[0]) * (p[3] - p[1]) + (q[2] - q[0]) * (q[3] - q[1]) - c; if (u > 0 && c / u > .9) retires.add(b); } });
+  return retires;
+}
+
 // Ce qu'un détecteur nomme d'un bloc et qui se construit en plusieurs pièces.
 function decouper(elements) {
   const out = [];
+  const doubles = vantauxDoubles(elements);
   for (const e of elements) {
+    if (doubles.has(e)) continue;
     if (e.type === 'cheminée' && elements.some(p => p.type === 'poêle' && commun(p.masque, e.masque) > e.aire * .8)) continue;
     if (e.type === 'porte vitrée') {
       // Une porte pleine entre deux vitres fixes : la porte reste, chaque vitre latérale devient une fenêtre.
@@ -277,6 +314,16 @@ export function auMur(e, elements, hauteur) {
   return elements.some(m => ['mur', 'maison'].includes(m.type) && m.cadre && a > m.cadre[0] && c < m.cadre[2] && b > m.cadre[1] && m.cadre[3] - d > Math.max(hauteur * .018, (m.cadre[3] - m.cadre[1]) * .2));
 }
 export function illumine(e) { const c = t => e.autres?.find(a => a.type === t)?.confiance ?? 0, d = c('sapin décoré'), s = e.confiance ?? e.score ?? 1; return d > .5 && (d >= s - .05 || d >= s - .1 && c('guirlande lumineuse') >= .5); }
+// Une photo prise dehors peut montrer un intérieur ouvert (maison en coupe, mezzanine près d'une terrasse) : un
+// canapé ou un lit bien reconnu, grand et hors de toute vitre, sous une charpente (deux poutres sûres) : ce n'est pas un
+// salon de jardin. Les meubles et les poutres sont vrais.
+const ABRITE = new Set(['mobilier', 'textile', 'décor', 'feu']);
+export const abrite = voc => voc.ou === 'dedans' && (ABRITE.has(voc.famille) || voc.type === 'poutre');
+export function interieurOuvert(detections, photo) {
+  const { width: w, height: h } = photo, vitres = detections.filter(d => d.type === 'fenêtre' || d.type === 'porte vitrée').reduce((m, d) => m ? union(m, d.masque) : d.masque, null);
+  const net = d => d.score >= .8 && !(vitres && commun(d.masque, vitres) > aire(d.masque) * .3);
+  return detections.some(d => ['canapé', 'lit'].includes(d.type) && net(d) && aire(d.masque) > w * h * .008) && detections.filter(d => d.type === 'poutre' && net(d)).length >= 2;
+}
 export function inventorier(detections, photo, { profondeur = null, lieu = null } = {}) {
   const { width: w, height: h } = photo, parTypes = Map.groupBy(detections, d => d.type); let liste = [];
   for (const groupe of parTypes.values()) {
@@ -286,11 +333,15 @@ export function inventorier(detections, photo, { profondeur = null, lieu = null 
   }
   liste = vitragesDePorte(liste, photo);
   const vitres = liste.filter(d => d.type === 'fenêtre' || d.type === 'porte vitrée').reduce((m, d) => m ? union(m, d.masque) : d.masque, null);
-  const ailleurs = d => lieu && d.voc.ou !== 'tous' && d.voc.ou !== lieu, derriere = d => vitres && d.voc.famille !== 'ouverture' && commun(d.masque, vitres) > d.aire * .7;
+  const ouvert = lieu === 'dehors' && interieurOuvert(detections, photo);
+  const ailleurs = d => lieu && d.voc.ou !== 'tous' && d.voc.ou !== lieu && !(ouvert && abrite(d.voc)), derriere = d => vitres && d.voc.famille !== 'ouverture' && commun(d.masque, vitres) > d.aire * .7;
   // Un arbre ou un objet qui a la forme de la maison entière, c'est la maison mal nommée.
   const maisons = liste.filter(d => d.type === 'maison'), confondu = d => RIVAUX.has(d.voc.famille) && maisons.some(m => iou(m.masque, d.masque) > .55);
+  // Une cabane vue depuis son perron est aussi nommée « porche » : au contour de la maison entière, ce n'est pas un plancher, et il cacherait ses murs.
+  const enveloppe = d => d.type === 'porche' && maisons.some(m => iou(m.masque, d.masque) > .85);
   if (lieu === 'dedans') liste = liste.map(d => d.type === 'muret' && !derriere(d) && d.aire > w * h * .01 ? { ...d, type: 'pan de pierre', voc: parType('pan de pierre') } : d);
-  const elements = decouper(departager(liste.filter(d => (!ailleurs(d) || (derriere(d) && d.type !== 'maison')) && !(lieu !== 'dedans' && confondu(d)))));
+  if (lieu === 'dehors') liste = abriter(liste);
+  const elements = decouper(departager(liste.filter(d => (!ailleurs(d) || d.abrite || (derriere(d) && d.type !== 'maison')) && !(lieu !== 'dedans' && (confondu(d) || enveloppe(d))))));
   // Dans la neige, un arbre qui garde son feuillage est un persistant.
   if (elements.some(e => e.type === 'neige au sol')) for (const e of elements) if (e.type === 'feuillu') { e.type = 'conifère'; e.voc = parType(e.type); }
   // Dedans, un « conifère » qui n'est pas derrière une vitre est une décoration : pomme de pin, pendeloque ou petit sapin de table.
@@ -325,8 +376,8 @@ export function inventorier(detections, photo, { profondeur = null, lieu = null 
     const coupe = [x0 <= 1 && 'gauche', y0 <= 1 && 'haut', x1 >= w - 1 && 'droite', y1 >= h - 1 && 'bas'].filter(Boolean);
     return { id: e.id, type: e.type, famille: e.voc.famille, ...(e.variante ?? e.voc.variante ? { variante: e.variante ?? e.voc.variante } : {}), confiance: arrondi(e.score, 2), etat: 'mesuré', source: e.outil,
       boite: [...mille([x0, y0]), ...mille([x1, y1])], aire: arrondi(e.aire / (w * h) * 100, 3), couleur: teinte(e.masque, photo, e.type),
-      ...(derriere(e) && (ailleurs(e) || DEHORS_VU.has(e.voc.famille) || lieu === 'dehors') && !DEVANT.has(e.type) || e.travers ? { vu_par_vitre: true } : {}),
-      ...(e.battants > 1 ? { battants: e.battants } : {}), ...(e.avec_rampes ? { avec_rampes: { boite: [...mille(e.avec_rampes.cadre.slice(0, 2)), ...mille(e.avec_rampes.cadre.slice(2))], tete: mille([e.avec_rampes.tete, 0])[0] } } : {}), ...(e.parent ? { parent: e.parent.id } : {}), ...(support !== null ? { [fixe ? 'fixe_a' : 'pose_sur']: elements[support].id } : {}),
+      ...(!e.abrite && derriere(e) && (ailleurs(e) || DEHORS_VU.has(e.voc.famille) || lieu === 'dehors') && !DEVANT.has(e.type) || e.travers ? { vu_par_vitre: true } : {}),
+      ...(e.abrite ? { abrite: true } : {}), ...(e.battants > 1 ? { battants: e.battants } : {}), ...(e.avec_rampes ? { avec_rampes: { boite: [...mille(e.avec_rampes.cadre.slice(0, 2)), ...mille(e.avec_rampes.cadre.slice(2))], tete: mille([e.avec_rampes.tete, 0])[0] } } : {}), ...(e.parent ? { parent: e.parent.id } : {}), ...(support !== null ? { [fixe ? 'fixe_a' : 'pose_sur']: elements[support].id } : {}),
       ...(cache !== null ? { masque_par: elements[cache].id } : {}), ...(coupe.length ? { hors_champ: coupe } : {}), ...(e.autres ? { autres: e.autres } : {}),
       ...(profondeur ? { profondeur_relative: distance(e.masque, profondeur) } : {}), contour: contour(e.masque, 1.5).map(mille) };
   });
@@ -340,7 +391,9 @@ export function inventorier(detections, photo, { profondeur = null, lieu = null 
   const vide = new Uint8Array(w * h); let reste = 0;
   for (let i = 0; i < carte.length; i++) if (carte[i] < 0) { vide[i] = 1; reste++; }
   const inexplique = morceaux(compresser(vide, w, h), w * h * .004).slice(0, 20).map(m => { const [x0, y0, x1, y1] = cadre(m); return { boite: [...mille([x0, y0]), ...mille([x1, y1])], part: arrondi(aire(m) / (w * h) * 100, 2), couleur: teinte(m, photo) }; });
-  return { elements: sortie, masques: Object.fromEntries(elements.map(e => [e.id, e.masque])), couverture: 1 - reste / (w * h), inexplique };
+  const masques = Object.fromEntries(elements.map(e => [e.id, e.masque]));
+  if (lieu === 'dedans') parLaBaie({ elements: sortie, masques });
+  return { elements: sortie, masques, couverture: 1 - reste / (w * h), inexplique };
 }
 
 // Une poutre sépare deux plafonds, mais le grand est parfois détouré avec le petit : chaque pixel revient au plus petit, qui est le plus précis.

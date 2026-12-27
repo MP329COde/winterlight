@@ -3,6 +3,7 @@
 import { api } from './api.js';
 import { el } from './fields.js';
 import { language, t } from '../i18n.js';
+import { openDefectReport, rememberImport } from './defect-report.js';
 
 const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 const POLL_MS = 1000;
@@ -33,7 +34,9 @@ const actions = (...buttons) => el('div', { className: 'ed-dialog-actions' }, ..
 
 export function mountPhotoImport(ed, ui) {
   const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', hidden: true, id: 'ed-photo-file' });
-  ui.importPhoto.after(input);
+  const report = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-report-defect', textContent: t('Signaler un défaut'), title: t('Entourer un défaut d’une scène importée pour le corriger') });
+  report.addEventListener('click', () => openDefectReport(ed, ui, (message, tone) => setStatusLine(ui, t(message), tone)));
+  ui.importPhoto.after(input, report);
   ui.importPhoto.addEventListener('click', () => input.click());
   input.addEventListener('change', () => {
     const [photo] = input.files;
@@ -124,6 +127,7 @@ async function run(ed, ui, box, photo, ia, valider) {
     await ed.importReconstruction(files);
     // importReconstruction signale son échec dans la barre d'état.
     if (ui.status.dataset.tone === 'error') throw new Error(ui.status.textContent);
+    rememberImport(ed.doc.id, id);
     if (ed.tab !== 'scene') ed.setTab('scene');
     await showReview(ed, ui, box, state, id);
   } catch (error) {
