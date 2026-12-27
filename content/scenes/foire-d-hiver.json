@@ -1,0 +1,600 @@
+{
+  "format": 1,
+  "id": "foire-d-hiver",
+  "base": "empty",
+  "label": {
+    "fr": "La fête foraine d’hiver",
+    "en": "The winter fair"
+  },
+  "camera": {
+    "position": [0, 2.07, 10.26],
+    "target": [0, 1.4, -1.5],
+    "fov": 41
+  },
+  "settings": {
+    "skyMood": "blueHour",
+    "look": "cinematic",
+    "exposure": 1.1,
+    "moonLight": 0.95,
+    "envIntensity": 1.15,
+    "colorTemperature": 0.03,
+    "contrast": 1.06,
+    "bloom": true,
+    "bloomStrength": 0.2,
+    "snow": true,
+    "snowSize": 0.65,
+    "snowSpeed": 0.45,
+    "wind": 0.08,
+    "fog": true,
+    "fogDensity": 0.005,
+    "lightColor": "warm"
+  },
+  "elements": [
+    {
+      "id": "horizon-1",
+      "type": "horizon",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "mood": "twilight",
+        "mountains": true,
+        "moon": 0.7,
+        "light": 1.15,
+        "custom": false,
+        "zenithColor": "#27446f",
+        "horizonColor": "#66739c",
+        "glowColor": "#8a6a74"
+      },
+      "name": "horizon-1"
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "position": [-12, 0, -7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.52
+      },
+      "name": "conifer-1"
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "position": [-9, 0, -10],
+      "rotation": [0, 137, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      },
+      "name": "conifer-2"
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "position": [-6, 0, -12],
+      "rotation": [0, 274, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.98
+      },
+      "name": "conifer-3"
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "position": [-2, 0, -13],
+      "rotation": [0, 51, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      },
+      "name": "conifer-4"
+    },
+    {
+      "id": "conifer-5",
+      "type": "conifer",
+      "position": [2, 0, -12.5],
+      "rotation": [0, 188, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.52
+      },
+      "name": "conifer-5"
+    },
+    {
+      "id": "conifer-6",
+      "type": "conifer",
+      "position": [6, 0, -11.5],
+      "rotation": [0, 325, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      },
+      "name": "conifer-6"
+    },
+    {
+      "id": "conifer-7",
+      "type": "conifer",
+      "position": [9, 0, -9.5],
+      "rotation": [0, 102, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.98
+      },
+      "name": "conifer-7"
+    },
+    {
+      "id": "conifer-8",
+      "type": "conifer",
+      "position": [12, 0, -6],
+      "rotation": [0, 239, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.06
+      },
+      "name": "conifer-8"
+    },
+    {
+      "id": "conifer-9",
+      "type": "conifer",
+      "position": [-14, 0, -2],
+      "rotation": [0, 16, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      },
+      "name": "conifer-9"
+    },
+    {
+      "id": "conifer-10",
+      "type": "conifer",
+      "position": [14, 0, -1],
+      "rotation": [0, 153, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      },
+      "name": "conifer-10"
+    },
+    {
+      "id": "carousel-1",
+      "type": "carousel",
+      "position": [-2.4, 0, -3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "size": 1.4,
+        "color": "#a3161f",
+        "accent": "#c99a3c",
+        "horses": 6,
+        "speed": 0.5,
+        "snow": true
+      },
+      "name": "carousel-1"
+    },
+    {
+      "id": "marketstall-1",
+      "type": "marketstall",
+      "position": [3.6, 0, -2.2],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2,
+        "awning": "#a5141f",
+        "lights": true,
+        "snow": true
+      },
+      "name": "marketstall-1"
+    },
+    {
+      "id": "marketstall-2",
+      "type": "marketstall",
+      "position": [5.4, 0, 0.6],
+      "rotation": [0, -60, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2,
+        "awning": "#24503a",
+        "lights": true,
+        "snow": true
+      },
+      "name": "marketstall-2"
+    },
+    {
+      "id": "lightarch-1",
+      "type": "lightarch",
+      "position": [1.2, 0, 1.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 2.8,
+        "height": 3,
+        "colors": "multicolor",
+        "greenery": true
+      },
+      "name": "lightarch-1"
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "position": [-4.2, 0, 1.6],
+      "rotation": [0, 35, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "train",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 2,
+        "snow": false
+      },
+      "name": "yarddecor-1"
+    },
+    {
+      "id": "yarddecor-2",
+      "type": "yarddecor",
+      "position": [-1.8, 0, 1.8],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "rockinghorse",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1.3,
+        "snow": false
+      },
+      "name": "yarddecor-2"
+    },
+    {
+      "id": "lightdecor-1",
+      "type": "lightdecor",
+      "position": [2.9, 0, 2.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "colors": "warm",
+        "size": 1.3,
+        "snow": false
+      },
+      "name": "lightdecor-1"
+    },
+    {
+      "id": "stringlights-1",
+      "type": "stringlights",
+      "position": [0, 4, -0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 8,
+        "sag": 0.35,
+        "swags": 4,
+        "density": 9,
+        "colors": "multicolor",
+        "bulbColor": "#ffd23a",
+        "blink": "scene",
+        "speed": 1,
+        "points": [],
+        "segments": [],
+        "bulb": "mini",
+        "greenery": false,
+        "foliage": "fir",
+        "fullness": 1,
+        "foliageSize": 1,
+        "foliageTint": "#ffffff",
+        "frost": 0,
+        "decor": [],
+        "decorDensity": 1,
+        "decorSize": 1,
+        "decorColors": [],
+        "lit": true,
+        "palette": [],
+        "bulbSize": 1,
+        "glow": 1,
+        "halo": 1,
+        "hang": 0,
+        "sockets": true,
+        "wire": "single",
+        "wireColor": "#1c2a1e",
+        "wireWidth": 1
+      },
+      "name": "stringlights-1"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [-6, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "classic",
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "lightColor": "#ffb866",
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-1"
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "position": [7, 0, 2.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "classic",
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "lightColor": "#ffb866",
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-2"
+    },
+    {
+      "id": "brazier-1",
+      "type": "brazier",
+      "position": [-5.4, 0, -1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "cage",
+        "metal": "#26221f",
+        "size": 0.7,
+        "lit": true,
+        "smoke": false,
+        "glow": 1
+      },
+      "name": "brazier-1"
+    },
+    {
+      "id": "bench-1",
+      "type": "bench",
+      "position": [4, 0, 2.4],
+      "rotation": [0, -35, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "slats",
+        "width": 1.5,
+        "wood": "#7a5230",
+        "snow": true
+      },
+      "name": "bench-1"
+    },
+    {
+      "id": "fixture-1",
+      "type": "fixture",
+      "position": [1.2, 2.7, 1.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hanginglantern",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "candle",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.5
+      },
+      "name": "fixture-1"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [-5.4, 0.9, -1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ff8a3a",
+        "intensity": 12,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "flicker"
+      },
+      "name": "light-1"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [3.6, 1.6, -1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc485",
+        "intensity": 8,
+        "distance": 5,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-2"
+    },
+    {
+      "id": "light-3",
+      "type": "light",
+      "position": [5.4, 1.6, 1.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc485",
+        "intensity": 8,
+        "distance": 5,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-3"
+    },
+    {
+      "id": "light-4",
+      "type": "light",
+      "position": [-6, 2.4, 0.25],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffbe72",
+        "intensity": 9,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-4"
+    },
+    {
+      "id": "light-5",
+      "type": "light",
+      "position": [7, 2.4, 2.45],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffbe72",
+        "intensity": 9,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-5"
+    },
+    {
+      "id": "snowdrift-1",
+      "type": "snowdrift",
+      "position": [-7.6, 0, 2.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.6,
+        "depth": 2,
+        "height": 0.55,
+        "seed": 29
+      },
+      "name": "snowdrift-1"
+    },
+    {
+      "id": "snowdrift-2",
+      "type": "snowdrift",
+      "position": [7.8, 0, 2.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3.8,
+        "depth": 2.2,
+        "height": 0.6,
+        "seed": 30
+      },
+      "name": "snowdrift-2"
+    },
+    {
+      "id": "snowdrift-3",
+      "type": "snowdrift",
+      "position": [-9.5, 0, -3.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 5,
+        "depth": 2.6,
+        "height": 0.8,
+        "seed": 31
+      },
+      "name": "snowdrift-3"
+    },
+    {
+      "id": "snowdrift-4",
+      "type": "snowdrift",
+      "position": [9.8, 0, -4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 5,
+        "depth": 2.4,
+        "height": 0.75,
+        "seed": 32
+      },
+      "name": "snowdrift-4"
+    },
+    {
+      "id": "snowdrift-5",
+      "type": "snowdrift",
+      "position": [-4.5, 0, -9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 6,
+        "depth": 2.5,
+        "height": 0.9,
+        "seed": 33
+      },
+      "name": "snowdrift-5"
+    },
+    {
+      "id": "snowdrift-6",
+      "type": "snowdrift",
+      "position": [5, 0, -9.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 6,
+        "depth": 2.5,
+        "height": 1,
+        "seed": 34
+      },
+      "name": "snowdrift-6"
+    },
+    {
+      "id": "snowdrift-7",
+      "type": "snowdrift",
+      "position": [-6, 0, 5.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3,
+        "depth": 1.4,
+        "height": 0.3,
+        "seed": 35
+      },
+      "name": "snowdrift-7"
+    },
+    {
+      "id": "snowdrift-8",
+      "type": "snowdrift",
+      "position": [6.4, 0, 5.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 3,
+        "depth": 1.5,
+        "height": 0.35,
+        "seed": 36
+      },
+      "name": "snowdrift-8"
+    }
+  ]
+}

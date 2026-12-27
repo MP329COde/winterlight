@@ -1,0 +1,322 @@
+{
+  "format": 1,
+  "id": "salon-des-jouets",
+  "base": "tree",
+  "label": {
+    "fr": "La nuit des jouets",
+    "en": "The night of the toys"
+  },
+  "camera": {
+    "position": [1.2, 2.7, 7.8],
+    "target": [0.2, 1.4, -1],
+    "fov": 40
+  },
+  "settings": {
+    "look": "cozy",
+    "exposure": 1.2,
+    "envIntensity": 1.15,
+    "contrast": 1.04,
+    "bloom": true,
+    "bloomStrength": 0.25,
+    "snowSize": 0.7,
+    "snowSpeed": 0.5
+  },
+  "elements": [
+    {
+      "id": "toy-1",
+      "type": "toy",
+      "position": [-2.4, 0, 0.6],
+      "rotation": [0, 20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "jackbox",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 2
+      },
+      "name": "toy-1"
+    },
+    {
+      "id": "toy-2",
+      "type": "toy",
+      "position": [2.6, 0, 0.4],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "marble",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.8
+      },
+      "name": "toy-2"
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "position": [-3.4, 0, 1.3],
+      "rotation": [0, 45, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "rockinghorse",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1.2,
+        "snow": false
+      },
+      "name": "yarddecor-1"
+    },
+    {
+      "id": "yarddecor-2",
+      "type": "yarddecor",
+      "position": [0, 0, 2.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "train",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1.3,
+        "snow": false
+      },
+      "name": "yarddecor-2"
+    },
+    {
+      "id": "yarddecor-3",
+      "type": "yarddecor",
+      "position": [2.4, 0, 1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "drum",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      },
+      "name": "yarddecor-3"
+    },
+    {
+      "id": "nutcracker-1",
+      "type": "nutcracker",
+      "position": [-1.7, 0, 1.3],
+      "rotation": [0, 15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1,
+        "coatColor": "#a5141f",
+        "hatColor": "#1b2a55"
+      },
+      "name": "nutcracker-1"
+    },
+    {
+      "id": "nutcracker-2",
+      "type": "nutcracker",
+      "position": [1.6, 0, 1.2],
+      "rotation": [0, -15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1,
+        "coatColor": "#1b2a55",
+        "hatColor": "#1b2a55"
+      },
+      "name": "nutcracker-2"
+    },
+    {
+      "id": "toy-3",
+      "type": "toy",
+      "position": [3.5, 0, 1.2],
+      "rotation": [0, -40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "teddy",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.8
+      },
+      "name": "toy-3"
+    },
+    {
+      "id": "toy-4",
+      "type": "toy",
+      "position": [-3.8, 0, -1.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "balloon",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 2
+      },
+      "name": "toy-4"
+    },
+    {
+      "id": "toy-5",
+      "type": "toy",
+      "position": [3.9, 1.9, -2.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "kite",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 2
+      },
+      "name": "toy-5"
+    },
+    {
+      "id": "furniture-1",
+      "type": "furniture",
+      "position": [-4.6, 0, -2.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "bookshelf",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "furniture-1"
+    },
+    {
+      "id": "toy-6",
+      "type": "toy",
+      "position": [4.2, 0, 0.2],
+      "rotation": [0, -30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "radio",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.6
+      },
+      "name": "toy-6"
+    },
+    {
+      "id": "fixture-1",
+      "type": "fixture",
+      "position": [1.8, 4.5, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.5
+      },
+      "name": "fixture-1"
+    },
+    {
+      "id": "fixture-2",
+      "type": "fixture",
+      "position": [-2.2, 0, -1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "paperlamp",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.5
+      },
+      "name": "fixture-2"
+    },
+    {
+      "id": "fixture-3",
+      "type": "fixture",
+      "position": [3, 0, 2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "fairyjar",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.5
+      },
+      "name": "fixture-3"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [-1.3, 4.8, 6.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffcf9a",
+        "intensity": 80,
+        "distance": 0,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-1"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [3.6, 2.6, 1.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb469",
+        "intensity": 9,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-2"
+    },
+    {
+      "id": "light-3",
+      "type": "light",
+      "position": [-3.8, 2.4, 0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#b9ccff",
+        "intensity": 5,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-3"
+    }
+  ]
+}

@@ -1,0 +1,984 @@
+{
+  "format": 1,
+  "id": "p067",
+  "base": "empty",
+  "label": {
+    "fr": "Le pont sur l’étang dans la forêt, au crépuscule"
+  },
+  "camera": {
+    "position": [2.4, 1.8, 7.8],
+    "target": [-0.4, 1.2, -1.4],
+    "fov": 40
+  },
+  "settings": {
+    "skyMood": "blueHour",
+    "look": "cinematic",
+    "exposure": 1.1,
+    "moonLight": 0.95,
+    "colorTemperature": 0.03,
+    "envIntensity": 1.12,
+    "contrast": 1.06,
+    "vignette": 0.25,
+    "grain": 0.05,
+    "chromaticAberration": 0,
+    "bloom": true,
+    "bloomStrength": 0.2,
+    "snow": true,
+    "snowSize": 0.6,
+    "snowSpeed": 0.45,
+    "wind": 0.08,
+    "fog": false
+  },
+  "elements": [
+    {
+      "id": "horizon-1",
+      "type": "horizon",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "mood": "twilight",
+        "mountains": true,
+        "moon": 0.7,
+        "light": 1.15,
+        "custom": false,
+        "zenithColor": "#27446f",
+        "horizonColor": "#66739c",
+        "glowColor": "#8a6a74"
+      },
+      "name": "horizon-1"
+    },
+    {
+      "id": "icepond-1",
+      "type": "icepond",
+      "position": [0, 0, -1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 9.5,
+        "depth": 4.8,
+        "scratches": 0.5,
+        "reeds": true,
+        "seed": 9
+      },
+      "name": "icepond-1"
+    },
+    {
+      "id": "woodbridge-1",
+      "type": "woodbridge",
+      "position": [0, 0, -1],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 5.4,
+        "width": 1.4,
+        "arch": 0.7,
+        "lights": true,
+        "snow": true
+      },
+      "name": "woodbridge-1"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [-2, 0, 2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "crook",
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "lightColor": "#ffb866",
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-1"
+    },
+    {
+      "id": "lantern-1",
+      "type": "lantern",
+      "position": [-1.2, 0, 2.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.6,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lantern-1"
+    },
+    {
+      "id": "lightdecor-1",
+      "type": "lightdecor",
+      "position": [-5.4, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "colors": "warm",
+        "size": 1.4,
+        "snow": false
+      },
+      "name": "lightdecor-1"
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "position": [2, 0, 2],
+      "rotation": [0, 180, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "crook",
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "lightColor": "#ffb866",
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-2"
+    },
+    {
+      "id": "lantern-2",
+      "type": "lantern",
+      "position": [1.2, 0, 2.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.6,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.6
+      },
+      "name": "lantern-2"
+    },
+    {
+      "id": "lightdecor-2",
+      "type": "lightdecor",
+      "position": [5.4, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "globes",
+        "colors": "warm",
+        "size": 1.4,
+        "snow": false
+      },
+      "name": "lightdecor-2"
+    },
+    {
+      "id": "tree-1",
+      "type": "tree",
+      "position": [4.6, 0, -3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 3,
+        "palette": "emerald",
+        "lightColor": "multicolor",
+        "bulbs": 260,
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      },
+      "name": "tree-1"
+    },
+    {
+      "id": "conifer-1",
+      "type": "conifer",
+      "position": [-13.31, 0, -13.83],
+      "rotation": [0, 100, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.96
+      },
+      "name": "conifer-1"
+    },
+    {
+      "id": "conifer-2",
+      "type": "conifer",
+      "position": [-12, 0, -10.18],
+      "rotation": [0, 296, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 4.17
+      },
+      "name": "conifer-2"
+    },
+    {
+      "id": "conifer-3",
+      "type": "conifer",
+      "position": [-10.94, 0, -12],
+      "rotation": [0, 50, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.89
+      },
+      "name": "conifer-3"
+    },
+    {
+      "id": "conifer-4",
+      "type": "conifer",
+      "position": [-9.8, 0, -8.6],
+      "rotation": [0, 285, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 5.45
+      },
+      "name": "conifer-4"
+    },
+    {
+      "id": "conifer-5",
+      "type": "conifer",
+      "position": [-8, 0, -9.9],
+      "rotation": [0, 261, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 4.07
+      },
+      "name": "conifer-5"
+    },
+    {
+      "id": "conifer-6",
+      "type": "conifer",
+      "position": [-7.09, 0, -8.15],
+      "rotation": [0, 353, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.63
+      },
+      "name": "conifer-6"
+    },
+    {
+      "id": "conifer-7",
+      "type": "conifer",
+      "position": [-5.8, 0, -8.32],
+      "rotation": [0, 248, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.27
+      },
+      "name": "conifer-7"
+    },
+    {
+      "id": "conifer-8",
+      "type": "conifer",
+      "position": [-4.63, 0, -14.2],
+      "rotation": [0, 286, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 3.54
+      },
+      "name": "conifer-8"
+    },
+    {
+      "id": "conifer-9",
+      "type": "conifer",
+      "position": [-3.05, 0, -9.03],
+      "rotation": [0, 239, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.36
+      },
+      "name": "conifer-9"
+    },
+    {
+      "id": "conifer-10",
+      "type": "conifer",
+      "position": [-1.45, 0, -9.45],
+      "rotation": [0, 23, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.58
+      },
+      "name": "conifer-10"
+    },
+    {
+      "id": "conifer-11",
+      "type": "conifer",
+      "position": [-0.16, 0, -10.29],
+      "rotation": [0, 165, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 4.12
+      },
+      "name": "conifer-11"
+    },
+    {
+      "id": "conifer-12",
+      "type": "conifer",
+      "position": [1.38, 0, -10.68],
+      "rotation": [0, 315, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 4.22
+      },
+      "name": "conifer-12"
+    },
+    {
+      "id": "conifer-13",
+      "type": "conifer",
+      "position": [2.05, 0, -15.94],
+      "rotation": [0, 194, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.79
+      },
+      "name": "conifer-13"
+    },
+    {
+      "id": "conifer-14",
+      "type": "conifer",
+      "position": [4.29, 0, -9.18],
+      "rotation": [0, 57, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-commun",
+        "height": 5.49
+      },
+      "name": "conifer-14"
+    },
+    {
+      "id": "conifer-15",
+      "type": "conifer",
+      "position": [4.96, 0, -14.31],
+      "rotation": [0, 356, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 4.86
+      },
+      "name": "conifer-15"
+    },
+    {
+      "id": "conifer-16",
+      "type": "conifer",
+      "position": [6.64, 0, -13.72],
+      "rotation": [0, 134, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.89
+      },
+      "name": "conifer-16"
+    },
+    {
+      "id": "conifer-17",
+      "type": "conifer",
+      "position": [7.36, 0, -14.43],
+      "rotation": [0, 41, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 5.29
+      },
+      "name": "conifer-17"
+    },
+    {
+      "id": "conifer-18",
+      "type": "conifer",
+      "position": [9, 0, -10.45],
+      "rotation": [0, 297, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.59
+      },
+      "name": "conifer-18"
+    },
+    {
+      "id": "conifer-19",
+      "type": "conifer",
+      "position": [10.93, 0, -12.02],
+      "rotation": [0, 24, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "epicea-commun",
+        "height": 4.34
+      },
+      "name": "conifer-19"
+    },
+    {
+      "id": "conifer-20",
+      "type": "conifer",
+      "position": [11.32, 0, -10.01],
+      "rotation": [0, 5, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 5.32
+      },
+      "name": "conifer-20"
+    },
+    {
+      "id": "conifer-21",
+      "type": "conifer",
+      "position": [12.68, 0, -9.63],
+      "rotation": [0, 286, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 4.97
+      },
+      "name": "conifer-21"
+    },
+    {
+      "id": "conifer-22",
+      "type": "conifer",
+      "position": [14.04, 0, -10.87],
+      "rotation": [0, 88, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 3.62
+      },
+      "name": "conifer-22"
+    },
+    {
+      "id": "conifer-23",
+      "type": "conifer",
+      "position": [-8, 0, -3],
+      "rotation": [0, 324, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "pin-sylvestre",
+        "height": 3.94
+      },
+      "name": "conifer-23"
+    },
+    {
+      "id": "conifer-24",
+      "type": "conifer",
+      "position": [8.4, 0, -3],
+      "rotation": [0, 272, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.52
+      },
+      "name": "conifer-24"
+    },
+    {
+      "id": "conifer-25",
+      "type": "conifer",
+      "position": [-9.5, 0, 0],
+      "rotation": [0, 271, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 3.53
+      },
+      "name": "conifer-25"
+    },
+    {
+      "id": "conifer-26",
+      "type": "conifer",
+      "position": [9.6, 0, 0.5],
+      "rotation": [0, 312, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 4.78
+      },
+      "name": "conifer-26"
+    },
+    {
+      "id": "candycane-1",
+      "type": "candycane",
+      "position": [-3.46, 0, 1.74],
+      "rotation": [0, 50.09102769665933, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.8,
+        "color": "#c4121f",
+        "snow": true,
+        "lit": true
+      },
+      "name": "candycane-1"
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "position": [-4.79, 0, -2.33],
+      "rotation": [0, 176.61470495938076, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "firewood",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1.03,
+        "snow": false
+      },
+      "name": "yarddecor-1"
+    },
+    {
+      "id": "lightdecor-3",
+      "type": "lightdecor",
+      "position": [3.86, 0, 3.69],
+      "rotation": [0, 336.39718443918844, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stakes",
+        "colors": "warm",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "lightdecor-3"
+    },
+    {
+      "id": "lantern-3",
+      "type": "lantern",
+      "position": [-2.83, 0, 3.38],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.42,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lantern-3"
+    },
+    {
+      "id": "candycane-2",
+      "type": "candycane",
+      "position": [-5.74, 0, -1.07],
+      "rotation": [0, 180.2369259764612, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.75,
+        "color": "#c4121f",
+        "snow": true,
+        "lit": true
+      },
+      "name": "candycane-2"
+    },
+    {
+      "id": "lantern-4",
+      "type": "lantern",
+      "position": [-4.74, 0, 2.68],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.32,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lantern-4"
+    },
+    {
+      "id": "lantern-5",
+      "type": "lantern",
+      "position": [-5.88, 0, -2.32],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.48,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lantern-5"
+    },
+    {
+      "id": "yarddecor-2",
+      "type": "yarddecor",
+      "position": [6.65, 0, 1.74],
+      "rotation": [0, 1.4842060587761021, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pottedfir",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.98,
+        "snow": false
+      },
+      "name": "yarddecor-2"
+    },
+    {
+      "id": "present-1",
+      "type": "present",
+      "position": [6.6, 0, -0.12],
+      "rotation": [0, 178.80721771102733, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cube",
+        "paper": "kraft",
+        "bow": "satin",
+        "color": "#1b2a55",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1.08,
+        "tag": true,
+        "snow": true
+      },
+      "name": "present-1"
+    },
+    {
+      "id": "candycane-3",
+      "type": "candycane",
+      "position": [-6.92, 0, 1.5],
+      "rotation": [0, 6.473797450994048, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.79,
+        "color": "#c4121f",
+        "snow": true,
+        "lit": false
+      },
+      "name": "candycane-3"
+    },
+    {
+      "id": "lightdecor-4",
+      "type": "lightdecor",
+      "position": [6.32, 0, -2.06],
+      "rotation": [0, -0.6553034953099228, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "luminaries",
+        "colors": "warm",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "lightdecor-4"
+    },
+    {
+      "id": "lightdecor-5",
+      "type": "lightdecor",
+      "position": [-3.86, 0, 3.48],
+      "rotation": [0, 20.90221279342762, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stakes",
+        "colors": "gold",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "lightdecor-5"
+    },
+    {
+      "id": "present-2",
+      "type": "present",
+      "position": [-6.87, 0, -0.96],
+      "rotation": [0, 93.24319709709063, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "flat",
+        "paper": "stripes",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 0.89,
+        "tag": true,
+        "snow": true
+      },
+      "name": "present-2"
+    },
+    {
+      "id": "lightdecor-6",
+      "type": "lightdecor",
+      "position": [-5.24, 0, 3.72],
+      "rotation": [0, 4.61981185927047, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "luminaries",
+        "colors": "warm",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "lightdecor-6"
+    },
+    {
+      "id": "lantern-6",
+      "type": "lantern",
+      "position": [3.28, 0, 2.48],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.38,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lantern-6"
+    },
+    {
+      "id": "yarddecor-3",
+      "type": "yarddecor",
+      "position": [-2.87, 0, 4.28],
+      "rotation": [0, 159.1960099522006, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pottedfir",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.95,
+        "snow": false
+      },
+      "name": "yarddecor-3"
+    },
+    {
+      "id": "lantern-7",
+      "type": "lantern",
+      "position": [4.15, 0, 1.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.38,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1.3
+      },
+      "name": "lantern-7"
+    },
+    {
+      "id": "candycane-4",
+      "type": "candycane",
+      "position": [-3.7, 0, -3.09],
+      "rotation": [0, 256.10394258802006, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.84,
+        "color": "#c4121f",
+        "snow": true,
+        "lit": true
+      },
+      "name": "candycane-4"
+    },
+    {
+      "id": "yarddecor-4",
+      "type": "yarddecor",
+      "position": [5.78, 0, -0.83],
+      "rotation": [0, 280.6631906333674, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "mushrooms",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.84,
+        "snow": false
+      },
+      "name": "yarddecor-4"
+    },
+    {
+      "id": "lightdecor-7",
+      "type": "lightdecor",
+      "position": [5.25, 0, 3.44],
+      "rotation": [0, 28.413528254448217, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stakes",
+        "colors": "gold",
+        "size": 0.8,
+        "snow": false
+      },
+      "name": "lightdecor-7"
+    },
+    {
+      "id": "present-3",
+      "type": "present",
+      "position": [-4.68, 0, 1.31],
+      "rotation": [0, 132.55573131728718, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "round",
+        "paper": "stars",
+        "bow": "satin",
+        "color": "#24503a",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 0.84,
+        "tag": true,
+        "snow": true
+      },
+      "name": "present-3"
+    },
+    {
+      "id": "yarddecor-5",
+      "type": "yarddecor",
+      "position": [3.17, 0, 1.28],
+      "rotation": [0, 275.0360068096947, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "squirrel",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 0.98,
+        "snow": false
+      },
+      "name": "yarddecor-5"
+    },
+    {
+      "id": "snowdrift-1",
+      "type": "snowdrift",
+      "position": [-8, 0, 3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 868
+      },
+      "name": "snowdrift-1"
+    },
+    {
+      "id": "snowdrift-2",
+      "type": "snowdrift",
+      "position": [8.2, 0, 2.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 18
+      },
+      "name": "snowdrift-2"
+    },
+    {
+      "id": "snowdrift-3",
+      "type": "snowdrift",
+      "position": [-10, 0, -2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 472
+      },
+      "name": "snowdrift-3"
+    },
+    {
+      "id": "snowdrift-4",
+      "type": "snowdrift",
+      "position": [10.4, 0, -2.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 756
+      },
+      "name": "snowdrift-4"
+    },
+    {
+      "id": "snowdrift-5",
+      "type": "snowdrift",
+      "position": [-6, 0, 5.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 119
+      },
+      "name": "snowdrift-5"
+    },
+    {
+      "id": "snowdrift-6",
+      "type": "snowdrift",
+      "position": [6.4, 0, 5.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "width": 4.2,
+        "depth": 2.4,
+        "height": 0.3,
+        "seed": 898
+      },
+      "name": "snowdrift-6"
+    },
+    {
+      "id": "tracks-1",
+      "type": "tracks",
+      "position": [-0.95, 0, 4],
+      "rotation": [0, -3, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "boots",
+        "length": 6,
+        "curve": -30,
+        "density": 3,
+        "depth": 0.04,
+        "seed": 20
+      },
+      "name": "tracks-1"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [4.6, 1.35, -1.7],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc27b",
+        "intensity": 6,
+        "distance": 5,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-1"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [-2, 2.4, 2.25],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffbe72",
+        "intensity": 8,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-2"
+    },
+    {
+      "id": "light-3",
+      "type": "light",
+      "position": [2, 2.4, 2.25],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffbe72",
+        "intensity": 8,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "light-3"
+    }
+  ]
+}

@@ -1,0 +1,603 @@
+{
+  "format": 1,
+  "id": "p211",
+  "base": "empty",
+  "label": {
+    "fr": "La verrière, grand sapin, en plein jour"
+  },
+  "camera": {
+    "position": [0.8, 2.4, -5],
+    "target": [-1.8, 2.8, -12.5],
+    "fov": 46
+  },
+  "settings": {
+    "skyMood": "day",
+    "look": "natural",
+    "exposure": 1.2,
+    "envIntensity": 1.25,
+    "colorTemperature": -0.07,
+    "saturation": 1,
+    "contrast": 1.04,
+    "snow": true,
+    "fog": false,
+    "particles": 900,
+    "snowSpeed": 0.5,
+    "wind": 0,
+    "lightColor": "warm",
+    "lightAnimation": "steady",
+    "treeGarlandModel": "none",
+    "treeTrimModel": "none",
+    "treeTopperModel": "none",
+    "bloomStrength": 0.2
+  },
+  "elements": [
+    {
+      "id": "arch",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "Architecture",
+      "model": "content/models/verriere-arch.glb"
+    },
+    {
+      "id": "mobilier",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "Mobilier",
+      "model": "content/models/verriere-mobilier.glb"
+    },
+    {
+      "id": "exterieur",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "Lac et forêt",
+      "model": "content/models/verriere-exterieur.glb"
+    },
+    {
+      "id": "ciel",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "Ciel",
+      "model": "content/models/verriere-ciel.glb"
+    },
+    {
+      "id": "decor",
+      "type": "model",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "Guirlandes",
+      "model": "content/models/verriere-decor.glb"
+    },
+    {
+      "id": "abri",
+      "type": "model",
+      "position": [5.2, -0.5, -8.5],
+      "rotation": [0, 0, 0],
+      "scale": [0.001, 0.001, 0.001],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": false,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 25,
+        "shelterHeight": 9,
+        "shelterDepth": 22
+      },
+      "name": "Abri contre la neige",
+      "model": "content/models/verriere-ciel.glb"
+    },
+    {
+      "id": "sapin",
+      "type": "tree",
+      "position": [0, 0, -13.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "fraser",
+        "height": 5.75,
+        "palette": "nordic",
+        "lightColor": "warm",
+        "bulbs": 400,
+        "lights": false,
+        "ornaments": true,
+        "snow": false
+      },
+      "name": "Grand sapin"
+    },
+    {
+      "id": "petit-sapin",
+      "type": "tree",
+      "position": [-6.15, 0.25, -7.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 1.55,
+        "palette": "classic",
+        "lightColor": "warm",
+        "bulbs": 130,
+        "lights": true,
+        "ornaments": false,
+        "snow": false
+      },
+      "name": "Petit sapin"
+    },
+    {
+      "id": "bougie-1",
+      "type": "candle",
+      "position": [-0.82, 0.5, -7.92],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.3,
+        "radius": 0.065,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 1"
+    },
+    {
+      "id": "bougie-2",
+      "type": "candle",
+      "position": [-0.62, 0.5, -8.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.22,
+        "radius": 0.06,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 2"
+    },
+    {
+      "id": "bougie-3",
+      "type": "candle",
+      "position": [-0.6, 0.5, -7.85],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.15,
+        "radius": 0.06,
+        "wax": "#efe6d2",
+        "lit": true,
+        "flame": 1
+      },
+      "name": "Bougie 3"
+    },
+    {
+      "id": "feu",
+      "type": "brazier",
+      "position": [1.93, 0.58, -10.45],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "drum",
+        "metal": "#26221f",
+        "size": 0.72,
+        "lit": true,
+        "smoke": false,
+        "glow": 0.2
+      },
+      "name": "Feu de la cheminée"
+    },
+    {
+      "id": "lueur-feu",
+      "type": "light",
+      "position": [1.9, 1.4, -9.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ff8a3a",
+        "intensity": 9,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "flicker"
+      },
+      "name": "Lueur du feu"
+    },
+    {
+      "id": "lueur-sapin",
+      "type": "light",
+      "position": [0, 2.4, -11.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffbe72",
+        "intensity": 5,
+        "distance": 6,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lueur du sapin"
+    },
+    {
+      "id": "salon",
+      "type": "light",
+      "position": [0.2, 5.6, -6.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "spot",
+        "color": "#ffe6cc",
+        "intensity": 40,
+        "distance": 16,
+        "angle": 1.15,
+        "penumbra": 0.9,
+        "castShadow": true,
+        "motion": "none"
+      },
+      "name": "Salon"
+    },
+    {
+      "id": "salon-fond",
+      "type": "light",
+      "position": [-0.5, 6.5, -11.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#e8edff",
+        "intensity": 30,
+        "distance": 14,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Volume"
+    },
+    {
+      "id": "plafond-g",
+      "type": "light",
+      "position": [-3.6, 6.6, -10],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffdcb4",
+        "intensity": 10,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Spots gauche"
+    },
+    {
+      "id": "plafond-d",
+      "type": "light",
+      "position": [5, 6.6, -8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffdcb4",
+        "intensity": 14,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Spots droite"
+    },
+    {
+      "id": "mezzanine",
+      "type": "light",
+      "position": [8, 6.6, -15],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd6a8",
+        "intensity": 18,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Étage"
+    },
+    {
+      "id": "suspension-1",
+      "type": "light",
+      "position": [5.35, 2.3, -15],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb765",
+        "intensity": 6,
+        "distance": 6,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Suspension 1"
+    },
+    {
+      "id": "suspension-2",
+      "type": "light",
+      "position": [6.8, 2.3, -15],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb765",
+        "intensity": 6,
+        "distance": 6,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Suspension 2"
+    },
+    {
+      "id": "suspension-3",
+      "type": "light",
+      "position": [8.1, 2.3, -15],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffb765",
+        "intensity": 6,
+        "distance": 6,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Suspension 3"
+    },
+    {
+      "id": "cuisine",
+      "type": "light",
+      "position": [10.5, 2.9, -17.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffd09a",
+        "intensity": 12,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Cuisine"
+    },
+    {
+      "id": "entree",
+      "type": "light",
+      "position": [3, 3, -16],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc485",
+        "intensity": 7,
+        "distance": 6,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Escalier"
+    },
+    {
+      "id": "etage-mur",
+      "type": "light",
+      "position": [9, 7.4, -15.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffdcae",
+        "intensity": 9,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Mur de l’étage"
+    },
+    {
+      "id": "jour-baie",
+      "type": "light",
+      "position": [-4.2, 3.4, -10.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#d5e4ff",
+        "intensity": 22,
+        "distance": 10,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Jour de la baie"
+    },
+    {
+      "id": "jour-fond",
+      "type": "light",
+      "position": [-2.6, 4.5, -15.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#d5e4ff",
+        "intensity": 16,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Jour du fond"
+    },
+    {
+      "id": "droite",
+      "type": "light",
+      "position": [10, 3, -8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffcf9c",
+        "intensity": 14,
+        "distance": 9,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Parquet"
+    }
+  ],
+  "remove": [
+    "studio-ground"
+  ],
+  "weather": {
+    "snowArea": {
+      "minX": -14,
+      "maxX": 14,
+      "minZ": -30,
+      "maxZ": -19.7,
+      "top": 10,
+      "bottom": -0.25
+    },
+    "shelter": {
+      "minX": -7.5,
+      "maxX": 15.5,
+      "minZ": -19.5,
+      "maxZ": 3.5,
+      "minY": -1,
+      "maxY": 8.4
+    }
+  }
+}

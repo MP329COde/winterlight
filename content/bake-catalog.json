@@ -410,6 +410,192 @@
       "scene": "terrasse-du-chalet",
       "settings": {},
       "label": "Forêt : la terrasse du chalet"
+    },
+    {
+      "id": "chapelle-de-minuit",
+      "scene": "chapelle-de-minuit",
+      "settings": {},
+      "label": "La chapelle de minuit"
+    },
+    {
+      "id": "marche-aux-chocolats",
+      "scene": "marche-aux-chocolats",
+      "settings": {},
+      "label": "Le marché aux chocolats chauds"
+    },
+    {
+      "id": "atelier-du-pere-noel",
+      "scene": "atelier-du-pere-noel",
+      "settings": {},
+      "label": "Le départ du Père Noël"
+    },
+    {
+      "id": "allee-des-sucres-d-orge",
+      "scene": "allee-des-sucres-d-orge",
+      "settings": {},
+      "label": "L’allée des sucres d’orge"
+    },
+    {
+      "id": "village-des-igloos",
+      "scene": "village-des-igloos",
+      "settings": {},
+      "label": "Le village des igloos"
+    },
+    {
+      "id": "foret-des-rennes-lumineux",
+      "scene": "foret-des-rennes-lumineux",
+      "settings": {},
+      "label": "La clairière des rennes lumineux"
+    },
+    {
+      "id": "manoir-illumine",
+      "scene": "manoir-illumine",
+      "settings": {},
+      "label": "Le manoir illuminé"
+    },
+    {
+      "id": "concert-au-kiosque",
+      "scene": "concert-au-kiosque",
+      "settings": {},
+      "label": "Le concert au kiosque"
+    },
+    {
+      "id": "pont-aux-lanternes",
+      "scene": "pont-aux-lanternes",
+      "settings": {},
+      "label": "Le pont aux lanternes"
+    },
+    {
+      "id": "lac-sous-les-aurores",
+      "scene": "lac-sous-les-aurores",
+      "settings": {},
+      "label": "Le chalet sous les aurores"
+    },
+    {
+      "id": "rue-des-boutiques",
+      "scene": "rue-des-boutiques",
+      "settings": {},
+      "label": "La rue des boutiques de Noël"
+    },
+    {
+      "id": "ferme-des-animaux",
+      "scene": "ferme-des-animaux",
+      "settings": {},
+      "label": "La crèche de la ferme"
+    },
+    {
+      "id": "parc-des-bonshommes",
+      "scene": "parc-des-bonshommes",
+      "settings": {},
+      "label": "Le parc des bonshommes de neige"
+    },
+    {
+      "id": "foire-d-hiver",
+      "scene": "foire-d-hiver",
+      "settings": {},
+      "label": "La fête foraine d’hiver"
+    },
+    {
+      "id": "porche-des-lutins",
+      "scene": "porche-des-lutins",
+      "settings": {},
+      "label": "Le campement des lutins"
+    },
+    {
+      "id": "jardin-de-glace-bleu",
+      "scene": "jardin-de-glace-bleu",
+      "settings": {},
+      "label": "Le jardin de cristal"
+    },
+    {
+      "id": "matin-de-noel",
+      "scene": "matin-de-noel",
+      "settings": {},
+      "label": "Le matin de Noël"
+    },
+    {
+      "id": "emballage-des-cadeaux",
+      "scene": "emballage-des-cadeaux",
+      "settings": {},
+      "label": "L’atelier d’emballage"
+    },
+    {
+      "id": "salon-des-jouets",
+      "scene": "salon-des-jouets",
+      "settings": {},
+      "label": "La nuit des jouets"
+    },
+    {
+      "id": "musique-de-noel",
+      "scene": "musique-de-noel",
+      "settings": {},
+      "label": "Le récital de Noël"
+    },
+    {
+      "id": "reveillon-pain-d-epices",
+      "scene": "reveillon-pain-d-epices",
+      "settings": {},
+      "label": "Le goûter au pain d’épices"
+    },
+    {
+      "id": "veillee-de-lecture-blanche",
+      "scene": "veillee-de-lecture-blanche",
+      "settings": {},
+      "label": "La veillée blanche"
+    },
+    {
+      "id": "lettres-au-pere-noel",
+      "scene": "lettres-au-pere-noel",
+      "settings": {},
+      "label": "Les lettres au Père Noël"
+    },
+    {
+      "id": "nuit-du-reveillon",
+      "scene": "nuit-du-reveillon",
+      "settings": {},
+      "label": "La nuit du réveillon"
+    },
+    {
+      "id": "verriere-matin-de-noel",
+      "scene": "verriere-matin-de-noel",
+      "settings": {},
+      "label": "La verrière, matin de Noël"
+    },
+    {
+      "id": "verriere-nuit-du-reveillon",
+      "scene": "verriere-nuit-du-reveillon",
+      "settings": {},
+      "label": "La verrière, nuit du réveillon"
+    },
+    {
+      "id": "verriere-poele-au-coin-du-feu",
+      "scene": "verriere-poele-au-coin-du-feu",
+      "settings": {},
+      "label": "La verrière, au coin du poêle"
+    },
+    {
+      "id": "verriere-face-au-lac",
+      "scene": "verriere-face-au-lac",
+      "settings": {},
+      "label": "La verrière face au lac gelé"
+    },
+    {
+      "id": "verriere-table-de-fete",
+      "scene": "verriere-table-de-fete",
+      "settings": {},
+      "label": "La verrière, la grande tablée"
+    },
+    {
+      "id": "verriere-sous-les-etoiles",
+      "scene": "verriere-sous-les-etoiles",
+      "settings": {},
+      "label": "La verrière, le grand sapin"
+    },
+    {
+      "id": "lac-gele-reveillon",
+      "scene": "lac-gele-reveillon",
+      "settings": {},
+      "label": "Le chalet du lac gelé, réveillon"
     }
   ]
 }
