@@ -253,7 +253,7 @@ export class Engine {
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
-      onLoad: () => { this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.renderStillSoon(); }
+      onLoad: () => { if (this.wet) setWetness(this.scene, this.wet); this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.renderStillSoon(); }
     }) : null;
     this.shelterDirty = true;
   }
@@ -327,6 +327,7 @@ export class Engine {
   }
   // Intérieurs exceptés : la pluie ne mouille que les scènes en plein air.
   setWet(level) {
+    if (!this.scene) return;
     const wet = INTERIOR.has(this.sceneKind) ? 0 : Math.round(Math.min(1, level || 0) * 10) / 10;
     if (wet === (this.wet ?? 0)) return;
     this.wet = wet;
@@ -1100,7 +1101,8 @@ export class Engine {
   stop() { this.setRunning(false); }
   disposeScene() {
     this.extraClouds = null; // géométrie et matériau libérés avec la scène
-    this.rain = null; this.bolt = null; this.wet = 0;
+    this.setWet(0); // les matériaux partagés d’une scène à l’autre repartent secs
+    this.rain = null; this.bolt = null;
     this.weatherNow = null;
     this.work?.clear();
     // Textures relevées avant de retirer les éléments ajoutés : après coup, ils ne sont plus dans la
