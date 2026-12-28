@@ -3,15 +3,15 @@
 // Sur la branche de publication, il vaut la version en cours (« 0.6 ») : le reste n'existe pas pour
 // l'utilisateur, et un élément verrouillé trouvé dans une scène est ignoré sans erreur.
 // Nouveauté absente de la table : un test échoue. Lui donner ici sa version cible.
-export const RELEASE = '0.7';
+export const RELEASE = '0.8';
 
 export const ELEMENT_RELEASES = {
   '0.5': ['tree', 'conifer', 'gift', 'candle', 'light', 'primitive', 'model', 'tracks', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled'],
   '0.6': ['stocking', 'wreath', 'nutcracker', 'stringlights', 'lightstar', 'candycane', 'timber', 'fence', 'streetlamp', 'bench', 'mailbox', 'brazier', 'campfire'],
   '0.7': ['furniture', 'tabletop', 'present', 'toy', 'fixture'],
-  '0.8': ['house', 'garden', 'yarddecor', 'lightdecor', 'reindeer', 'santasleigh', 'marketstall', 'deciduous', 'cobblepath', 'drystonewall', 'icicles'],
-  '0.9': ['wall', 'roof', 'slab', 'stairs', 'railing', 'glazing'],
-  '1.0': ['window', 'door', 'frontdoor', 'icelake', 'icepond', 'icesculpture', 'frozenfountain', 'horizon', 'carousel', 'bandstand', 'woodbridge', 'lightarch']
+  '0.8': ['garden', 'yarddecor', 'reindeer', 'santasleigh', 'marketstall'],
+  '0.9': ['deciduous', 'icicles', 'cobblepath', 'drystonewall', 'lightdecor'],
+  '1.0': ['house', 'wall', 'roof', 'slab', 'stairs', 'railing', 'glazing', 'window', 'door', 'frontdoor', 'icelake', 'icepond', 'icesculpture', 'frozenfountain', 'horizon', 'carousel', 'bandstand', 'woodbridge', 'lightarch']
 };
 
 // Variantes plus tardives que leur élément : type → version → valeurs du paramètre « item ».

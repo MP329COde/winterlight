@@ -256,6 +256,30 @@
       "label": "Salon : la table du réveillon"
     },
     {
+      "id": "attelage-de-rennes",
+      "scene": "attelage-de-rennes",
+      "settings": {},
+      "label": "Forêt : l’attelage de rennes"
+    },
+    {
+      "id": "camp-des-lutins",
+      "scene": "camp-des-lutins",
+      "settings": {},
+      "label": "Forêt : le camp des lutins"
+    },
+    {
+      "id": "atelier-des-jouets",
+      "scene": "atelier-des-jouets",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
+    },
+    {
+      "id": "salon-des-jouets",
+      "scene": "salon-des-jouets",
+      "settings": {},
+      "label": "La nuit des jouets"
+    },
+    {
       "id": "salon-de-musique",
       "scene": "salon-de-musique",
       "settings": {},

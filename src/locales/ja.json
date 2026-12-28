@@ -3086,5 +3086,11 @@
  "Scènes téléchargées. L’application, elle, aura besoin de la connexion pour s’ouvrir.": "シーンをダウンロードしました。アプリを開くには引き続き接続が必要です。",
  "Téléchargez les scènes à l’avance : elles se lancent aussitôt, même sans connexion.": "シーンを事前にダウンロードすると、オフラインでもすぐに再生できます。",
  "Les créations enregistrées rejoignent vos scènes.": "保存した作品はシーンに追加されます。",
- "Rien pour le moment : ouvrez la page Créer.": "まだ何もありません。「作成」ページを開いてください。"
+ "Rien pour le moment : ouvrez la page Créer.": "まだ何もありません。「作成」ページを開いてください。",
+ "Décor de jardin": "庭の飾り",
+ "Décor de cour": "中庭の飾り",
+ "Décoration de fête": "お祝いの飾り",
+ "Finition": "仕上げ",
+ "Nez rouge": "赤い鼻",
+ "Lanternes": "ランタン"
 }

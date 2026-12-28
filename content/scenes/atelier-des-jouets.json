@@ -1,0 +1,384 @@
+{
+  "format": 1,
+  "id": "atelier-des-jouets",
+  "base": "fireplace",
+  "label": {
+    "fr": "Cheminée : l’atelier des jouets",
+    "en": "Fireplace: the toy workshop"
+  },
+  "camera": {
+    "position": [1.5, 2.7, 8.2],
+    "target": [0, 1.7, -2.6],
+    "fov": 44
+  },
+  "elements": [
+    {
+      "id": "hewnbeam-1",
+      "type": "timber",
+      "position": [-6, 0, 0],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hewnbeam",
+        "width": 8,
+        "height": 5.6,
+        "depth": 2,
+        "section": 0.32,
+        "wood": "aged",
+        "panel": "#e8dfcc",
+        "decor": "none",
+        "colors": "warm",
+        "snow": false
+      },
+      "name": "Poutre équarrie à la hache"
+    },
+    {
+      "id": "hewnbeam-2",
+      "type": "timber",
+      "position": [-2, 0, 0],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hewnbeam",
+        "width": 8,
+        "height": 5.6,
+        "depth": 2,
+        "section": 0.32,
+        "wood": "aged",
+        "panel": "#e8dfcc",
+        "decor": "none",
+        "colors": "warm",
+        "snow": false
+      },
+      "name": "Poutre équarrie à la hache 2"
+    },
+    {
+      "id": "hewnbeam-3",
+      "type": "timber",
+      "position": [2, 0, 0],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hewnbeam",
+        "width": 8,
+        "height": 5.6,
+        "depth": 2,
+        "section": 0.32,
+        "wood": "aged",
+        "panel": "#e8dfcc",
+        "decor": "none",
+        "colors": "warm",
+        "snow": false
+      },
+      "name": "Poutre équarrie à la hache 3"
+    },
+    {
+      "id": "hewnbeam-4",
+      "type": "timber",
+      "position": [6, 0, 0],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "hewnbeam",
+        "width": 8,
+        "height": 5.6,
+        "depth": 2,
+        "section": 0.32,
+        "wood": "aged",
+        "panel": "#e8dfcc",
+        "decor": "none",
+        "colors": "warm",
+        "snow": false
+      },
+      "name": "Poutre équarrie à la hache 4"
+    },
+    {
+      "id": "diningtable-1",
+      "type": "furniture",
+      "position": [0, 0, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "diningtable",
+        "wood": "aged",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.35,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Table à manger"
+    },
+    {
+      "id": "robot-1",
+      "type": "toy",
+      "position": [-1.05, 1.07, 1.5],
+      "rotation": [0, 25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "robot",
+        "color": "#2b4f86",
+        "accent": "#f0dfb8",
+        "ribbon": "#a3131d",
+        "wood": "honey",
+        "size": 1.05
+      },
+      "name": "Robot de fer-blanc"
+    },
+    {
+      "id": "top-1",
+      "type": "toy",
+      "position": [-0.35, 1.07, 1.65],
+      "rotation": [0, -15, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "top",
+        "color": "#a3131d",
+        "accent": "#ece6da",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.2
+      },
+      "name": "Toupie"
+    },
+    {
+      "id": "plane-1",
+      "type": "toy",
+      "position": [0.35, 1.07, 1.45],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "plane",
+        "color": "#a3131d",
+        "accent": "#ece6da",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.25
+      },
+      "name": "Avion de bois"
+    },
+    {
+      "id": "jackbox-1",
+      "type": "toy",
+      "position": [1.05, 1.07, 1.55],
+      "rotation": [0, -12, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "jackbox",
+        "color": "#1f4a34",
+        "accent": "#c9932e",
+        "ribbon": "#a3131d",
+        "wood": "honey",
+        "size": 1
+      },
+      "name": "Diable à ressort"
+    },
+    {
+      "id": "edison-1",
+      "type": "fixture",
+      "position": [0, 5.3, 1.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "edison",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 0.8,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "iron",
+        "wood": "aged",
+        "size": 1.6
+      },
+      "name": "Poutre à ampoules"
+    },
+    {
+      "id": "bookshelf-1",
+      "type": "furniture",
+      "position": [-6.5, 0, -3.45],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "bookshelf",
+        "wood": "aged",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.6,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Bibliothèque garnie"
+    },
+    {
+      "id": "dollhouse-1",
+      "type": "toy",
+      "position": [-3.75, 0, -2.5],
+      "rotation": [0, 26, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "dollhouse",
+        "color": "#7d1f24",
+        "accent": "#ece6da",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.9
+      },
+      "name": "Maison de poupée"
+    },
+    {
+      "id": "blocks-1",
+      "type": "toy",
+      "position": [-3.1, 0, 0.5],
+      "rotation": [0, 40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "blocks",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.7
+      },
+      "name": "Cubes en bois"
+    },
+    {
+      "id": "rockinghorse-1",
+      "type": "yarddecor",
+      "position": [-5.6, 0, -1.3],
+      "rotation": [0, 52, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "rockinghorse",
+        "color": "#a3131d",
+        "accent": "#c9932e",
+        "size": 1.1,
+        "snow": false
+      },
+      "name": "Cheval à bascule"
+    },
+    {
+      "id": "teddy-1",
+      "type": "toy",
+      "position": [3.15, 0, 1.4],
+      "rotation": [0, -35, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "teddy",
+        "color": "#a8713f",
+        "accent": "#ead2a6",
+        "ribbon": "#1f4a34",
+        "wood": "honey",
+        "size": 1.7
+      },
+      "name": "Ours en peluche"
+    },
+    {
+      "id": "marble-1",
+      "type": "toy",
+      "position": [5.3, 0, -2.6],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "marble",
+        "color": "#a3131d",
+        "accent": "#f0dfb8",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.7
+      },
+      "name": "Circuit de billes"
+    },
+    {
+      "id": "balloon-1",
+      "type": "toy",
+      "position": [-4.35, 0, 1.1],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "balloon",
+        "color": "#a3131d",
+        "accent": "#ece6da",
+        "ribbon": "#c9932e",
+        "wood": "honey",
+        "size": 1.5
+      },
+      "name": "Montgolfière miniature"
+    },
+    {
+      "id": "stack-1",
+      "type": "present",
+      "position": [4.5, 0, 0.6],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stack",
+        "paper": "stripes",
+        "bow": "satin",
+        "color": "#1f4a34",
+        "accent": "#ece6da",
+        "ribbon": "#a3131d",
+        "size": 1.2,
+        "tag": true,
+        "snow": false
+      },
+      "name": "Tour de cadeaux"
+    },
+    {
+      "id": "fairyjar-1",
+      "type": "fixture",
+      "position": [-1.9, 0.3, -1.65],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "fairyjar",
+        "lit": true,
+        "light": "#ffc27b",
+        "power": 1,
+        "motion": "natural",
+        "shade": "#efe4cd",
+        "metal": "brass",
+        "wood": "walnut",
+        "size": 1.4
+      },
+      "name": "Bocal de lucioles"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [-4.2, 3, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc88c",
+        "intensity": 14,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lumière"
+    },
+    {
+      "id": "light-2",
+      "type": "light",
+      "position": [4.8, 3.2, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc08a",
+        "intensity": 14,
+        "distance": 8,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lumière 2"
+    }
+  ]
+}
