@@ -25,9 +25,13 @@ import { buildFence, buildReindeer, buildStreetlamp } from './props-village.js';
 import { buildYardDecor } from './props-yard-toys.js';
 import { buildSantaSleigh } from './props-winter-sleigh.js';
 import { buildGarden } from './props-garden.js';
+import { buildLightDecor } from './props-lights.js';
+import { buildCobblePath } from './props-winter-path.js';
+import { buildDryStoneWall } from './props-winter-wall.js';
+import { buildWinterTree } from './props-trees.js';
 import { buildCampfire } from './props-winter-campfire.js';
 import { buildTimber } from './props-structure.js';
-import { buildBench, buildBrazier, buildCandyCane, buildLightStar, buildMailbox, buildMarketStall } from './props-outdoor.js';
+import { buildBench, buildBrazier, buildCandyCane, buildLightStar, buildMailbox, buildMarketStall, buildIcicles } from './props-outdoor.js';
 import { buildFurniture } from './props-furniture.js';
 import { buildPresent } from './props-presents.js';
 import { buildToy } from './props-toys.js';
@@ -122,7 +126,7 @@ export const builders = {
   wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
   campfire: buildCampfire,
   streetlamp: buildStreetlamp, fence: buildFence,
-  timber: buildTimber, furniture: buildFurniture, present: buildPresent, tabletop: buildTabletop, fixture: buildFixture, toy: buildToy, garden: buildGarden, yarddecor: buildYardDecor, reindeer: buildReindeer, santasleigh: buildSantaSleigh, marketstall: buildMarketStall,
+  timber: buildTimber, furniture: buildFurniture, present: buildPresent, tabletop: buildTabletop, fixture: buildFixture, toy: buildToy, garden: buildGarden, yarddecor: buildYardDecor, reindeer: buildReindeer, santasleigh: buildSantaSleigh, marketstall: buildMarketStall, deciduous: buildWinterTree, icicles: buildIcicles, cobblepath: buildCobblePath, drystonewall: buildDryStoneWall, lightdecor: buildLightDecor,
   tree(spec, { textures, settings }) {
     const p = spec.params;
     const model = isInterior(p.model) ? p.model : 'nordmann';

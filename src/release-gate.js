@@ -3,7 +3,7 @@
 // Sur la branche de publication, il vaut la version en cours (« 0.6 ») : le reste n'existe pas pour
 // l'utilisateur, et un élément verrouillé trouvé dans une scène est ignoré sans erreur.
 // Nouveauté absente de la table : un test échoue. Lui donner ici sa version cible.
-export const RELEASE = '0.8';
+export const RELEASE = '0.9';
 
 export const ELEMENT_RELEASES = {
   '0.5': ['tree', 'conifer', 'gift', 'candle', 'light', 'primitive', 'model', 'tracks', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled'],
