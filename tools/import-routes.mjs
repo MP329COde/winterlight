@@ -53,6 +53,8 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
     if (!['oui', 'non'].includes(ia)) throw failure(400, 'Choix de l’assistant invalide (ia=oui ou ia=non).');
     const valider = url.searchParams.get('valider') ?? 'oui';
     if (!['oui', 'non'].includes(valider)) throw failure(400, 'Choix de validation invalide (valider=oui ou valider=non).');
+    const champ = url.searchParams.get('champ') ?? '';
+    if (champ && !(Number(champ) >= 12 && Number(champ) <= 110)) throw failure(400, 'Champ de caméra invalide.');
     if (!command && !existsSync(engine)) throw failure(501, 'Le moteur de reconstruction est absent de cette installation (moteur/cli.mjs).');
     if (active) throw failure(409, 'Une photo est déjà en cours de calcul. Attendez sa fin ou annulez-la.');
     if (Number(req.headers['content-length']) > MAX_PHOTO_BYTES) throw failure(413, 'Photo trop lourde (40 Mo au plus).');
@@ -65,8 +67,8 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       const photo = join(folder, 'photo', `${photoName(url.searchParams.get('name'))}${extension}`);
       await mkdir(dirname(photo), { recursive: true });
       await writeFile(photo, bytes);
-      const [program, ...args] = command?.({ photo, folder, ia, valider })
-        ?? [process.execPath, engine, photo, '--mode', 'approfondi', '--ia', ia, '--valider', valider, '--sortie', folder];
+      const [program, ...args] = command?.({ photo, folder, ia, valider, champ })
+        ?? [process.execPath, engine, photo, '--mode', 'approfondi', '--ia', ia, '--valider', valider, ...(champ ? ['--champ', champ] : []), '--sortie', folder];
       const child = spawn(program, args, { cwd: projectRoot, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FORCE_COLOR: '0' } });
       const job = { id, folder, child, stderr: '', failed: null, cancelled: false };
       child.stderr.on('data', chunk => { job.stderr = (job.stderr + chunk).slice(-4000); });
@@ -101,13 +103,14 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
     // Résultat écrit : un nouveau calcul est possible même si le processus tarde à sortir.
     if (saved?.fini && active === job) active = null;
     let erreur = saved?.erreur ?? (saved?.fini || alive ? null : reason(job));
-    let modeles = [], problemes = [], verification = [];
+    let modeles = [], problemes = [], verification = [], camera = null;
     if (fini && !erreur) {
       if (!existsSync(join(folder, 'scene.json'))) {
         erreur = 'Aucune scène n’a pu être construite à partir de cette photo (détoureur non installé, ou lieu non reconnu).';
       } else modeles = (await readdir(folder)).filter(name => /\.glb$/i.test(name) && FILE.test(name)).sort();
       problemes = (await readJson(join(folder, 'signalement.json')))?.problemes ?? [];
-      verification = (await readJson(join(folder, 'verification.json')))?.elements ?? [];
+      const controle = await readJson(join(folder, 'verification.json'));
+      verification = controle?.elements ?? []; camera = controle?.camera ?? null;
     }
     let journal = '';
     try { journal = await readFile(join(folder, 'actions.jsonl'), 'utf8'); } catch { /* pas encore de journal */ }
@@ -116,7 +119,7 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       .map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
     return {
       id, etape: saved?.etape ?? null, pourcent: saved?.pourcent ?? 0, restant_s: fini ? null : saved?.restant_s ?? null,
-      fini, erreur, modeles, problemes, verification, actions, suivant: lines.length
+      fini, erreur, modeles, problemes, verification, camera, actions, suivant: lines.length
     };
   }
 

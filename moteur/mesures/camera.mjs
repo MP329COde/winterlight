@@ -161,10 +161,16 @@ export function soutiens(m, camera) {
   return { familles, erreur: longueur ? Math.sqrt(somme / longueur) / RAD : null, part: tout ? longueur / tout : 0 };
 }
 
+// La caméra donnée, ramenée à un autre champ, avec les arêtes qu'elle explique alors : pour montrer les deux cadrages.
+export function auChamp(segments, width, height, camera, champ, indices = []) {
+  const m = preparer(segments, width, height), c = affiner(m, { ...camera, champ }, { fige: ['champ'], indices });
+  return { camera: c, familles: soutiens(m, c).familles };
+}
+
 // indices : caméras proposées par un outil extérieur ({ champ, inclinaison, roulis, source }) ; elles partent
 // dans la même course et sont jugées sur les mêmes arêtes. avance(fraction) est attendue entre deux morceaux de
 // calcul : l'appelant peut y écrire l'avancement ou lever une erreur pour annuler.
-export async function chercherCamera(segments, width, height, { nombre = 12, tirages = 24, indices = [], avance } = {}) {
+export async function chercherCamera(segments, width, height, { nombre = 12, tirages = 24, indices = [], impose, avance } = {}) {
   const m = preparer(segments, width, height);
   const depart = (await parcourir(m, indices, avance)).map(c => ({ ...c, source: 'arêtes' }));
   for (const indice of indices) for (let cap = -45; cap < 45; cap += 9) depart.push({ roulis: 0, inclinaison: 2, ...indice, cap });
@@ -189,6 +195,8 @@ export async function chercherCamera(segments, width, height, { nombre = 12, tir
     hypotheses.push({ ...affiner(m, { ...hypotheses[0], champ }, { fige: ['champ'], indices }), source: 'champ imposé' });
   }
   hypotheses.sort((a, b) => b.note - a.note);
+  // Champ choisi par l'utilisateur : le reste de la caméra s'y ajuste, et cette caméra passe devant.
+  if (impose) hypotheses.unshift({ ...affiner(m, { ...hypotheses[0], champ: impose }, { fige: ['champ'], indices }), note: hypotheses[0].note + 3, source: 'champ choisi' });
   const total = hypotheses.reduce((s, h) => s + Math.exp(h.note - hypotheses[0].note), 0);
   const liste = hypotheses.map(h => { const { familles, erreur, part } = soutiens(m, h); return { ...h, confiance: Math.exp(h.note - hypotheses[0].note) / total, erreur, part, aretes: familles.map(x => x.length) }; });
   // Stabilité : on rejoue le choix en retirant ou doublant des arêtes au hasard (graine fixe).

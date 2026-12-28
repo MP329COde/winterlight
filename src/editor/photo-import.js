@@ -72,7 +72,7 @@ function askOptions(ed, ui, photo) {
   launch.focus();
 }
 
-async function run(ed, ui, box, photo, ia, valider) {
+async function run(ed, ui, box, photo, ia, valider, champ) {
   let id = null, cancelled = false;
   const bar = el('span'), step = el('p', { id: 'ed-photo-step', role: 'status', textContent: t('Envoi de la photo…') });
   const detail = el('p', { textContent: '' }), remaining = el('p', { id: 'ed-photo-remaining', textContent: '' });
@@ -94,7 +94,7 @@ async function run(ed, ui, box, photo, ia, valider) {
   stop.focus();
 
   try {
-    ({ id } = await api.importStart(photo, ia, valider));
+    ({ id } = await api.importStart(photo, ia, valider, champ));
     if (cancelled) { await api.importCancel(id); return; }
     let next = 0, failures = 0, state;
     for (;;) {
@@ -129,7 +129,7 @@ async function run(ed, ui, box, photo, ia, valider) {
     if (ui.status.dataset.tone === 'error') throw new Error(ui.status.textContent);
     rememberImport(ed.doc.id, id);
     if (ed.tab !== 'scene') ed.setTab('scene');
-    await showReview(ed, ui, box, state, id);
+    await showReview(ed, ui, box, state, id, angle => run(ed, ui, box, photo, ia, valider, angle));
   } catch (error) {
     box.dialog.removeEventListener('close', cancel);
     if (cancelled) return;
@@ -161,11 +161,19 @@ async function proof(id, name) {
 
 const VERDICTS = { erreur: 'Erreur probable', doute: 'À confirmer', forme: 'Forme ou place à revoir' };
 
-async function showReview(ed, ui, box, state, id) {
+async function showReview(ed, ui, box, state, id, redo) {
   const serious = state.problemes.filter(problem => problem.gravite === 'grave');
   const items = doubtful(state.verification, ed.doc.elements);
   const removed = (state.verification ?? []).filter(item => item.retire);
-  if (!serious.length && !items.length && !removed.length) { box.dialog.close(); return; }
+  const doubt = redo ? state.camera : null;
+  if (!serious.length && !items.length && !removed.length && !doubt) { box.dialog.close(); return; }
+  // La question de caméra vient en dernier : la suivre relance le calcul avec l'autre champ.
+  const views = doubt ? await Promise.all(doubt.preuves.map(name => proof(id, name))) : [];
+  if (views[0]) views[0].alt = t('Cadrage retenu'); if (views[1]) views[1].alt = t('Cadrage proposé');
+  const retry = doubt ? button(t('Recalculer avec {angle}°', { angle: doubt.propose }), 'secondary', { id: 'ed-photo-camera' }) : null;
+  retry?.addEventListener('click', () => redo(doubt.propose));
+  const question = doubt ? [el('p', { textContent: t('Le champ de la caméra est incertain. Retenu : {kept}° ; les réseaux proposent {other}°. Quelles lignes suivent le mieux les bords de la pièce ?', { kept: doubt.retenu, other: doubt.propose }) }),
+    el('figure', {}, views[0], el('figcaption', { textContent: t('Cadrage retenu') })), el('figure', {}, views[1], el('figcaption', { textContent: t('Cadrage proposé') })), retry] : [];
   // Une erreur confirmée est cochée d'avance ; un doute ne l'est jamais.
   const checks = items.map(item => el('input', { type: 'checkbox', value: item.id, checked: item.verdict === 'erreur' }));
   const images = await Promise.all(items.map(item => proof(id, item.preuve)));
@@ -187,7 +195,7 @@ async function showReview(ed, ui, box, state, id) {
     ...serious.map(problem => el('p', { textContent: `${problem.sujet} : ${problem.message}` })),
     removed.length ? el('p', { textContent: t('Retirés d’office : {names}', { names: removed.map(item => item.nom).join(', ') }) }) : null,
     items.length ? el('p', { textContent: t('Cochez les objets à retirer. Vous pourrez annuler.') }) : null,
-    ...rows, actions(close, ...(remove ? [remove] : [])));
+    ...rows, ...question, actions(close, ...(remove ? [remove] : [])));
 }
 
 function setStatusLine(ui, text, tone) {

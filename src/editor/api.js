@@ -74,7 +74,7 @@ const httpApi = {
     return log;
   },
   // « Importer une photo » (tools/import-routes.mjs) : envoi, avancement, fichiers du résultat, annulation.
-  importStart: (file, ia = 'non', valider = 'oui') => call('POST', `/__editor/import?ia=${ia}&valider=${valider}&name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
+  importStart: (file, ia = 'non', valider = 'oui', champ = '') => call('POST', `/__editor/import?ia=${ia}&valider=${valider}${champ ? `&champ=${champ}` : ''}&name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
   importState: (id, depuis = 0) => call('GET', `/__editor/import/${id}?depuis=${depuis}`),
   async importFile(id, name) {
     const response = await fetch(`/__editor/import/${id}/fichier/${encodeURIComponent(name)}`, { headers });

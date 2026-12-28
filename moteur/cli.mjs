@@ -31,10 +31,11 @@ import { abrite, carteBatie, interieurOuvert, inventorier, lireLieu, lireLigne, 
 import { INDICES_LIEU, VOCABULAIRE, motsPour, parMot, parType } from './inventaire/vocabulaire.mjs';
 import { encadrer, vueInventaire } from './inventaire/vues.mjs';
 import { ajusterBoite } from './modele/boite.mjs';
-import { chercherCamera, preparer, soutiens } from './mesures/camera.mjs';
+import { auChamp, chercherCamera, preparer, soutiens } from './mesures/camera.mjs';
 import { mesurerReseaux } from './mesures/reseaux.mjs';
 import { creerJournal, enMillieme } from './io/journal.mjs';
 import { dessinerRepere, vueAretes, vueRepere } from './mesures/controle-camera.mjs';
+import { champAProposer } from './mesures/doute-champ.mjs';
 
 const VERSION = 'inventaire-5';
 const AIDE = `Usage : node moteur/cli.mjs <photo> --ia oui|non --mode rapide|approfondi --sortie <dossier> [--neuf]
@@ -48,19 +49,20 @@ const AIDE = `Usage : node moteur/cli.mjs <photo> --ia oui|non --mode rapide|app
 
 function options() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    ia: { type: 'string', default: 'non' }, mode: { type: 'string', default: 'approfondi' }, sortie: { type: 'string' }, valider: { type: 'string', default: 'oui' },
+    ia: { type: 'string', default: 'non' }, mode: { type: 'string', default: 'approfondi' }, sortie: { type: 'string' }, valider: { type: 'string', default: 'oui' }, champ: { type: 'string' },
     neuf: { type: 'boolean', default: false }, aide: { type: 'boolean', short: 'h', default: false } } });
   if (values.aide) { console.log(AIDE); process.exit(0); }
   if (positionals.length !== 1 || !values.sortie) throw new Error(AIDE);
   if (!['oui', 'non'].includes(values.ia)) throw new Error('--ia attend « oui » ou « non ».');
   if (!['rapide', 'approfondi'].includes(values.mode)) throw new Error('--mode attend « rapide » ou « approfondi ».');
   if (!['oui', 'non'].includes(values.valider)) throw new Error('--valider attend « oui » ou « non ».');
+  if (values.champ !== undefined && !(Number(values.champ) >= 12 && Number(values.champ) <= 110)) throw new Error('--champ attend un angle entre 12 et 110 degrés.');
   return { ...values, photo: positionals[0] };
 }
 
 let choix;
 try { choix = options(); } catch (erreur) { console.error(erreur.message); process.exit(2); }
-const { photo, sortie: dossier, mode, ia, neuf, valider } = choix;
+const { photo, sortie: dossier, mode, ia, neuf, valider } = choix, champ = choix.champ === undefined ? undefined : Number(choix.champ);
 
 let arret = false;
 const coupure = new AbortController();
@@ -121,8 +123,8 @@ try {
   await suivi.debut('camera');
   const arete = preparer(segments, width, height);
   const vueHypothese = (c, familles) => dessinerRepere(vueAretes(image, segments, familles), c, { opacite: .55 });
-  const { valeur: trouve, repris } = await etapeReprise(dossier, 'camera', cle, () => chercherCamera(segments, width, height, {
-    nombre: mode === 'approfondi' ? 16 : 12, tirages: mode === 'approfondi' ? 60 : 20, indices: mesures.indices,
+  const { valeur: trouve, repris } = await etapeReprise(dossier, 'camera', cle + (champ ?? ''), () => chercherCamera(segments, width, height, {
+    nombre: mode === 'approfondi' ? 16 : 12, tirages: mode === 'approfondi' ? 60 : 20, indices: mesures.indices, impose: champ,
     avance: async (part, info) => {
       if (info?.type === 'champ') {
         const { familles, part: explique } = soutiens(arete, info.camera);
@@ -262,7 +264,7 @@ try {
     lues = crediter(segments, carteBatie(inventaire, width, height));
     const utiles = lues.filter(s => s.credit === 1).length;
     if (utiles >= 25) {
-      ({ valeur: final } = await etapeReprise(dossier, 'camera2', cle + choisi.id, () => chercherCamera(lues, width, height, { nombre: mode === 'approfondi' ? 16 : 12, tirages: mode === 'approfondi' ? 60 : 20, indices: mesures.indices, avance: async part => { await suivi.avance('camera2', part); await respirer(); } })));
+      ({ valeur: final } = await etapeReprise(dossier, 'camera2', cle + choisi.id + (champ ?? ''), () => chercherCamera(lues, width, height, { nombre: mode === 'approfondi' ? 16 : 12, tirages: mode === 'approfondi' ? 60 : 20, indices: mesures.indices, impose: champ, avance: async part => { await suivi.avance('camera2', part); await respirer(); } })));
       await journal.action('caméra', `Caméra confirmée sur ${utiles} arêtes du bâti : champ ${d1(final.camera.champ)}°`, { detail: `premier calcul ${d1(trouve.camera.champ)}° ; eau, sol, arbres et toits écartés`, note: final.camera.part * 100, image: vueAretes(image, lues, final.familles) });
     } else await journal.action('caméra', `Trop peu d’arêtes sur le bâti (${utiles}) : premier calcul conservé`);
   }
@@ -347,7 +349,15 @@ try {
       await ecrireJson(fichier, { ...ecrite, elements: ecrite.elements.filter(e => !ids.has(e.id)) });
       for (const v of retires) v.retire = true;
     }
-    await ecrireJson(join(dossier, 'verification.json'), { version: 2, assistant: avis.size > 0, validation: valider === 'oui', elements: douteux });
+    // Question de caméra, posée à la fin avec les deux cadrages dessinés sur la photo.
+    const propose = valider === 'oui' && champ === undefined ? champAProposer(camera, mesures.indices) : null; let question = null;
+    if (propose) {
+      const autre = auChamp(lues, width, height, camera, propose, mesures.indices), dessin = (c, f) => dessinerRepere(vueAretes(image, lues, f), c, { opacite: .7 });
+      question = { retenu: Math.round(camera.champ * 10) / 10, propose, preuves: ['preuve-champ-retenu.jpg', 'preuve-champ-propose.jpg'] };
+      await ecrireJpeg(join(dossier, question.preuves[0]), dessin(camera, familles)); await ecrireJpeg(join(dossier, question.preuves[1]), dessin(autre.camera, autre.familles));
+      await journal.action('contrôle', `Champ de la caméra à confirmer : ${d1(camera.champ)}° retenu, ${d1(propose)}° proposé par les réseaux`);
+    }
+    await ecrireJson(join(dossier, 'verification.json'), { version: 2, assistant: avis.size > 0, validation: valider === 'oui', elements: douteux, ...(question ? { camera: question } : {}) });
     if (douteux.length) await journal.action('contrôle', `${douteux.length} objets à vérifier${retires.length ? `, ${retires.length} retirés d’office` : ''}`, { detail: douteux.map(d => `${d.nom} (${d.verdict}) : ${d.raisons.join(', ')}`).join(' ; ') });
   }
   await ecrireJson(join(dossier, 'signalement.json'), signal3d); for (const p of signal3d.problemes) await journal.action('contrôle', `${p.gravite === 'grave' ? 'GROS PROBLÈME' : 'À savoir'}, ${p.sujet} : ${p.message}`);
