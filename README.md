@@ -43,7 +43,7 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 | | |
 | --- | --- |
 | **Ce que c’est** | Une application de bureau qui affiche des scènes d’hiver animées en fond d’écran, en économiseur ou en plein écran. |
-| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) et 16 décors reconstruits en 3D, soit 21 boucles livrées. |
+| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) 16 décors reconstruits en 3D et 11 scènes composées, soit 32 boucles précalculées. |
 | **Rendu** | Boucles photographiques précalculées en 2560 × 1440, ou rendu temps réel Three.js dès qu’on personnalise. |
 | **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
 | **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
@@ -75,6 +75,7 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Ambiance vivante** (facultative, désactivée par défaut) : heure réelle, fondu entre scènes, traîneau, renne, étoile filante, horloge, enregistrements et musiques.
 - **Fond animé sous les icônes**, sur un ou plusieurs écrans, y compris ceux branchés plus tard, avec une scène différente par écran si on le souhaite (`wallpaperScenes`).
 - **Économiseur d’écran** après une inactivité choisie, avec un travelling lent et une horloge discrète qui se déplace pour ménager l’écran.
+- **Démo web et télé** : les scènes précalculées se téléchargent à l’avance, puis se lancent d’un appui, même sans connexion (bouton « Scènes à télécharger », `src/loop-downloads.js`).
 - **Mode présentation** : plein écran sans interface, pour une télévision ou un écran secondaire.
 - **Image fixe** : une image de la scène devient le fond du système, et le fond d’origine revient à la désactivation. Sous Windows, l’image de l’écran verrouillé est distincte et n’est pas modifiée.
 - **Rotation des favoris** : un fond différent chaque heure ou chaque jour, de façon déterministe (même heure, même fond).
