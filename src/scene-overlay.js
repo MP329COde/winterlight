@@ -25,6 +25,11 @@ import { buildFence, buildStreetlamp } from './props-village.js';
 import { buildCampfire } from './props-winter-campfire.js';
 import { buildTimber } from './props-structure.js';
 import { buildBench, buildBrazier, buildCandyCane, buildLightStar, buildMailbox } from './props-outdoor.js';
+import { buildFurniture } from './props-furniture.js';
+import { buildPresent } from './props-presents.js';
+import { buildToy } from './props-toys.js';
+import { buildFixture } from './props-fixtures.js';
+import { buildTabletop } from './props-tabletop.js';
 
 // Calque de caméra des repères cliquables : masqués avec les autres aides (aperçu, captures).
 export const HELPER_LAYER = 7;
@@ -114,7 +119,7 @@ export const builders = {
   wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
   campfire: buildCampfire,
   streetlamp: buildStreetlamp, fence: buildFence,
-  timber: buildTimber, 
+  timber: buildTimber, furniture: buildFurniture, present: buildPresent, tabletop: buildTabletop, fixture: buildFixture, toy: buildToy, 
   tree(spec, { textures, settings }) {
     const p = spec.params;
     const model = isInterior(p.model) ? p.model : 'nordmann';

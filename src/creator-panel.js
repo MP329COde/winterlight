@@ -22,8 +22,9 @@ import { icon } from './creator-icons.js';
 const PALETTE = [
   ['gift', 'Cadeau'], ['candle', 'Bougie'], ['light', 'Lumière'], ['tree', 'Sapin décoré'],
   ['snowman', 'Bonhomme de neige'], ['lantern', 'Lanterne'], ['logpile', 'Tas de bûches'], ['sled', 'Luge'],
-  ['snowdrift', 'Congère'], ['tracks', 'Traces dans la neige']
-];
+  ['snowdrift', 'Congère'], ['tracks', 'Traces dans la neige'],
+  ['furniture', 'Meuble'], ['tabletop', 'Objet de table'], ['present', 'Cadeau à composer'], ['toy', 'Jouet ou instrument'], ['fixture', 'Luminaire']
+].filter(([type]) => ELEMENT_TYPES[type]); // une nouveauté n'est proposée qu'à partir de sa version
 const SLIDERS = [
   ['x', 'Gauche ↔ droite', -6, 6, .05], ['z', 'Avant ↔ arrière', -8, 6, .05], ['y', 'Hauteur au-dessus du sol', 0, 4, .05],
   ['turn', 'Orientation', 0, 360, 1], ['size', 'Taille', .4, 2.5, .05]

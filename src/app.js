@@ -2108,6 +2108,8 @@ function openOnboarding() {
 
 updateLanguage();
 const desktopReady = native ? restoreDesktop.then(() => initializeDesktop()) : Promise.resolve();
-if (!settings.onboarded) desktopReady.finally(() => openOnboarding());
+// Adresse « voir le fond » ou mode télé : la scène d'abord, pas d'assistant par-dessus (ou caché dessous).
+const viewOnly = /(^#|&)(tv|fond)(&|$)/.test(location.hash) || new URLSearchParams(location.search).has('tv');
+if (!settings.onboarded && !viewOnly) desktopReady.finally(() => openOnboarding());
 // Interface prête : tous les écouteurs sont posés (le module attend plusieurs secondes au démarrage, voir plus haut) ; les tests e2e s'en servent.
 document.documentElement.dataset.appReady = 'true';

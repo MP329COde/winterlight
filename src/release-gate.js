@@ -3,22 +3,22 @@
 // Sur la branche de publication, il vaut la version en cours (« 0.6 ») : le reste n'existe pas pour
 // l'utilisateur, et un élément verrouillé trouvé dans une scène est ignoré sans erreur.
 // Nouveauté absente de la table : un test échoue. Lui donner ici sa version cible.
-export const RELEASE = '0.6';
+export const RELEASE = '0.7';
 
 export const ELEMENT_RELEASES = {
   '0.5': ['tree', 'conifer', 'gift', 'candle', 'light', 'primitive', 'model', 'tracks', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled'],
   '0.6': ['stocking', 'wreath', 'nutcracker', 'stringlights', 'lightstar', 'candycane', 'timber', 'fence', 'streetlamp', 'bench', 'mailbox', 'brazier', 'campfire'],
-  '0.7': ['furniture', 'tabletop', 'present', 'toy', 'fixture', 'window', 'door', 'frontdoor'],
+  '0.7': ['furniture', 'tabletop', 'present', 'toy', 'fixture'],
   '0.8': ['house', 'garden', 'yarddecor', 'lightdecor', 'reindeer', 'santasleigh', 'marketstall', 'deciduous', 'cobblepath', 'drystonewall', 'icicles'],
   '0.9': ['wall', 'roof', 'slab', 'stairs', 'railing', 'glazing'],
-  '1.0': ['icelake', 'icepond', 'icesculpture', 'frozenfountain', 'horizon', 'carousel', 'bandstand', 'woodbridge', 'lightarch']
+  '1.0': ['window', 'door', 'frontdoor', 'icelake', 'icepond', 'icesculpture', 'frozenfountain', 'horizon', 'carousel', 'bandstand', 'woodbridge', 'lightarch']
 };
 
 // Variantes plus tardives que leur élément : type → version → valeurs du paramètre « item ».
 export const ITEM_RELEASES = { garden: { '1.0': ['igloo', 'snowfort', 'birdbath', 'pump'] } };
 
 // Pages et fonctions de l'application.
-export const FEATURE_RELEASES = { eclairage: '0.7', decor: '0.8', editeur: '0.9', assistant: '0.9', trace: '0.9' };
+export const FEATURE_RELEASES = { eclairage: '1.0', decor: '1.0', editeur: '1.0', assistant: '1.0', trace: '1.0' };
 
 const rank = version => { const [major, minor] = String(version).split('.').map(Number); return major * 1000 + minor; };
 export const released = (version, current = RELEASE) => current === null || (version !== undefined && rank(version) <= rank(current));

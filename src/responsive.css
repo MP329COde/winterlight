@@ -1,0 +1,101 @@
+/* Mise en page adaptée à chaque format : téléphone, paysage, télévision, écrans bas.
+   Les sélecteurs commencent par :root pour passer après style.css et theme.css. */
+
+/* ——— Téléphone en portrait : navigation en bas, le contenu prend toute la largeur. ——— */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root #app { flex-direction: column; }
+  :root:not(.wl-stage) .sidebar {
+    position: fixed; inset: auto 0 0 0; z-index: 30; width: 100%; height: auto; flex: none;
+    flex-direction: row; align-items: center; gap: 6px; overflow: visible;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-right: 0; border-top: 1px solid var(--border-subtle); background: var(--bg-window);
+  }
+  :root .sidebar .brand, :root .sidebar .side-label, :root .sidebar .ui-mode-hint,
+  :root .sidebar .sidebar-note, :root .sidebar input[type=search], :root .sidebar [role=search] { display: none; }
+  :root .sidebar .ui-mode { flex: none; margin: 0; padding: 2px; grid-template-columns: 1fr 1fr; }
+  :root .sidebar .ui-mode button { min-width: 38px; }
+  :root .sidebar nav {
+    flex: 1; min-width: 0; display: flex; gap: 2px; margin: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  :root .sidebar nav a { flex: none; min-width: 48px; justify-content: center; padding: 10px; }
+  :root .content { width: 100%; padding: 14px 12px calc(84px + env(safe-area-inset-bottom)); }
+  :root:not(.wl-stage) #accueil .heading { margin-bottom: 12px; }
+  :root #accueil .heading .eyebrow, :root #accueil .heading p:last-child, :root #accueil .heading .button { display: none; }
+  :root #accueil .heading h1 { font-size: 28px; margin: 0; }
+}
+
+/* Invite de rotation : dans la page, sous l'aperçu (elle recouvrait la scène et les boutons). */
+:root .wl-rotate { position: static; max-width: none; margin-top: 10px; }
+
+/* Aperçu sur petit écran : la scène reste visible, les boutons tiennent sur une ligne en bas. */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root #preview:not(.tv-mode):not(:fullscreen) { height: clamp(300px, 62svh, 560px); }
+  :root #preview:not(.tv-mode) .hero-bottom { display: block; padding: 40px 12px 12px; }
+  :root #preview:not(.tv-mode) .hero-bottom > div:first-child > p,
+  :root #preview:not(.tv-mode) .hero-bottom > div:first-child > span { display: none; }
+  :root #preview:not(.tv-mode) .hero-bottom h2 { font-size: 24px; margin: 0 0 8px; }
+  :root #preview:not(.tv-mode) .hero-actions { flex-wrap: nowrap; }
+  :root #preview:not(.tv-mode) .hero-actions .button {
+    flex: 1 1 0; min-width: 0; margin: 0; padding: 8px; white-space: normal; line-height: 1.2; font-size: 13px;
+  }
+}
+
+/* L'entrée « Voir le fond » est le bouton principal de l'aperçu. */
+:root #preview #tv-mode-button:not([aria-pressed="true"]) { background: #e8ca8a; color: #17251f; }
+
+/* Écrans peu hauts (navigateur d'un téléviseur, petit portable) : l'aperçu tient entier à l'écran. */
+@media (min-width: 601px) and (max-height: 720px) and (min-height: 401px) {
+  :root:not(.wl-stage) .content { padding-top: 14px; }
+  :root:not(.wl-stage) #accueil .heading { margin-bottom: 10px; }
+  :root:not(.wl-stage) #accueil .heading .eyebrow, :root:not(.wl-stage) #accueil .heading p:last-child { display: none; }
+  :root:not(.wl-stage) #accueil .heading h1 { font-size: 28px; margin: 0; }
+  :root:not(.wl-stage):not([data-pinned]) #preview:not(.tv-mode):not(:fullscreen) { height: calc(100vh - 150px); min-height: 260px; }
+}
+
+/* Téléphone en paysage : boutons sur une ligne dans le coin, sans texte par-dessus la scène. */
+:root.wl-stage #preview:not(.tv-mode) .hero-bottom > div:first-child { display: none; }
+:root.wl-stage #preview:not(.tv-mode) .hero-bottom { display: flex; justify-content: flex-start; }
+:root.wl-stage #preview:not(.tv-mode) .hero-actions { flex-wrap: nowrap; }
+:root.wl-stage #preview:not(.tv-mode) .hero-actions .button { margin: 0; font-size: 13px; }
+
+/* Plein écran et présentation : la scène seule (le bouton pour quitter reste). */
+:root #preview:not(.tv-mode):fullscreen .hero-bottom,
+:root #preview:not(.tv-mode):fullscreen .hero-top,
+:root #preview.presenting .preview-expand { display: none; }
+:root #preview:not(.tv-mode):fullscreen .preview-expand { opacity: .45; }
+:root #preview:not(.tv-mode):fullscreen .preview-expand:is(:hover, :focus-visible) { opacity: 1; }
+
+/* ——— Voir le fond / mode télé : la scène couvre tout, une seule barre compacte en bas. ——— */
+:root.tv-mode-on .wl-rotate, :root.tv-mode-on .wl-customize-button { display: none !important; }
+:root #preview.tv-mode .wl-drawer-toggle, :root #preview.tv-mode .wl-scrim,
+:root #preview.tv-mode .wl-immersive, :root #preview.tv-mode .load-panel { display: none !important; }
+:root #preview.tv-mode .hero-bottom {
+  display: block; top: max(12px, env(safe-area-inset-top)); bottom: auto; left: max(16px, 3vw);
+}
+:root #preview.tv-mode .hero-bottom h2 { font-size: clamp(22px, 3.2vw, 56px); }
+:root #preview.tv-mode .hero-bottom span { display: none; }
+:root #preview.tv-mode .tv-bar {
+  top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; right: auto; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 20px); max-height: 60%; overflow-y: auto;
+  gap: 8px; padding: 8px; border-radius: 16px;
+}
+:root #preview.tv-mode .tv-btn {
+  min-height: 48px; min-width: 48px; padding: 0 14px; font-size: clamp(14px, 1.3vw, 24px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+:root #preview.tv-mode .tv-btn[hidden] { display: none; }
+:root #preview.tv-mode .tv-btn svg { width: 1.3em; height: 1.3em; flex: none; }
+:root #preview.tv-mode .tv-field { font-size: clamp(14px, 1.3vw, 22px); }
+:root #preview.tv-mode .tv-field select { min-height: 48px; font-size: clamp(14px, 1.3vw, 22px); }
+:root #preview.tv-mode .tv-help { font-size: clamp(14px, 1.3vw, 22px); max-width: 60ch; }
+:root #preview.tv-mode .tv-status { font-size: clamp(13px, 1.2vw, 20px); min-height: 0; }
+:root #preview.tv-mode .tv-status:empty { display: none; }
+
+/* Petits écrans : icônes seules et l'essentiel ; défilement, aide et diffusion sont pour la télé. */
+@media (max-width: 900px), (max-height: 500px) {
+  :root #preview.tv-mode .tv-btn:has(svg) span { display: none; }
+  :root #preview.tv-mode .tv-field, :root #preview.tv-mode [data-tv="help"],
+  :root #preview.tv-mode [data-tv="cast"], :root #preview.tv-mode .tv-help { display: none; }
+  :root #preview.tv-mode .tv-bar { flex-wrap: nowrap; align-items: center; overflow-x: auto; }
+  :root #preview.tv-mode .tv-status { display: none; }
+}

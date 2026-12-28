@@ -1,0 +1,342 @@
+{
+  "format": 1,
+  "id": "table-du-reveillon",
+  "base": "tree",
+  "label": {
+    "fr": "Salon : la table du réveillon",
+    "en": "Living room: the Christmas Eve table"
+  },
+  "camera": {
+    "position": [2.2, 2.75, 7.9],
+    "target": [1.35, 1.5, -1],
+    "fov": 44
+  },
+  "elements": [
+    {
+      "id": "diningset-1",
+      "type": "furniture",
+      "position": [3.35, 0, 1.5],
+      "rotation": [0, -8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "diningset",
+        "wood": "walnut",
+        "fabric": "velvet",
+        "color": "#24483a",
+        "accent": "#efe6cf",
+        "size": 1.55,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Table et quatre chaises"
+    },
+    {
+      "id": "centerpiece-1",
+      "type": "tabletop",
+      "position": [3.35, 1.23, 1.5],
+      "rotation": [0, -8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "centerpiece",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.25
+      },
+      "name": "Centre de table en sapin"
+    },
+    {
+      "id": "placesetting-1",
+      "type": "tabletop",
+      "position": [2.540495859982991, 1.23, 1.8709488472759048],
+      "rotation": [0, -8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#1f4a34",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.05
+      },
+      "name": "Couvert dressé"
+    },
+    {
+      "id": "placesetting-2",
+      "type": "tabletop",
+      "position": [2.6741020369046535, 1.23, 0.9202915012839972],
+      "rotation": [0, 172, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#1f4a34",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.05
+      },
+      "name": "Couvert dressé 2"
+    },
+    {
+      "id": "placesetting-3",
+      "type": "tabletop",
+      "position": [4.025897963095346, 1.23, 2.079708498716003],
+      "rotation": [0, -8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#1f4a34",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.05
+      },
+      "name": "Couvert dressé 3"
+    },
+    {
+      "id": "placesetting-4",
+      "type": "tabletop",
+      "position": [4.15950414001701, 1.23, 1.1290511527240952],
+      "rotation": [0, 172, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "placesetting",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#1f4a34",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.05
+      },
+      "name": "Couvert dressé 4"
+    },
+    {
+      "id": "candelabra-1",
+      "type": "tabletop",
+      "position": [2.2607051243842724, 1.23, 1.346909588943928],
+      "rotation": [0, 82, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "candelabra",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.2
+      },
+      "name": "Candélabre"
+    },
+    {
+      "id": "wine-1",
+      "type": "tabletop",
+      "position": [4.389781472178649, 1.23, 1.6461317560080686],
+      "rotation": [0, -8, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "wine",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.2
+      },
+      "name": "Verres et carafe"
+    },
+    {
+      "id": "chandelier-1",
+      "type": "furniture",
+      "position": [3.35, 0.55, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "chandelier",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.4,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Lustre à bougies"
+    },
+    {
+      "id": "dresser-1",
+      "type": "furniture",
+      "position": [5.6, 0, -2.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "dresser",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.55,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Vaisselier"
+    },
+    {
+      "id": "console-1",
+      "type": "furniture",
+      "position": [-4.2, 0, -2.35],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "console",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#7d2626",
+        "accent": "#e6d8b8",
+        "size": 1.4,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Console"
+    },
+    {
+      "id": "yulelog-1",
+      "type": "tabletop",
+      "position": [-4.5, 1.12, -2.3],
+      "rotation": [0, 10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "yulelog",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "Bûche de Noël"
+    },
+    {
+      "id": "cupcakes-1",
+      "type": "tabletop",
+      "position": [-3.75, 1.12, -2.3],
+      "rotation": [0, -10, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cupcakes",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.4
+      },
+      "name": "Présentoir à gâteaux"
+    },
+    {
+      "id": "gingerhouse-1",
+      "type": "tabletop",
+      "position": [-4.1, 1.12, -2.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "gingerhouse",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.6
+      },
+      "name": "Maison en pain d’épices"
+    },
+    {
+      "id": "armchair-1",
+      "type": "furniture",
+      "position": [-3.2, 0, 0.9],
+      "rotation": [0, 58, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "armchair",
+        "wood": "walnut",
+        "fabric": "linen",
+        "color": "#cbbda3",
+        "accent": "#a3131d",
+        "size": 1.5,
+        "lit": true,
+        "festive": true
+      },
+      "name": "Fauteuil"
+    },
+    {
+      "id": "stack-1",
+      "type": "present",
+      "position": [-1.75, 0, 1.6],
+      "rotation": [0, 20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "stack",
+        "paper": "firs",
+        "bow": "satin",
+        "color": "#1f4a34",
+        "accent": "#efe6cf",
+        "ribbon": "#a3131d",
+        "size": 1.1,
+        "tag": true,
+        "snow": false
+      },
+      "name": "Tour de cadeaux"
+    },
+    {
+      "id": "open-1",
+      "type": "present",
+      "position": [1.2, 0, 1.75],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "open",
+        "paper": "stripes",
+        "bow": "satin",
+        "color": "#a3131d",
+        "accent": "#f4ead2",
+        "ribbon": "#c9932e",
+        "size": 1,
+        "tag": true,
+        "snow": false
+      },
+      "name": "Boîte ouverte garnie"
+    },
+    {
+      "id": "light-1",
+      "type": "light",
+      "position": [3.35, 3.5, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffc487",
+        "intensity": 12,
+        "distance": 7,
+        "angle": 0.6,
+        "penumbra": 0.5,
+        "castShadow": false,
+        "motion": "none"
+      },
+      "name": "Lumière"
+    }
+  ]
+}

@@ -145,7 +145,7 @@ export function initFeaturesUi({ getSettings, patch, getEngine, currentPage }) {
   let down = null;
   preview.addEventListener('pointerdown', event => { down = { x: event.clientX, y: event.clientY }; });
   preview.addEventListener('click', event => {
-    if (document.fullscreenElement || currentPage() === 'creer' || event.target.closest('button, a, input, select, .load-card')) return;
+    if (document.fullscreenElement || preview.classList.contains('tv-mode') || currentPage() === 'creer' || event.target.closest('button, a, input, select, .load-card')) return;
     if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
     const canvas = $('scene'), box = canvas.getBoundingClientRect();
     const hit = pickTargets(namesAt(getEngine(), (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height));

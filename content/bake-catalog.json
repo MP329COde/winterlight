@@ -242,6 +242,30 @@
       "scene": "salon-casse-noisettes",
       "settings": {},
       "label": "Salon : chaussettes et casse-noisettes"
+    },
+    {
+      "id": "grand-chalet-de-noel",
+      "scene": "grand-chalet-de-noel",
+      "settings": {},
+      "label": "Grand chalet de Noël"
+    },
+    {
+      "id": "salon-de-lecture",
+      "scene": "salon-de-lecture",
+      "settings": {},
+      "label": "Cheminée : le salon de lecture"
+    },
+    {
+      "id": "table-du-reveillon",
+      "scene": "table-du-reveillon",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
+    },
+    {
+      "id": "salon-de-musique",
+      "scene": "salon-de-musique",
+      "settings": {},
+      "label": "Salon : la table du réveillon"
     }
   ]
 }
