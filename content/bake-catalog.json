@@ -244,12 +244,6 @@
       "label": "Salon : chaussettes et casse-noisettes"
     },
     {
-      "id": "grand-chalet-de-noel",
-      "scene": "grand-chalet-de-noel",
-      "settings": {},
-      "label": "Grand chalet de Noël"
-    },
-    {
       "id": "salon-de-lecture",
       "scene": "salon-de-lecture",
       "settings": {},
