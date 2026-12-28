@@ -17,6 +17,7 @@ import { MATIERES, aDemander, appliquer, interroger, interrogerLieu, trancherLie
 import { preparerCartes } from './io/textures.mjs';
 import { compterObjets, signaler } from './io/signalement.mjs';
 import { relireSapins } from './inventaire/sapins.mjs';
+import { reprendreStructure } from './modele/silhouette.mjs';
 import { elementsDeZone, masquePolygone } from './correction/zone.mjs';
 import { aVerifier, demanderAvis, planches, preuve, relire, verdicts } from './ia/verifier.mjs';
 import { versGlb } from './io/glb.mjs';
@@ -282,7 +283,9 @@ try {
   if (inventaire && lieu?.lieu && mesures.profondeur) {
     await journal.action('structure', lieu.lieu === 'dedans' ? 'Construction de la pièce en 3D' : 'Construction du bâtiment et du terrain en 3D');
     const s = construire({ camera, largeur: width, hauteur: height, inventaire, profondeur: mesures.profondeur, segments, lieu: lieu.lieu, photo: image, fabriques: FABRIQUES, rapide }), fond = inventaire.elements.find(e => e.type === 'ciel')?.couleur ?? '#d6e0ee';
-    await journal.action('objets', 'Recalage de chaque objet sur la photo'); const recale = recalerScene(s, { inventaire, camera, largeur: width, hauteur: height, vue: s.nuage.vue, rapide }); await journal.action('objets', `${recale.corriges.length} objets replacés`, { detail: `${recale.essais} essais` }); await respirer(); await suivi.fin('construction');
+    await journal.action('objets', 'Recalage de chaque objet sur la photo'); const recale = recalerScene(s, { inventaire, camera, largeur: width, hauteur: height, vue: s.nuage.vue, rapide }); await journal.action('objets', `${recale.corriges.length} objets replacés`, { detail: `${recale.essais} essais` });
+    const repris = reprendreStructure(s, { inventaire, camera, largeur: width, hauteur: height });
+    if (repris.length) await journal.action('objets', `${repris.length} éléments de la pièce refaits d’après leur silhouette`, { detail: repris.join(', ') }); await respirer(); await suivi.fin('construction');
     // Une fois les arbres à leur place : le bois gagne sa profondeur, sans passer devant aucun d'eux.
     if (lieu.lieu !== 'dedans') boisProfond(s, { inventaire, largeur: width, hauteur: height, fabriques: FABRIQUES });
     // Matières : l'assistant regarde les surfaces construites ; sans lui, ou s'il se tait, la couleur tranche quand elle le peut.

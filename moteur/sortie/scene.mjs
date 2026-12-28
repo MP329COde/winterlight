@@ -284,6 +284,8 @@ export function versScene(resultat, { id, titre, camera, lieu, inventaire = null
     if (duBrasero(o)) continue;
     compte[o.type] = (compte[o.type] ?? 0) + 1; let cle = o.id.slice(0, 48).replace(/-+$/, ''); while (ids.has(cle)) cle = `${cle.slice(0, 44)}-${ids.size}`; ids.add(cle);
     const nom = `${o.type[0].toUpperCase()}${o.type.slice(1)} ${compte[o.type]}`, v = o.volume, base = { id: cle, name: nom };
+    // Structure refaite d'après sa silhouette : ses triangles sont déjà à leur place, ils s'écrivent tels quels.
+    if (o.silhouette) { const b = boiteDe(o.pieces[0].triangles), c = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], chemin = `content/models/${dossier}-${cle}.glb`; modeles.push({ chemin, id: cle, type: o.type, pieces: o.pieces.map(p => ({ ...p, couleur: blanc(p.couleur), triangles: p.triangles.map(q => q.map(x => x.map((y, k) => (y - c[k]) * m))) })) }); elements.push({ ...base, type: 'model', model: chemin, position: c.map(x => r3(x * m)), rotation: [0, 0, 0] }); continue; }
     const boisNu = neige && photo && ['terrasse', 'porche'].includes(o.type) ? teinteSansNeige(inventaire?.masques[o.id], photo, inventaire.elements.filter(e => e.type === 'neige au sol').sort((a, b) => b.aire - a.aire)[0]?.couleur) : null;
     if (boisNu) o.boisNu = true;
     const brute = boisNu ?? o.pieces[0]?.couleur ?? [160, 140, 120], couleur = o.pan && !o.lambris ? calmer(brute, .35) : o.panneau ? calmer(blanc(brute), .58) : blanc(brute);
