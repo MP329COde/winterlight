@@ -60,6 +60,8 @@ test('dupliquer, renommer, choisir dans la liste, annuler et rétablir', async (
   await expect(list(page)).toHaveCount(1);
   // Un glissement de curseur (de nombreux événements « input ») n'est qu'un pas d'historique.
   const slider = page.locator('[data-pos=x]');
+  // La souris n'atteint que ce qui est à l'écran : la palette allonge la page à chaque version.
+  await slider.scrollIntoViewIfNeeded();
   const box = await slider.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
