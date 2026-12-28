@@ -16,6 +16,7 @@ import { assistant, fournisseurChoisi } from './ia/connexion.mjs';
 import { MATIERES, aDemander, appliquer, interroger, interrogerLieu, trancherLieu, interrogerSurfaces, interrogerZones } from './ia/assister.mjs';
 import { preparerCartes } from './io/textures.mjs';
 import { compterObjets, signaler } from './io/signalement.mjs';
+import { relireSapins } from './inventaire/sapins.mjs';
 import { elementsDeZone, masquePolygone } from './correction/zone.mjs';
 import { aVerifier, demanderAvis, planches, preuve, relire, verdicts } from './ia/verifier.mjs';
 import { versGlb } from './io/glb.mjs';
@@ -252,7 +253,7 @@ try {
     await suivi.fin('inventaire'); await respirer();
   } else await journal.action('inventaire', 'Aucun détoureur installé : inventaire impossible sur cette machine');
 
-  inventaire = assainir(inventaire);
+  inventaire = relireSapins(assainir(inventaire), image);
   // Deuxième lecture de la caméra, sur les seules arêtes du bâti et des meubles.
   await suivi.debut('camera2');
   let final = trouve, lues = segments;
