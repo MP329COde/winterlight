@@ -43,7 +43,7 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 | | |
 | --- | --- |
 | **Ce que c’est** | Une application de bureau qui affiche des scènes d’hiver animées en fond d’écran, en économiseur ou en plein écran. |
-| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) 16 décors reconstruits en 3D et 14 scènes composées, soit 35 scènes. |
+| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) 16 décors reconstruits en 3D et 18 scènes composées, soit 39 scènes. |
 | **Rendu** | Boucles photographiques précalculées en 2560 × 1440, ou rendu temps réel Three.js dès qu’on personnalise. |
 | **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
 | **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
