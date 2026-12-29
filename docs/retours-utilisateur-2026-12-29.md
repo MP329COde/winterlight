@@ -157,3 +157,23 @@ Reste ouvert :
 - V19 : précalcul élargi ; chargement initial des grandes scènes
 - Q1, Q2, Q5 à Q9 : jugement visuel à faire avec vous, scène par scène
 - Site web non mis à jour
+
+## Troisième passe (« fais tout ce qui n'est pas encore fait »)
+
+Fait, essayé sur la copie d'essai :
+- [x] « Modifier dans Blender » fonctionne de bout en bout (deux bugs l'empêchaient jusque-là)
+- [x] F1 : sculpture du sol au pinceau, traces de pas du décor masquables
+- [x] O6 : réglage d'un objet avant de le poser
+- [x] O3 : un seul parcours « Scène d'après une photo » (calcul ou tracé à la main)
+- [x] F5 : « Caméra d'après une photo » ; F6 : pose des seuls sapins tracés dans la scène ouverte
+- [x] M8 : poser et choisir directement sur la maison en 3D (pas de glisser en 3D)
+- [x] M9 : quatre dispositions dans les Paramètres et redimensionnement vérifié (pas de panneaux librement déplaçables)
+- [x] Q8 : aperçu des scènes pris à la première ouverture
+- [x] Q6 : lune ; Q7 : bougie ajoutée (la bougie des lanternes et de la cheminée n'a pas changé)
+- [x] Q2 : murs intérieurs des maisons de village en lambris ou enduit
+- [x] Site : texte de `site/personnaliser.html` (non déployé)
+
+Reste ouvert :
+- V19 : « le précalcul doit englober davantage » ; il faut préciser quoi
+- Q1, Q3, Q5, V16, V17 : à juger scène par scène avec la scène et l'angle
+- V18, R1, R5, R7 : fluidité à mesurer sur l'écran concerné
