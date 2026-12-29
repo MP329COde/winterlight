@@ -48,3 +48,15 @@ test('un siège de cuir brun uni reste uni : pas de carreau sur une housse que l
   assert.equal(bilan[0].matiere, 'cuir'); assert.ok(!/carreau/.test(bilan[0].invente?.motif ?? ''));
   assert.equal(objets[0].etoffee?.matiere, 'cuir');
 });
+test('des coussins de tissu à plusieurs teintes mais sans motif restent unis, chacun de sa couleur ; un vrai carreau est gardé', () => {
+  const W = 240, H = 120, data = new Uint8Array(W * H * 3), bits = new Uint8Array(W * H), peindre = (x0, f) => { for (let y = 30; y < 90; y++) for (let x = x0; x < x0 + 60; x++) { bits[y * W + x] = 1; data.set(f(x - x0, y), 3 * (y * W + x)); } };
+  // À gauche : un coussin clair dont une moitié est dans l'ombre. À droite : des bandes qui se répètent tous les douze pixels.
+  peindre(10, x => x < 30 ? [200, 185, 160] : [120, 108, 92]); peindre(150, (x, y) => (x % 12 < 6) !== (y % 12 < 6) ? [150, 40, 40] : [225, 215, 190]);
+  const masque = x0 => { const q = new Uint8Array(W * H); for (let y = 30; y < 90; y++) q.fill(1, y * W + x0, y * W + x0 + 60); return compresser(q, W, H); };
+  const coussin = (id, x, couleur) => ({ id, type: 'coussin', volume: { x, y: 0, z: 0, l: .6, h: .6, p: .2 }, pieces: [{ couleur, triangles: [] }] });
+  const vus = [{ o: coussin('coussin-1', 1, [170, 150, 130]), masque: masque(10) }, { o: coussin('coussin-2', 1, [150, 40, 40]), masque: masque(150) }];
+  const vue = { pixel: p => [(p[0] + p[2]) * 100 + 60, p[1] * 100 + 60] }, avis = new Map(vus.map(v => [v.o.id, { matiere: 'tissu', source: 'habitude' }]));
+  matieresObjets(vus, { photo: { data, width: W, height: H }, vue, metre: 1, avis });
+  assert.ok(!/carreau/.test(vus[0].o.etoffee?.invente?.motif ?? ''), 'une ombre ne fait pas un tartan');
+  assert.ok(/carreau/.test(vus[1].o.etoffee?.invente?.motif ?? ''), 'un carreau répété est gardé');
+});

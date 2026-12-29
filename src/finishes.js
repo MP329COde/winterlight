@@ -2,6 +2,8 @@
 // calculés (aucun fichier), raccordables. Les mêmes images servent à l'éditeur, au .glb et à Blender.
 // Module pur.
 
+import { LEATHER } from './material-recipes.js';
+
 export const TEXTURE_SIZE = 256;
 
 // size : largeur couverte par une répétition (m) ; tone : écart de couleur ; relief : force du relief.
@@ -9,7 +11,7 @@ export const FINISHES = {
   wood: { label: 'Bois veiné', size: .8, roughness: .55, metalness: 0, tone: .34, relief: 1.2 },
   fabric: { label: 'Tissu tissé', size: .16, roughness: .92, metalness: 0, tone: .16, relief: 2.2 },
   boucle: { label: 'Bouclette / laine', size: .22, roughness: .96, metalness: 0, tone: .2, relief: 4 },
-  leather: { label: 'Cuir grainé', size: .3, roughness: .5, metalness: 0, tone: .12, relief: 1.8 },
+  leather: { label: 'Cuir grainé', size: LEATHER.size, roughness: .5, metalness: 0, tone: .12, relief: 1.8 },
   stone: { label: 'Pierre', size: .9, roughness: .85, metalness: 0, tone: .34, relief: 3 },
   metal: { label: 'Métal brossé', size: .4, roughness: .34, metalness: 1, tone: .1, relief: .12 },
   ceramic: { label: 'Céramique émaillée', size: .6, roughness: .12, metalness: 0, tone: .04, relief: .2 },
@@ -46,7 +48,8 @@ const HEIGHT = {
     return .5 + Math.abs(over) * .35 + (noise(u, v, 64, 64, 5) - .5) * .3;
   },
   boucle: (u, v) => Math.abs(noise(u, v, 24, 24, 6) - noise(u, v, 31, 31, 7)) * 1.2 + noise(u, v, 64, 64, 8) * .35,
-  leather: (u, v) => Math.min(1, Math.abs(noise(u, v, 20, 20, 9) - .5) * 2) * .65 + noise(u, v, 80, 80, 10) * .35,
+  // Même recette que dans l'application (material-recipes.js), ramenée entre 0 et 1.
+  leather: (u, v) => Math.min(1, Math.max(0, .25 + LEATHER.sample(u, v, LEATHER.cells(SIZE)).height)),
   stone: (u, v) => noise(u, v, 5, 5, 11) * .5 + noise(u, v, 17, 17, 12) * .3 + noise(u, v, 70, 70, 13) * .2,
   // Stries larges et peu creusées : plus serrées (une par pixel), elles zébraient les surfaces sombres.
   metal: (u, v) => noise(u, v, 3, 48, 14) * .75 + noise(u, v, 8, 96, 15) * .25,

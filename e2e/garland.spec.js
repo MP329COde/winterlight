@@ -26,6 +26,7 @@ test('une guirlande se dessine au clic, se règle par segment, se prolonge et s�
   await page.goto(`${origin}/editor.html?scene=essai`);
   await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
 
+  await page.locator('[data-rail=garlands]').click();
   await page.locator('.ed-garland').click();
   const box = await page.locator('#ed-canvas').boundingBox();
   const at = (u, v) => page.mouse.click(box.x + box.width * u, box.y + box.height * v);
@@ -86,7 +87,8 @@ test('une guirlande se pose automatiquement, prend un préréglage et ses points
   await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
   const garland = () => page.evaluate(() => window.__editor.doc.elements.find(item => item.type === 'stringlights'));
 
-  await page.locator('select[name="garland-preset"]').first().selectOption('tradition');
+  await page.locator('[data-rail=garlands]').click();
+  await page.locator('[data-garland-preset="tradition"]').click();
   await page.locator('select[name="garland-placement"]').selectOption('ceiling');
   await page.locator('.ed-garland-auto').click();
   await expect.poll(async () => (await garland())?.params.points.length).toBe(4);

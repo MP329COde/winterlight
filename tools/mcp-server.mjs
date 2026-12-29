@@ -9,10 +9,13 @@ import { TOOLS, SYSTEM_PROMPT } from '../src/ai/tools.js';
 import { contentDir } from './scene-files.mjs';
 import { readConfig } from './ai/config.mjs';
 import { runTool } from './ai/executor.mjs';
+import { selectTools } from '../src/ai/packs.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const editorUrl = (process.env.WINTERLIGHT_EDITOR_URL || 'http://127.0.0.1:5174').replace(/\/+$/, '');
 const state = { scene: null };
+// Paquets d'outils (src/ai/packs.js) : --tools=decor,ambiance allège un petit modèle.
+const packs = process.argv.find(arg => arg.startsWith('--tools='))?.slice(8) ?? process.env.WINTERLIGHT_TOOLS ?? '';
 const PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 
 async function call(name, args) {
@@ -35,7 +38,7 @@ async function handle({ method, params = {} }) {
       capabilities: { tools: {} }, serverInfo: { name: 'winterlight', version: '1.0.0' }, instructions: SYSTEM_PROMPT
     };
     case 'ping': return {};
-    case 'tools/list': return { tools: TOOLS };
+    case 'tools/list': return { tools: selectTools(TOOLS, packs) };
     case 'tools/call': {
       try {
         const result = await call(params.name, params.arguments ?? {});

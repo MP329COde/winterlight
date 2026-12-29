@@ -29,18 +29,20 @@ const fragmentShader = `
     float base = level + amp * (fbm(x + T * .011) - .5) + amp * .28 * (noise(x * 4.3 - T * .07) - .5);
     float y = el - base;
     if (y < -.06) return vec3(0.0);
-    float edge = smoothstep(-.005, .009, y);
+    float edge = smoothstep(-.012, .024, y);
     // Les rayons convergent légèrement vers le zénith magnétique.
     float ray = az + y * .16 * sin(az * 2.0 + seed);
     float broad = noise(ray * 34.0 + seed * 11.0 + T * .11);
     float fine = noise(ray * 120.0 - seed * 5.0 - T * .27);
     float hair = noise(ray * 340.0 + seed + T * .5);
-    float rays = .16 + 1.5 * broad * broad * (.45 + .9 * fine * fine) + .22 * hair * fine;
+    // Une pose de quelques secondes fond les rayons fins : il reste des piliers doux dans un voile continu.
+    float rays = .34 + .95 * broad * broad * (.7 + .45 * fine) + .06 * hair * fine;
     float len = tall * (.3 + 1.5 * pow(noise(ray * 19.0 + seed * 2.0 + T * .05), 2.0) + .5 * broad);
     float height = max(y, 0.0) / len;
     float body = edge * exp(-height * 2.3) * (1.0 - smoothstep(1.1, 1.8, height));
     float under = (1.0 - edge) * exp(min(y, 0.0) * 75.0) * .22;
-    float presence = smoothstep(.28, .6, fbm(x * .55 + seed * 9.0 + T * .008));
+    // Le voile s'allume par plages et laisse de grands pans de ciel noir.
+    float presence = smoothstep(.33, .7, fbm(x * .55 + seed * 9.0 + T * .008));
     float pulse = .78 + .22 * sin(T * .29 + az * 5.0 + seed * 2.0) * sin(T * .13 + az * 2.0);
     vec3 green = vec3(.08, 1.0, .40) * primary;
     vec3 teal = vec3(.04, .55, .52) * primary;
@@ -50,9 +52,9 @@ const fragmentShader = `
     color *= body * rays + under;
     // Liseré inférieur, plus clair et continu que les rayons.
     float rim = edge * exp(-max(y, 0.0) * 120.0);
-    color += vec3(.42, 1.0, .45) * primary * rim * (.3 + .6 * broad);
+    color += vec3(.42, 1.0, .45) * primary * rim * (.1 + .3 * broad);
     // Frange rose sous le bord des voiles les plus actifs.
-    color += vec3(.7, .08, .34) * secondary * exp(-pow((y + .007) * 230.0, 2.0)) * .35 * smoothstep(.55, .85, broad);
+    color += vec3(.7, .08, .34) * secondary * exp(-pow((y + .007) * 230.0, 2.0)) * .06 * smoothstep(.55, .85, broad);
     return color * presence * pulse;
   }
 
@@ -75,9 +77,11 @@ const fragmentShader = `
     }
     // Lueur diffuse autour des voiles : la lumière baigne l'air sans aplatir le ciel.
     float wash = smoothstep(.3, .75, fbm(az * 1.4 + 3.0 + T * .004));
-    color += vec3(.012, .085, .055) * primary * wash * exp(-pow((el - .13) / .12, 2.0));
+    color += vec3(.012, .05, .036) * primary * wash * exp(-pow((el - .13) / .12, 2.0));
     color *= smoothstep(.0, .075, d.y) * (1.0 - smoothstep(.42, .85, el));
-    gl_FragColor = vec4(color * intensity * 2.1, 1.0);
+    // Couleur retenue : l'œil et le capteur perçoivent un vert laiteux, jamais un néon.
+    color = mix(vec3(dot(color, vec3(.25, .6, .15))), color, .68);
+    gl_FragColor = vec4(color * intensity * 1.5, 1.0);
   }
 `;
 

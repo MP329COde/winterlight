@@ -266,6 +266,8 @@ export async function browseAssets(dir, { query = '', source: only, license = 'c
     const wanted = concepts(query);
     items = items.map(item => ({ item, value: score(wanted, item) })).filter(entry => entry.value > 0).sort((a, b) => b.value - a.value).map(entry => entry.item);
   }
+  // Sans recherche ni source choisie, les modèles illustrés d'abord.
+  else if (!only) items = [...items].sort((a, b) => !!b.thumbnail - !!a.thumbnail);
   // hidden : modèles écartés par le filtre de licence, avant la recherche.
   return { total: items.length, hidden: license === 'all' ? 0 : all.length - all.filter(item => license === 'libre' ? item.usage === 'libre' : item.usage === 'libre' || item.usage === 'attribution').length, errors, items: items.slice(offset, offset + limit).map(({ release, url, tags, rank, ...item }) => item) };
 }

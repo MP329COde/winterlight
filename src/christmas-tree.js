@@ -318,6 +318,16 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   star.position.y = height + height * .015; star.castShadow = true; ornaments.add(star);
   const topperSocket = new THREE.Mesh(new THREE.CylinderGeometry(height * .003, height * .006, height * .045, 16, 1, true), decor.metal);
   topperSocket.position.y = height * .988; ornaments.add(topperSocket);
+  // Attache du cimier : un ressort de laiton enfilé sur la flèche, resserré jusqu'au pied de l'étoile.
+  const coil = new THREE.CatmullRomCurve3(Array.from({ length: 81 }, (_, i) => {
+    const t = i / 80, a = t * Math.PI * 10, r = height * (.0085 - .0045 * t);
+    return new THREE.Vector3(Math.cos(a) * r, height * (.945 + .052 * t), Math.sin(a) * r);
+  }));
+  const topperCoil = new THREE.Mesh(new THREE.TubeGeometry(coil, 200, height * .0011, 6), decor.metal);
+  topperCoil.name = 'tree-topper-coil'; topperCoil.castShadow = true; ornaments.add(topperCoil);
+  // La flèche du sapin, sous le ressort : sans elle l'étoile semblait posée sur du vide.
+  const leader = new THREE.Mesh(new THREE.CylinderGeometry(height * .0032, height * .006, height * .11, 8), decor.socket);
+  leader.name = 'tree-leader'; leader.position.y = height * .935; leader.castShadow = true; ornaments.add(leader);
 
   const bulbMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const bulbs = instances('tree-led-filaments', new THREE.SphereGeometry(height * .0015, seg(8), seg(6)).scale(1, 2, 1).translate(0, height * .006, 0), bulbMaterial, bulbCount, lights);
@@ -342,7 +352,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const glints = createParticles('glint', Array.from({ length: ornamentCount }, () => [0, 0, 0]),
     { color: 0xfff0d0, boost: 2.2, size: height * .026, name: 'tree-glints' });
   ornaments.add(glints);
-  const starAura = createParticles('halo', [[0, 0, .2]], { color: 0xffc766, size: 1.1, opacity: .3, name: 'tree-star-glow' });
+  const starAura = createParticles('halo', [[0, 0, .2]], { color: 0xffc766, size: .8, opacity: .18, name: 'tree-star-glow' });
   star.add(starAura);
   const sparkle = fxUpdater(ornaments);
 

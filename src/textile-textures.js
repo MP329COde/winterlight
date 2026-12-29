@@ -1,6 +1,8 @@
 // Matières à teindre : laines, étoffes, cuir, marbre, givre. Motifs gris clair, raccordables, calculés sur
 // l'appareil : la couleur choisie pour l'objet les teint. Module pur (branché sur textures.js).
 
+import { CURLY, FROST, LEATHER } from './material-recipes.js';
+
 const TAU = Math.PI * 2;
 const gray = (value, height, roughness) => [value, value, value, height, roughness];
 
@@ -14,13 +16,14 @@ export function textileGenerators({ buildPbr, fbm, tileNoise }) {
       const fuzz = fbm(u * 64, v * 64, [64, 64], 3, seed);
       return gray(.56 + .34 * stitch + .12 * (fuzz - .5), stitch * .8 + fuzz * .12, .9 + .08 * fuzz);
     }, { normalStrength: 2.4 }),
-    // Laine bouclée : boucles rondes serrées, creux sombres entre elles.
-    curlywool: (size, { seed = 43 } = {}) => buildPbr(size, (u, v) => {
-      const loop = Math.abs(tileNoise(u * 24, v * 24, [24, 24], seed) - tileNoise(u * 31, v * 31, [31, 31], seed + 1));
-      const fuzz = tileNoise(u * 96, v * 96, [96, 96], seed + 2);
-      const h = Math.min(1, loop * 1.8) * .75 + fuzz * .25;
-      return gray(.6 + .36 * h, h, .93 + .06 * fuzz);
-    }, { normalStrength: 3 }),
+    // Laine bouclée : boucles de fil serrées (recette CURLY), creux ombrés.
+    curlywool: (size, { seed = 43 } = {}) => {
+      const cells = CURLY.cells(size);
+      return buildPbr(size, (u, v) => {
+        const { tone, height, roughness } = CURLY.sample(u, v, cells, seed);
+        return gray(tone, height, roughness);
+      }, { normalStrength: CURLY.normal(cells), occlusion: { radius: .5 / cells, strength: 1.1 } });
+    },
     felt: (size, { seed = 47 } = {}) => buildPbr(size, (u, v) => {
       const mat = fbm(u * 18, v * 18, [18, 18], 4, seed), hair = tileNoise(u * 128, v * 40, [128, 40], seed + 1);
       return gray(.74 + .2 * (mat - .5) + .1 * (hair - .5), mat * .25 + hair * .12, .97);
@@ -35,25 +38,25 @@ export function textileGenerators({ buildPbr, fbm, tileNoise }) {
     // Velours : poil ras, moirures larges là où il se couche.
     velour: (size, { seed = 59 } = {}) => buildPbr(size, (u, v) => {
       const lay = fbm(u * 3, v * 3, [3, 3], 4, seed), pile = tileNoise(u * 160, v * 160, [160, 160], seed + 1);
-      return gray(.66 + .4 * (lay - .5) + .08 * (pile - .5), pile * .2, .72 + .2 * lay);
+      return gray(.66 + .22 * (lay - .5) + .08 * (pile - .5), pile * .2, .72 + .2 * lay);
     }, { normalStrength: .7 }),
-    leather: (size, { seed = 61 } = {}) => buildPbr(size, (u, v) => {
-      const crease = Math.min(1, Math.abs(tileNoise(u * 20, v * 20, [20, 20], seed) - .5) * 4);
-      const pore = tileNoise(u * 90, v * 90, [90, 90], seed + 1), patina = fbm(u * 4, v * 4, [4, 4], 3, seed + 2);
-      return gray(.66 + .14 * crease + .24 * (patina - .5), crease * .5 + pore * .15, .42 + .2 * (1 - crease));
-    }, { normalStrength: 1.6 }),
+    leather: (size, { seed = 61 } = {}) => {
+      const cells = LEATHER.cells(size);
+      return buildPbr(size, (u, v) => {
+        const { tone, height, roughness } = LEATHER.sample(u, v, cells, seed);
+        return gray(tone, height, roughness);
+      }, { normalStrength: LEATHER.normal(cells), occlusion: { radius: .5 / cells, strength: 1.4 } });
+    },
     veinedstone: (size, { seed = 67 } = {}) => buildPbr(size, (u, v) => {
       const warp = fbm(u * 4, v * 4, [4, 4], 5, seed);
       const vein = 1 - Math.min(1, Math.abs(Math.sin((u + v + warp * 1.6) * TAU)) * 3.5);
       const cloud = fbm(u * 6, v * 6, [6, 6], 4, seed + 1);
       return gray(.9 - .45 * vein * cloud - .12 * (cloud - .5), .5 - .35 * vein + .15 * cloud, .16 + .12 * vein);
     }, { normalStrength: .6 }),
-    // Givre : cristaux en aiguilles, brillants, sur un voile irrégulier.
+    // Givre : fougères de glace brillantes sur un voile irrégulier (recette FROST).
     frost: (size, { seed = 71 } = {}) => buildPbr(size, (u, v) => {
-      const needle = (columns, rows, s) => 1 - Math.min(1, Math.abs(tileNoise(u * columns, v * rows, [columns, rows], s) - .5) * 7);
-      const crystals = Math.max(needle(14, 56, seed), needle(56, 14, seed + 1));
-      const veil = fbm(u * 5, v * 5, [5, 5], 4, seed + 2);
-      return gray(Math.min(1, .74 + .2 * crystals * veil + .14 * (veil - .5)), crystals * .5 + veil * .3, .45 - .3 * crystals);
-    }, { normalStrength: 1.8 })
+      const { tone, height, roughness } = FROST.sample(u, v, seed);
+      return gray(Math.min(1, tone), height, roughness);
+    }, { normalStrength: 1.6 })
   };
 }

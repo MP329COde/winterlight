@@ -1,0 +1,6 @@
+.ed-side-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; flex: none; height: 44px; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); }
+.ed-side-tabs button { border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); font: 600 12px var(--font-sans); cursor: pointer; }
+.ed-side-tabs button[aria-pressed=true] { border-color: var(--accent-primary); background: var(--surface-selected); color: var(--text-primary); }
+.ed.has-side-tabs .ed-right .ed-panel > .ed-eyebrow:first-child { display: none; }
+/* Posé sur la colonne, l'assistant laisse les onglets visibles. */
+.ed.ed.has-side-tabs:not([data-ai-dock=column], [data-ai-dock=float]) .ai-panel { margin-top: 44px; }

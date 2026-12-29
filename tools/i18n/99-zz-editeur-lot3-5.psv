@@ -1,0 +1,24 @@
+Créer ou ouvrir une scène|Create or open a scene|Crear o abrir una escena|Szene erstellen oder öffnen|Crea o apri una scena|Criar ou abrir uma cena|创建或打开场景|シーンを作成または開く
+Bouton « Créer » ou nom de la scène, en haut.|“Create” button or the scene name, at the top.|Botón «Crear» o nombre de la escena, arriba.|Schaltfläche „Erstellen“ oder Szenenname, oben.|Pulsante «Crea» o nome della scena, in alto.|Botão «Criar» ou nome da cena, em cima.|顶部的“创建”按钮或场景名称。|上部の「作成」ボタンまたはシーン名。
+Bibliothèque à gauche : un clic le pose dans la vue.|Library on the left: one click places it in the view.|Biblioteca a la izquierda: un clic lo coloca en la vista.|Bibliothek links: ein Klick setzt es in die Ansicht.|Libreria a sinistra: un clic lo posa nella vista.|Biblioteca à esquerda: um clique coloca-o na vista.|左侧素材库：单击即放入视图。|左のライブラリ：クリックでビューに配置します。
+Le déplacer|Move it|Moverlo|Verschieben|Spostalo|Movê-lo|移动它|移動する
+Cliquez-le puis tirez la poignée (R pour tourner, S pour agrandir).|Click it, then pull the handle (R to rotate, S to scale).|Haz clic y tira del asa (R para girar, S para escalar).|Anklicken und am Griff ziehen (R dreht, S skaliert).|Cliccalo e trascina la maniglia (R per ruotare, S per scalare).|Clique nele e puxe a pega (R para rodar, S para escalar).|点击后拖动控制柄（R 旋转，S 缩放）。|クリックしてハンドルを引きます（Rで回転、Sで拡大）。
+Changer la météo ou la lumière|Change the weather or the light|Cambiar el tiempo o la luz|Wetter oder Licht ändern|Cambia meteo o luce|Mudar o tempo ou a luz|改变天气或灯光|天気や光を変える
+Onglets Météo et Lumière de la bibliothèque.|Weather and Light tabs of the library.|Pestañas Tiempo y Luz de la biblioteca.|Reiter „Wetter“ und „Licht“ der Bibliothek.|Schede Meteo e Luce della libreria.|Separadores Tempo e Luz da biblioteca.|素材库中的“天气”和“灯光”标签。|ライブラリの「天気」「光」タブ。
+Ctrl+S. L’historique garde les versions précédentes.|Ctrl+S. History keeps the previous versions.|Ctrl+S. El historial conserva las versiones anteriores.|Strg+S. Der Verlauf behält frühere Versionen.|Ctrl+S. La cronologia conserva le versioni precedenti.|Ctrl+S. O histórico guarda as versões anteriores.|Ctrl+S。历史记录保留以前的版本。|Ctrl+S。履歴に以前の版が残ります。
+Premiers pas|First steps|Primeros pasos|Erste Schritte|Primi passi|Primeiros passos|入门步骤|はじめの一歩
+Bravo, vous connaissez l’essentiel. « ? » rouvre l’aide à tout moment.|Well done, you know the essentials. “?” reopens the help any time.|Bien, ya sabes lo esencial. «?» abre la ayuda cuando quieras.|Gut, das Wichtigste sitzt. „?“ öffnet jederzeit die Hilfe.|Bravo, conosci l’essenziale. «?» riapre l’aiuto quando vuoi.|Muito bem, já sabe o essencial. «?» reabre a ajuda.|很好，基本操作已掌握。随时按“?”打开帮助。|基本はこれで十分です。「?」でいつでもヘルプを開けます。
+Chute de neige|Snowfall|Nevada|Schneefall|Nevicata|Queda de neve|降雪|降雪
+Densité de la brume|Fog density|Densidad de la niebla|Nebeldichte|Densità della nebbia|Densidade do nevoeiro|雾的浓度|霧の濃さ
+Décorations du sapin|Tree decorations|Adornos del abeto|Baumschmuck|Addobbi dell’abete|Enfeites do pinheiro|圣诞树装饰|ツリーの飾り
+Température du feu|Fire temperature|Temperatura del fuego|Feuertemperatur|Temperatura del fuoco|Temperatura do fogo|火焰色温|炎の色温度
+Lumière de la lune|Moonlight|Luz de la luna|Mondlicht|Luce della luna|Luz da lua|月光|月明かり
+Éléments ajoutés|Added elements|Elementos añadidos|Hinzugefügte Elemente|Elementi aggiunti|Elementos adicionados|已添加的元素|追加した要素
+Objets de la scène|Scene objects|Objetos de la escena|Objekte der Szene|Oggetti della scena|Objetos da cena|场景物体|シーンの物
+Objets masqués|Hidden objects|Objetos ocultos|Ausgeblendete Objekte|Oggetti nascosti|Objetos ocultos|隐藏的物体|非表示の物
+Mobilier et objets|Furniture and objects|Muebles y objetos|Möbel und Gegenstände|Mobili e oggetti|Móveis e objetos|家具和物品|家具と小物
+Décor de Noël|Christmas décor|Decoración navideña|Weihnachtsschmuck|Decorazioni natalizie|Decoração de Natal|圣诞装饰|クリスマス飾り
+Afficher les pas rapides|Show quick steps|Mostrar pasos rápidos|Schnellschritte zeigen|Mostra i passi rapidi|Mostrar passos rápidos|显示快捷步进|微調整ボタンを表示
+Échelle uniforme|Uniform scale|Escala uniforme|Gleichmäßig skalieren|Scala uniforme|Escala uniforme|等比缩放|均等拡大
+La météo, la lumière et les guirlandes de la scène se règlent dans la bibliothèque.|The scene’s weather, light and garlands are set in the library.|El tiempo, la luz y las guirnaldas de la escena se ajustan en la biblioteca.|Wetter, Licht und Girlanden der Szene stellt man in der Bibliothek ein.|Meteo, luce e ghirlande della scena si regolano nella libreria.|O tempo, a luz e as grinaldas da cena ajustam-se na biblioteca.|场景的天气、灯光和彩灯在素材库中设置。|シーンの天気・光・ガーランドはライブラリで設定します。
+Détection automatique|Automatic detection|Detección automática|Automatisch erkennen|Rilevamento automatico|Deteção automática|自动检测|自動判定

@@ -91,6 +91,7 @@ export function createLiveActions(ed, ui, { onReference, onChange, cursor }) {
     const before = JSON.stringify(ed.doc);
     if (!ed.mutate(doc => Object.assign(doc, result.doc), kinds[op] ?? 'element')) throw new Error('Modification refusée (voir la barre d’état).');
     if (!turn || turn.scene !== ed.doc.id) turn = { scene: ed.doc.id, before, count: 0, picture };
+    ed.aiTouched = true;
     const count = (result.touched.length + (result.removed?.length ?? 0)) || 1;
     turn.count += count;
     onChange?.(result.note);
@@ -319,6 +320,7 @@ export function createLiveActions(ed, ui, { onReference, onChange, cursor }) {
     state: () => ({ scene: ed.doc.id, dirty: !!ed.dirty }),
     async open({ scene, refresh }) { if (refresh) await ed.refreshSceneList(); await ensure(scene); return {}; },
     async op({ scene, op, args }) { await ensure(scene); return operate(op, args); },
+    async replace({ scene, doc }) { await ensure(scene); ed.restoreVersion(doc); return {}; },
     async get({ scene }) { await ensure(scene); return { doc: ed.doc }; },
     async screenshot({ scene, view, labels, from, to }) { await ensure(scene); return screenshot({ view, labels, from, to }); },
     async inspect({ scene }) { await ensure(scene); return inspect(); },
@@ -610,6 +612,7 @@ export function createLiveActions(ed, ui, { onReference, onChange, cursor }) {
     const run = () => { if (!actions[action]) throw new Error(`Action inconnue : ${action}`); return actions[action](args); };
     return queue = queue.then(run, run);
   };
+  perform.peekTurn = () => turn;
   perform.takeTurn = () => { const done = turn; turn = null; return done; };
   perform.undoTurn = undoTurn;
   return perform;

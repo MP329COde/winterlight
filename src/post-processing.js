@@ -393,7 +393,7 @@ export class PostPipeline {
       this.ao = new GTAOPass(scene, camera, this.width, this.height);
       patchAoVisibility(this.ao);
       splitAoRendering(this.renderPass, this.ao);
-      this.ao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 });
+      this.ao.updateGtaoMaterial({ radius: .7, distanceExponent: 1.4, thickness: 1.2, scale: 1.6, samples: 16 });
       this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       this.composer.addPass(this.ao);
     }
@@ -424,7 +424,7 @@ export class PostPipeline {
     this.renderer.toneMapping = toneMappings[settings.toneMapping];
     this.renderer.toneMappingExposure = settings.exposure;
     if (this.bloom) this.bloom.strength = settings.bloomStrength;
-    if (this.bokeh) this.bokeh.uniforms.aperture.value = .0004 + settings.dofAperture * .004;
+    if (this.bokeh) this.bokeh.uniforms.aperture.value = (.0004 + settings.dofAperture * .004) * (settings.lens ?? 1);
     const u = this.grading.uniforms;
     u.saturation.value = settings.saturation;
     u.contrast.value = settings.contrast;

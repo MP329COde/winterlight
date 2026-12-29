@@ -596,6 +596,42 @@
       "scene": "lac-gele-reveillon",
       "settings": {},
       "label": "Le chalet du lac gelé, réveillon"
+    },
+    {
+      "id": "mon-fond-d-hiver",
+      "scene": "mon-fond-d-hiver",
+      "settings": {},
+      "label": "Mon fond d’hiver"
+    },
+    {
+      "id": "mon-fond-d-hiver-2",
+      "scene": "mon-fond-d-hiver-2",
+      "settings": {},
+      "label": "Mon fond d’hiver"
+    },
+    {
+      "id": "mon-fond-d-hiver-3",
+      "scene": "mon-fond-d-hiver-3",
+      "settings": {},
+      "label": "Mon fond d’hiver"
+    },
+    {
+      "id": "cottage-enduit",
+      "scene": "cottage-enduit",
+      "settings": {},
+      "label": "Cottage enduit"
+    },
+    {
+      "id": "mon-fond-d-hiver-4",
+      "scene": "mon-fond-d-hiver-4",
+      "settings": {},
+      "label": "Mon fond d’hiver"
+    },
+    {
+      "id": "manoir-de-brique",
+      "scene": "manoir-de-brique",
+      "settings": {},
+      "label": "Manoir de brique"
     }
   ]
 }

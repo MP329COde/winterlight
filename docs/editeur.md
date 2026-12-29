@@ -14,7 +14,7 @@ La vue 3D utilise le moteur de l'application : ce que vous voyez est ce que l'ap
 
 ## Se repérer
 
-L'éditeur a deux onglets : **Scène** (bibliothèque et hiérarchie à gauche, vue 3D au centre, inspecteur à droite) et **Modèles** (ateliers Sapins et Décors). Au premier lancement, une **visite guidée** de six étapes présente la bibliothèque, la vue, l'inspecteur, l'onglet Modèles, « Précalculer » et « Enregistrer » ; elle est mémorisée dans le navigateur (`localStorage`, clé `winterlight.editor.tour`) et se relance depuis l'aide. Le bouton **?** de la barre (ou F1) ouvre l'aide intégrée ([`src/editor/help.js`](../src/editor/help.js), à tenir à jour avec ce document) ; la touche **?** affiche tous les raccourcis.
+À gauche, une bande verticale ouvre une rubrique à la fois (**Ajouter**, **Guirlandes**, **Météo**, **Lumière**, **Objets**, **Ateliers**) ; un second clic la referme. **Ajouter** montre les modèles en images, avec une seule recherche : un clic pose l'objet, un glisser-déposer le place à l'endroit voulu. À droite, les onglets **Réglages** et **Assistant** (fermé au démarrage). La barre du haut garde le nom de la scène, annuler, rétablir, « Essayer », « Enregistrer » et « ⋯ » (nouvelle scène, photo, import, export, précalcul, historique, outils, aide) ; Déplacer, Tourner et Échelle flottent sur la vue. L'atelier des **Modèles** (sapins et décors) s'ouvre depuis Ateliers. Au premier lancement, une **visite guidée** de six étapes présente la bibliothèque, la vue, l'inspecteur, l'onglet Modèles, « Précalculer » et « Enregistrer » ; elle est mémorisée dans le navigateur (`localStorage`, clé `winterlight.editor.tour`) et se relance depuis l'aide. Le bouton **?** de la barre (ou F1) ouvre l'aide intégrée ([`src/editor/help.js`](../src/editor/help.js), à tenir à jour avec ce document) ; la touche **?** affiche tous les raccourcis.
 
 Les colonnes s'adaptent à la fenêtre (de 1024 à 2560 px de large) et se redimensionnent en glissant leur bord : double-clic pour revenir à la largeur par défaut, flèches au clavier. Les largeurs sont mémorisées (`winterlight.editor.layout`). Sous 1480 px, la barre d'outils passe aux libellés courts ; plus étroite, elle passe sur deux lignes.
 
@@ -55,7 +55,7 @@ La barre posée sur la vue 3D ne change que **l'aperçu** : ni la scène enregis
 - <img src="icons/pause.svg" alt="pause" width="16" height="16"> fige l'animation (l'image n'est redessinée que lorsqu'elle change), <img src="icons/download.svg" alt="capture" width="16" height="16"> enregistre l'image de la vue, **<img src="icons/panelleft.svg" alt="panneau gauche" width="16" height="16"> <img src="icons/panelright.svg" alt="panneau droit" width="16" height="16">** (touches `[` et `]`) masquent les panneaux.
 - **<img src="icons/gear.svg" alt="engrenage" width="16" height="16"> Préférences** : thème (nuit ou neige), couleur d'accent, densité, taille du texte, grille, poignée, contour, repère caméra, lignes des tiers, cadre de diffusion (16:9, 16:10, 21:9, 9:16), champ de vision, pas d'aimantation.
 - **⚙ Préférences > Menus** : taille des menus et boutons, disposition des panneaux (quatre), libellés de la barre, place de la barre de la vue, emplacement de l’assistant, animations. Le volet ne voile pas l’éditeur : chaque choix se voit aussitôt.
-- **Ctrl+K** ouvre la palette de commandes (actions, ajout d'éléments, sélection par nom, ouverture d'une scène). Le champ au-dessus de la hiérarchie la filtre.
+- **Ctrl+K** ouvre la palette de commandes (actions, ajout d'éléments, sélection par nom, ouverture d'une scène). Le champ de la rubrique Objets filtre la liste ; le décor de la scène y est replié.
 
 Code : [`studio.js`](../src/editor/studio.js) (interface), [`studio-render.js`](../src/editor/studio-render.js) (vue 3D), [`render-options.js`](../src/editor/render-options.js) et [`prefs.js`](../src/editor/prefs.js) (logique pure, testée par `test/editor-studio.test.js`).
 
@@ -67,7 +67,7 @@ Choisissez la scène dans la liste en haut à gauche : les cinq ambiances et les
 - décorations extérieures : arche lumineuse, sucre d’orge géant, étoile lumineuse, porte d’entrée, boîte aux lettres, banc, braséro, stalactites, étal de marché. Pour composer une place ou un parc : traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé, allée pavée (elle épouse le relief), muret, sculptures de glace, fontaine gelée, feu de camp. « Aligner des copies… » répète l’élément choisi en rangée, en allée (deux rangées face à face) ou en cercle, l’original restant le premier point ; un seul Ctrl+Z annule le lot ;
 - le **catalogue de modèles** (bouton « Catalogue de modèles… » de la bibliothèque) : plus de 1 800 modèles prêts à poser, en 18 catégories (sapins, arbres d’hiver, luminaires, jouets et instruments, mobilier, charpente, portes, fenêtres, maisons, jardin…), avec vignette et recherche. Ce sont des formes déclinées en finitions (bois, couleurs, métaux) ; une fois posé, un modèle se règle comme n'importe quel élément. Après l'ajout d'un objet à une collection, relancer `node tools/model_effects.mjs` ;
 - les objets d'origine masqués (`remove`) : œil dans la hiérarchie, H ou Suppr ;
-- les objets d'origine déplacés (`overrides`) : sélectionnez-les puis utilisez la poignée ; « Rétablir la position d'origine » annule le déplacement.
+- les objets d'origine déplacés (`overrides`) : sélectionnez-les puis utilisez la poignée ; « Rétablir la position d'origine » annule le déplacement. La section « Apparence » change leur couleur et leur matière ; « Rétablir l’apparence d’origine » l’annule.
 
 Les objets nommés `famille:variante` (conifères de la fenêtre, variantes de décor…) sont regroupés et repliés dans la hiérarchie ; <img src="icons/chevronright.svg" alt="déplier" width="16" height="16"> déplie les sous-objets.
 
@@ -104,19 +104,41 @@ Sur une scène importée depuis cet appareil, **Signaler un défaut** ouvre la p
 
 Rien ne change avant **Corriger**, et « Annuler » rétablit la scène. Retirer est immédiat ; chercher et changer de matière relancent le moteur, ce qui prend quelques minutes. Une recherche peut ne pas retrouver l'objet.
 
-## Créer un nouveau fond
+## Créer une nouvelle scène
 
-Bouton « + Nouveau fond », ou en ligne de commande :
+Bouton « + Nouveau fond » : une galerie propose quatre points de départ.
+
+- **Ambiances de base** : cheminée, forêt, salon avec sapin, nuit d'hiver, chalet, studio vide.
+- **Décors 3D** : les scènes 3D de l'application (refuge, village, terrasse…), à compléter.
+- **Fonds existants sur cet ordinateur** : copie des éléments, de la caméra et de l'ambiance. Décochez « Reprendre aussi les éléments ajoutés » pour ne garder que la base.
+- **Fonds en ligne** : « Voir les fonds en ligne » interroge la bibliothèque ; le fond choisi est installé puis copié. L'installation demande `gh` connecté.
+
+En ligne de commande, seules les ambiances de base sont proposées :
 
 ```sh
 npm run new-scene -- veillee-au-studio --base empty --label "Veillée au studio"
 ```
 
-Points de départ : `fireplace` (intérieur avec cheminée), `forest` (forêt enneigée), `tree` (salon avec sapin), `night` (nuit d'hiver en extérieur), `cabin` (chalet), `empty` (studio vide : sol enneigé, ciel nocturne, lumière principale). Le fond apparaît dans la galerie de l'application (« Fonds personnalisés ») et il est ajouté au catalogue de précalcul `content/bake-catalog.json`.
+Le fond apparaît dans la galerie de l'application (« Fonds personnalisés ») et il est ajouté au catalogue de précalcul `content/bake-catalog.json`.
+
+## Atelier Maison
+
+Rubrique Ateliers, carte « Maison » ; sur une maison posée, « Modifier la maison… » dans l'inspecteur.
+
+- **Modèles** : quinze maisons de départ (dont « Partir de zéro ») et vos modèles, enregistrés dans `content/houses/`.
+- **Volumes, Matières, Décor** : dimensions, forme du toit, ailes, murs, couvertures, couleurs, guirlandes, neige.
+- **Façade** (au centre) : choisissez un outil (fenêtre, baie, porte, garage, guirlande, cheminée, auvent, balcon, lucarne), cliquez, puis glissez pour placer et redimensionner. L'aperçu 3D suit.
+- **Photos et IA** : photo en calque (redressée par ses quatre coins), pipette de couleurs, description appliquée sans IA, proposition par l'IA réglée dans l'Assistant, ou relevé par le moteur de reconstruction. Le relevé du moteur donne un seul volume, à retoucher.
+
+L'assistant intégré et une IA reliée par le serveur MCP composent aussi des maisons avec l'outil `design_house` (format : `get_catalog`, section `house`). Dans l'éditeur intégré à l'application, l'IA et le moteur ne sont pas disponibles.
+
+## Canapés et fauteuils
+
+La carte « Canapé ou fauteuil » de la rubrique Ateliers ouvre un atelier : « Modèles existants » (vignettes ; un clic pose le siège, « Personnaliser » le reprend) ou « Créer de zéro » (modèle, tissu, couleurs, bois, taille, avec aperçu). Sur un siège déjà posé, « Personnaliser ce siège… » rouvre l’atelier.
 
 ## Ajouter un modèle 3D
 
-Déposez un fichier `.glb` (recommandé : un seul fichier, textures incluses) ou `.gltf` dans la vue, ou utilisez « Importer des modèles… » (plusieurs fichiers à la fois ; ils sont posés côte à côte et sélectionnés ensemble). Chaque fichier est copié dans `content/models/` sous un nom assaini, puis placé au sol au centre de la vue. Les ombres sont activées ; l'option « Remplacer le matériau » applique une couleur, une rugosité, une émission ou une texture procédurale de l'application. Un `.gltf` qui référence des fichiers externes (`.bin`, images) ne fonctionne qu'en développement : convertissez-le en `.glb` pour le livrer. Taille maximale : 64 Mio.
+Déposez un fichier `.glb` (recommandé : un seul fichier, textures incluses) ou `.gltf` dans la vue, ou utilisez « Importer des modèles… » (plusieurs fichiers à la fois ; ils sont posés côte à côte et sélectionnés ensemble). Chaque fichier est copié dans `content/models/` sous un nom assaini, puis placé au sol au centre de la vue. Les ombres sont activées. La section « Teinte » recolore chaque partie du modèle (une par matière du fichier) en gardant sa texture ; la scène la range dans `tints`. L'option « Remplacer le matériau », qui part de la couleur affichée, applique une couleur, une rugosité, une émission ou une texture procédurale de l'application. Un `.gltf` qui référence des fichiers externes (`.bin`, images) ne fonctionne qu'en développement : convertissez-le en `.glb` pour le livrer. Taille maximale : 64 Mio.
 
 Les modèles de `content/models/` sont inclus au build de l'application.
 

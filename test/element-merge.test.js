@@ -60,7 +60,7 @@ function checkMerge(type, params, label) {
   built.dispose?.();
 }
 
-const excluded = ['light', 'primitive', 'model', 'gift', 'conifer', 'tree'];
+const excluded = ['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy'];
 const admissible = Object.keys(ELEMENT_TYPES).filter(type => {
   if (excluded.includes(type)) return false;
   const built = buildElement(type, ELEMENT_TYPES[type].defaults);

@@ -88,18 +88,16 @@ export function createSnowCapGeometry(boulder, { thickness = .2 } = {}) {
     // au-dessus du manteau (le sol est vers y = .1, le sommet vers y = .7).
     const w = THREE.MathUtils.smoothstep(n.y + drift * .35, .6, .92) * THREE.MathUtils.smoothstep(v.y + drift * .1, capFrom, capTo);
     weight[i] = w;
-    if (w > 0) v.addScaledVector(n, .012).y += thickness * w * (1 + drift * .5);
-    else {
-      // Bourrelet au pied : la neige soufflée s'adosse au bloc (le sol est vers y = .1) puis
-      // rejoint le manteau ; sans lui, le bloc semblait posé sur la neige.
-      // Congère surtout sous le vent (côté +x) : le bourrelet n'entoure pas tout le bloc.
-      const lee = THREE.MathUtils.smoothstep(n.x * .6 + drift, -.25, .25);
-      const skirt = (1 - THREE.MathUtils.smoothstep(v.y, .03, .15)) * (1 - Math.abs(n.y)) * (.35 + .65 * lee);
-      if (skirt > .02) {
-        const out = Math.max(0, .16 - v.y) * .26 * skirt;
-        v.x += n.x * out + n.x * .015; v.z += n.z * out + n.z * .015;
-      } else v.multiplyScalar(.9);
-    }
+    // Passages progressifs entre calotte, bourrelet et partie rentrée dans la roche : une bascule d'un
+    // sommet à l'autre découpait le bord de la neige en dents de scie.
+    // Bourrelet au pied : la neige soufflée s'adosse au bloc (le sol est vers y = .1) puis rejoint le
+    // manteau ; surtout sous le vent (côté +x), il n'entoure pas tout le bloc.
+    const lee = THREE.MathUtils.smoothstep(n.x * .6 + drift, -.25, .25);
+    const skirt = (1 - THREE.MathUtils.smoothstep(v.y, .03, .2)) * (1 - Math.abs(n.y)) * (.35 + .65 * lee);
+    const out = Math.max(0, .16 - v.y) * .26 * skirt + .015, rest = v.clone().multiplyScalar(.9);
+    rest.lerp(v.clone().add(new THREE.Vector3(n.x * out, 0, n.z * out)), THREE.MathUtils.smoothstep(skirt, 0, .3));
+    v.addScaledVector(n, .012).y += thickness * w * (1 + drift * .5);
+    v.lerp(rest, 1 - THREE.MathUtils.smoothstep(w, 0, .22));
     p.setXYZ(i, v.x, v.y, v.z);
   }
   // Lissage limité à la calotte : la neige arrondit les aspérités de la roche.

@@ -8,6 +8,8 @@ import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } fro
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createHaze, moonlitHaze } from './window-view.js';
 import { createSillSnow } from './life-outdoor.js';
+import { buildCabinSofa } from './cabin-sofa.js';
+import { buildChinking } from './cabin-chinking.js';
 
 const LOG = .34; // diamètre des rondins
 
@@ -68,6 +70,18 @@ function logLengthUv(material) {
         #ifdef USE_ROUGHNESSMAP
           vRoughnessMapUv = vec2(vRoughnessMapUv.x * wlLen, vRoughnessMapUv.y) + wlOff;
         #endif
+      }
+      #endif`);
+    // Grume irrégulière : diamètre qui varie le long du fil et légère courbure, propres à chaque rondin.
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      {
+        float wlM = transformed.x * length(instanceMatrix[0].xyz);
+        float wlPh = dot(instanceMatrix[3].xyz, vec3(2.17, 5.31, 3.73));
+        float wlAngle = atan(transformed.y, transformed.z);
+        transformed.yz *= 1. + .035 * sin(wlM * 1.7 + wlPh) + .022 * sin(wlM * 4.3 + wlPh * 2.3 + wlAngle * 2.)
+          + .012 * sin(wlM * 9.1 + wlAngle * 5. + wlPh);
+        transformed.y += .032 * sin(wlM * .9 + wlPh * 1.7);
       }
       #endif`);
     previous?.call(material, shader, renderer);
@@ -184,26 +198,6 @@ function cabinFloorShading(material) {
   material.needsUpdate = true;
 }
 
-// Plaid drapé : nappe à plat sur l'assise (z < 0,3) puis retombant devant le coussin, avec des plis
-// qui s'ouvrent vers le bas et un ourlet légèrement ondulé. Repère : dessus de l'assise en y = 0.
-function drapeGeometry(width = .7, length = 1.05) {
-  const geometry = new THREE.PlaneGeometry(width, length, 28, 42);
-  const p = geometry.attributes.position, edge = .42, radius = .06;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), s = length / 2 - p.getY(i) - .1; // abscisse le long du plaid (depuis le dossier)
-    let y, z;
-    if (s < edge) { y = 0; z = s; }
-    else if (s < edge + radius * Math.PI / 2) { const a = (s - edge) / radius; y = -radius * (1 - Math.cos(a)); z = edge + radius * Math.sin(a); }
-    else { y = -radius - (s - edge - radius * Math.PI / 2); z = edge + radius + .02 * (s - edge); }
-    const fall = Math.max(0, -y) / .5;
-    const fold = .022 * Math.sin(x * 26 + 1.3) * fall + .012 * Math.sin(x * 47) * fall + .004 * Math.sin(x * 15 + s * 9);
-    y += .004 * Math.sin(x * 11 + s * 7) * (1 - fall);
-    p.setXYZ(i, x * (1 + .12 * fall), y, z + fold);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 // Chalet en rondins : le mur du fond garde deux grandes baies pour que la neige reste dehors.
 export function createCabinEnvironment(scene, { floor, textures, quality = 'medium', reflections = null }) {
   // Rondins : le fil du bois court le long du rondin (UV permutées : u = axe), à l'échelle réelle
@@ -213,7 +207,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const logSet = textures.pbr('planks', { tone: [.55, .36, .21], planks: 1, seed: 12 }, [.45, 1]);
   const logMaterial = new THREE.MeshStandardMaterial({ ...logSet, roughness: .8, vertexColors: true });
   logLengthUv(logMaterial);
-  const logGeometry = new THREE.CylinderGeometry(.5, .5, 1, 28, 1);
+  const logGeometry = new THREE.CylinderGeometry(.5, .5, 1, 32, 64);
   logGeometry.rotateZ(Math.PI/2);
   {
     const uv = logGeometry.attributes.uv, n = logGeometry.attributes.normal, colors = [];
@@ -245,7 +239,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   const logTint = new THREE.Color();
   logs.forEach(({ x0, x1, y, z, alongZ }, i) => {
     const length = x1 - x0, center = (x0 + x1) / 2;
-    const wobble = 1 + .06 * Math.sin(i * 12.9) + .04 * (hash(i + 3) - .5);
+    const wobble = 1.005 + .06 * Math.sin(i * 12.9) + .07 * (hash(i + 3) - .5);
     if (alongZ) { t.position.set(z, y, center); t.rotation.set(0, Math.PI/2, 0); }
     else { t.position.set(center, y, z); t.rotation.set(0, 0, 0); }
     t.scale.set(length, LOG * wobble, LOG * wobble);
@@ -254,21 +248,9 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     logTint.setRGB(tone * (1 - grey * .2), tone * (1 - grey * .05), tone * (1 + grey * .25));
     instanced.setColorAt(i, logTint);
   });
-  // Calfeutrage : bande de mortier clair (chaux et filasse) dans le joint entre deux rangs ; un
-  // ruban plat par rondin, en retrait, que la rondeur des rondins ne laisse voir que sur 2 à 3 cm.
-  const chinkSet = textures.pbr('plaster', { tone: [.66, .61, .53] }, [6, .2]);
-  const chinkMaterial = new THREE.MeshStandardMaterial({ ...chinkSet, roughness: .95 });
-  const chinkGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const chinkRows = logs.filter(({ y }) => y + LOG * .92 < 7);
-  const chinks = new THREE.InstancedMesh(chinkGeometry, chinkMaterial, chinkRows.length);
-  chinkRows.forEach(({ x0, x1, y, z, alongZ }, i) => {
-    const length = x1 - x0 - .02, center = (x0 + x1) / 2, cy = y + LOG * .46;
-    if (alongZ) { t.position.set(z, cy, center); t.rotation.set(0, Math.PI/2, 0); }
-    else { t.position.set(center, cy, z); t.rotation.set(0, 0, 0); }
-    t.scale.set(length, LOG * .42, LOG * .68);
-    t.updateMatrix(); chinks.setMatrixAt(i, t.matrix);
-  });
-  chinks.receiveShadow = true;
+  // Calfeutrage : mortier sableux (chaux, sable et filasse) en retrait dans le joint, aux bords
+  // irréguliers ; sa profondeur variable fait varier la largeur visible entre les deux rondins.
+  const chinks = buildChinking(logs.filter(({ y }) => y + LOG * .92 < 7), textures);
   // Enfant des rondins (repère identique) : masqué avec eux dans les scènes de référence.
   instanced.add(chinks);
   instanced.castShadow = instanced.receiveShadow = true;
@@ -385,56 +367,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     roughness: .95, sheen: .7, sheenRoughness: .6, sheenColor: 0x9a7060, side: THREE.DoubleSide });
   const sofa = new THREE.Group();
   sofa.position.set(-4, 0, .9); sofa.rotation.y = .25;
-  const plump = (geometry, amount) => {
-    // Rembourrage : le dessus et l'avant gonflent au centre, les coutures restent tendues.
-    const p = geometry.attributes.position;
-    geometry.computeBoundingBox();
-    const { min, max } = geometry.boundingBox;
-    for (let i = 0; i < p.count; i++) {
-      const u = (p.getX(i) - min.x) / (max.x - min.x) * 2 - 1, v = (p.getZ(i) - min.z) / (max.z - min.z) * 2 - 1;
-      const w = (p.getY(i) - min.y) / (max.y - min.y) * 2 - 1;
-      const puff = (1 - u * u) * (1 - Math.min(1, v * v)) * Math.max(0, w);
-      p.setY(i, p.getY(i) + puff * amount);
-    }
-    geometry.computeVertexNormals();
-    return geometry;
-  };
-  const cushion = (w, h, d, x, y, z, { material = fabric, rx = 0, puff = 0, radius = .08 } = {}) => {
-    const geometry = new RoundedBoxGeometry(w, h, d, 4, Math.min(radius, h / 2.2, w / 2.2));
-    if (puff) plump(geometry, puff);
-    const m = new THREE.Mesh(geometry, material);
-    m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; m.receiveShadow = true; sofa.add(m);
-    return m;
-  };
-  const piping = new THREE.MeshPhysicalMaterial({ color: 0x3a1710, roughness: .9, sheen: .6, sheenColor: 0x8a5a48 });
-  const pipeGeometry = new THREE.CylinderGeometry(.009, .009, 1, 8, 1).rotateZ(Math.PI / 2);
-  const pipe = (mesh, w, h, d) => {
-    for (const sy of [-1, 1]) {
-      const p = new THREE.Mesh(pipeGeometry, piping);
-      p.scale.x = w - .1; p.position.set(0, sy * (h / 2 - .012), d / 2 - .012);
-      mesh.add(p);
-    }
-  };
-  cushion(2.1, .26, .95, 0, .24, 0, { radius: .05 });
-  cushion(2.1, .62, .24, -.0, .66, -.43, { radius: .07 });
-  for (const x of [-1, 1]) {
-    cushion(.24, .46, .95, x * .99, .53, 0, { radius: .1 });
-    // Accoudoir roulé : boudin couché sur le bras.
-    const roll = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .72, 6, 16), fabric);
-    roll.rotation.x = Math.PI / 2; roll.position.set(x * 1, .78, .02); roll.castShadow = roll.receiveShadow = true; sofa.add(roll);
-  }
-  for (const x of [-.44, .44]) {
-    const seat = cushion(.86, .17, .8, x, .45, .07, { puff: .06, radius: .07 });
-    const back = cushion(.84, .48, .18, x, .78, -.25, { rx: -.18, puff: .05, radius: .08 });
-    // Liseré (passepoil) le long des coutures avant des coussins : il dessine leur volume.
-    pipe(seat, .86, .17, .8); pipe(back, .84, .48, .18);
-  }
-  const pillow = cushion(.42, .4, .13, -.62, .73, -.07, { material: plaid, rx: -.35, puff: .04, radius: .06 });
-  pillow.rotation.y = .3;
-  // Plaid posé en travers : à plat sur l'assise, il retombe par-dessus le bord avant en plis lâches.
-  const throwBlanket = new THREE.Mesh(drapeGeometry(), plaid);
-  throwBlanket.position.set(.45, .6, .02); throwBlanket.rotation.y = -.12;
-  throwBlanket.castShadow = throwBlanket.receiveShadow = true; sofa.add(throwBlanket);
+  buildCabinSofa(sofa, { fabric, plaid });
+  const pillow = sofa.getObjectByName('sofa-pillow');
   // Bois des assises : copie du matériau des poutres (seatModel.woodTint ne teinte pas le plafond).
   const seatWood = beamMaterial.clone();
   const footGeometry = new THREE.LatheGeometry([[0, 0], [.03, 0], [.04, .07], [.045, .1], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
@@ -472,7 +406,8 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
       const m = new THREE.Mesh(pillow.geometry, i % 2 ? (group === chair ? fabric : velvet) : plaid);
       m.position.set(((i + .5) / n - .5) * span, y - (1 - size) * .2, z);
       m.rotation.set(-.35, Math.sin(i * 2.3 + n) * .25, Math.sin(i * 4.1) * .08);
-      m.scale.setScalar(size); m.castShadow = m.receiveShadow = true; set.add(m);
+      m.scale.setScalar(size); m.castShadow = m.receiveShadow = true; if (m.geometry === pillow.geometry) m.add(pillow.children[0].clone());
+      set.add(m);
     }
     group.add(set);
     return cushionSets[key] = set;

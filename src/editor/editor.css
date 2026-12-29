@@ -54,7 +54,6 @@ button, select, input[type=checkbox], input[type=range], summary { cursor: point
 ::selection { background: var(--accent-subtle); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 #ed-scene { flex: none; width: clamp(150px, 16vw, 320px); }
-#ed-quality { flex: none; width: auto; min-width: 120px; }
 /* Libellés courts (shell.js) affichés seulement quand la barre se compacte. */
 .ed-short { display: none; }
 
@@ -335,6 +334,7 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-success { color: #9bd3c0; }
 
 /* Niveau d'affichage : data-mode sur la racine ; un contrôle est visible si son niveau est inférieur ou égal au mode. */
+.ed[data-mode="simple"] .ed-group.ed-tools,
 .ed[data-mode="simple"] [data-level="advanced"],
 .ed[data-mode="simple"] [data-level="expert"],
 .ed[data-mode="advanced"] [data-level="expert"] { display: none !important; }
@@ -381,3 +381,10 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-defect-lasso { fill: rgba(255, 80, 60, .12); stroke: #ff503c; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ed-defect-found { fill: rgba(80, 200, 255, .18); stroke: #50c8ff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .ed-defect .ed-check { display: flex; align-items: center; gap: 8px; }
+
+.ed-budget { align-self: center; font-variant-numeric: tabular-nums; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: #0006; }
+.ed-budget[data-level="good"] { color: #9bd3a0; }
+.ed-budget[data-level="slow"] { color: #e7c27a; }
+.ed-budget[data-level="bad"] { color: #f08a7a; }
+.ed-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.ed-connect section { margin: 10px 0; display: grid; gap: 6px; justify-items: start; } .ed-connect { max-width: 520px; } .ed-connect code { white-space: pre-wrap; word-break: break-all; }

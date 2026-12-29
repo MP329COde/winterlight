@@ -1,4 +1,6 @@
 import { tileNoise, fbm, buildPbr } from './textures.js';
+import { hash2, voronoi } from './texture-noise.js';
+import { mineral, timber } from './material-recipes.js';
 
 // Générateurs PBR procéduraux pour les murs, sur le modèle de src/textures.js.
 // Chaque motif est tuilable (périodique en u, v ∈ [0, 1[) et renvoie la même structure
@@ -7,33 +9,28 @@ import { tileNoise, fbm, buildPbr } from './textures.js';
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function hash2(x, y, seed) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
-
-// Forme d'un motif damassé dans un quart de cellule (x, y ≥ 0, origine au centre) : fleuron, feuilles
-// d'acanthe sur la diagonale, volutes en spirale d'Archimède sur les axes. Renvoie 0 à 1.
+// Palmette de damas sur une demi-case (x : distance à l'axe, 0..0,5 ; y : -0,5 en bas, 0,5 en haut).
+// Chaque élément est une feuille en amande fendue d'une nervure ; le tout est cerné d'une ogive. Renvoie 0 à 1.
+// [x, y, demi-largeur, demi-longueur, inclinaison]
+const PALMETTE = [
+  [0, .27, .045, .15, 0], [.085, .22, .035, .12, -.55], [.15, .13, .03, .1, -1.05], [0, .07, .075, .06, 0],
+  [.11, -.02, .045, .14, -1.25], [.22, .02, .03, .085, -.35], [.2, -.14, .038, .12, -2.1], [.3, -.09, .022, .07, -2.7],
+  [0, -.13, .04, .11, 0], [.09, -.24, .03, .11, -.9], [0, -.33, .065, .045, 0], [.07, -.4, .025, .065, -2.3], [.44, .3, .028, .09, .5], [.4, -.38, .03, .1, -.6]
+];
 function damaskShape(x, y) {
-  // Fleuron : rosette à huit pétales pointus et cœur plein.
-  const r = Math.hypot(x, y), a = Math.atan2(y, x);
-  const petal = .07 + .035 * Math.abs(Math.cos(4 * a)) ** 2;
-  const rosette = smooth(.006, -.006, r - petal) + smooth(.022, .014, r) * .6;
-  // Feuille d'acanthe le long de la diagonale : demi-largeur à lobes, nervure centrale claire.
-  const t = (x + y) / Math.SQRT2, s = Math.abs(x - y) / Math.SQRT2;
-  const k = (t - .1) / .3;
-  const width = .075 * Math.sin(Math.PI * k) ** .8 * (.72 + .28 * Math.abs(Math.cos(2.5 * Math.PI * k)));
-  const leaf = k > 0 && k < 1 ? smooth(.005, -.005, s - width) * (1 - .35 * smooth(.012, .0, s)) : 0;
-  // Volute : spirale d'Archimède centrée sur l'axe x, trait de largeur constante, œil au centre.
-  const px = x - .3, py = y, rho = Math.hypot(px, py), phi = Math.atan2(py, px);
-  const q = rho / .03 - phi / (2 * Math.PI);
-  const dq = Math.abs(q - Math.round(q)) * .03;
-  // Trait ouvert en C (pas un anneau complet) : la spirale s'enroule et se termine vers l'intérieur.
-  const curl = smooth(-2.7, -2.2, phi) * (1 - smooth(1.5, 2, phi));
-  const arm = rho < .1 && rho > .012 ? smooth(.01, .005, dq) * curl : 0;
-  const eye = smooth(.018, .012, rho) * (1 - smooth(.008, .004, rho) * .5);
-  return Math.min(1, rosette + leaf + Math.max(arm, eye));
+  let out = 0;
+  for (const [cx, cy, width, length, lean] of PALMETTE) {
+    const dx = x - cx, dy = y - cy, c = Math.cos(lean), s = Math.sin(lean);
+    const across = dx * c + dy * s, along = (dy * c - dx * s) / length;
+    if (Math.abs(along) >= 1) continue;
+    const half = width * (1 - along * along) * (.85 + .15 * Math.abs(Math.cos(along * 9)));
+    const body = smooth(.006, -.006, Math.abs(across) - half);
+    out = Math.max(out, body * (1 - .8 * smooth(.008, .002, Math.abs(across)) * smooth(.85, .5, Math.abs(along))));
+  }
+  // Ogive : deux courbes qui se rejoignent en pointe et relient les motifs voisins.
+  const edge = Math.abs(x - (.3 + .17 * Math.cos(y * Math.PI * 2)));
+  const pearl = smooth(.03, .02, Math.hypot(x, y - .455)) + smooth(.022, .014, Math.hypot(x, y + .47));
+  return Math.min(1, out + smooth(.011, .004, edge) * .8 + pearl);
 }
 
 export const wallGenerators = {
@@ -96,19 +93,22 @@ export const wallGenerators = {
     const columns = 4, rows = 8;
     return buildPbr(size, (u, v) => {
       const y = v * rows, row = Math.floor(y), fy = y - row;
-      const x = u * columns + (row % 2) * .5;
+      // Arêtes irrégulières : aucune brique n'est tout à fait droite.
+      const wobble = fbm(u * 24, v * 24, [24, 24], 3, seed + 5) - .5;
+      const x = u * columns + (row % 2) * .5 + wobble * .03;
       const column = Math.floor(x), fx = x - column;
       const id = hash2(((column % columns) + columns) % columns, row, seed);
       const n = fbm(u * 10, v * 10, [10, 10], 4, seed + 1);
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
-      const edge = Math.min(Math.min(fx, 1 - fx) * (columns / rows) * 2, Math.min(fy, 1 - fy) * 2);
+      const edge = Math.min(Math.min(fx, 1 - fx) * (columns / rows) * 2, Math.min(fy, 1 - fy) * 2) + wobble * .07;
       const brick = smooth(.06, .1, edge);
       const bevel = smooth(.04, .16, edge);
       const value = .82 + .3 * id + .12 * (n - .5);
-      const brickColor = tone.map(c => c * value * (.9 + .15 * grain));
+      const grit = mineral(u + id, v, seed + 3);
+      const brickColor = tone.map(c => c * value * (.9 + .15 * grain) * grit.shade);
       const mortarColor = [.74, .71, .66].map((c, i) => c * mortar[i] * (.9 + .15 * grain));
       const c = brickColor.map((x, i) => mix(mortarColor[i], x, brick));
-      const height = bevel * .8 + .05 * grain * brick - .12 * (1 - brick);
+      const height = bevel * .8 + .05 * grain * brick - .12 * (1 - brick) + grit.relief * brick;
       const roughness = mix(.95, .8 + .1 * grain, brick);
       return [...c, height, roughness];
     }, { normalStrength: 2.4 });
@@ -167,11 +167,12 @@ export const wallGenerators = {
       const line = 1 - smooth(.008, .02, Math.abs(fy - cy));
       const along = smooth(.58, .66, tileNoise(u * 3, row + .5, [3, 6], seed + 5));
       const crack = hasCrack ? line * along : 0;
-      const s = shade * (.85 + .25 * fibre) * (1 - .5 * crack);
+      const figure = timber(u, t, seed + row * 11);
+      const s = shade * (.9 + .18 * fibre) * (1 - .5 * crack) * figure.shade;
       const logC = base.map(x => x * s);
       const chinkC = chink.map(c => c * (.95 + .05 * fibre));
       const c = logC.map((x, i) => mix(x, chinkC[i], joint));
-      const height = cyl * .7 + .04 * fibre - joint * .3 - crack * .12;
+      const height = cyl * .7 + .04 * fibre - joint * .3 - crack * .12 + figure.relief * (1 - joint);
       const roughness = .72 + .2 * (1 - cyl) + .06 * fibre + .1 * joint;
       return [...c, height, roughness];
     }, { normalStrength: 2.2 });
@@ -187,9 +188,11 @@ export const wallGenerators = {
       const n = fbm(u * 2, v * 12, [2, 12], 4, seed + row);
       const grain = tileNoise(u * 180, v * 6, [180, 6], seed + 1);
       const board = .95 + .05 * ((hash2(row, 3, seed) - .5) * 2);
-      const s = board * (.94 + .06 * n) * (.97 + .03 * grain) * (1 - .4 * groove);
+      // Sous la peinture, le fil du bois se devine.
+      const figure = timber(u, fy, seed + row * 13);
+      const s = board * (.94 + .06 * n) * (.97 + .03 * grain) * (1 - .4 * groove) * (.82 + .18 * figure.shade);
       const c = tone.map(x => x * s);
-      const height = .5 - groove * .5 + .03 * grain;
+      const height = .5 - groove * .5 + .03 * grain + figure.relief * .6;
       const roughness = .66 + .1 * grain + .15 * groove;
       return [...c, height, roughness];
     }, { normalStrength: 2 });
@@ -290,15 +293,16 @@ export const wallGenerators = {
   // grâce à damaskShape. Motif mat sur fond satiné, encre proche du fond : contraste faible.
   damask(size, { tone = [.3, .18, .16], ink = [.43, .26, .22], seed = 47 } = {}) {
     return buildPbr(size, (u, v) => {
-      const cx = (u * 3) % 1 - .5, cy = (v * 3) % 1 - .5;
-      const m = Math.max(damaskShape(Math.abs(cx), Math.abs(cy)), damaskShape(Math.abs(cy), Math.abs(cx)));
+      // Une palmette symétrique par case, une colonne sur deux descendue d'une demi-case.
+      const x = u * 4, column = Math.floor(x), y = v * 3 + (column % 2) * .5;
+      const m = damaskShape(Math.abs(x - column - .5), .5 - (y - Math.floor(y)));
       const n = fbm(u * 6, v * 6, [6, 6], 3, seed);
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 1);
       const s = (.95 + .05 * n) * (.985 + .015 * grain);
       const base = tone.map(c => c * s);
       const c = base.map((x, i) => mix(x, ink[i] * (.95 + .05 * n), m * .9));
       return [...c, m * .04 + .02 * grain, mix(.36 + .04 * grain, .8, m)];
-    }, { normalStrength: .6 });
+    }, { normalStrength: 1 });
   },
 
   // Panneaux de bois peints : quatre panneaux moulurés par tuile (bords biseautés, rainures sombres), peinture satinée.
@@ -369,19 +373,19 @@ export const wallGenerators = {
       const x = u * boards, col = Math.floor(x), fx = x - col;
       const seam = Math.min(fx, 1 - fx);
       const groove = 1 - smooth(0, .035, seam);
+      // Charbonnage en « peau de crocodile » : pavés allongés, séparés par des crevasses, légèrement satinés.
+      const bend = fbm(u * 8, v * 6, [8, 6], 3, seed + 1) - .5;
+      const cell = voronoi(u * boards * 3 + bend * .9, v * 11 + bend * 1.6, [boards * 3, 11], seed + 4);
+      const plate = smooth(.03, .2, cell.edge);
       const n = fbm(u * 6, v * 4, [6, 4], 4, seed + col);
-      const crack = fbm(u * 24, v * 10, [24, 10], 3, seed + 1);
-      // Réseau de fissures : crêtes claires là où le bruit passe près de 0,5.
-      const ridge = 1 - smooth(.0, .035, Math.abs(crack - .5));
-      const grain = tileNoise(u * 120, v * 120, [120, 120], seed + 2);
+      const grain = tileNoise(u * 120, v * 40, [120, 40], seed + 2);
       const char = .8 + .4 * hash2(col, 3, seed);
-      const s = char * (.85 + .3 * n) * (.9 + .1 * grain) * (1 - .4 * groove);
-      const base = tone.map(c => c * s);
-      const c = base.map((x, i) => mix(x, [.55, .5, .44][i] * (.9 + .1 * grain), ridge * .45));
-      const height = .2 * n - groove * .4 - ridge * .25 + .03 * grain;
-      const roughness = .75 + .1 * grain + .1 * ridge - .1 * groove;
+      const s = char * (.85 + .3 * n) * (.82 + .36 * grain) * (.8 + .4 * cell.id) * (1 - .4 * groove);
+      const c = tone.map(value => value * s * mix(.4, 1.12, plate));
+      const height = plate * (.35 + .1 * cell.id) + .12 * n + .06 * grain - groove * .4;
+      const roughness = mix(.95, .5 + .25 * grain, plate);
       return [...c, height, roughness];
-    }, { normalStrength: 1.8 });
+    }, { normalStrength: 2.4 });
   },
 
   // Papier gaufré : motif en relief répété (losanges et pointillés), teinte claire et mate.

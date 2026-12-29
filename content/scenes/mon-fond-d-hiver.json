@@ -1,0 +1,596 @@
+{
+  "format": 1,
+  "id": "mon-fond-d-hiver",
+  "base": "empty",
+  "label": {
+    "fr": "Mon fond d’hiver"
+  },
+  "camera": {
+    "position": [4.3, 2.76, 19.45],
+    "target": [0.2, 1.34, 0.4],
+    "fov": 42
+  },
+  "settings": {
+    "skyMood": "blueHour"
+  },
+  "elements": [
+    {
+      "id": "maison",
+      "type": "customhouse",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "plan": {
+          "version": 1,
+          "name": "Villa moderne",
+          "trim": "#22252a",
+          "base": {
+            "height": 0.15,
+            "finish": "ashlar",
+            "color": "#ffffff"
+          },
+          "snow": 0.8,
+          "lit": true,
+          "glow": 1,
+          "blocks": [
+            {
+              "id": "v1",
+              "x": -1.6,
+              "z": 0,
+              "width": 5.5,
+              "depth": 4,
+              "floors": 2,
+              "height": 3.2,
+              "wall": {
+                "finish": "plaster",
+                "color": "#e9e4d8"
+              },
+              "roof": {
+                "type": "flat",
+                "axis": "x",
+                "pitch": 40,
+                "overhang": 0.3,
+                "finish": "slate",
+                "color": "#ffffff"
+              }
+            },
+            {
+              "id": "v2",
+              "x": 2.95,
+              "z": 0.5,
+              "width": 3.6,
+              "depth": 4.6,
+              "floors": 1,
+              "height": 2.2,
+              "wall": {
+                "finish": "siding",
+                "color": "#4a3a2e"
+              },
+              "roof": {
+                "type": "flat",
+                "axis": "x",
+                "pitch": 40,
+                "overhang": 0.3,
+                "finish": "slate",
+                "color": "#ffffff"
+              }
+            }
+          ],
+          "interior": {
+            "open": true,
+            "wall": "#efe2cc",
+            "floor": "oak",
+            "glass": "#cfe2f2",
+            "tint": 0.1,
+            "light": "#ffc98a",
+            "partitions": 1,
+            "items": [
+              {
+                "id": "i1",
+                "type": "tree",
+                "block": "v1",
+                "floor": 0,
+                "x": 2,
+                "z": 0.26,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "height": 1.6
+                }
+              },
+              {
+                "id": "i2",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": 0.63,
+                "z": -0.79,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "sofa3",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i3",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": 0.63,
+                "z": 0.35,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "coffeetable",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i4",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": -2.05,
+                "z": 0.61,
+                "turn": 90,
+                "scale": 1,
+                "params": {
+                  "item": "armchair",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i5",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": -2.2,
+                "z": -1.45,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "floorlamp",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i6",
+                "type": "present",
+                "block": "v1",
+                "floor": 0,
+                "x": 1.45,
+                "z": 0.79,
+                "turn": 20,
+                "scale": 1,
+                "params": {
+                  "item": "cube",
+                  "size": 0.3
+                }
+              },
+              {
+                "id": "i7",
+                "type": "present",
+                "block": "v1",
+                "floor": 0,
+                "x": 2.2,
+                "z": 0.96,
+                "turn": -15,
+                "scale": 1,
+                "params": {
+                  "item": "flat",
+                  "size": 0.3,
+                  "color": "#2f5d46"
+                }
+              },
+              {
+                "id": "i8",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": -1.25,
+                "z": -0.35,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "diningset",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i9",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": 1.95,
+                "z": -1.5,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "bookshelf",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i10",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 0,
+                "x": -0.37,
+                "z": -1.55,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "clock",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i11",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": -1.75,
+                "z": -0.35,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "bed",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i12",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": -0.9,
+                "z": -1.45,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "nightstand",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i13",
+                "type": "toy",
+                "block": "v1",
+                "floor": 1,
+                "x": 2.05,
+                "z": 0.96,
+                "turn": -30,
+                "scale": 1,
+                "params": {
+                  "item": "teddy",
+                  "size": 0.8
+                }
+              },
+              {
+                "id": "i14",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": 2.15,
+                "z": -0.17,
+                "turn": -90,
+                "scale": 1,
+                "params": {
+                  "item": "chest",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i15",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": 0.5,
+                "z": -1.5,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "dresser",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i16",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": 1.13,
+                "z": 0.18,
+                "turn": -35,
+                "scale": 1,
+                "params": {
+                  "item": "armchair",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i17",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": 1.9,
+                "z": -1.5,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "bookshelf",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i18",
+                "type": "furniture",
+                "block": "v1",
+                "floor": 1,
+                "x": 0,
+                "z": 0.53,
+                "turn": 25,
+                "scale": 1,
+                "params": {
+                  "item": "floorlamp",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i19",
+                "type": "furniture",
+                "block": "v2",
+                "floor": 0,
+                "x": 0,
+                "z": 0.21,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "diningset",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i20",
+                "type": "furniture",
+                "block": "v2",
+                "floor": 0,
+                "x": -1.05,
+                "z": -1.8,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "dresser",
+                  "size": 1
+                }
+              },
+              {
+                "id": "i21",
+                "type": "furniture",
+                "block": "v2",
+                "floor": 0,
+                "x": 1.25,
+                "z": -1.75,
+                "turn": 0,
+                "scale": 1,
+                "params": {
+                  "item": "floorlamp",
+                  "size": 1
+                }
+              }
+            ]
+          },
+          "openings": [
+            {
+              "id": "o1",
+              "kind": "bay",
+              "block": "v1",
+              "face": "front",
+              "x": -0.8,
+              "y": 0,
+              "width": 3,
+              "height": 1.55,
+              "frame": "#1d1f24",
+              "cols": 4,
+              "rows": 1,
+              "lit": true
+            },
+            {
+              "id": "o2",
+              "kind": "bay",
+              "block": "v1",
+              "face": "front",
+              "x": 0,
+              "y": 1.8,
+              "width": 4.6,
+              "height": 1.1,
+              "frame": "#1d1f24",
+              "cols": 5,
+              "rows": 1,
+              "lit": true
+            },
+            {
+              "id": "o3",
+              "kind": "bay",
+              "block": "v2",
+              "face": "front",
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 1.9,
+              "frame": "#1d1f24",
+              "cols": 3,
+              "rows": 1,
+              "lit": true
+            },
+            {
+              "id": "o4",
+              "kind": "door",
+              "block": "v1",
+              "face": "front",
+              "x": 1.9,
+              "y": 0,
+              "width": 1,
+              "height": 2,
+              "frame": "#f2ead8",
+              "color": "#2a2e33",
+              "wreath": true,
+              "garland": false,
+              "open": false
+            },
+            {
+              "id": "o5",
+              "kind": "window",
+              "block": "v1",
+              "face": "left",
+              "x": 0,
+              "y": 1.8,
+              "width": 1.6,
+              "height": 1,
+              "frame": "#1d1f24",
+              "shape": "classic",
+              "decor": "none",
+              "shutters": false,
+              "shutterColor": "#2f5d46",
+              "curtains": false,
+              "sill": true,
+              "lit": true
+            },
+            {
+              "id": "o6",
+              "kind": "window",
+              "block": "v2",
+              "face": "right",
+              "x": 0,
+              "y": 0.7,
+              "width": 1.6,
+              "height": 1,
+              "frame": "#1d1f24",
+              "shape": "classic",
+              "decor": "none",
+              "shutters": false,
+              "shutterColor": "#2f5d46",
+              "curtains": false,
+              "sill": true,
+              "lit": true
+            }
+          ],
+          "garlands": [],
+          "features": [],
+          "decor": {
+            "eaves": true,
+            "gables": false,
+            "frames": false,
+            "icicles": false,
+            "drifts": true,
+            "smoke": true,
+            "colors": "cold"
+          }
+        }
+      },
+      "name": "Villa moderne"
+    },
+    {
+      "id": "sapin-1",
+      "type": "conifer",
+      "position": [-5.95, 0, -2.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.6
+      }
+    },
+    {
+      "id": "sapin-2",
+      "type": "conifer",
+      "position": [-7.15, 0, -0.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 2.7
+      }
+    },
+    {
+      "id": "sapin-3",
+      "type": "conifer",
+      "position": [6.35, 0, -2.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.9
+      }
+    },
+    {
+      "id": "sapin-4",
+      "type": "conifer",
+      "position": [7.75, 0, -0.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 2.5
+      }
+    },
+    {
+      "id": "sapin-5",
+      "type": "conifer",
+      "position": [0.2, 0, -5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.4
+      }
+    },
+    {
+      "id": "bonhomme",
+      "type": "snowman",
+      "position": [5.65, 0, 3.9],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 1.5,
+        "scarf": "red",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 0,
+        "arms": true,
+        "seed": 1
+      }
+    },
+    {
+      "id": "lanterne-1",
+      "type": "lantern",
+      "position": [-0.9, 0, 3.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.38,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      }
+    },
+    {
+      "id": "lanterne-2",
+      "type": "lantern",
+      "position": [1.3, 0, 3.8],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "height": 0.38,
+        "metal": "#24262a",
+        "lit": true,
+        "glow": 1
+      }
+    }
+  ]
+}

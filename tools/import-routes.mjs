@@ -149,6 +149,13 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
     return { elements: tool.contours(found, masks) };
   }
 
+  async function missing(folder, request) {
+    const inventory = await readJson(join(folder, 'inventaire.json'));
+    if (!inventory) throw failure(409, 'Ce calcul ne garde pas de quoi signaler un défaut.');
+    const tool = await import(pathToFileURL(join(projectRoot, 'moteur/io/signalement.mjs')).href);
+    return { elements: tool.manquants(inventory.elements, (Array.isArray(request.ids) ? request.ids : []).filter(item => typeof item === 'string')) };
+  }
+
   async function startFix(id, mode, folder, request) {
     if (active || fixing) throw failure(409, 'Une photo est déjà en cours de calcul. Attendez sa fin ou annulez-la.');
     if (!existsSync(join(folder, 'scene.json'))) throw failure(409, 'Ce calcul ne garde pas de quoi signaler un défaut.');
@@ -196,6 +203,7 @@ export function createImportRoutes({ workDir = join(homedir(), '.winterlight', '
       createReadStream(path).pipe(res);
       return true;
     }
+    if (method === 'POST' && action === 'manquants') { send(res, 200, await missing(folder, await body(req, readBody))); return true; }
     if (method === 'POST' && action === 'zone') { send(res, 200, await zone(folder, await body(req, readBody))); return true; }
     if (action === 'analyser' || action === 'corriger') {
       if (method === 'POST') { await startFix(id, action, folder, await body(req, readBody)); send(res, 202, { id }); return true; }

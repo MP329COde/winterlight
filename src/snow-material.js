@@ -177,7 +177,8 @@ export const snowVertex = `
     // Lumière conservée : flou et traînée étalent la même énergie sur une plus grande surface.
     float spread = (sharp * sharp) / max(diameter * diameter, 1e-3) * diameter / (diameter + streak);
     vAlpha = energy * clamp(mix(1.0, spread, .85), .05, 1.0);
-    vAlpha *= smoothstep(.25, .9, depth) * (1.0 - smoothstep(16.0, 40.0, depth));
+    // Tout près de l'objectif, un flocon n'est plus qu'un voile : il s'efface au lieu de faire un gros disque.
+    vAlpha *= smoothstep(.4, 2.6, depth) * (1.0 - smoothstep(16.0, 40.0, depth));
     // Au loin, un flocon n'est plus qu'un grain ténu, pas une étoile : la lumière d'un sous-pixel
     // se perd aussi dans la diffusion de l'air chargé de neige.
     vAlpha *= mix(1.0, .75, smoothstep(6.0, 22.0, depth));
@@ -256,7 +257,9 @@ export const snowFragment = `
     float bokeh = smoothstep(.25, .8, vBlur);
     float rim = smoothstep(.5, .92, r) * (1.0 - smoothstep(.92, 1.1, r));
     float mottle = .9 + .1 * sin(q.x * .35 + vSeed * 31.0) * sin(q.y * .29 - vSeed * 19.0);
-    coverage *= mix(1.0, (.5 + .14 * rim) * mottle, bokeh);
+    coverage *= mix(1.0, (.5 + .04 * rim) * mottle, bokeh);
+    // Le flou s'éteint en douceur vers son bord : pas de pastille découpée.
+    coverage *= mix(1.0, exp(-2.2 * r * r), bokeh);
     // Traînée : elle s'éteint vers ses deux bouts, au lieu d'une gélule au contour net.
     coverage *= 1.0 - .75 * bokeh * smoothstep(.35, 1.0, length(q) / (radius + .5 * vLength));
     float alpha = coverage * vAlpha * (1.0 - .85 * snowWet);

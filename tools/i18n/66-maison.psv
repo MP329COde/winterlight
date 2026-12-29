@@ -1,0 +1,180 @@
+Créer une maison…|Create a house…|Crear una casa…|Haus erstellen…|Crea una casa…|Criar uma casa…|创建房屋…|家を作る…
+Modifier la maison…|Edit the house…|Modificar la casa…|Haus bearbeiten…|Modifica la casa…|Modificar a casa…|修改房屋…|家を編集…
+Atelier Maison|House workshop|Taller de casas|Hauswerkstatt|Laboratorio casa|Oficina da casa|房屋工坊|ハウス工房
+Atelier Maison : volumes, toit, fenêtres, guirlandes, photos de référence et IA|House workshop: volumes, roof, windows, garlands, reference photos and AI|Taller de casas: volúmenes, tejado, ventanas, guirnaldas, fotos de referencia e IA|Hauswerkstatt: Baukörper, Dach, Fenster, Girlanden, Referenzfotos und KI|Laboratorio casa: volumi, tetto, finestre, ghirlande, foto di riferimento e IA|Oficina da casa: volumes, telhado, janelas, grinaldas, fotos de referência e IA|房屋工坊：体块、屋顶、窗户、花环、参考照片和 AI|ハウス工房：ボリューム、屋根、窓、ガーランド、参考写真、AI
+Modèles|Models|Modelos|Vorlagen|Modelli|Modelos|模型|モデル
+Volumes|Volumes|Volúmenes|Baukörper|Volumi|Volumes|体块|ボリューム
+Photos et IA|Photos and AI|Fotos e IA|Fotos und KI|Foto e IA|Fotos e IA|照片与 AI|写真と AI
+Sélection|Select|Selección|Auswahl|Selezione|Seleção|选择|選択
+Baie|Picture window|Ventanal|Fensterfront|Vetrata|Vidraça|落地窗|大窓
+Garage|Garage|Garaje|Garage|Garage|Garagem|车库|ガレージ
+Balcon|Balcony|Balcón|Balkon|Balcone|Varanda|阳台|バルコニー
+Lucarne|Dormer|Buhardilla|Gaube|Abbaino|Trapeira|老虎窗|ドーマー窓
+Nombre maximal d’ouvertures atteint.|Maximum number of openings reached.|Se alcanzó el máximo de aberturas.|Maximale Anzahl an Öffnungen erreicht.|Numero massimo di aperture raggiunto.|Número máximo de aberturas atingido.|已达到开口数量上限。|開口部の上限に達しました。
+Nombre maximal de détails atteint.|Maximum number of details reached.|Se alcanzó el máximo de detalles.|Maximale Anzahl an Details erreicht.|Numero massimo di dettagli raggiunto.|Número máximo de detalhes atingido.|已达到细节数量上限。|装飾の上限に達しました。
+Photo placée sous la façade : réglez largeur et hauteur, puis posez les fenêtres dessus.|Photo placed under the facade: set width and height, then place the windows on it.|Foto colocada bajo la fachada: ajuste anchura y altura y coloque las ventanas encima.|Foto liegt unter der Fassade: Breite und Höhe einstellen, dann die Fenster darauf setzen.|Foto posta sotto la facciata: regola larghezza e altezza, poi posiziona le finestre.|Foto colocada sob a fachada: ajuste largura e altura e coloque as janelas por cima.|照片已置于立面下方：调整宽度和高度，然后在上面放置窗户。|写真をファサードの下に配置しました。幅と高さを調整して、その上に窓を置いてください。
+Couleur relevée|Colour picked|Color tomado|Farbe übernommen|Colore rilevato|Cor captada|已取色|色を取得しました
+Ma maison|My house|Mi casa|Mein Haus|La mia casa|A minha casa|我的房屋|私の家
+Nom de la maison|House name|Nombre de la casa|Name des Hauses|Nome della casa|Nome da casa|房屋名称|家の名前
+Façade : poser et déplacer les ouvertures|Facade: place and move openings|Fachada: colocar y mover aberturas|Fassade: Öffnungen setzen und verschieben|Facciata: posiziona e sposta le aperture|Fachada: colocar e mover aberturas|立面：放置和移动开口|ファサード：開口部の配置と移動
+Aperçu 3D de la maison|3D preview of the house|Vista 3D de la casa|3D-Vorschau des Hauses|Anteprima 3D della casa|Pré-visualização 3D da casa|房屋 3D 预览|家の 3D プレビュー
+Variante au hasard|Random variant|Variante al azar|Zufallsvariante|Variante casuale|Variante aleatória|随机变体|ランダムな変化
+Change matières et couleurs, garde les formes|Changes materials and colours, keeps the shapes|Cambia materiales y colores, conserva las formas|Ändert Materialien und Farben, behält die Formen|Cambia materiali e colori, mantiene le forme|Muda materiais e cores, mantém as formas|更换材质和颜色，保留造型|素材と色を変え、形はそのまま
+Modèle enregistré : onglet « Modèles ».|Model saved: see the “Models” tab.|Modelo guardado: pestaña «Modelos».|Vorlage gespeichert: Reiter „Vorlagen“.|Modello salvato: scheda «Modelli».|Modelo guardado: separador «Modelos».|模型已保存：见“模型”选项卡。|モデルを保存しました：「モデル」タブ。
+Mettre à jour la maison|Update the house|Actualizar la casa|Haus aktualisieren|Aggiorna la casa|Atualizar a casa|更新房屋|家を更新
+Volume|Volume|Volumen|Baukörper|Volume|Volume|体块|ボリューム
+réglages à droite.|settings on the right.|ajustes a la derecha.|Einstellungen rechts.|impostazioni a destra.|definições à direita.|设置在右侧。|設定は右側にあります。
+Supprimer ce modèle|Delete this model|Eliminar este modelo|Diese Vorlage löschen|Elimina questo modello|Eliminar este modelo|删除此模型|このモデルを削除
+Aucun pour l’instant : « Enregistrer comme modèle » en haut garde la maison en cours.|None yet: “Save as model” at the top keeps the current house.|Ninguno todavía: «Guardar como modelo», arriba, conserva la casa actual.|Noch keine: „Als Vorlage speichern“ oben behält das aktuelle Haus.|Ancora nessuno: «Salva come modello» in alto conserva la casa attuale.|Ainda nenhum: «Guardar como modelo», em cima, mantém a casa atual.|暂无：顶部的“另存为模型”可保存当前房屋。|まだありません。上の「モデルとして保存」で現在の家を保存できます。
+Maisons de départ|Starter houses|Casas de partida|Ausgangshäuser|Case di partenza|Casas de partida|起始房屋|出発点の家
++ Aile à gauche|+ Left wing|+ Ala izquierda|+ Flügel links|+ Ala a sinistra|+ Ala esquerda|+ 左翼|+ 左の棟
++ Aile à droite|+ Right wing|+ Ala derecha|+ Flügel rechts|+ Ala a destra|+ Ala direita|+ 右翼|+ 右の棟
++ Avancée devant|+ Front projection|+ Saliente delantero|+ Vorbau vorne|+ Avancorpo davanti|+ Avanço à frente|+ 前突部分|+ 前の張り出し
++ Annexe derrière|+ Rear annex|+ Anexo trasero|+ Anbau hinten|+ Annesso sul retro|+ Anexo atrás|+ 后侧附屋|+ 後ろの別棟
+Supprimer ce volume|Delete this volume|Eliminar este volumen|Diesen Baukörper löschen|Elimina questo volume|Eliminar este volume|删除此体块|このボリュームを削除
+Dimensions|Dimensions|Dimensiones|Maße|Dimensioni|Dimensões|尺寸|寸法
+Hauteur des murs|Wall height|Altura de los muros|Wandhöhe|Altezza dei muri|Altura das paredes|墙高|壁の高さ
+Décalage gauche/droite|Left/right offset|Desplazamiento izquierda/derecha|Versatz links/rechts|Spostamento sinistra/destra|Desvio esquerda/direita|左右偏移|左右の位置
+Décalage avant/arrière|Front/back offset|Desplazamiento delante/detrás|Versatz vorne/hinten|Spostamento avanti/indietro|Desvio frente/trás|前后偏移|前後の位置
+Forme du toit|Roof shape|Forma del tejado|Dachform|Forma del tetto|Forma do telhado|屋顶形状|屋根の形
+Faîte|Ridge|Cumbrera|First|Colmo|Cumeeira|屋脊|棟の向き
+Le long de la façade|Along the facade|A lo largo de la fachada|Entlang der Fassade|Lungo la facciata|Ao longo da fachada|沿立面|正面と平行
+Pignon devant|Gable to the front|Hastial al frente|Giebel nach vorne|Timpano davanti|Empena à frente|山墙朝前|妻側を正面
+Pente|Pitch|Pendiente|Neigung|Pendenza|Inclinação|坡度|勾配
+Débord|Overhang|Alero|Überstand|Sporto|Beiral|出檐|軒の出
+Appliquer à tous les volumes|Apply to all volumes|Aplicar a todos los volúmenes|Auf alle Baukörper anwenden|Applica a tutti i volumi|Aplicar a todos os volumes|应用到所有体块|すべてのボリュームに適用
+Couleur des murs|Wall colour|Color de los muros|Wandfarbe|Colore dei muri|Cor das paredes|墙面颜色|壁の色
+Teinte du toit|Roof tint|Tono del tejado|Dachton|Tinta del tetto|Tom do telhado|屋顶色调|屋根の色味
+Boiseries|Woodwork|Carpintería|Holzwerk|Legnami|Madeiramentos|木作|木部
+Poutres, rives et balcons|Beams, verges and balconies|Vigas, aleros y balcones|Balken, Ortgänge und Balkone|Travi, bordi e balconi|Vigas, beirados e varandas|梁、檐边和阳台|梁・破風・バルコニー
+Encadrements des fenêtres|Window frames|Marcos de las ventanas|Fensterrahmen|Cornici delle finestre|Molduras das janelas|窗框|窓枠
+Soubassement|Base course|Zócalo|Sockel|Zoccolatura|Soco|勒脚|腰壁
+Au bord du toit|Along the eaves|En el borde del tejado|An der Traufe|Lungo la gronda|No beiral|屋檐|軒先
+Sur les pignons|On the gables|En los hastiales|An den Giebeln|Sui timpani|Nas empenas|山墙|妻壁
+Autour des fenêtres|Around windows|Alrededor de las ventanas|Um die Fenster|Attorno alle finestre|À volta das janelas|窗户周围|窓の周り
+Pour une guirlande à votre idée : outil « Guirlande » au-dessus de la façade, cliquez les accroches, puis Entrée.|For a garland of your own: use the “Garland” tool above the facade, click the hooks, then press Enter.|Para una guirnalda a su gusto: herramienta «Guirnalda» sobre la fachada, haga clic en los enganches y pulse Intro.|Für eine eigene Girlande: Werkzeug „Girlande“ über der Fassade, Aufhängepunkte anklicken, dann Eingabe.|Per una ghirlanda a modo tuo: strumento «Ghirlanda» sopra la facciata, clicca i ganci e premi Invio.|Para uma grinalda à sua maneira: ferramenta «Grinalda» acima da fachada, clique nos pontos de fixação e prima Enter.|自定义花环：使用立面上方的“花环”工具，点击挂点后按回车。|自由なガーランド：ファサード上の「ガーランド」ツールで掛け位置をクリックし、Enter を押します。
+Neige et lumière|Snow and light|Nieve y luz|Schnee und Licht|Neve e luce|Neve e luz|积雪与灯光|雪と光
+Lumière des fenêtres|Window light|Luz de las ventanas|Fensterlicht|Luce delle finestre|Luz das janelas|窗户灯光|窓の明かり
+Fenêtres allumées|Lit windows|Ventanas encendidas|Beleuchtete Fenster|Finestre accese|Janelas acesas|亮灯的窗户|窓を点灯
+Congères au pied des murs|Snowdrifts at the foot of the walls|Ventisqueros al pie de los muros|Schneewehen an den Wänden|Cumuli di neve ai piedi dei muri|Montes de neve junto às paredes|墙脚积雪|壁際の吹きだまり
+Fumée de cheminée|Chimney smoke|Humo de chimenea|Schornsteinrauch|Fumo del camino|Fumo da chaminé|烟囱冒烟|煙突の煙
+Vert|Green|Verde|Grün|Verde|Verde|绿色|緑
+Bleu|Blue|Azul|Blau|Blu|Azul|蓝色|青
+À volets|With shutters|Con contraventanas|Mit Läden|Con persiane|Com portadas|带百叶|鎧戸付き
+Petits carreaux|Small panes|Cuarterones|Sprossenfenster|Riquadri piccoli|Vidros pequenos|小格窗|格子窓
+Cintrée à couronne|Arched with wreath|De arco con corona|Rundbogen mit Kranz|Ad arco con corona|Em arco com coroa|拱形带花环|アーチ型とリース
+Vitrail en ogive|Pointed stained glass|Vidriera ojival|Spitzbogen-Buntglas|Vetrata a ogiva|Vitral em ogiva|尖拱彩窗|尖頭アーチのステンドグラス
+Allège (bas)|Sill height (bottom)|Antepecho (abajo)|Brüstung (unten)|Davanzale (basso)|Parapeito (base)|窗台高度|下端の高さ
+Carreaux en largeur|Panes across|Cuarterones a lo ancho|Scheiben in der Breite|Riquadri in larghezza|Vidros na largura|横向分格|横の枚数
+Carreaux en hauteur|Panes high|Cuarterones a lo alto|Scheiben in der Höhe|Riquadri in altezza|Vidros na altura|纵向分格|縦の枚数
+Habillage|Dressing|Adornos|Ausstattung|Allestimento|Acabamento|装饰|装い
+Volets|Shutters|Contraventanas|Fensterläden|Persiane|Portadas|百叶窗|鎧戸
+Couleur des volets|Shutter colour|Color de las contraventanas|Farbe der Läden|Colore delle persiane|Cor das portadas|百叶颜色|鎧戸の色
+Rideaux|Curtains|Cortinas|Vorhänge|Tende|Cortinas|窗帘|カーテン
+Rebord|Ledge|Alféizar|Fensterbank|Davanzale|Peitoril|窗台|窓台
+Allumée|Lit|Encendida|Beleuchtet|Accesa|Acesa|亮灯|点灯
+Autre couleur|Other colour|Otro color|Andere Farbe|Altro colore|Outra cor|其他颜色|別の色
+Appliquer à tous les semblables|Apply to all similar ones|Aplicar a todos los similares|Auf alle gleichartigen anwenden|Applica a tutti i simili|Aplicar a todos os semelhantes|应用到所有同类|同じ種類すべてに適用
+Glissez un point pour le déplacer, ou la guirlande entière.|Drag a point to move it, or the whole garland.|Arrastre un punto para moverlo, o la guirnalda entera.|Einen Punkt ziehen, um ihn zu verschieben, oder die ganze Girlande.|Trascina un punto per spostarlo, o l’intera ghirlanda.|Arraste um ponto para o mover, ou a grinalda inteira.|拖动某个点或整条花环即可移动。|点またはガーランド全体をドラッグして移動します。
+Gauche/droite|Left/right|Izquierda/derecha|Links/rechts|Sinistra/destra|Esquerda/direita|左右|左右
+Avant/arrière|Front/back|Delante/detrás|Vorne/hinten|Avanti/indietro|Frente/trás|前后|前後
+Hauteur du plancher|Floor height|Altura del piso|Bodenhöhe|Altezza del piano|Altura do piso|地板高度|床の高さ
+Avancée|Projection|Saliente|Ausladung|Sporgenza|Avanço|外伸|張り出し
+Fenêtre à poser|Window to place|Ventana a colocar|Zu setzendes Fenster|Finestra da posare|Janela a colocar|待放置的窗户|配置する窓
+Façade|Facade|Fachada|Fassade|Facciata|Fachada|立面|ファサード
+Remplir d’un coup, avec la fenêtre choisie ci-dessus :|Fill in one go with the window chosen above:|Rellenar de una vez con la ventana elegida arriba:|Auf einmal mit dem oben gewählten Fenster füllen:|Riempi in un colpo con la finestra scelta sopra:|Preencher de uma vez com a janela escolhida acima:|用上面选定的窗户一次填满：|上で選んだ窓で一括配置：
+Recopier les ouvertures sur :|Copy openings to:|Copiar las aberturas en:|Öffnungen kopieren auf:|Copia le aperture su:|Copiar as aberturas para:|将开口复制到：|開口部のコピー先：
+Vider la façade|Clear the facade|Vaciar la fachada|Fassade leeren|Svuota la facciata|Esvaziar a fachada|清空立面|ファサードを空にする
+Au clavier|Keyboard|Teclado|Tastatur|Da tastiera|Teclado|键盘操作|キーボード操作
+Flèches : déplacer (Maj : plus vite). Suppr : supprimer. Ctrl+D : dupliquer. Ctrl+Z : annuler. Alt : sans aimantation.|Arrows: move (Shift: faster). Delete: remove. Ctrl+D: duplicate. Ctrl+Z: undo. Alt: no snapping.|Flechas: mover (Mayús: más rápido). Supr: eliminar. Ctrl+D: duplicar. Ctrl+Z: deshacer. Alt: sin imán.|Pfeile: verschieben (Umschalt: schneller). Entf: löschen. Strg+D: duplizieren. Strg+Z: rückgängig. Alt: ohne Einrasten.|Frecce: sposta (Maiusc: più veloce). Canc: elimina. Ctrl+D: duplica. Ctrl+Z: annulla. Alt: senza aggancio.|Setas: mover (Shift: mais depressa). Delete: eliminar. Ctrl+D: duplicar. Ctrl+Z: anular. Alt: sem íman.|方向键：移动（Shift 更快）。Delete：删除。Ctrl+D：复制。Ctrl+Z：撤销。Alt：关闭吸附。|矢印：移動（Shift で高速）。Delete：削除。Ctrl+D：複製。Ctrl+Z：元に戻す。Alt：スナップなし。
+Toit|Roof|Tejado|Dach|Tetto|Telhado|屋顶|屋根
+Encadrements|Frames|Marcos|Rahmen|Cornici|Molduras|窗框|枠
+Analyse annulée.|Analysis cancelled.|Análisis cancelado.|Analyse abgebrochen.|Analisi annullata.|Análise cancelada.|分析已取消。|解析を中止しました。
+Ex. : chalet à deux étages, murs en bois, toit d’ardoise, volets verts, guirlandes autour des fenêtres, balcon.|E.g.: two-storey chalet, wooden walls, slate roof, green shutters, garlands around the windows, balcony.|Ej.: chalet de dos plantas, muros de madera, tejado de pizarra, contraventanas verdes, guirnaldas en las ventanas, balcón.|Z. B.: zweistöckiges Chalet, Holzwände, Schieferdach, grüne Läden, Girlanden um die Fenster, Balkon.|Es.: chalet a due piani, muri in legno, tetto in ardesia, persiane verdi, ghirlande attorno alle finestre, balcone.|Ex.: chalé de dois andares, paredes de madeira, telhado de ardósia, portadas verdes, grinaldas nas janelas, varanda.|例如：两层木屋，木墙，石板屋顶，绿色百叶窗，窗户花环，阳台。|例：2階建てのシャレー、木の壁、スレート屋根、緑の鎧戸、窓のガーランド、バルコニー。
+Relevé appliqué|Survey applied|Medición aplicada|Aufmaß übernommen|Rilievo applicato|Levantamento aplicado|测绘结果已应用|実測結果を適用しました
+Retouchez-le sur la façade ; Ctrl+Z revient en arrière.|Touch it up on the facade; Ctrl+Z goes back.|Retóquelo en la fachada; Ctrl+Z vuelve atrás.|Auf der Fassade nachbessern; Strg+Z geht zurück.|Ritoccalo sulla facciata; Ctrl+Z torna indietro.|Retoque na fachada; Ctrl+Z volta atrás.|可在立面上修改；Ctrl+Z 撤销。|ファサード上で修正できます。Ctrl+Z で戻ります。
+L’IA compose la maison… Cela peut prendre quelques minutes.|The AI is composing the house… This may take a few minutes.|La IA está componiendo la casa… Puede tardar unos minutos.|Die KI entwirft das Haus … Das kann einige Minuten dauern.|L’IA sta componendo la casa… Può richiedere qualche minuto.|A IA está a compor a casa… Pode demorar alguns minutos.|AI 正在设计房屋……可能需要几分钟。|AI が家を構成中です…数分かかることがあります。
+Proposition de|Proposal by|Propuesta de|Vorschlag von|Proposta di|Proposta de|提案来自|提案元
+Ctrl+Z revient à la version précédente.|Ctrl+Z returns to the previous version.|Ctrl+Z vuelve a la versión anterior.|Strg+Z stellt die vorige Version wieder her.|Ctrl+Z torna alla versione precedente.|Ctrl+Z volta à versão anterior.|Ctrl+Z 返回上一版本。|Ctrl+Z で前の状態に戻ります。
+Photos de référence|Reference photos|Fotos de referencia|Referenzfotos|Foto di riferimento|Fotos de referência|参考照片|参考写真
+Façade voulue, fenêtres, guirlandes… La photo choisie sert de calque et l’IA les regarde toutes.|The facade you want, windows, garlands… The selected photo serves as an underlay and the AI looks at all of them.|Fachada deseada, ventanas, guirnaldas… La foto elegida sirve de calco y la IA las mira todas.|Gewünschte Fassade, Fenster, Girlanden … Das gewählte Foto dient als Unterlage, die KI sieht sich alle an.|Facciata desiderata, finestre, ghirlande… La foto scelta fa da ricalco e l’IA le guarda tutte.|Fachada pretendida, janelas, grinaldas… A foto escolhida serve de decalque e a IA vê todas.|想要的立面、窗户、花环……所选照片用作底图，AI 会查看全部照片。|希望のファサード、窓、ガーランドなど。選んだ写真は下絵になり、AI はすべての写真を参照します。
+Ajouter des photos…|Add photos…|Añadir fotos…|Fotos hinzufügen …|Aggiungi foto…|Adicionar fotos…|添加照片…|写真を追加…
+Redresser la façade|Straighten the facade|Enderezar la fachada|Fassade entzerren|Raddrizza la facciata|Endireitar a fachada|校正立面|ファサードを正面化
+Cliquez les quatre coins du mur : la photo passe sous la façade à dessiner.|Click the four corners of the wall: the photo goes under the facade you draw.|Haga clic en las cuatro esquinas del muro: la foto pasa bajo la fachada a dibujar.|Die vier Ecken der Wand anklicken: Das Foto kommt unter die zu zeichnende Fassade.|Clicca i quattro angoli del muro: la foto passa sotto la facciata da disegnare.|Clique nos quatro cantos da parede: a foto passa para baixo da fachada a desenhar.|点击墙面的四个角：照片将置于待绘立面下方。|壁の四隅をクリックすると、写真が描画するファサードの下に入ります。
+Relever une couleur|Pick a colour|Tomar un color|Farbe aufnehmen|Rileva un colore|Captar uma cor|吸取颜色|色を取得
+Visibilité du calque|Underlay opacity|Visibilidad del calco|Sichtbarkeit der Unterlage|Visibilità del ricalco|Visibilidade do decalque|底图透明度|下絵の表示濃度
+Appliquer sans IA|Apply without AI|Aplicar sin IA|Ohne KI anwenden|Applica senza IA|Aplicar sem IA|不用 AI 应用|AI なしで適用
+Rien de reconnu : citez un type de maison, des matières, des couleurs ou des détails.|Nothing recognised: name a house type, materials, colours or details.|No se reconoció nada: indique un tipo de casa, materiales, colores o detalles.|Nichts erkannt: Haustyp, Materialien, Farben oder Details nennen.|Nulla di riconosciuto: indica un tipo di casa, materiali, colori o dettagli.|Nada reconhecido: indique um tipo de casa, materiais, cores ou detalhes.|未识别到内容：请说明房屋类型、材料、颜色或细节。|認識できませんでした。家の種類、素材、色、装飾を書いてください。
+Reconnu|Recognised|Reconocido|Erkannt|Riconosciuto|Reconhecido|已识别|認識内容
+Proposer avec mon IA|Suggest with my AI|Proponer con mi IA|Mit meiner KI vorschlagen|Proponi con la mia IA|Propor com a minha IA|用我的 AI 生成|自分の AI で提案
+L’IA est celle réglée dans l’Assistant (locale ou en ligne). Une IA extérieure peut aussi composer la maison par le serveur MCP (outil design_house).|The AI is the one set in the Assistant (local or online). An external AI can also compose the house through the MCP server (design_house tool).|La IA es la configurada en el Asistente (local o en línea). Una IA externa también puede componer la casa mediante el servidor MCP (herramienta design_house).|Verwendet wird die im Assistenten eingestellte KI (lokal oder online). Eine externe KI kann das Haus auch über den MCP-Server entwerfen (Werkzeug design_house).|L’IA è quella impostata nell’Assistente (locale o online). Anche un’IA esterna può comporre la casa tramite il server MCP (strumento design_house).|A IA é a definida no Assistente (local ou online). Uma IA externa também pode compor a casa através do servidor MCP (ferramenta design_house).|使用的是助手中设置的 AI（本地或在线）。外部 AI 也可通过 MCP 服务器（design_house 工具）设计房屋。|使用する AI はアシスタントで設定したもの（ローカルまたはオンライン）です。外部の AI も MCP サーバー（design_house ツール）経由で家を構成できます。
+Moteur de reconstruction|Reconstruction engine|Motor de reconstrucción|Rekonstruktions-Engine|Motore di ricostruzione|Motor de reconstrução|重建引擎|復元エンジン
+Le moteur mesure la photo choisie et relève murs, fenêtres et toit. Comptez plusieurs minutes ; la machine chauffe.|The engine measures the selected photo and picks up walls, windows and roof. Allow several minutes; the machine heats up.|El motor mide la foto elegida y detecta muros, ventanas y tejado. Cuente varios minutos; el equipo se calienta.|Die Engine vermisst das gewählte Foto und erfasst Wände, Fenster und Dach. Das dauert mehrere Minuten; der Rechner wird warm.|Il motore misura la foto scelta e rileva muri, finestre e tetto. Servono alcuni minuti; il computer si scalda.|O motor mede a foto escolhida e deteta paredes, janelas e telhado. Conte vários minutos; a máquina aquece.|引擎测量所选照片并识别墙、窗和屋顶。需要几分钟，电脑会发热。|エンジンが選んだ写真を計測し、壁・窓・屋根を読み取ります。数分かかり、本体が熱くなります。
+Analyser sans IA|Analyse without AI|Analizar sin IA|Ohne KI analysieren|Analizza senza IA|Analisar sem IA|不用 AI 分析|AI なしで解析
+Analyser avec IA|Analyse with AI|Analizar con IA|Mit KI analysieren|Analizza con IA|Analisar com IA|用 AI 分析|AI で解析
+Cliquez le coin du mur|Click the wall corner|Haga clic en la esquina del muro|Wandecke anklicken|Clicca l’angolo del muro|Clique no canto da parede|点击墙角|壁の角をクリック
+Échap pour sortir|Esc to exit|Esc para salir|Esc zum Beenden|Esc per uscire|Esc para sair|按 Esc 退出|Esc で終了
+Cliquez la couleur à relever (Échap pour sortir)|Click the colour to pick (Esc to exit)|Haga clic en el color a tomar (Esc para salir)|Zu übernehmende Farbe anklicken (Esc zum Beenden)|Clicca il colore da rilevare (Esc per uscire)|Clique na cor a captar (Esc para sair)|点击要吸取的颜色（Esc 退出）|取得する色をクリック（Esc で終了）
+Image illisible.|Unreadable image.|Imagen ilegible.|Bild nicht lesbar.|Immagine illeggibile.|Imagem ilegível.|无法读取图片。|画像を読み込めません。
+Chercher un fond…|Search backgrounds…|Buscar un fondo…|Hintergrund suchen …|Cerca uno sfondo…|Procurar um fundo…|搜索背景…|背景を検索…
+Reprendre aussi les éléments ajoutés|Also copy the added elements|Copiar también los elementos añadidos|Hinzugefügte Elemente mitnehmen|Copia anche gli elementi aggiunti|Copiar também os elementos adicionados|同时保留已添加的元素|追加した要素も引き継ぐ
+Voir les fonds en ligne|Show online backgrounds|Ver los fondos en línea|Online-Hintergründe anzeigen|Mostra gli sfondi online|Ver os fundos online|查看在线背景|オンラインの背景を表示
+Aucun fond publié dans la bibliothèque.|No background published in the library.|No hay fondos publicados en la biblioteca.|Keine Hintergründe in der Bibliothek veröffentlicht.|Nessuno sfondo pubblicato nella libreria.|Nenhum fundo publicado na biblioteca.|库中没有已发布的背景。|ライブラリに公開された背景はありません。
+Ambiances de base|Base moods|Ambientes básicos|Grundstimmungen|Atmosfere di base|Ambientes base|基础场景|基本の雰囲気
+Fonds existants sur cet ordinateur|Backgrounds on this computer|Fondos en este equipo|Hintergründe auf diesem Computer|Sfondi su questo computer|Fundos neste computador|本机现有背景|このパソコンの背景
+Fonds en ligne|Online backgrounds|Fondos en línea|Online-Hintergründe|Sfondi online|Fundos online|在线背景|オンラインの背景
+Fond introuvable après installation.|Background not found after installation.|Fondo no encontrado tras la instalación.|Hintergrund nach der Installation nicht gefunden.|Sfondo non trovato dopo l’installazione.|Fundo não encontrado após a instalação.|安装后找不到背景。|インストール後に背景が見つかりません。
+Avant|Front|Delante|Vorne|Davanti|Frente|正面|正面
+Arrière|Back|Detrás|Hinten|Retro|Trás|背面|背面
+Deux pans|Gable|A dos aguas|Satteldach|A due falde|Duas águas|双坡|切妻
+Quatre pans|Hip|A cuatro aguas|Walmdach|A quattro falde|Quatro águas|四坡|寄棟
+Brisé (grange)|Gambrel (barn)|Quebrado (granero)|Mansarddach (Scheune)|A mansarda (fienile)|Mansarda (celeiro)|复折（谷仓）|腰折れ（納屋）
+Appentis|Lean-to|Cobertizo|Pultdach|Monofalda|Uma água|单坡|片流れ
+Toit plat|Flat roof|Tejado plano|Flachdach|Tetto piano|Telhado plano|平屋顶|陸屋根
+Enduit|Render|Enfoscado|Putz|Intonaco|Reboco|抹灰|モルタル
+Plâtre lisse|Smooth plaster|Yeso liso|Glattputz|Gesso liscio|Estuque liso|光面石膏|滑らかな漆喰
+Bardage à clins|Lap siding|Revestimiento solapado|Stülpschalung|Doghe sovrapposte|Revestimento sobreposto|搭接墙板|下見板張り
+Planches|Planks|Tablas|Bretter|Assi|Tábuas|木板|板張り
+Rondins|Logs|Troncos|Rundholz|Tronchi|Troncos|原木|丸太
+Brique|Brick|Ladrillo|Ziegel|Mattoni|Tijolo|砖|レンガ
+Pierre|Stone|Piedra|Stein|Pietra|Pedra|石材|石
+Pierre de taille|Dressed stone|Sillería|Quaderstein|Pietra da taglio|Cantaria|方石|切石
+Colombages|Half-timbering|Entramado de madera|Fachwerk|Graticcio|Enxaimel|木骨架|木骨造り
+Bois brut|Raw wood|Madera en bruto|Rohholz|Legno grezzo|Madeira em bruto|原木色|無垢材
+Ardoise|Slate|Pizarra|Schiefer|Ardesia|Ardósia|石板瓦|スレート
+Tuiles|Tiles|Tejas|Dachziegel|Tegole|Telhas|瓦|瓦
+Bardeaux de bois|Wooden shingles|Tejas de madera|Holzschindeln|Scandole di legno|Telhas de madeira|木瓦|木の板葺き
+Chaume|Thatch|Paja|Reet|Paglia|Colmo de palha|茅草|茅葺き
+Métal peint|Painted metal|Metal pintado|Lackiertes Metall|Metallo verniciato|Metal pintado|彩钢|塗装金属
+Baie vitrée|Picture window|Ventanal|Fensterfront|Vetrata|Vidraça|落地窗|大きなガラス窓
+Porte de garage|Garage door|Puerta de garaje|Garagentor|Porta del garage|Portão de garagem|车库门|ガレージ扉
+Classique|Classic|Clásico|Klassisch|Classico|Clássico|经典|クラシック
+Plein cintre|Round arch|Medio punto|Rundbogen|A tutto sesto|Arco pleno|半圆拱|半円アーチ
+Ogive|Pointed arch|Ojiva|Spitzbogen|Ogiva|Ogiva|尖拱|尖頭アーチ
+Petite maison de plain-pied, volets et cheminée.|Small single-storey house, shutters and chimney.|Casita de una planta, con contraventanas y chimenea.|Kleines ebenerdiges Haus mit Läden und Schornstein.|Casetta a un piano con persiane e camino.|Pequena casa térrea, com portadas e chaminé.|带百叶窗和烟囱的小平房。|鎧戸と煙突のある小さな平屋。
+Grand toit débordant, balcon de bois et soubassement de pierre.|Wide overhanging roof, wooden balcony and stone base.|Gran tejado en voladizo, balcón de madera y zócalo de piedra.|Weit überstehendes Dach, Holzbalkon und Steinsockel.|Grande tetto sporgente, balcone in legno e zoccolo in pietra.|Grande telhado saliente, varanda de madeira e soco de pedra.|宽大出檐、木阳台和石勒脚。|深い軒、木のバルコニー、石の腰壁。
+Maison alsacienne|Alsatian house|Casa alsaciana|Elsässer Haus|Casa alsaziana|Casa alsaciana|阿尔萨斯民居|アルザスの家
+Colombages, toit pentu de tuiles et fenêtres à petits carreaux.|Half-timbering, steep tiled roof and small-paned windows.|Entramado, tejado de tejas inclinado y ventanas de cuarterones.|Fachwerk, steiles Ziegeldach und Sprossenfenster.|Graticcio, tetto ripido di tegole e finestre a riquadri.|Enxaimel, telhado de telha inclinado e janelas de vidros pequenos.|木骨架、陡瓦顶和小格窗。|木骨造り、急勾配の瓦屋根、格子窓。
+Longue maison basse en pierre, lucarnes au toit.|Long low stone house with dormers.|Casa larga y baja de piedra, con buhardillas.|Langes niedriges Steinhaus mit Gauben.|Lunga casa bassa in pietra con abbaini.|Casa comprida e baixa de pedra, com trapeiras.|带老虎窗的低矮长石屋。|ドーマー窓のある細長い石造りの家。
+Manoir de brique|Brick manor|Casona de ladrillo|Backstein-Herrenhaus|Maniero di mattoni|Solar de tijolo|砖砌庄园|レンガの館
+Façade symétrique, toit à quatre pans et auvent d’entrée.|Symmetrical front, hip roof and entrance canopy.|Fachada simétrica, tejado a cuatro aguas y marquesina.|Symmetrische Fassade, Walmdach und Vordach.|Facciata simmetrica, tetto a quattro falde e pensilina.|Fachada simétrica, telhado de quatro águas e alpendre.|对称立面、四坡顶和门廊雨棚。|左右対称の正面、寄棟屋根、玄関ひさし。
+Refuge de rondins sous une épaisse neige.|Log refuge under deep snow.|Refugio de troncos bajo una nieve espesa.|Blockhütte unter dickem Schnee.|Rifugio di tronchi sotto una spessa neve.|Refúgio de troncos sob neve espessa.|厚雪覆盖的原木小屋。|深い雪をかぶった丸太小屋。
+Maison nordique|Nordic house|Casa nórdica|Nordisches Haus|Casa nordica|Casa nórdica|北欧房屋|北欧の家
+Bardage rouge, encadrements blancs.|Red siding, white frames.|Revestimiento rojo, marcos blancos.|Rote Schalung, weiße Rahmen.|Rivestimento rosso, cornici bianche.|Revestimento vermelho, molduras brancas.|红色墙板，白色窗框。|赤い下見板と白い窓枠。
+Villa moderne|Modern villa|Villa moderna|Moderne Villa|Villa moderna|Moradia moderna|现代别墅|モダンな邸宅
+Deux volumes à toit plat et grandes baies vitrées.|Two flat-roofed volumes with large picture windows.|Dos volúmenes de techo plano y grandes ventanales.|Zwei Flachdach-Baukörper mit großen Fensterfronten.|Due volumi a tetto piano e grandi vetrate.|Dois volumes de telhado plano e grandes vidraças.|两个平顶体块和大落地窗。|陸屋根の二棟と大きなガラス窓。
+Chalet en A|A-frame chalet|Chalet en A|A-Frame-Hütte|Chalet ad A|Chalé em A|A 形木屋|A 型シャレー
+Deux grands pans jusqu’au sol et pignon vitré.|Two large slopes down to the ground and a glazed gable.|Dos grandes faldones hasta el suelo y hastial acristalado.|Zwei große Dachflächen bis zum Boden und verglaster Giebel.|Due grandi falde fino a terra e timpano vetrato.|Duas grandes águas até ao chão e empena envidraçada.|两面坡直达地面，玻璃山墙。|地面まで届く大屋根とガラスの妻壁。
+Grange et appentis|Barn and lean-to|Granero y cobertizo|Scheune mit Anbau|Fienile e tettoia|Celeiro e anexo|谷仓与偏屋|納屋と下屋
+Toit brisé, grandes portes et remise accolée.|Gambrel roof, large doors and attached shed.|Tejado quebrado, grandes puertas y cobertizo adosado.|Mansarddach, große Tore und angebauter Schuppen.|Tetto a mansarda, grandi porte e rimessa addossata.|Telhado mansarda, grandes portas e arrecadação adossada.|复折屋顶、大门和附属棚屋。|腰折れ屋根、大扉、併設の物置。
+Ferme en L|L-shaped farmhouse|Granja en L|L-förmiger Bauernhof|Cascina a L|Quinta em L|L 形农舍|L 字の農家
+Corps de logis à étage et aile basse avec garage.|Two-storey main building and low wing with garage.|Vivienda de dos plantas y ala baja con garaje.|Zweistöckiges Wohnhaus und niedriger Flügel mit Garage.|Corpo principale a due piani e ala bassa con garage.|Corpo principal de dois pisos e ala baixa com garagem.|两层主楼和带车库的矮翼。|2階建ての母屋とガレージ付きの低い棟。
+Nef de pierre, clocher et vitraux en ogive.|Stone nave, bell tower and pointed stained glass.|Nave de piedra, campanario y vidrieras ojivales.|Steinschiff, Glockenturm und Spitzbogenfenster.|Navata in pietra, campanile e vetrate a ogiva.|Nave de pedra, campanário e vitrais em ogiva.|石砌中殿、钟楼和尖拱彩窗。|石の身廊、鐘楼、尖頭アーチのステンドグラス。
+Mini-maison|Tiny house|Minicasa|Tiny House|Mini casa|Minicasa|迷你屋|タイニーハウス
+Petit volume à toit en appentis.|Small volume with a lean-to roof.|Volumen pequeño con tejado a un agua.|Kleiner Baukörper mit Pultdach.|Piccolo volume con tetto a una falda.|Pequeno volume com telhado de uma água.|单坡顶小体块。|片流れ屋根の小さな棟。
+Grandes vitrines en bas, logement à l’étage.|Large shop windows below, flat above.|Grandes escaparates abajo, vivienda arriba.|Große Schaufenster unten, Wohnung oben.|Grandi vetrine sotto, alloggio sopra.|Grandes montras em baixo, habitação por cima.|底层大橱窗，楼上住宅。|1階は大きなショーウィンドウ、2階は住居。
+Partir de zéro|Start from scratch|Empezar de cero|Bei null anfangen|Parti da zero|Começar do zero|从零开始|ゼロから作る
+Un seul volume sans ouverture : tout est à composer.|A single volume with no openings: everything is yours to build.|Un solo volumen sin aberturas: todo está por componer.|Ein Baukörper ohne Öffnungen: alles selbst gestalten.|Un solo volume senza aperture: tutto da comporre.|Um só volume sem aberturas: tudo por compor.|一个无开口的体块：全部由你设计。|開口部のないボリューム一つ。すべて自分で構成します。
+Maison sur mesure|Custom house|Casa a medida|Haus nach Maß|Casa su misura|Casa à medida|定制房屋|オーダーメイドの家
+Compose la maison|Composing the house|Compone la casa|Entwirft das Haus|Compone la casa|Compõe a casa|正在设计房屋|家を構成
+Maison composée dans l’atelier : volumes, toits, fenêtres, portes, guirlandes et neige.|House composed in the workshop: volumes, roofs, windows, doors, garlands and snow.|Casa creada en el taller: volúmenes, tejados, ventanas, puertas, guirnaldas y nieve.|In der Werkstatt entworfenes Haus: Baukörper, Dächer, Fenster, Türen, Girlanden und Schnee.|Casa composta nel laboratorio: volumi, tetti, finestre, porte, ghirlande e neve.|Casa composta na oficina: volumes, telhados, janelas, portas, grinaldas e neve.|在工坊中设计的房屋：体块、屋顶、窗、门、花环和积雪。|工房で作った家：ボリューム、屋根、窓、ドア、ガーランド、雪。

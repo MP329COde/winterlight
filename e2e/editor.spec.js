@@ -76,6 +76,7 @@ test('un modèle glTF importé est copié dans content/models et ajouté à la s
   await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
   await page.locator('#ed-library input[type=file]').setInputFiles({ name: 'Lanterne.glb', mimeType: 'model/gltf-binary', buffer: makeCubeGlb() });
   await expect(page.locator('#ed-status')).toContainText(/importé|imported/);
+  await page.locator('[data-rail=objects]').click();
   await expect(page.locator('#ed-hierarchy [data-element=lanterne]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => {
     let meshes = 0;

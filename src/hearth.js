@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 import { photoMaterial, PBR } from './pbr-assets.js';
+import { buildHearthStones } from './hearth-stones.js';
+import { createHearthHood } from './hearth-hood.js';
 
 const masonrySets = new WeakMap();
 function masonry(textures) {
   if (!masonrySets.has(textures)) {
-    // Moellons de granit : générateur « masonry » de textures.js (cache commun, worker possible).
-    const set = textures.pbr('masonry');
+    // Face de pierre sans joint : les joints sont de vrais creux entre les moellons (hearth-stones.js).
+    const set = textures.pbr('masonry', { block: true });
     if (textures.quality !== 'low') Object.assign(set, surfaceDetail(surfaceProfiles.stone));
     masonrySets.set(textures, set);
   }
@@ -36,10 +38,8 @@ const photoFinishes = {
 
 export function createHearthFacing(parent, textures) {
   const finish = new THREE.MeshStandardMaterial();
-  // Enduit à la chaux répété à l'échelle réelle (environ 0,8 m par motif). Pas de couleurs de sommets :
-  // elles noircissaient le jardin d'hiver (photo-2).
-  const hoodMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('plaster', {}, [5, 4]), roughness: 1 });
-  hoodMaterial.normalScale?.set(2.4, 2.4); // traces de taloche lisibles à la lumière rasante des bougies
+  // Hotte enduite (hearth-hood.js) : sa teinte suit la finition.
+  const hood = createHearthHood(textures), hoodMaterial = hood.material;
   const pieces = [];
   function part(geometry, x, y, z, region) {
     const mesh = new THREE.Mesh(geometry, finish);
@@ -99,8 +99,9 @@ export function createHearthFacing(parent, textures) {
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
     geometry.setIndex(index);
-    const soot = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-      vertexColors: true, transparent: true, roughness: 1, side: THREE.DoubleSide, depthWrite: false,
+    // Diffusion pure : un matériau standard gardait un reflet pâle au ras du bord de l'arc.
+    const soot = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
+      vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     }));
     soot.name = 'hearth-arch-soot';
@@ -204,14 +205,37 @@ export function createHearthFacing(parent, textures) {
   parent.add(mantel); styled.stove.push(mantel);
   for (const x of [-1.2, 1.2]) stovePart(new RoundedBoxGeometry(.1, .3, .35, 1, .02), x, 3.25, -3.3);
   stovePart(new THREE.BoxGeometry(2.6, 2.7, .04), 0, 1.5, -3.5);
-  const hoodGeometry = new THREE.CylinderGeometry(1.48, 2.06, 3.7, 4, 12);
-  hoodGeometry.rotateY(Math.PI / 4);
-  const hood = new THREE.Mesh(hoodGeometry, hoodMaterial);
-  hood.scale.z = .33;
-  hood.position.set(0, 5.55, -3.44);
-  hood.name = 'hearth-hood';
-  hood.castShadow = hood.receiveShadow = true;
   parent.add(hood);
+  // Moellons en relief : une seule pièce par appareil, construite au premier affichage. Elle remplace les
+  // jambages et le linteau plats ; sa matière suit la teinte et la rugosité de la finition.
+  const reliefs = { granite: { palette: 'granite', lintel: 'arch' }, chalet: { palette: 'chalet', lintel: 'beam' } };
+  const stones = Object.fromEntries(Object.keys(reliefs).map(id => {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true }));
+    mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+    mesh.name = 'hearth-facing'; mesh.visible = false;
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.onBeforeRender = () => follow(mesh);
+    parent.add(mesh);
+    return [id, mesh];
+  }));
+  // Certaines passes (occlusion, masques) appellent ce crochet sans matière ordinaire.
+  const follow = ({ material }) => {
+    if (!material?.isMeshStandardMaterial) return;
+    material.color.copy(finish.color); material.roughness = finish.roughness;
+  };
+  const raise = id => {
+    const mesh = stones[id];
+    if (!mesh || mesh.userData.built) return;
+    mesh.userData.built = true;
+    mesh.geometry.dispose();
+    mesh.geometry = buildHearthStones({ ...reliefs[id], quality: textures.quality });
+    const { map, normalMap, roughnessMap, onBeforeCompile, customProgramCacheKey } = masonry(textures);
+    Object.assign(mesh.material, { map, normalMap, roughnessMap });
+    // Rugosité propre à chaque pierre : alpha des couleurs de sommets (voir surface-detail.js).
+    if (onBeforeCompile) Object.assign(mesh.material, { onBeforeCompile, customProgramCacheKey, defines: { ...mesh.material.defines, WL_STONE_ROUGHNESS: 1 } });
+    mesh.material.normalScale.setScalar(.55);
+    mesh.material.needsUpdate = true;
+  };
   const surfaces = new Map();
   let current;
   // Textures d'une finition : générées une fois, puis gardées (`surfaces`).
@@ -256,9 +280,8 @@ export function createHearthFacing(parent, textures) {
     // Même détail de surface que les autres maçonneries : programme partagé, pas de compilation en plus.
     if (surface.onBeforeCompile) { finish.onBeforeCompile = surface.onBeforeCompile; finish.customProgramCacheKey = surface.customProgramCacheKey; }
     else { delete finish.onBeforeCompile; delete finish.customProgramCacheKey; }
-    // Moellons : la texture porte déjà les teintes (pierres et mortier clair) ; la finition ne fait
-    // que les assombrir légèrement.
-    finish.color.setHex(id === 'granite' ? 0xa6a29d : color);
+    // Granit : la texture et les moellons portent déjà les teintes ; la finition reste presque neutre.
+    finish.color.setHex(id === 'granite' ? 0xe6e2dc : color);
     // Teinte du bois portée par `tone` (texture neutre partagée) : multipliée à la finition.
     if (surface.color) finish.color.multiply(surface.color);
     if (surface.tint) finish.color.setRGB(...surface.tint);
@@ -293,11 +316,14 @@ export function createHearthFacing(parent, textures) {
     cornice.visible = index >= 2 && !['stove', 'bakeoven', 'concrete'].includes(style);
     hoodMaterial.color.setHex(color);
     finish.roughness = roughness;
-    trim.forEach(piece => { piece.visible = index >= 2 && !['stove', 'bakeoven', 'concrete'].includes(style); });
+    raise(id);
+    for (const [key, mesh] of Object.entries(stones)) mesh.visible = key === id;
+    if (stones[id]) { arch.visible = arch.visible && id === 'granite'; flat.visible = false; }
+    trim.forEach(piece => { piece.visible = index >= 2 && !stones[id] && !['stove', 'bakeoven', 'concrete'].includes(style); });
     for (const [name, group] of Object.entries(styled)) group.forEach(mesh => { mesh.visible = name === style; });
     current = id;
   };
   // Préparation sans effet visuel : les textures d'une finition sont générées avant son choix.
-  setFinish.prepare = id => { if (finishes.some(([key]) => key === id)) surfaceFor(id); };
+  setFinish.prepare = id => { if (finishes.some(([key]) => key === id)) { surfaceFor(id); raise(id); } };
   return setFinish;
 }

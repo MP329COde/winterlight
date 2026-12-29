@@ -11,6 +11,11 @@ export const markChanged = () => { try { localStorage.setItem(CHANGED_KEY, Strin
 const developerOnly = async () => { throw new Error('Disponible dans la version développeur de l’éditeur (npm run editor).'); };
 const register = async result => { registerLibraryModel(result.model.path, (await assetUrls())(result.model.path)); return result; };
 
+// Maisons enregistrées comme modèles : gardées sur cet appareil.
+const HOUSES_KEY = 'winterlight.studio.houses';
+const readHouses = () => { try { return JSON.parse(localStorage.getItem(HOUSES_KEY)) ?? []; } catch { return []; } };
+const writeHouses = list => localStorage.setItem(HOUSES_KEY, JSON.stringify(list));
+
 export function createStudioApi() {
   const written = promise => promise.then(result => { markChanged(); return result; });
   return {
@@ -27,6 +32,9 @@ export function createStudioApi() {
     saveScene: data => written(store.saveScene(data)),
     createScene: data => written(store.createScene(data)),
     deleteScene: id => written(store.deleteScene(id)),
+    houseModels: async () => readHouses(),
+    saveHouseModel: async (id, body) => { writeHouses([...readHouses().filter(item => item.id !== id), { id, ...body }]); return { id }; },
+    deleteHouseModel: async id => { writeHouses(readHouses().filter(item => item.id !== id)); return { id }; },
     async uploadModel(file) {
       const model = await written(store.saveModel(file.name, new Uint8Array(await file.arrayBuffer())));
       registerLibraryModel(model.path, (await assetUrls())(model.path));

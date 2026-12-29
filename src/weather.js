@@ -20,7 +20,9 @@ export const WEATHER_RANGES = {
   cloudPath1: range(0, 1, .5), cloudPath2: range(0, 1, .5), cloudPath3: range(0, 1, .5), cloudPath4: range(0, 1, .5),
   snowSway: range(0, 3, 1),          // balancement des flocons
   rainAmount: range(0, 2, 0),        // pluie, 0 = aucune
-  lightning: range(0, 1, 0)          // fréquence des éclairs, 0 = aucun
+  lightning: range(0, 1, 0),         // fréquence des éclairs, 0 = aucun
+  wetAmount: range(0, 1, 1),         // surfaces mouillées par la pluie, 0 = désactivé
+  wetSpots: range(0, 1, 1)           // auréoles et gouttes sur les surfaces mouillées, 0 = sans
 };
 export const WEATHER_FLAGS = { cloudsEverywhere: false, weatherLoop: true };
 // Teinte des flocons : multiplie la couleur du modèle de neige.

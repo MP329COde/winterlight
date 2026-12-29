@@ -23,8 +23,11 @@ import { addSnowSurfaceDetail } from './snow-ground.js';
 import { heightBelow, indexable } from './height-index.js';
 import { mergeElement } from './element-merge.js';
 import { propBuilders } from './props.js';
+import { buildFireplace } from './props-fireplace.js';
+import { modelParts, recolor, shadeOf } from './model-tint.js';
 import { flameGeometry } from './props-kit.js';
 import { buildGlazing, buildWindow } from './props-window.js';
+import { buildCustomHouse } from './house/build.js';
 import { buildNutcracker, buildStocking, buildStringLights, buildWreath } from './props-festive.js';
 import { buildFence, buildReindeer, buildStreetlamp } from './props-village.js';
 import { buildHouse } from './props-houses.js';
@@ -110,9 +113,37 @@ const isInterior = id => TREE_MODELS.some(model => model.id === id && model.inte
 
 // Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
 // Types jamais fusionnés : lumières, primitives, modèles importés, cadeaux, conifères et sapins (pièces nommées ou animées).
-const MERGE_EXCLUDED = new Set(['light', 'primitive', 'model', 'gift', 'conifer', 'tree']);
+const MERGE_EXCLUDED = new Set(['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy']);
 
 export const builders = {
+  // Copie d'un objet du décor : mêmes formes et matières, posée par son pied à l'origine de l'élément.
+  decorcopy: (spec, context) => {
+    const group = new THREE.Group(), original = context.decor?.(spec.params.source)?.[0], owned = [];
+    if (original) {
+      original.updateWorldMatrix(true, true);
+      const copy = original.clone(true);
+      copy.visible = true;
+      original.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
+      for (const node of [copy]) node.traverse(child => { child.name = ''; });
+      const extras = [];
+      copy.traverse(child => {
+        if (child.isLight || child.userData.editorHelper) { extras.push(child); return; }
+        if (!child.isMesh) return;
+        const duplicate = material => {
+          const next = material.clone();
+          next.onBeforeCompile = material.onBeforeCompile; next.customProgramCacheKey = material.customProgramCacheKey;
+          owned.push(next); return next;
+        };
+        child.geometry = child.geometry.clone(); owned.push(child.geometry);
+        child.material = Array.isArray(child.material) ? child.material.map(duplicate) : duplicate(child.material);
+      });
+      extras.forEach(child => child.removeFromParent());
+      group.add(copy);
+      const box = new THREE.Box3().setFromObject(copy), center = box.getCenter(new THREE.Vector3());
+      copy.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+    }
+    return { object: group, dispose: () => owned.forEach(item => item.dispose()) };
+  },
   // Traces : le givre des empreintes scintille.
   tracks: spec => {
     const track = buildSnowTracks(spec);
@@ -133,10 +164,11 @@ export const builders = {
     };
   },
   ...propBuilders,
+  hearthcustom: buildFireplace,
   wall: buildWall, roof: buildRoof, slab: buildSlab, stairs: buildStairs, railing: buildRailing,
   lightarch: buildLightArch, candycane: buildCandyCane, lightstar: buildLightStar, frontdoor: buildFrontDoor,
   mailbox: buildMailbox, bench: buildBench, brazier: buildBrazier, icicles: buildIcicles, marketstall: buildMarketStall,
-  window: buildWindow, glazing: buildGlazing, wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
+  customhouse: buildCustomHouse, window: buildWindow, glazing: buildGlazing, wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
   santasleigh: buildSantaSleigh, bandstand: buildBandstand, woodbridge: buildWoodBridge, icepond: buildIcePond, cobblepath: buildCobblePath,
   deciduous: buildWinterTree, drystonewall: buildDryStoneWall, carousel: buildCarousel, icesculpture: buildIceSculpture, frozenfountain: buildFrozenFountain, campfire: buildCampfire,
   horizon: buildHorizon, icelake: buildIceLake, house: buildHouse, lightdecor: buildLightDecor, yarddecor: buildYardDecor, reindeer: buildReindeer, streetlamp: buildStreetlamp, fence: buildFence,
@@ -161,14 +193,22 @@ export const builders = {
   conifer(spec, { textures, settings }) {
     const p = spec.params;
     const quality = { low: 'medium', medium: 'high' }[settings?.treeQuality] ?? 'close';
-    const forest = createConiferForest({ textures, stands: [{ quality, foreground: true, trees: [
+    const plant = level => createConiferForest({ textures, stands: [{ quality: level, foreground: true, trees: [
       { x: 0, y: 0, z: 0, scale: p.height / 3.6, rotation: 0, seed: 1, model: p.model }] }] });
-    const group = new THREE.Group();
-    group.add(...forest.meshes);
+    // De près, toujours la couronne complète ; au-delà, la forme du réglage de qualité. Le choix suit la caméra
+    // à chaque image (précalcul compris).
+    const forests = quality === 'close' || settings?.treeQuality === 'low' ? [plant(quality)] : [plant('close'), plant(quality)];
+    const groups = forests.map(forest => { const group = new THREE.Group(); group.add(...forest.meshes); return group; });
+    let object = groups[0];
+    if (groups.length > 1) {
+      object = new THREE.LOD();
+      object.addLevel(groups[0], 0);
+      object.addLevel(groups[1], Math.max(7, p.height * 2.5), .08);
+    }
     return {
-      object: group,
-      animate: (time, s) => forest.animateTrees(time, s?.treeMotion === false ? 0 : s?.wind ?? 0),
-      dispose: () => forest.dispose()
+      object,
+      animate: (time, s) => { for (const forest of forests) forest.animateTrees(time, s?.treeMotion === false ? 0 : s?.wind ?? 0); },
+      dispose: () => forests.forEach(forest => forest.dispose())
     };
   },
   gift(spec, { textures }) {
@@ -224,6 +264,7 @@ export const builders = {
     // Portée et biais accordés (ombres au contact), pénombre large : une petite lampe n'a pas de bord net.
     light.shadow.camera.near = .1; light.shadow.camera.far = p.distance > 0 ? p.distance : 60;
     light.shadow.bias = -.0006; light.shadow.normalBias = .03; light.shadow.radius = 3;
+    light.shadow.intensity = p.shadowStrength;
     group.add(light);
     if (light.isSpotLight) {
       // Le projecteur éclaire vers le bas de son repère : on l'oriente avec la rotation de l'élément.
@@ -276,9 +317,19 @@ export const builders = {
       dyed = own;
       // Textures vues de biais (sols, murs) : filtrage anisotrope contre le moiré.
       clone.traverse(child => { for (const m of [child.material ?? []].flat()) for (const map of [m.map, m.normalMap]) if (map) map.anisotropy = 8; });
+      // Parties du modèle (une par matière), relevées avant tout changement : l'éditeur les propose à la teinte.
+      const parts = modelParts(clone);
+      group.userData.parts = parts.map(part => ({ name: part.name, size: part.size, shade: () => shadeOf(part.material) }));
       if (p.overrideMaterial) {
         material = buildMaterial(p, context.textures);
         clone.traverse(child => { if (child.isMesh) child.material = material; });
+      } else for (const [index, hex] of Object.entries(spec.tints ?? {})) {
+        const part = parts[index];
+        if (!part) continue;
+        const tinted = recolor(part.material, hex);
+        dyed.push(tinted);
+        if (tinted.map !== part.material.map) dyed.push(tinted.map);
+        part.meshes.forEach(mesh => { mesh.material = tinted; });
       }
       shadows(clone, p.castShadow && p.motion === 'none' && !mixer);
       // Le mouvement pivote au milieu de la base du modèle, même si son origine est ailleurs.
@@ -498,6 +549,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   let current = settings;
   const context = {
     textures, onLoad, onError,
+    decor: name => resolveTarget(scene, name),
     get settings() { return current; },
     loadModel(url) {
       if (!models.has(url)) models.set(url, loader.loadAsync(url));
@@ -592,12 +644,19 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     tinted.length = 0;
   }
 
+  const named = new Set();
   function applyBase(next) {
     data = next ?? data;
     // Rétablit d'abord les objets modifiés auparavant, puis applique l'état demandé.
     for (const [object, original] of touched) restore(object, original);
     untint();
+    for (const object of named) delete object.userData.label;
+    named.clear();
+    const looks = new Map();
     for (const item of data?.overrides ?? []) {
+      const { target, position, rotation, scale, name, ...look } = item;
+      for (const object of resolveTarget(scene, target)) { if (name) { object.userData.label = name; named.add(object); } }
+      if (Object.keys(look).length) looks.set(target, look);
       for (const object of resolveTarget(scene, item.target)) {
         capture(object);
         if (item.position) object.position.fromArray(item.position);
@@ -606,7 +665,9 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       }
     }
     // Retouche d'objets du décor : la matière est copiée pour ne pas modifier ses voisins.
-    for (const [target, look] of Object.entries(data?.looks ?? {})) {
+    // Celle de l'éditeur (dans le fichier de scène) d'abord, puis celle de la page Décor par-dessus.
+    for (const [target, look] of Object.entries(data?.looks ?? {})) looks.set(target, { ...looks.get(target), ...look });
+    for (const [target, look] of looks) {
       for (const object of resolveTarget(scene, target)) {
         if (look.offset || look.scale || look.turn) {
           capture(object);
@@ -664,7 +725,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     setElement(spec) {
       spec = structuredClone(spec);
       const item = items.get(spec.id);
-      if (item && item.spec.type === spec.type && item.spec.model === spec.model &&
+      if (item && item.spec.type === spec.type && item.spec.model === spec.model && JSON.stringify(item.spec.tints) === JSON.stringify(spec.tints) &&
           JSON.stringify(item.spec.params) === JSON.stringify(spec.params)) {
         const moved = JSON.stringify([item.spec.position, item.spec.rotation, item.spec.scale]) !== JSON.stringify([spec.position, spec.rotation, spec.scale]);
         item.spec = spec; applyTransform(item.holder, spec);
@@ -691,6 +752,9 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     // À appeler avant de déplacer un objet de base à la main : son état d'origine est conservé.
     captureBase: capture,
     holder: id => items.get(id)?.holder ?? null,
+    // Modèle 3D : ses parties une fois le fichier chargé ([] avant).
+    parts: id => items.get(id)?.built.object.userData.parts ?? [],
+    loaded: id => items.get(id)?.built.ready ?? Promise.resolve(),
     ready: () => Promise.all([...items.values()].map(item => item.built.ready).filter(Boolean)),
     dispose() {
       [...items.keys()].forEach(remove);

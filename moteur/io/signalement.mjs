@@ -10,6 +10,15 @@ export function compterObjets(elements, scene, mesure) {
   return { total: vus.length, manquants: vus.filter(e => !la(e.id)).length, faibles: vus.filter(e => la(e.id) && mesure.elements[e.id]?.iou < .3).length };
 }
 
+// Les éléments vus sur la photo que la scène affichée ne contient pas, les plus grands d'abord, avec leur cadre (points de 0 à 1) pour les rechercher.
+export function manquants(elements, ids) {
+  const la = id => ids.some(i => i === id || i.startsWith(`${id}-`));
+  return elements.filter(e => !AILLEURS.has(e.type) && e.aire >= .05 && e.boite && !la(e.id)).sort((a, b) => b.aire - a.aire).slice(0, 40).map(e => {
+    const [x0, y0, x1, y1] = e.boite.map(v => Math.max(0, Math.min(1, v / 1000)));
+    return { id: e.id, type: e.type, points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] };
+  });
+}
+
 // mode ; detoureur : nom ou null ; lieu : { lieu, confiance } ; camera : { fragile, champ, bas, haut } ; couverture : 0 à 1 ; absents : instruments manquants ;
 // objets : { total, manquants, faibles } (éléments vus, pas construits, mal recouverts) ; scene : la scène a-t-elle été construite ?
 export function signaler({ mode, detoureur, lieu, camera, couverture, absents = [], objets, scene, assistant = null }) {

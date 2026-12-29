@@ -1,10 +1,10 @@
 // Personnalisation du décor faite dans l'application, sans éditeur : réglages d'éléments, éléments ajoutés,
 // objets masqués, recolorés, déplacés ou retexturés, scène par scène. Module pur (ni DOM ni three). Rien de changé ({}) laisse
 // chaque scène exactement comme elle a été composée.
-import { ELEMENT_TYPES, TEXTURES, cleanElementParams, overlayKey, validTarget } from './scene-data.js';
+import { ELEMENT_TYPES, cleanElementParams, cleanLook, overlayKey, validTarget } from './scene-data.js';
 
 export const MAX_ADDED = 40, MAX_EDITS = 80, MAX_SCENES = 48, MAX_OBJECTS = 80;
-const HEX = /^#[0-9a-f]{6}$/i, ID = /^[a-z0-9][a-z0-9-]{0,47}$/, SCENE = /^[a-z0-9-]{1,64}$/;
+const ID = /^[a-z0-9][a-z0-9-]{0,47}$/, SCENE = /^[a-z0-9-]{1,64}$/;
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const round = value => Math.round(value * 1000) / 1000 || 0;
 const vector = (value, limit) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite) ? value.map(v => round(Math.max(-limit, Math.min(limit, v)))) : null;
@@ -51,13 +51,7 @@ function cleanScene(input) {
     .map(([name, item]) => {
       const clean = {};
       if (item?.hidden === true) clean.hidden = true;
-      if (typeof item?.color === 'string' && HEX.test(item.color)) clean.color = item.color.toLowerCase();
-      if (item?.plain === true) clean.plain = true;
-      if (item?.texture !== 'none' && TEXTURES.includes(item?.texture)) {
-        clean.texture = item.texture;
-        if (Number.isFinite(item.repeat)) clean.repeat = round(Math.max(.1, Math.min(40, item.repeat)));
-      }
-      for (const key of ['roughness', 'metalness']) if (Number.isFinite(item?.[key])) clean[key] = round(Math.max(0, Math.min(1, item[key])));
+      Object.assign(clean, cleanLook(item));
       const offset = vector(item?.offset, 40);
       if (offset?.some(v => v)) clean.offset = offset;
       if (scaleOf(item?.scale ?? 1) !== 1) clean.scale = scaleOf(item.scale);

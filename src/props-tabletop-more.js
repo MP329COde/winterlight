@@ -12,35 +12,6 @@ export const cane = (k, x, y, z, s, turn = 0) => { const pts = [V(0, 0), V(0, .0
 export const fluted = (k, r, y, x, z, mat) => { const m = k.lathe(mat, [[r * .7, 0], [r, r * 1.05]], x, y, z, k.group, 18); m.material.flatShading = true; };
 
 export const TABLETOP_MORE = {
-  // Maison en pain d’épices : murs, toit glacé en prisme, fenêtres éclairées, bonbons.
-  gingerhouse(k, c) {
-    const bread = material('#9a5a2a', { roughness: .8 }), icing = material('#f7f3ea', { roughness: .35 }), lit = material('#3a2412', { emissive: srgb('#ffb860'), emissiveIntensity: 1.6 });
-    // Murs bruns, toit à deux pans glacé (pentes à 33°), pignons glacés, porte sombre et fenêtres éclairées.
-    const wall = material('#8a4a22', { roughness: .85 }), door = material('#4a2410', { roughness: .8 }), pitch = Math.atan2(.048, .0725), slope = .0725 / Math.cos(pitch);
-    mesh(k.group, new THREE.BoxGeometry(.13, .07, .11), wall, 0, .035, 0);
-    for (const s of [-1, 1]) mesh(k.group, new THREE.BoxGeometry(slope + .01, .012, .17), icing, s * .0362, .094, 0).rotation.z = -s * pitch;
-    for (const z of [-.0555, .0555]) { const gable = new THREE.Shape(); gable.moveTo(-.0725, 0); gable.lineTo(.0725, 0); gable.lineTo(0, .048); gable.closePath();
-      mesh(k.group, new THREE.ExtrudeGeometry(gable, { depth: .006, bevelEnabled: false }).translate(0, 0, -.003), icing, 0, .07, z); }
-    mesh(k.group, new THREE.BoxGeometry(.028, .04, .006), door, 0, .02, .0555);
-    for (const x of [-.04, .04]) mesh(k.group, new THREE.BoxGeometry(.022, .022, .006), lit, x, .045, .0555);
-    instances(k.group, new THREE.SphereGeometry(.0065, 10, 8), material('#ffffff', { roughness: .3 }), 22, (i, o) => {
-      const side = i % 2 ? 1 : -1; o.position.set((bump(i, 1) - .5) * .12, .085 + bump(i, 2) * .02, side * .054 * (i % 4 < 2 ? 1 : .5)); o.position.y -= (i % 3) * .004;
-    }, ['#e62e2e', '#ffd23a', '#2eb85c', '#ffffff', '#3a7bff']);
-  },
-  // Présentoir à gâteaux : deux étages sur tige, caissettes et crème.
-  cupcakes(k, c) {
-    k.lathe(c.metal, [[.008, 0], [.008, .2], [.004, .2], [.004, .21], [0, .21]]);
-    k.lathe(c.metal, [[0, 0], [.09, .004], [.09, .008], [.02, .012], [0, .014]]); mesh(k.group, new THREE.CylinderGeometry(.09, .09, .006, 40), c.china, 0, .14, 0);
-    mesh(k.group, new THREE.CylinderGeometry(.06, .06, .006, 40), c.china, 0, .26, 0);
-    const paper = material('#f3e0c7', { roughness: .8 }), cream = material('#f6c6d9', { roughness: .45 }), cherry = material('#b3121c', { roughness: .2 });
-    const at = (n, r, y) => (i, o) => { const a = i / n * 6.283 + bump(i, 4) * .4; o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); };
-    for (const [n, r, y] of [[6, .06, .14], [3, .03, .26]]) {
-      const pick = at(n, r, y);
-      instances(k.group, new THREE.CylinderGeometry(.03, .022, .03, 24, 1, true), paper, n, (i, o) => { pick(i, o); o.position.y += .015; });
-      instances(k.group, new THREE.SphereGeometry(.026, 20, 12), cream, n, (i, o) => { pick(i, o); o.position.y += .036; o.scale.set(1, .75, 1); });
-      instances(k.group, new THREE.SphereGeometry(.007, 10, 8), cherry, n, (i, o) => { pick(i, o); o.position.y += .06; });
-    }
-  },
   // Bocal en verre : sucres d’orge (cane) et bonbons ronds au fond.
   candyjar(k, c) {
     k.lathe(k.glass(.2), [[0, 0], [.06, 0], [.066, .01], [.07, .11], [.06, .15], [.045, .17], [.036, .19], [.036, .195], [0, .195]]);
@@ -49,53 +20,6 @@ export const TABLETOP_MORE = {
       const a = bump(i, 1) * 6.283, r = Math.sqrt(bump(i, 2)) * .05; o.position.set(Math.cos(a) * r, .012 + bump(i, 3) * .03, Math.sin(a) * r);
     }, ['#e62e2e', '#ffd23a', '#2eb85c', '#ffffff', '#3a7bff']);
     for (let i = 0; i < 8; i++) cane(k, Math.cos(i * .8) * .03, .03 + bump(i, 5) * .03, Math.sin(i * .8) * .03, .9, i * .7);
-  },
-  // Planche : trois fromages en coin, couteau et grappe de raisin.
-  cheese(k, c) {
-    k.box(c.wood, .3, .02, .2, 0, .01, 0);
-    const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(.1, 0); shape.lineTo(0, .05); shape.closePath();
-    const wedge = new THREE.ExtrudeGeometry(shape, { depth: .08, bevelEnabled: false }).translate(-.05, 0, -.04), cheese = material('#f2c14e', { roughness: .6 });
-    for (const [x, z, a] of [[-.08, -.04, 0], [.02, .05, 1.2], [.08, -.05, -.5]]) { const m = mesh(k.group, wedge, cheese, x, .02, z); m.rotation.y = a; }
-    mesh(k.group, new THREE.BoxGeometry(.09, .002, .014), k.iron('#c9ced4'), .1, .024, .06).rotation.y = .4;
-    mesh(k.group, new THREE.BoxGeometry(.05, .012, .02), material('#5a3b25', { roughness: .5 }), .15, .03, .08).rotation.y = .4;
-    instances(k.group, new THREE.SphereGeometry(.011, 12, 8), material('#5b2a6e', { roughness: .35 }), 18, (i, o) => {
-      const row = Math.floor(i / 6), col = i % 6; o.position.set(-.1 + col * .018 + bump(i, 1) * .004, .03 + row * .018, .1 + bump(i, 2) * .01 - row * .004);
-    });
-  },
-  // Bol de noix : coque, cerneaux et noisettes.
-  nuts(k, c) {
-    k.lathe(c.china, bowl(.11, .07));
-    const shell = material('#8a5a33', { roughness: .6 });
-    instances(k.group, new THREE.SphereGeometry(.018, 14, 10), shell, 16, (i, o) => { const a = i * 2.39996, d = Math.sqrt((i + .5) / 16) * .07; o.position.set(Math.cos(a) * d, .07 + bump(i, 1) * .01, Math.sin(a) * d); o.scale.set(1, .7, .9); o.rotation.set(bump(i, 2) * 6, bump(i, 3) * 6, 0); });
-    instances(k.group, new THREE.SphereGeometry(.009, 10, 8), material('#c08a4e', { roughness: .7 }), 8, (i, o) => { o.position.set((bump(i, 4) - .5) * .06, .085, (bump(i, 5) - .5) * .06); });
-  },
-  // Étoile de Noël en pot : deux couronnes de bractées (c.color), feuilles vertes.
-  poinsettia(k, c) {
-    k.lathe(material('#b5562f', { roughness: .8 }), [[.035, 0], [.05, .004], [.06, .05], [.068, .09], [.072, .095], [.066, .1], [.06, .1], [.064, .09], [0, .09]]);
-    mesh(k.group, new THREE.CylinderGeometry(.06, .06, .004, 36), material('#3b2a1e', { roughness: 1 }), 0, .09, 0);
-    const leaf = material('#2d6a2e', { roughness: .5 }), bract = material(c.color, { roughness: .4, side: THREE.DoubleSide });
-    const dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    // Feuilles vertes le long des tiges, puis deux couronnes de bractées penchées vers l’extérieur.
-    instances(k.group, new THREE.SphereGeometry(.03, 12, 8), leaf, 16, (i, o) => { const a = i * 2.4, d = .02 + bump(i, 1) * .03; o.position.set(Math.cos(a) * d, .12 + bump(i, 2) * .08, Math.sin(a) * d); o.scale.set(.35, 1, .18); o.quaternion.setFromUnitVectors(up, dir.set(Math.cos(a), .5, Math.sin(a)).normalize()); });
-    for (const [n, r, y, s] of [[7, .075, .19, .055], [7, .05, .27, .045]]) instances(k.group, new THREE.SphereGeometry(1, 16, 10), bract, n, (i, o) => {
-      const a = i / n * 6.283 + (y > .2 ? .4 : 0); o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); o.scale.set(s * .35, s, s * .12);
-      o.quaternion.setFromUnitVectors(up, dir.set(Math.cos(a) * .9, .9, Math.sin(a) * .9).normalize());
-    });
-    k.ball(material('#f7d75a', { roughness: .4 }), .012, 0, .3, 0);
-  },
-  // Vase de houx : rameaux à feuilles piquantes et baies rouges.
-  vase(k, c) {
-    k.lathe(c.china, [[0, 0], [.04, 0], [.06, .05], [.07, .12], [.05, .2], [.03, .23], [.04, .24], [.035, .25], [0, .25]]);
-    const twig = material('#4a3322', { roughness: .7 }), leaf = material('#1f5130', { roughness: .45 }), berry = new THREE.MeshPhysicalMaterial({ color: srgb('#c81d25'), roughness: .2, clearcoat: 1 });
-    const curves = [[[0, .2, 0], [.02, .3, .02], [.05, .38, .03]], [[0, .2, 0], [-.03, .3, -.01], [-.07, .36, -.03]], [[0, .2, 0], [.01, .32, -.04], [.02, .4, -.08]]].map(p => new THREE.CatmullRomCurve3(p.map(([x, y, z]) => V(x, y, z))));
-    curves.forEach(curve => mesh(k.group, new THREE.TubeGeometry(curve, 24, .004, 8), twig));
-    instances(k.group, new THREE.SphereGeometry(.018, 12, 8), leaf, 24, (i, o) => { curves[i % 3].getPointAt(.35 + bump(i, 1) * .65, o.position); o.position.x += (bump(i, 2) - .5) * .03; o.scale.set(1.8, .22, 1); o.rotation.set(bump(i, 3) * 6, bump(i, 4) * 6, 0); });
-    instances(k.group, new THREE.SphereGeometry(.007, 10, 8), berry, 14, (i, o) => { curves[i % 3].getPointAt(.5 + bump(i, 5) * .5, o.position); o.position.x += .006; });
-  },
-  // Coupe de pommes de pin : une dizaine de pommes de pin sur une coupe en bois.
-  pineconebowl(k, c) {
-    k.lathe(c.china, bowl(.13, .06));
-    pile(k, new THREE.SphereGeometry(.022, 12, 8), material('#7a4e2b', { roughness: .7 }), 16, .08, .03, .02);
   },
   // Sablier : cadre en bois, deux ampoules de verre, sable.
   hourglass(k, c) {
@@ -191,17 +115,4 @@ export const TABLETOP_MORE = {
     instances(k.group, new THREE.ConeGeometry(.0065, .014, 8), snow, trees.length, (i, o) => o.position.set(trees[i][0], .012 + .05, trees[i][1]));
   },
   // Pile de livres et lunettes rondes posées dessus.
-  stackedbooks(k, c) {
-    let y = 0;
-    for (const [hex, w, h, d, rot] of [['#7a1e2b', .16, .024, .11, 0], ['#2c4a6b', .14, .02, .1, .02], ['#c9a24a', .15, .03, .11, -.03], ['#2f5a3a', .13, .018, .095, .01]]) {
-      mesh(k.group, new THREE.BoxGeometry(w, h, d), material(hex, { roughness: .7 }), 0, y + h / 2, 0).rotation.y = rot;
-      y += h;
-    }
-    for (const x of [-.024, .024]) {
-      mesh(k.group, new THREE.TorusGeometry(.017, .0012, 8, 28).rotateX(Math.PI / 2), c.metal, x, y + .002, 0);
-      mesh(k.group, new THREE.CircleGeometry(.016, 28).rotateX(-Math.PI / 2), k.glass(.3), x, y + .0025, 0);
-    }
-    mesh(k.group, new THREE.BoxGeometry(.012, .0012, .0012), c.metal, 0, y + .002, 0);
-    for (const x of [-.05, .05]) mesh(k.group, new THREE.BoxGeometry(.06, .0012, .0012), c.metal, x, y + .002, 0);
-  },
 };

@@ -1,0 +1,39 @@
+Chaque choix s’applique aussitôt : regardez l’éditeur derrière ce volet.|Each choice applies at once: watch the editor behind this panel.|Cada elección se aplica al momento: mira el editor detrás de este panel.|Jede Wahl wirkt sofort: schau auf den Editor dahinter.|Ogni scelta si applica subito: guarda l’editor dietro il pannello.|Cada escolha aplica-se de imediato: veja o editor atrás deste painel.|每项选择立即生效：看面板后面的编辑器。|選択はすぐに反映されます。パネルの後ろのエディターを確認してください。
+Plus d’outils|More tools|Más herramientas|Weitere Werkzeuge|Altri strumenti|Mais ferramentas|更多工具|その他のツール
+Nouvelle scène|New scene|Nueva escena|Neue Szene|Nuova scena|Nova cena|新建场景|新しいシーン
+Vide, ambiance, décor 3D ou copie d’un de vos fonds|Empty, mood, 3D set or a copy of one of your backgrounds|Vacía, ambiente, decorado 3D o copia de uno de tus fondos|Leer, Stimmung, 3D-Kulisse oder Kopie eines eigenen Hintergrunds|Vuota, atmosfera, scenario 3D o copia di un tuo sfondo|Vazia, ambiente, cenário 3D ou cópia de um dos seus fundos|空白、氛围、3D 布景或你某个背景的副本|空、雰囲気、3D背景、または自分の背景のコピー
+Scène d’après une photo|Scene from a photo|Escena a partir de una foto|Szene aus einem Foto|Scena da una foto|Cena a partir de uma foto|由照片生成场景|写真からシーンを作成
+Le moteur la reconstruit, avec ou sans IA|The engine rebuilds it, with or without AI|El motor la reconstruye, con o sin IA|Die Engine baut sie nach, mit oder ohne KI|Il motore la ricostruisce, con o senza IA|O motor reconstrói-a, com ou sem IA|引擎重建场景，可用或不用 AI|エンジンが再構築します（AIの有無は選択可）
+Avec l’assistant IA|With the AI assistant|Con el asistente de IA|Mit dem KI-Assistenten|Con l’assistente IA|Com o assistente de IA|使用 AI 助手|AIアシスタントで
+Décrivez ce que vous voulez dans la scène ouverte|Describe what you want in the open scene|Describe lo que quieres en la escena abierta|Beschreibe, was du in der geöffneten Szene willst|Descrivi cosa vuoi nella scena aperta|Descreva o que quer na cena aberta|描述你想在当前场景中添加什么|開いているシーンに欲しいものを説明
+scene.json et ses modèles|scene.json and its models|scene.json y sus modelos|scene.json und seine Modelle|scene.json e i suoi modelli|scene.json e os seus modelos|scene.json 及其模型|scene.jsonとモデル
+Expérimental|Experimental|Experimental|Experimentell|Sperimentale|Experimental|实验功能|試験的
+Canapé ou fauteuil|Sofa or armchair|Sofá o sillón|Sofa oder Sessel|Divano o poltrona|Sofá ou poltrona|沙发或扶手椅|ソファ・肘掛け椅子
+Sapin ou élément de décor|Tree or décor element|Abeto o elemento de decoración|Tanne oder Dekoelement|Abete o elemento decorativo|Pinheiro ou elemento de decoração|圣诞树或装饰元素|もみの木・装飾
+en ligne|online|en línea|online|online|online|在线|オンライン
+Chercher : sapin, neige, guirlande…|Search: tree, snow, garland…|Buscar: abeto, nieve, guirnalda…|Suchen: Tanne, Schnee, Girlande…|Cerca: abete, neve, ghirlanda…|Procurar: pinheiro, neve, grinalda…|搜索：圣诞树、雪、彩灯…|検索：もみの木、雪、ガーランド…
+{n} formes. Cliquez pour poser ; les pastilles changent la couleur ; avec Maj, le catalogue reste ouvert.|{n} shapes. Click to place; the dots change the colour; with Shift the catalogue stays open.|{n} formas. Haz clic para colocar; los puntos cambian el color; con Mayús el catálogo sigue abierto.|{n} Formen. Klicken zum Platzieren; die Punkte ändern die Farbe; mit Umschalt bleibt der Katalog offen.|{n} forme. Clicca per posare; i pallini cambiano colore; con Maiusc il catalogo resta aperto.|{n} formas. Clique para colocar; os pontos mudam a cor; com Shift o catálogo fica aberto.|{n} 种造型。单击放置；圆点切换颜色；按住 Shift 目录保持打开。|{n}種類の形。クリックで配置、丸印で色変更、Shiftで開いたまま。
+{count} objets|{count} objects|{count} objetos|{count} Objekte|{count} oggetti|{count} objetos|{count} 个物体|{count}個
+Ouverte|Open|Abierta|Geöffnet|Aperta|Aberta|当前打开|表示中
+Favoris|Favourites|Favoritos|Favoriten|Preferiti|Favoritos|收藏|お気に入り
+Corbeille|Bin|Papelera|Papierkorb|Cestino|Lixo|回收站|ごみ箱
+Plus|More|Más|Mehr|Altro|Mais|更多|その他
+Maison|House|Casa|Haus|Casa|Casa|房屋|家
+Essentiels|Basics|Esenciales|Grundlagen|Essenziali|Essenciais|常用|基本
+Pointeur|Pointer|Puntero|Zeiger|Puntatore|Ponteiro|指针设备|ポインター
+Souris|Mouse|Ratón|Maus|Mouse|Rato|鼠标|マウス
+Familles et modèles|Families and models|Familias y modelos|Familien und Modelle|Famiglie e modelli|Famílias e modelos|类别与模型|種類とモデル
+Modèles et parties|Models and parts|Modelos y partes|Modelle und Teile|Modelli e parti|Modelos e partes|模型与部件|モデルと部位
+La façade|The façade|La fachada|Die Fassade|La facciata|A fachada|立面|正面
+La maison en volume|The house in 3D|La casa en volumen|Das Haus in 3D|La casa in volume|A casa em volume|立体房屋|立体の家
+L’élément choisi|The chosen element|El elemento elegido|Das gewählte Element|L’elemento scelto|O elemento escolhido|所选元素|選んだ要素
+Vos scènes|Your scenes|Tus escenas|Deine Szenen|Le tue scene|As suas cenas|你的场景|あなたのシーン
+Deux doigts|Two fingers|Dos dedos|Zwei Finger|Due dita|Dois dedos|双指|2本指
+Pincer|Pinch|Pellizcar|Zwei-Finger-Zoom|Pizzica|Pinçar|捏合|ピンチ
+Sélection multiple|Multiple selection|Selección múltiple|Mehrfachauswahl|Selezione multipla|Seleção múltipla|多选|複数選択
+SÉLECTION MULTIPLE|MULTIPLE SELECTION|SELECCIÓN MÚLTIPLE|MEHRFACHAUSWAHL|SELEZIONE MULTIPLA|SELEÇÃO MÚLTIPLA|多选|複数選択
+OBJET DE LA SCÈNE|SCENE OBJECT|OBJETO DE LA ESCENA|SZENENOBJEKT|OGGETTO DELLA SCENA|OBJETO DA CENA|场景物体|シーンの物
+FOND PERSONNALISÉ|CUSTOM BACKGROUND|FONDO PERSONALIZADO|EIGENER HINTERGRUND|SFONDO PERSONALIZZATO|FUNDO PERSONALIZADO|自定义背景|自作の背景
+SAPIN DE LA FORÊT|FOREST FIR|ABETO DEL BOSQUE|WALDTANNE|ABETE DELLA FORESTA|PINHEIRO DA FLORESTA|森林中的树|森の木
+Afficher|Show|Mostrar|Anzeigen|Mostra|Mostrar|显示|表示
+Optionnel|Optional|Opcional|Optional|Facoltativo|Opcional|可选|任意

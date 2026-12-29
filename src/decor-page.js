@@ -156,7 +156,7 @@ export function initDecorPage({ section, preview, canvas, getSettings, getEngine
     rendered = key;
     if (language !== lang) {
       language = lang;
-      typeSelect.innerHTML = Object.keys(ELEMENT_TYPES).filter(type => type !== 'model').map(type => option(type, typeLabel(type))).sort((a, b) => a.replace(/<[^>]+>/g, '').localeCompare(b.replace(/<[^>]+>/g, ''), lang)).join('');
+      typeSelect.innerHTML = Object.keys(ELEMENT_TYPES).filter(type => type !== 'model' && !ELEMENT_TYPES[type].hidden).map(type => option(type, typeLabel(type))).sort((a, b) => a.replace(/<[^>]+>/g, '').localeCompare(b.replace(/<[^>]+>/g, ''), lang)).join('');
       presetSelect.innerHTML = option('', t('Guirlande simple')) + GARLAND_PRESETS.map(preset => option(preset.id, t(preset.label))).join('');
     }
     const tree = decoratedTree();

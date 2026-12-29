@@ -45,7 +45,7 @@ test('la plinthe a quatre choix, « simple » en premier (défaut, rendu d’ori
 
 test('paramètres de plinthe et de joints : valeurs neutres et validation', () => {
   assert.deepEqual(defaultParams('baseboardModel'), { height: 1, tint: '#ffffff', gloss: 1 });
-  assert.deepEqual(defaultParams('wallModel'), { tint: '#ffffff', scale: 1, gloss: 1, mortarTint: '#ffffff', accentTint: '#ffffff' });
+  assert.deepEqual(defaultParams('wallModel'), { tint: '#ffffff', scale: 1, gloss: 1, wear: 0, mortarTint: '#ffffff', accentTint: '#ffffff' });
   assert.ok(validateParam(COMPONENT_FAMILIES.baseboardModel.params.height, 2.5));
   assert.ok(!validateParam(COMPONENT_FAMILIES.baseboardModel.params.height, 3));
   assert.ok(validateParam(COMPONENT_FAMILIES.wallModel.params.mortarTint, '#8A6A4A'));

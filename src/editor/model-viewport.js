@@ -1,4 +1,5 @@
 // Vue 3D de l'atelier : orbite, grille, poignées de la pièce choisie, clic pour sélectionner.
+import { followGestures } from './pointer.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -19,6 +20,7 @@ export function createModelViewport(canvas, { onPick, onDrag } = {}) {
   const camera = new THREE.PerspectiveCamera(35, 1, .01, 200);
   camera.position.set(1.4, 1, 2);
   const orbit = new OrbitControls(camera, canvas);
+  followGestures(orbit, camera, canvas);
   const gizmo = new TransformControls(camera, canvas);
   scene.add(gizmo.getHelper());
   const outline = new THREE.BoxHelper(undefined, '#e8c46a');

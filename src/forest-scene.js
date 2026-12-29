@@ -13,6 +13,7 @@ import { createDistantCabin, createBranchSnowfall, clearConifers } from './life-
 import { createFox } from './life-pets.js';
 import { onSceneRender } from './life-common.js';
 import { hiddenKeys } from './base-trees.js';
+import { createSnowTufts } from './forest-tufts.js';
 
 // Étoiles brillantes du dôme : magnitudes en loi de puissance (beaucoup de faibles, quelques
 // brillantes à petite aigrette de diffusion), couleur selon la température (bleutées à orangées),
@@ -64,6 +65,9 @@ export function forestGroundHeight(x, z) {
   return snowGroundHeight(x, z) + ripples * near + (drifts + rise) * near + far * fbm(x*.05+10, -z*.05+10, [40, 40], 3, 9) * 6;
 }
 function smoothRamp(v, a, b) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+// Tirage fixe 0..1 propre à l'arbre i (k : grandeur tirée).
+function scatter(i, k) { const v = Math.sin((i + 1) * 91.3458 + k * 47.853) * 47453.5453; return v - Math.floor(v); }
 
 // Cuvettes au pied des arbres (« tree wells ») : la couronne abrite le pied du tronc, la neige
 // y reste plus basse. Profondeur (m, positive) au point x, z pour une liste d'arbres.
@@ -175,7 +179,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   scene.add(hemisphere);
   const moonlight = new THREE.DirectionalLight(0xb8cdf0, 1.6);
   moonlight.name = 'moonlight';
-  moonlight.position.set(-11, 8.5, 3); moonlight.castShadow = true;
+  // Lune basse, à gauche et en retrait : lumière rasante qui modèle la neige et allonge les ombres vers nous.
+  moonlight.position.set(-12, 7.5, -3.5); moonlight.castShadow = true;
   moonlight.shadow.mapSize.set(1024, 1024);
   moonlight.shadow.camera.left = -16; moonlight.shadow.camera.right = 16;
   moonlight.shadow.camera.top = 16; moonlight.shadow.camera.bottom = -16;
@@ -193,7 +198,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   const snowSet = textures.pbr('snow', {}, [30, 30]);
   const makeSnow = tracks => addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({
     ...snowSet, color: 0xdfe8f2, roughness: .9, normalScale: new THREE.Vector2(1.2, 1.2)
-  }), { glints: 1 }), { tracks });
+  }), { glints: 2.4 }), { tracks });
   const snowMaterial = makeSnow(true);
   const capMaterial = makeSnow(false);
 
@@ -201,18 +206,22 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   const trees = [];
   for (let i = 0; i < 64; i++) {
     const side = i%2 ? 1 : -1;
-    const x = side*((night ? 5 : 2.8)+(i%8)*.82+.55*Math.sin(i*3.1 + seed));
-    const z = (night ? -6 : -2.5)-Math.floor(i/16)*4.5-(i%5)*.9;
-    const scale = .65+Math.abs(Math.sin(i*2.17 + seed * .4))*.8;
+    // Bouquets : les rangs sont rompus par des décalages propres à chaque arbre, surtout vers l'extérieur.
+    const spread = Math.min(1, (i % 8) / 3);
+    const x = side*((night ? 5 : 2.8)+(i%8)*.82+.55*Math.sin(i*3.1 + seed) + spread * (scatter(i, 2) - .35) * 1.3);
+    const z = (night ? -6 : -2.5)-Math.floor(i/16)*4.5-(i%5)*.9 - scatter(i, 3) * 1.6;
+    // Peuplement inégal : beaucoup de sujets moyens, quelques grands qui dominent, des jeunes au pied des autres.
+    const draw = scatter(i, 1), young = i % 7 === 3 || i % 11 === 6;
+    const scale = young ? .3 + .3 * draw : .72 + .62 * draw ** 1.6 + (draw > .86 ? .35 : 0);
     trees.push({ x, z, y: forestGroundHeight(x, z) - .05 - .3 * scale, scale, rotation: i*.7 + seed, seed: i + 1 + seed * 97 });
   }
   const backTrees = [];
   for (let i = 0; i < 180; i++) {
     const row = Math.floor(i / 45);
-    const x = -38 + (i % 45) * 1.75 + Math.sin(i * 7.1 + seed) * .8;
-    const z = -22 - row * 4.5 - Math.abs(Math.sin(i * 3.3)) * 3;
+    const x = -38 + (i % 45) * 1.75 + Math.sin(i * 7.1 + seed) * .8 + (scatter(i, 4) - .5) * 1.4;
+    const z = -22 - row * 4.5 - Math.abs(Math.sin(i * 3.3)) * 3 - scatter(i, 5) * 1.5;
     if (Math.abs(x) < 3 && row === 0 && night) continue;
-    const scale = 1.1 + Math.abs(Math.sin(i * 1.9)) * .9;
+    const scale = .8 + scatter(i, 6) ** 1.3 * 1.25;
     // Qualité basse : un arbre sur deux au fond, un peu plus grand pour garder la densité de la lisière.
     if (quality === 'low' && i % 2) continue;
     const grown = quality === 'low' ? scale * 1.14 : scale;
@@ -267,6 +276,10 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     { trees: backTrees, quality: quality === 'high' ? 'medium' : 'low', lite: quality === 'low' }
   ] });
   scene.add(...forest.meshes, ground);
+  // Couloir de la piste laissé libre (elle va de (0,55 ; 7,5) à la porte de la cabane).
+  const tufts = createSnowTufts({ groundHeight: forestGroundHeight, count: quality === 'low' ? 30 : 70,
+    clear: (x, z) => Math.abs(x - .55 + (7.5 - z) * .073) < 1.1 });
+  scene.add(tufts);
 
   // Vie : une cabane habitée au bout de la clairière (fenêtres chaudes, fumée) et, de loin en
   // loin, un paquet de neige qui glisse d'une branche. Temps : celui du ciel (avancé à chaque image).
@@ -444,20 +457,26 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // Brume basse derrière la dernière rangée d'arbres : sépare la forêt de l'horizon.
   const valleyMist = createValleyMist({ fog, time: auroraMaterial.uniforms.time, moonDirection: sky.material.uniforms.moonDirection.value });
   scene.add(valleyMist.mist);
+  // Second voile, plus ténu, entre le premier plan et la lisière : la profondeur se lit d'un rang à l'autre.
+  const groveMist = createValleyMist({ fog, time: auroraMaterial.uniforms.time, moonDirection: sky.material.uniforms.moonDirection.value,
+    width: 90, height: 9, z: -20.6 });
+  groveMist.mist.name = 'grove-mist'; groveMist.strength.base = .3;
+  scene.add(groveMist.mist);
 
   // Forêt seule : une chaîne lointaine à arêtes vives (la nuit d'hiver a ses propres massifs).
   // Roche sombre sur les flancs raides, neige des crêtes et replats éclairée par la lune, brume
   // étagée : un relief lisible au lieu de collines vertes indistinctes sous l'aurore.
   let farRange = null;
   if (!night) {
-    const farRock = createAlpineMaterial({ fog });
-    farRange = new THREE.Mesh(mountainGeometry(210, 40, 15, 7, 1.15, quality === 'low' ? .55 : 1,
+    const farRock = createAlpineMaterial({ fog, haze: 1.25, treeLine: 3.6 });
+    farRange = new THREE.Mesh(mountainGeometry(210, 40, 15, 7, 1.4, quality === 'low' ? .55 : 1,
       [[.33, .08, .3], [.45, .04, .15], [.66, .09, .4], [.8, .04, .25]]), farRock);
     farRange.name = 'far-range';
     farRange.position.set(0, -1, -84);
     scene.add(farRange);
   }
 
+  const auroraTint = new THREE.Color();
   let fox = null; // renard, créé à la demande (réglage wildlife)
   function applySettings(rawSettings) {
     const settings = resolveDecorSettings(rawSettings);
@@ -477,6 +496,9 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     moonlight.color.setHex(mood.moonLight);
     moonlight.intensity = 2.1 * settings.moonLight * (settings.skyMood === 'night' ? 1 : settings.skyMood === 'day' ? 1.35 : .8);
     hemisphere.intensity = .1 + .26 * mood.ambient;
+    // L'aurore verdit à peine la lumière du ciel : on le devine sur les ombres de la neige.
+    const glow = settings.aurora === false ? 0 : Math.min(1, auroraMaterial.uniforms.intensity.value);
+    hemisphere.color.setHex(0x8fa8c8).lerp(auroraTint.setRGB(.24, .52, .42), .3 * glow);
     // Renard (réglage wildlife) : construit à la première activation, dans la neige de la clairière.
     if (settings.wildlife && !fox) {
       fox = createFox();
@@ -490,6 +512,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // Sol qui s'affaisse (début d'accumulation, fonte) : rochers et sapins, plantés dans le manteau de
   // référence, restaient suspendus. Ils se découvrent de la hauteur enfouie, puis descendent avec la neige.
   function followSnow(rise) {
+    tufts.position.y = Math.max(0, rise * .5);
     rocks.position.y = rockSnow.position.y = Math.min(0, rise + .1);
     stones.position.y = stoneCaps.position.y = Math.min(0, rise + .04) - rocks.position.y;
     for (const mesh of forest.meshes) mesh.position.y = Math.min(0, rise + .2);

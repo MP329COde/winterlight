@@ -39,18 +39,7 @@
 
 /* Libellés selon la largeur : les icônes restent, l'info-bulle porte le nom. */
 .ed[data-labels="auto"] .ed-short { display: none; }
-@media (max-width: 2000px) {
-  .ed[data-labels="auto"] :is(.ed-tools, .ed-transform) .wl-label, .ed[data-labels="auto"] #ed-export .wl-label { display: none; }
-}
-@media (max-width: 1620px) {
-  .ed[data-labels="auto"] .ed-top #ed-scene { width: 180px; }
-  .ed[data-labels="auto"] :is(#ed-new, #ed-bake) .wl-label { display: none; }
-  .ed[data-labels="auto"] .ed-brand-text { display: none; }
-}
-@media (max-width: 1360px) {
-  .ed[data-labels="auto"] :is(.ed-tabs, .ai-toggle) .wl-label, .ed[data-labels="auto"] #ed-save .wl-label { display: none; }
-  .ed[data-labels="auto"] .ed-brand { display: none; }
-}
+@media (max-width: 1360px) { .ed[data-labels="auto"] .ed-brand { display: none; } }
 .ed[data-labels="never"] .ed-top .wl-label { display: none; }
 .ed[data-labels="always"] .ed-short { display: none; }
 .ed[data-labels="always"] .ed-long { display: inline; }

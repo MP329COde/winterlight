@@ -1,0 +1,58 @@
+Coller|Paste|Pegar|Einfügen|Incolla|Colar|粘贴|貼り付け
+Personnaliser…|Customise…|Personalizar…|Anpassen…|Personalizza…|Personalizar…|自定义…|カスタマイズ…
+Changer la taille et la forme…|Change size and shape…|Cambiar tamaño y forma…|Größe und Form ändern…|Cambia dimensioni e forma…|Mudar tamanho e forma…|修改大小和形状…|大きさと形を変更…
+Ressortir de la maison|Leave the house|Salir de la casa|Haus verlassen|Esci dalla casa|Sair da casa|走出房子|家の外に出る
+Entrer dans la maison|Enter the house|Entrar en la casa|Haus betreten|Entra nella casa|Entrar na casa|进入房子|家の中に入る
+Copier|Copy|Copiar|Kopieren|Copia|Copiar|复制|コピー
+Couper|Cut|Cortar|Ausschneiden|Taglia|Cortar|剪切|切り取り
+Grouper|Group|Agrupar|Gruppieren|Raggruppa|Agrupar|编组|グループ化
+Dégrouper|Ungroup|Desagrupar|Gruppierung aufheben|Separa|Desagrupar|取消编组|グループ解除
+Déverrouiller|Unlock|Desbloquear|Entsperren|Sblocca|Desbloquear|解锁|ロック解除
+Verrouiller|Lock|Bloquear|Sperren|Blocca|Bloquear|锁定|ロック
+Poser au sol|Drop to floor|Posar en el suelo|Auf den Boden setzen|Posa a terra|Pousar no chão|落到地面|床に置く
+Poser sur le dernier choisi|Put on the last one chosen|Poner sobre el último elegido|Auf das zuletzt Gewählte setzen|Metti sopra l’ultimo scelto|Pôr sobre o último escolhido|放到最后选中的物体上|最後に選んだ物の上に置く
+En faire un objet|Make an object|Convertir en objeto|Zu einem Objekt machen|Crea un oggetto|Transformar em objeto|组合成物体|オブジェクトにする
+Aligner et répartir…|Align and distribute…|Alinear y distribuir…|Ausrichten und verteilen…|Allinea e distribuisci…|Alinhar e distribuir…|对齐与分布…|整列と分布…
+Copie impossible : le stockage du navigateur est plein.|Cannot copy: browser storage is full.|No se puede copiar: el almacenamiento del navegador está lleno.|Kopieren nicht möglich: Browserspeicher voll.|Copia impossibile: memoria del browser piena.|Não é possível copiar: o armazenamento do navegador está cheio.|无法复制：浏览器存储已满。|コピーできません：ブラウザーの保存領域がいっぱいです。
+{count} élément(s) copié(s). Ctrl+V pour coller, ici ou dans une autre scène.|{count} element(s) copied. Ctrl+V pastes, here or in another scene.|{count} elemento(s) copiado(s). Ctrl+V para pegar, aquí o en otra escena.|{count} Element(e) kopiert. Strg+V fügt ein, hier oder in einer anderen Szene.|{count} elemento/i copiato/i. Ctrl+V incolla, qui o in un’altra scena.|{count} elemento(s) copiado(s). Ctrl+V cola, aqui ou noutra cena.|已复制 {count} 个元素。Ctrl+V 可粘贴到本场景或其他场景。|{count}個コピーしました。Ctrl+Vでこのシーンや別のシーンに貼り付けます。
+Rien à coller : copiez d’abord un élément (Ctrl+C).|Nothing to paste: copy an element first (Ctrl+C).|Nada que pegar: copia primero un elemento (Ctrl+C).|Nichts einzufügen: zuerst ein Element kopieren (Strg+C).|Niente da incollare: copia prima un elemento (Ctrl+C).|Nada a colar: copie primeiro um elemento (Ctrl+C).|没有可粘贴的内容：请先复制元素（Ctrl+C）。|貼り付けるものがありません。先に要素をコピーしてください（Ctrl+C）。
+{count} élément(s) collé(s).|{count} element(s) pasted.|{count} elemento(s) pegado(s).|{count} Element(e) eingefügt.|{count} elemento/i incollato/i.|{count} elemento(s) colado(s).|已粘贴 {count} 个元素。|{count}個貼り付けました。
+Choisissez au moins deux éléments (Maj+clic) pour les grouper.|Choose at least two elements (Shift+click) to group them.|Elige al menos dos elementos (Mayús+clic) para agruparlos.|Wähle mindestens zwei Elemente (Umschalt+Klick) zum Gruppieren.|Scegli almeno due elementi (Maiusc+clic) per raggrupparli.|Escolha pelo menos dois elementos (Shift+clique) para agrupar.|请至少选择两个元素（Shift+单击）再编组。|グループ化するには2つ以上選んでください（Shift+クリック）。
+Éléments groupés : un clic dans la vue les prend ensemble, la hiérarchie un par un.|Elements grouped: a click in the view takes them together, the hierarchy one by one.|Elementos agrupados: un clic en la vista los toma juntos, la jerarquía uno a uno.|Gruppiert: ein Klick in der Ansicht wählt alle, in der Hierarchie einzeln.|Elementi raggruppati: un clic nella vista li prende insieme, la gerarchia uno a uno.|Elementos agrupados: um clique na vista seleciona todos, a hierarquia um a um.|已编组：在视图中单击选中整组，在层级中可单独选择。|グループ化しました。ビューのクリックはまとめて、階層では個別に選びます。
+Groupe défait.|Group removed.|Grupo deshecho.|Gruppe aufgelöst.|Gruppo sciolto.|Grupo desfeito.|已取消编组。|グループを解除しました。
+Verrouillé : ni déplacé ni supprimé tant qu’il l’est.|Locked: neither moved nor deleted while locked.|Bloqueado: ni se mueve ni se elimina mientras lo esté.|Gesperrt: wird weder verschoben noch gelöscht.|Bloccato: non si sposta né si elimina.|Bloqueado: não se move nem se elimina.|已锁定：锁定期间不能移动或删除。|ロック中は移動も削除もできません。
+Déverrouillé.|Unlocked.|Desbloqueado.|Entsperrt.|Sbloccato.|Desbloqueado.|已解锁。|ロックを解除しました。
+Choisissez au moins trois éléments pour les répartir.|Choose at least three elements to distribute them.|Elige al menos tres elementos para distribuirlos.|Wähle mindestens drei Elemente zum Verteilen.|Scegli almeno tre elementi per distribuirli.|Escolha pelo menos três elementos para distribuir.|请至少选择三个元素进行分布。|分布するには3つ以上選んでください。
+Déjà posé (ou rien en dessous).|Already resting (or nothing below).|Ya está apoyado (o no hay nada debajo).|Liegt schon auf (oder nichts darunter).|Già appoggiato (o niente sotto).|Já está pousado (ou nada por baixo).|已落地（或下方没有物体）。|すでに置かれています（下に何もありません）。
+Poser une copie|Place a copy|Colocar una copia|Kopie platzieren|Posa una copia|Colocar uma cópia|放置副本|コピーを配置
+Revenir aux réglages d’origine|Back to the original settings|Volver a los ajustes originales|Ursprüngliche Werte|Torna alle impostazioni originali|Voltar às definições originais|恢复原始设置|元の設定に戻す
+Transformation|Transform|Transformación|Transformation|Trasformazione|Transformação|变换|変形
+Créer un fond avec cette maison|Create a background with this house|Crear un fondo con esta casa|Hintergrund mit diesem Haus erstellen|Crea uno sfondo con questa casa|Criar um fundo com esta casa|用这座房子创建背景|この家で背景を作る
+Verrouiller / déverrouiller|Lock / unlock|Bloquear / desbloquear|Sperren / entsperren|Blocca / sblocca|Bloquear / desbloquear|锁定 / 解锁|ロック／解除
+Aligner et répartir|Align and distribute|Alinear y distribuir|Ausrichten und verteilen|Allinea e distribuisci|Alinhar e distribuir|对齐与分布|整列と分布
+Version restaurée. Enregistrez pour la garder, ou annulez.|Version restored. Save to keep it, or undo.|Versión restaurada. Guarda para conservarla, o deshaz.|Version wiederhergestellt. Speichern zum Behalten oder rückgängig machen.|Versione ripristinata. Salva per tenerla, o annulla.|Versão restaurada. Guarde para a manter, ou anule.|版本已还原。保存以保留，或撤销。|版を復元しました。残すには保存、または元に戻してください。
+Labo : essayez librement, rien n’est enregistré.|Lab: experiment freely, nothing is saved.|Labo: prueba con libertad, no se guarda nada.|Labor: frei ausprobieren, nichts wird gespeichert.|Laboratorio: prova liberamente, niente viene salvato.|Laboratório: experimente à vontade, nada é guardado.|实验室：随意尝试，不会保存任何内容。|ラボ：自由に試せます。何も保存されません。
+Essais gardés. Enregistrez pour les conserver.|Experiments kept. Save to preserve them.|Pruebas conservadas. Guarda para mantenerlas.|Versuche behalten. Zum Sichern speichern.|Prove tenute. Salva per conservarle.|Ensaios mantidos. Guarde para os conservar.|已保留尝试结果。请保存。|試した内容を残しました。保存してください。
+Essais jetés : la scène est revenue à son état d’avant le labo.|Experiments discarded: the scene is back to how it was before the lab.|Pruebas descartadas: la escena vuelve a como estaba antes del labo.|Versuche verworfen: Szene wie vor dem Labor.|Prove scartate: la scena è tornata a prima del laboratorio.|Ensaios descartados: a cena voltou ao estado anterior ao laboratório.|已丢弃尝试：场景恢复到实验前。|試した内容を破棄し、ラボ前の状態に戻しました。
+Avant le labo|Before the lab|Antes del labo|Vor dem Labor|Prima del laboratorio|Antes do laboratório|实验室之前|ラボ前
+Jeter les essais du labo ?|Discard the lab experiments?|¿Descartar las pruebas del labo?|Laborversuche verwerfen?|Scartare le prove del laboratorio?|Descartar os ensaios do laboratório?|丢弃实验室尝试？|ラボの内容を破棄しますか？
+Ils n’ont pas été gardés.|They have not been kept.|No se han conservado.|Sie wurden nicht behalten.|Non sono state tenute.|Não foram mantidos.|尚未保留。|まだ残していません。
+Choisissez une ou plusieurs formes simples pour en faire un objet.|Choose one or more simple shapes to make an object.|Elige una o varias formas simples para hacer un objeto.|Wähle einfache Formen, um ein Objekt daraus zu machen.|Scegli una o più forme semplici per farne un oggetto.|Escolha uma ou mais formas simples para criar um objeto.|请选择一个或多个简单形状来组合物体。|オブジェクトにするには基本図形を選んでください。
+Verrouillé : déverrouillez (L) avant de supprimer.|Locked: unlock (L) before deleting.|Bloqueado: desbloquea (L) antes de eliminar.|Gesperrt: vor dem Löschen entsperren (L).|Bloccato: sblocca (L) prima di eliminare.|Bloqueado: desbloqueie (L) antes de eliminar.|已锁定：删除前请解锁（L）。|ロック中です。削除する前に解除してください（L）。
+Vous êtes dans le labo : gardez ou jetez vos essais avant d’enregistrer.|You are in the lab: keep or discard your experiments before saving.|Estás en el labo: conserva o descarta las pruebas antes de guardar.|Du bist im Labor: vor dem Speichern behalten oder verwerfen.|Sei nel laboratorio: tieni o scarta le prove prima di salvare.|Está no laboratório: mantenha ou descarte os ensaios antes de guardar.|你在实验室中：保存前请先保留或丢弃尝试。|ラボ中です。保存の前に残すか破棄してください。
+Objet à assembler|Object to assemble|Objeto para montar|Objekt zum Zusammenbauen|Oggetto da assemblare|Objeto para montar|组装物体|組み立てる物
+Formes, couleurs et matières, sans code|Shapes, colours and materials, without code|Formas, colores y materiales, sin código|Formen, Farben und Materialien, ohne Code|Forme, colori e materiali, senza codice|Formas, cores e materiais, sem código|形状、颜色和材质，无需代码|形・色・素材をコードなしで
+Créer un objet…|Create an object…|Crear un objeto…|Objekt erstellen…|Crea un oggetto…|Criar um objeto…|创建物体…|オブジェクトを作成…
+Aligner à gauche|Align left|Alinear a la izquierda|Links ausrichten|Allinea a sinistra|Alinhar à esquerda|左对齐|左揃え
+Centrer en largeur|Centre across|Centrar a lo ancho|In der Breite zentrieren|Centra in larghezza|Centrar na largura|横向居中|左右中央揃え
+Aligner à droite|Align right|Alinear a la derecha|Rechts ausrichten|Allinea a destra|Alinhar à direita|右对齐|右揃え
+Aligner au fond|Align to the back|Alinear al fondo|Hinten ausrichten|Allinea sul fondo|Alinhar ao fundo|后对齐|奥揃え
+Centrer en profondeur|Centre in depth|Centrar en profundidad|In der Tiefe zentrieren|Centra in profondità|Centrar na profundidade|纵深居中|前後中央揃え
+Aligner devant|Align to the front|Alinear delante|Vorne ausrichten|Allinea davanti|Alinhar à frente|前对齐|手前揃え
+Aligner les bases|Align bases|Alinear las bases|Unterkanten ausrichten|Allinea le basi|Alinhar as bases|底部对齐|下端揃え
+Aligner les sommets|Align tops|Alinear las partes altas|Oberkanten ausrichten|Allinea le sommità|Alinhar os topos|顶部对齐|上端揃え
+Répartir en largeur|Distribute across|Distribuir a lo ancho|In der Breite verteilen|Distribuisci in larghezza|Distribuir na largura|横向分布|左右に分布
+Répartir en profondeur|Distribute in depth|Distribuir en profundidad|In der Tiefe verteilen|Distribuisci in profondità|Distribuir na profundidade|纵深分布|前後に分布
+Taille d’ensemble|Overall size|Tamaño global|Gesamtgröße|Dimensione complessiva|Tamanho geral|整体大小|全体の大きさ
+Copier, couper, coller|Copy, cut, paste|Copiar, cortar, pegar|Kopieren, ausschneiden, einfügen|Copia, taglia, incolla|Copiar, cortar, colar|复制、剪切、粘贴|コピー・切り取り・貼り付け
+Grouper, dégrouper|Group, ungroup|Agrupar, desagrupar|Gruppieren, aufheben|Raggruppa, separa|Agrupar, desagrupar|编组、取消编组|グループ化・解除

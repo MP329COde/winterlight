@@ -1,3 +1,4 @@
+import { setWear } from './wear.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
@@ -24,8 +25,10 @@ function damaskTextures() {
   if (damaskMaps || typeof document === 'undefined') return damaskMaps;
   const W = 512, H = Math.round(512 * LE_HEIGHT / LE);
   const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const color = make(), bump = make();
-  const cc = color.getContext('2d'), bc = bump.getContext('2d');
+  const color = make(), bump = make(), rough = make();
+  const cc = color.getContext('2d'), bc = bump.getContext('2d'), rc = rough.getContext('2d');
+  // Rugosité propre : papier mat, encre du motif satinée ; c'est le reflet, plus que la teinte, qui le révèle.
+  rc.fillStyle = '#dcdcdc'; rc.fillRect(0, 0, W, H);
   cc.fillStyle = '#a38f74'; cc.fillRect(0, 0, W, H);
   bc.fillStyle = '#606060'; bc.fillRect(0, 0, W, H);
   let state = 23;
@@ -55,31 +58,48 @@ function damaskTextures() {
       ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(mirror * .95, .95 * H / 320 * .55 / .6); ctx.fillStyle = style; half(ctx); ctx.restore();
     }
   };
+  // Nervures gravées dans le motif : hachures du cylindre et tige des feuilles.
+  const veins = (ctx, x, y, style) => {
+    ctx.strokeStyle = style; ctx.lineWidth = 1.3;
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) for (const mirror of [1, -1]) {
+      ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(mirror * .95, .95 * H / 320 * .55 / .6); ctx.beginPath();
+      ctx.moveTo(8, -132); ctx.bezierCurveTo(36, -108, 58, -88, 48, -48); ctx.bezierCurveTo(44, -22, 82, -10, 92, 12);
+      ctx.bezierCurveTo(98, 40, 66, 60, 44, 72); ctx.bezierCurveTo(24, 84, 14, 112, 4, 132);
+      for (let k = 0; k < 9; k++) { const t = k * 8; ctx.moveTo(60 + t * .5, 58 - t); ctx.quadraticCurveTo(76 + t * .35, 40 - t * .9, 74 + t * .3, 26 - t * .8); }
+      ctx.moveTo(62, -90); ctx.lineTo(78, -128); ctx.moveTo(76, 98); ctx.lineTo(94, 132);
+      ctx.stroke(); ctx.restore();
+    }
+  };
   for (const [x, y] of [[W / 2, H / 4], [0, H * 3 / 4]]) {
     motif(cc, x, y, 'rgba(206,188,152,.2)');
-    motif(bc, x, y, 'rgba(255,255,255,.55)');
+    motif(rc, x, y, 'rgba(120,120,120,.62)');
+    // Gaufrage aux bords fondus (rouleau de papetier), pas découpés au couteau.
+    bc.shadowColor = 'rgba(255,255,255,.5)'; bc.shadowBlur = 7;
+    motif(bc, x, y, 'rgba(255,255,255,.3)');
+    bc.shadowBlur = 0; bc.shadowColor = 'transparent';
   }
+  for (const [x, y] of [[W / 2, H / 4], [0, H * 3 / 4]]) { veins(cc, x, y, 'rgba(96,74,48,.2)'); veins(bc, x, y, 'rgba(0,0,0,.16)'); veins(rc, x, y, 'rgba(230,230,230,.5)'); }
   // Grain du papier.
   for (let i = 0; i < 9000; i++) { cc.fillStyle = `rgba(${rand() > .5 ? '255,250,240' : '30,20,10'},${rand() * .05})`; cc.fillRect(rand() * W, rand() * H, 1, 1); }
   // Joint de lés : fine ombre d'un côté, lisière plus claire de l'autre, léger relief.
   cc.fillStyle = 'rgba(30,18,8,.35)'; cc.fillRect(0, 0, 1, H);
   cc.fillStyle = 'rgba(255,245,225,.18)'; cc.fillRect(1, 0, 2, H);
   bc.fillStyle = '#303030'; bc.fillRect(0, 0, 1, H);
-  const map = new THREE.CanvasTexture(color), bumpMap = new THREE.CanvasTexture(bump);
+  const map = new THREE.CanvasTexture(color), bumpMap = new THREE.CanvasTexture(bump), roughnessMap = new THREE.CanvasTexture(rough);
   map.colorSpace = THREE.SRGBColorSpace;
-  for (const t of [map, bumpMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
-  return damaskMaps = { map, bumpMap };
+  for (const t of [map, bumpMap, roughnessMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  return damaskMaps = { map, bumpMap, roughnessMap };
 }
 
 function damaskMaterial(fallbackSet, width, height) {
   const maps = damaskTextures();
   if (!maps) return new THREE.MeshStandardMaterial({ ...fallbackSet });
   const repeat = [width / LE, height / LE_HEIGHT];
-  const map = maps.map.clone(), bumpMap = maps.bumpMap.clone();
-  for (const t of [map, bumpMap]) { t.repeat.set(...repeat); t.needsUpdate = true; }
+  const map = maps.map.clone(), bumpMap = maps.bumpMap.clone(), roughnessMap = maps.roughnessMap.clone();
+  for (const t of [map, bumpMap, roughnessMap]) { t.repeat.set(...repeat); t.needsUpdate = true; }
   // Détail de surface de textures.pbr (variation macro, micro-relief) conservé.
   const { onBeforeCompile: previous, customProgramCacheKey } = fallbackSet;
-  const material = new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.2, roughness: .78 });
+  const material = new THREE.MeshStandardMaterial({ map, bumpMap, roughnessMap, bumpScale: 1.1, roughness: .92 });
   const previousKey = customProgramCacheKey ? customProgramCacheKey.call(material) : '';
   material.onBeforeCompile = (shader, renderer) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -101,15 +121,24 @@ function damaskMaterial(fallbackSet, width, height) {
 // Chambranle mouluré, embrasure profonde (tablette) et rideaux de laine tombant au sol en plis
 // irréguliers, sur une tringle de laiton.
 function curtainGeometry(width, height, seed) {
-  const geometry = new THREE.PlaneGeometry(width, height, 64, 28);
-  const p = geometry.attributes.position;
+  const columns = 150, geometry = new THREE.PlaneGeometry(width, height, columns, 44);
+  const p = geometry.attributes.position, uv = geometry.attributes.uv, HEM = .09;
+  const noise = (x, k) => Math.sin(x * 2.3 + seed * 1.7 + k) * .5 + Math.sin(x * 5.1 - seed + k * 2.3) * .3 + Math.sin(x * 9.7 + k) * .2;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), down = .5 - y / height; // 0 en haut, 1 en bas
-    const phase = x / width * Math.PI * 2 * 6.5 + Math.sin(x * 3.1 + seed) * .8;
-    const amp = .032 + .02 * down + .008 * Math.sin(x * 9 + seed * 2);
-    const z = amp * Math.sin(phase) + .006 * Math.sin(phase * 2.3 + y * 2) + .012 * down * Math.sin(x * 2 + seed);
-    // Le tissu froncé en tête s'évase légèrement vers le bas.
-    p.setXYZ(i, x * (.9 + .14 * down), y, z);
+    const u = p.getX(i) / width + .5, y = p.getY(i), down = .5 - y / height; // 0 en haut, 1 en bas
+    // Têtes pincées régulières sous les anneaux ; plus bas, certains plis se referment, d'autres s'ouvrent.
+    const free = Math.min(1, down * 3.2), wander = noise(u * 7, 1) * .075 * free + noise(u * 5 + down * 1.6, 4) * .035 * free;
+    const phase = (u + wander) * Math.PI * 2 * 6, depth = .024 + .018 * free + .012 * free * noise(u * 6, 7);
+    // Pli en oméga : le tissu revient sur lui-même au lieu d'onduler comme une tôle.
+    const swing = depth * .5 * Math.sin(phase * 2);
+    const slack = .005 * free * Math.sin(y * 3.1 + u * 17 + seed) + .004 * free * Math.sin(y * 6.3 - u * 29);
+    let z = depth * Math.sin(phase) + .2 * depth * free * Math.sin(phase * .5 + seed) + slack, bottom = 0;
+    // Ourlet lourd : tissu doublé (surépaisseur nette à la couture), qui tire les plis droits et casse au sol.
+    const up = height * (1 - down);
+    if (up < HEM) z += .0035 * Math.sign(Math.cos(phase) || 1) * Math.min(1, (HEM - up) / .006);
+    if (up < .05) { const fall = 1 - up / .05; z += .018 * fall * fall; bottom = .006 * fall * (1 + Math.sin(phase + 1)); }
+    p.setXYZ(i, (u - .5) * width * (.92 + .1 * down * down) + swing + .012 * free * noise(u * 3, 9) * down, y + bottom, z);
+    uv.setX(i, u);
   }
   geometry.computeVertexNormals();
   return geometry;
@@ -160,10 +189,11 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTim
     add(new THREE.SphereGeometry(.032, 16, 10), brass, x + side * rodLength / 2, rodY, rodZ);
     add(new THREE.CylinderGeometry(.01, .01, .2, 8), brass, x + side * (rodLength / 2 - .12), rodY, rodZ - .1).rotation.x = Math.PI / 2;
   }
-  // Rideaux : laine bordeaux, retombée jusqu'au sol, encadrant la fenêtre.
-  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('fabric', { tone: [.5, .14, .12], seed: 63 }, [2, 6]),
-    roughness: .95, sheen: .8, sheenRoughness: .55, sheenColor: 0xb06058, side: THREE.DoubleSide });
-  addFiberDetail(fabric, [10, 10], { strength: .18, relief: .4 });
+  // Rideaux : velours bordeaux doublé, retombée jusqu'au sol, encadrant la fenêtre. Le poil couché change
+  // de clarté selon l'angle (sheen) et sa carte de relief suit la largeur réelle du tissu froncé (1,6 m).
+  const fabric = new THREE.MeshPhysicalMaterial({ ...textures.pbr('velour', { seed: 63 }, [1.6, 5]),
+    color: 0xb02c28, roughness: 1, specularIntensity: .25, sheen: 1, sheenRoughness: .42, sheenColor: 0x8c2f2a, side: THREE.DoubleSide });
+  addFiberDetail(fabric, [20, 26], { strength: .08, relief: .12 });
   if (lifeTime) curtainSway(fabric, lifeTime);
   const height = rodY - .03, cw = .78;
   for (const side of [-1, 1]) {
@@ -189,7 +219,7 @@ export const SURFACE_TILE = {
   limewash: 2.4, velvet: 1.2, tadelakt: 2.4, concretewall: 2.4,
   damask: 1.6, woodpanel: 1.6, roughcast: 2.4, faience: 1.2, burntwood: 1.2, embossed: 1.2,
   paintedboards: 1.8, mosaic: .8, pebble: 1.2, boucle: 1.2,
-  versailles: 2, basketweave: 1.6, tartan: 1.2, snowflakes: 1.6, firwallpaper: 1.6
+  versailles: 2, basketweave: 1.6, hexagon: 1, terrazzo: 1.4, cork: 1.2, zellige: 1.3, shingles: 1.4, corduroy: .5, tartan: 1.2, snowflakes: 1.6, firwallpaper: 1.6
 };
 // Joints et motifs personnalisés : l'option n'est transmise au générateur que si elle diffère du
 // blanc (neutre), pour que les textures par défaut gardent leur clé de cache.
@@ -211,7 +241,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ ...floorSet, roughness: .68, envMapIntensity: 1 }));
   floor.rotation.x = -Math.PI/2; floor.position.z = wallZ + depth/2; floor.receiveShadow = true; floor.name = 'floor'; scene.add(floor);
   // Papier peint (tuiles de 3 m) ou enduit chaulé.
-  const plasterSet = wallpaper ? textures.pbr('wallpaper', {}, [width / 3, height / 3]) : textures.pbr('plaster', { tone: [.62, .58, .5] }, [5, 2]);
+  const plasterSet = wallpaper ? textures.pbr('wallpaper', {}, [width / 3, height / 3]) : textures.pbr('plaster', { tone: [.62, .58, .5] }, [width / 1.9, height / 1.9]);
   const plaster = wallpaper ? damaskMaterial(plasterSet, width, height) : new THREE.MeshStandardMaterial({ ...plasterSet });
   for (const sx of [-width/2, width/2]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), plaster);
@@ -249,7 +279,9 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
   }
   stiles.name = 'wainscot-stiles'; rails.name = 'wainscot-rails';
   for (const m of [stiles, rails]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), panelMaterial);
+  // Cimaise : une seule longueur de bois, fil dans le sens de la pièce (jamais la texture des panneaux).
+  const railMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('planks', { tone: [.52, .36, .22], planks: 1, seed: 21 }, [width / 2.4, .3]), roughness: .95 });
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .09), railMaterial);
   rail.position.set(0, 1.27, wallZ + .045); rail.castShadow = rail.receiveShadow = true; rail.name = 'chair-rail'; scene.add(rail);
   // Ombre portée sous la cimaise (lumière venant d'en haut), plaquée sur le lambris.
   const railShade = contactShadow(width, .16, { kind: 'edge', opacity: .5 });
@@ -341,8 +373,9 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     bar('window-frame-top', w, .09, x, top - .045); bar('window-frame-bottom', w, .12, x, bottom + .06);
     bar('window-frame-left', .09, h, left + .045, y); bar('window-frame-right', .09, h, right - .045, y);
     bar('window-mullion', .05, h, x, y); bar('window-transom', w, .05, x, y + h * .12);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .3), frame);
-    sill.position.set(x, bottom - .03, wallZ + .1); sill.castShadow = sill.receiveShadow = true; sill.name = 'window-sill'; scene.add(sill);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .2), frame);
+    // Tablette en retrait du rideau (qui tombe à 20 cm du mur) : elle le traversait.
+    sill.position.set(x, bottom - .03, wallZ + .02); sill.castShadow = sill.receiveShadow = true; sill.name = 'window-sill'; scene.add(sill);
     if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime });
   }
   // Revêtements choisis (floorModel / wallModel) : les textures sont échangées sur les matériaux
@@ -353,7 +386,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     wall: { material: plaster, base: original(plaster), id: 'classic', key: '', size: [width, height], tile: 2.2 } };
   const applySurface = (surface, id, params = {}) => {
     const tint = params.tint || '#ffffff', scale = params.scale || 1, gloss = params.gloss ?? 1;
-    const key = `${id}|${tint}|${scale}|${gloss}|${params.mortarTint ?? ''}|${params.accentTint ?? ''}`;
+    const key = `${id}|${tint}|${scale}|${gloss}|${params.wear ?? 0}|${params.mortarTint ?? ''}|${params.accentTint ?? ''}`;
     if (key === surface.key) return false;
     surface.key = key; surface.id = id;
     const m = surface.material, base = surface.base;
@@ -368,6 +401,7 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     }
     if (tint !== '#ffffff') m.color.multiply(new THREE.Color(tint));
     m.roughness = Math.min(1, m.roughness * Math.max(.25, 1.5 - .5 * gloss));
+    setWear(m, params.wear);
     m.needsUpdate = true;
     return true;
   };
@@ -393,8 +427,14 @@ function createFloorLamp() {
     color: 0xeadcc2, emissive: 0xffb466, emissiveIntensity: 1.6, roughness: .95, side: THREE.DoubleSide
   }));
   shade.position.y = 1.56; shade.userData.noAO = true; shade.name = 'floor-lamp-shade';
+  // Galons cousus en haut et en bas de l'abat-jour : ils cachent l'armature et finissent le tissu.
+  const trim = new THREE.MeshStandardMaterial({ color: 0xd2bd94, roughness: .95, emissive: 0xc08a4c, emissiveIntensity: .3, side: THREE.DoubleSide });
+  for (const [r, y] of [[.2022, 1.7245], [.2795, 1.3955]]) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r - .0014, r + .0014, .012, 48, 1, true), trim);
+    band.position.y = y; band.name = 'floor-lamp-trim'; band.userData.noAO = true; lamp.add(band);
+  }
   lamp.add(base, pole, shade);
-  lamp.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = mesh !== shade; });
+  lamp.traverse(mesh => { if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = mesh !== shade && mesh.name !== 'floor-lamp-trim'; });
   lamp.add(contactShadow(.4, .4, { kind: 'round', opacity: .7 }));
   return lamp;
 }

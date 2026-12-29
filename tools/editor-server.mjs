@@ -4,6 +4,8 @@
 //   PUT    /__editor/scenes/:id        enregistre (validée), met à jour le catalogue de précalcul
 //   POST   /__editor/scenes/:id        crée (409 si elle existe)
 //   DELETE /__editor/scenes/:id        supprime une scène et sa variante de précalcul
+//   GET    /__editor/versions[/:id]    dernières versions de chaque scène, ou historique d'une scène
+//   POST   /__editor/versions/:id      ajoute une version (.winterlight/versions, hors git)
 //   GET    /__editor/models            modèles glTF disponibles
 //   POST   /__editor/models?name=x.glb importe un modèle (corps binaire)
 //   GET    /__editor/trees             modèles de sapins (intégrés et personnalisés : drapeaux builtin/custom)
@@ -26,7 +28,9 @@ import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
 import { createLibraryMiddleware } from './library.mjs';
 import { createAiMiddleware } from './ai/routes.mjs';
 import { handleStudio } from './studio-routes.mjs';
+import { handleHouse } from './house-routes.mjs';
 import { createImportRoutes } from './import-routes.mjs';
+import { addVersion, latestVersions, listVersions } from './version-files.mjs';
 import { createReadStream, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -37,6 +41,8 @@ import {
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
+// Une version porte le texte de la scène et sa vignette.
+const MAX_VERSION_BYTES = 4 * 1024 * 1024;
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -114,6 +120,7 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
       if (!url.pathname.startsWith('/__editor/')) { next(); return; }
       if (!trusted(req)) { send(res, 403, { error: 'Requête refusée.' }); return; }
       if (await handleStudio(req, res, url, { dir, readBody, send })) return;
+      if (await handleHouse(req, res, url, { dir, readBody, send })) return;
       if (await imports.handle(req, res, url, { readBody, send })) return;
       const [, , resource, id] = url.pathname.split('/');
       if (resource === 'scenes' && !id && req.method === 'GET') { send(res, 200, await listScenes(dir)); return; }
@@ -130,6 +137,15 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
           return;
         }
         if (req.method === 'DELETE') { send(res, (await deleteScene(dir, id)) ? 200 : 404, { id }); return; }
+      }
+      if (resource === 'versions') {
+        if (!id && req.method === 'GET') { send(res, 200, await latestVersions(dir)); return; }
+        if (id && req.method === 'GET') { send(res, 200, await listVersions(dir, id)); return; }
+        if (id && req.method === 'POST') {
+          const entry = JSON.parse((await readBody(req, MAX_VERSION_BYTES)).toString('utf8'));
+          send(res, 200, { added: await addVersion(dir, id, entry) });
+          return;
+        }
       }
       if (resource === 'models' && req.method === 'GET') { send(res, 200, await listModels(dir)); return; }
       if (resource === 'models' && req.method === 'POST') {

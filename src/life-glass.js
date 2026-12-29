@@ -100,7 +100,7 @@ const fragment = `
 function createSoftener(size) {
   const target = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType });
   const material = new THREE.ShaderMaterial({
-    uniforms: { envMap: { value: null }, radius: { value: 3.2 / size } }, side: THREE.BackSide, depthWrite: false,
+    uniforms: { envMap: { value: null }, radius: { value: 1.1 / size } }, side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
       uniform samplerCube envMap; uniform float radius; varying vec3 vDir;
@@ -109,12 +109,24 @@ function createSoftener(size) {
         vec3 sum = vec3(0.); float total = 0.;
         for (int i = 0; i < 16; i++) {
           float k = (float(i) + .5) / 16., a = float(i) * 2.39996, w = exp(-2.2 * k);
-          sum += w * min(textureCube(envMap, d + (t * cos(a) + b * sin(a)) * sqrt(k) * radius).rgb, vec3(9.)); total += w;
+          sum += w * min(textureCube(envMap, d + (t * cos(a) + b * sin(a)) * sqrt(k) * radius).rgb, vec3(24.)); total += w;
         }
         gl_FragColor = vec4(sum / total, 1.);
       }`
   });
   const room = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), material), scene = new THREE.Scene().add(room);
+  // Sources posées seulement dans l'environnement des objets (jamais dans les vitres) : une boîte à
+  // lumière chaude, une froide, une haute et quelques points. Elles dessinent les éclats.
+  const sources = [];
+  const addSource = (geometry, color, power, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    mesh.position.set(x, y, z).normalize().multiplyScalar(.8); mesh.lookAt(0, 0, 0); scene.add(mesh); sources.push(mesh);
+  };
+  addSource(new THREE.PlaneGeometry(.13, .46), 0xffd0a0, 11, .7, .25, .65);
+  addSource(new THREE.PlaneGeometry(.11, .46), 0xa8c4ff, 7, -.8, .25, .55);
+  addSource(new THREE.PlaneGeometry(.42, .1), 0xffe2c0, 8, -.15, .75, .6);
+  for (let i = 0; i < 24; i++) addSource(new THREE.SphereGeometry(.015, 8, 6), 0xffb45c, 14,
+    Math.sin(i * 2.39996), .05 + (i % 6) * .11, Math.cos(i * 2.39996));
   const camera = new THREE.CubeCamera(.1, 5, target);
   return {
     apply(renderer, cube) {
@@ -124,7 +136,7 @@ function createSoftener(size) {
       try { camera.update(renderer, scene); } finally { renderer.autoClear = autoClear; renderer.setRenderTarget(previous); }
       return target.texture;
     },
-    dispose() { target.dispose(); material.dispose(); room.geometry.dispose(); }
+    dispose() { target.dispose(); material.dispose(); room.geometry.dispose(); for (const m of sources) { m.geometry.dispose(); m.material.dispose(); } }
   };
 }
 
@@ -164,6 +176,9 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
     uniforms, vertexShader: vertex, fragmentShader: fragment,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
   });
+  // Une vitre ne renvoie la pièce que de son côté : vue de derrière, la couche plaquait les lampes sur les carreaux.
+  const paneMaterial = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
   const layers = [];
   let renderer = null, face = 6, nextRefresh = .6, refreshes = 0, frame = 0, active = enabled;
   const now = () => (globalThis.performance?.now?.() ?? Date.now()) / 1000;
@@ -172,8 +187,8 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
   // Objets brillants : ils renvoient la vraie pièce (feu, fenêtre, guirlandes) au lieu de
   // l'environnement générique. Les surfaces mates gardent l'éclairage d'ambiance d'origine.
   let prefiltered = null, softener = null;
-  const shiny = surface => surface.isMeshStandardMaterial && surface.roughness <= .5 &&
-    (surface.metalness >= .35 || surface.clearcoat >= .5 || surface.transmission > 0);
+  const shiny = surface => surface.isMeshStandardMaterial && surface.roughness <= .65 &&
+    (surface.metalness >= .2 || surface.clearcoat >= .3 || surface.transmission > 0);
   const shareWithObjects = () => {
     prefiltered = prefilterCube(renderer, (softener ??= createSoftener(size)).apply(renderer, target.texture), prefiltered);
     scene.traverse(object => {
@@ -231,7 +246,7 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
     material, uniforms,
     // Couche de reflet posée juste devant une vitre (enfant de la vitre : masquée avec elle).
     addPane(pane, width, height, offset = .004) {
-      const layer = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+      const layer = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paneMaterial);
       const uv = layer.geometry.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width, uv.getY(i) * height);
       layer.position.z = offset; layer.name = 'glass-reflection';
@@ -257,6 +272,6 @@ export function createGlassReflections(scene, { box, probe, strength = 3, size =
       }
       if (face < 6 && !pending) { pending = true; schedule(pump); }
     },
-    dispose() { target.dispose(); prefiltered?.dispose(); softener?.dispose(); material.dispose(); }
+    dispose() { target.dispose(); prefiltered?.dispose(); softener?.dispose(); material.dispose(); paneMaterial.dispose(); }
   };
 }

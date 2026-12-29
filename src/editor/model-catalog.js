@@ -4,6 +4,8 @@ import { TREE_MODELS } from '../tree-models.js';
 import { t } from '../i18n.js';
 import { el } from './fields.js';
 import { createPhotographer } from './element-picture.js';
+import { createMarks, groupShapes, swatchOf } from './shapes.js';
+import { libraryStrip } from './library-strip.js';
 
 const PAGE = 48;
 
@@ -18,6 +20,8 @@ export function mountModelCatalog(ed, ui) {
     el('header', { className: 'ab-head' }, el('h2', { textContent: t('Catalogue de modèles') }), close),
     el('div', { className: 'ab-search' }, search), count,
     el('div', { className: 'mc-body' }, tabs, scroll));
+  const strip = libraryStrip(ed, dialog, 'models');
+  dialog.prepend(strip.node);
   ui.root.append(dialog);
 
   let models = [], shown = [], category = '', drawn = 0;
@@ -52,23 +56,48 @@ export function mountModelCatalog(ed, ui) {
   }
 
   const nameOf = model => [model.label, model.look].filter(Boolean).map(part => t(part)).join(' · ');
+  const favorites = createMarks(localStorage, 'favorites'), recents = createMarks(localStorage, 'recents', 24);
+  const chosen = new Map();
 
-  function card(model) {
+  function card(shape) {
+    let model = chosen.get(shape.key) ?? shape.variants[0];
     const image = el('img', { alt: '', draggable: false });
-    image.model = model;
-    if (pictures.get(model.id)) image.src = pictures.get(model.id); else watcher.observe(image);
-    const add = el('button', { type: 'button', className: 'mc-card', title: t('Ajouter à la scène') }, image,
-      el('strong', { textContent: t(model.label) }), el('small', { textContent: model.look ? t(model.look) : '' }));
-    add.dataset.model = model.id;
+    const look = el('small');
+    const add = el('button', { type: 'button', className: 'mc-card', title: t('Ajouter à la scène') }, image, el('strong', { textContent: t(shape.label) }), look);
+    const item = el('li', {}, add);
+    let swatches = [];
+    const choose = next => {
+      model = next; chosen.set(shape.key, next);
+      image.model = next; add.dataset.model = next.id;
+      look.textContent = next.look ? t(next.look) : '';
+      watcher.unobserve(image);
+      if (pictures.get(next.id)) image.src = pictures.get(next.id); else { image.removeAttribute('src'); watcher.observe(image); }
+      swatches.forEach(([variant, node]) => node.setAttribute('aria-pressed', String(variant === next)));
+    };
     add.addEventListener('click', event => {
+      recents.push(model.id);
       ed.addElement(model.type, { name: nameOf(model), params: model.params });
       // Majuscule : poser plusieurs modèles à la suite sans refermer le catalogue.
       if (!event.shiftKey) dialog.close();
     });
-    const item = el('li', {}, add), selected = ed.selection?.kind === 'element' && ed.doc.elements.find(element => element.id === ed.selection.id);
-    if (selected?.type === model.type) {
+    const star = el('button', { type: 'button', className: 'mc-star', textContent: '★', title: t('Favori'), ariaLabel: t('Favori'), ariaPressed: String(favorites.has(shape.key)) });
+    star.addEventListener('click', () => { favorites.toggle(shape.key); star.setAttribute('aria-pressed', String(favorites.has(shape.key))); if (category === '@favorites') render(); });
+    item.append(star);
+    if (shape.variants.length > 1) {
+      swatches = shape.variants.map((variant, i) => {
+        const color = swatchOf(variant), label = variant.look ? t(variant.look) : String(i + 1);
+        const node = el('button', { type: 'button', className: 'mc-swatch', title: label, ariaLabel: label, textContent: color ? '' : String(i + 1) });
+        if (color) node.style.background = color;
+        node.addEventListener('click', () => choose(variant));
+        return [variant, node];
+      });
+      item.append(el('div', { className: 'mc-swatches' }, ...swatches.map(([, node]) => node)));
+    }
+    choose(model);
+    const selected = ed.selection?.kind === 'element' && ed.doc.elements.find(element => element.id === ed.selection.id);
+    if (selected?.type === shape.variants[0].type) {
       const apply = el('button', { type: 'button', className: 'ed-mini mc-apply', textContent: t('Appliquer à la sélection'), title: t('Garder la place de l’élément choisi et lui donner ce modèle') });
-      apply.addEventListener('click', () => { ed.applyModel(selected.id, model.params); dialog.close(); });
+      apply.addEventListener('click', () => { recents.push(model.id); ed.applyModel(selected.id, model.params); dialog.close(); });
       item.append(apply);
     }
     return item;
@@ -85,13 +114,20 @@ export function mountModelCatalog(ed, ui) {
 
   function render() {
     const found = searchModels(models, search.value, t);
-    shown = category ? found.filter(model => model.category === category) : found;
+    const shapes = groupShapes(found), recent = recents.list();
+    const special = {
+      '@favorites': shapes.filter(shape => favorites.has(shape.key)),
+      '@recents': recent.map(id => found.find(model => model.id === id)).filter(Boolean).map(model => ({ ...groupShapes([model])[0], key: `recent|${model.id}` }))
+    };
+    shown = special[category] ?? (category ? shapes.filter(shape => shape.category === category) : shapes);
     watcher.disconnect(); waiting.clear();
     drawn = 0; grid.replaceChildren(); scroll.scrollTop = 0; more();
-    count.textContent = shown.length ? t('{n} modèles. Cliquez pour poser ; avec Maj, le catalogue reste ouvert.', { n: shown.length }) : t('Aucun modèle trouvé.');
-    tabs.replaceChildren(...['', ...Object.keys(READY_CATEGORIES)].map(id => {
-      const total = id ? found.filter(model => model.category === id).length : found.length;
-      const tab = el('button', { type: 'button', className: 'mc-tab', disabled: !total && id !== category }, el('span', { textContent: t(id ? READY_CATEGORIES[id] : 'Tout') }), el('small', { textContent: total }));
+    count.textContent = shown.length ? t('{n} formes. Cliquez pour poser ; les pastilles changent la couleur ; avec Maj, le catalogue reste ouvert.', { n: shown.length })
+      : category === '@favorites' ? t('Aucun favori : cliquez l’étoile d’une carte.') : t('Aucun modèle trouvé.');
+    tabs.replaceChildren(...['', '@favorites', '@recents', ...Object.keys(READY_CATEGORIES)].map(id => {
+      const total = special[id] ? special[id].length : id ? shapes.filter(shape => shape.category === id).length : shapes.length;
+      const name = id === '' ? 'Tout' : id === '@favorites' ? 'Favoris' : id === '@recents' ? 'Récents' : READY_CATEGORIES[id];
+      const tab = el('button', { type: 'button', className: 'mc-tab', disabled: !total && id !== category && id !== '@favorites' }, el('span', { textContent: t(name) }), el('small', { textContent: total }));
       tab.dataset.category = id;
       tab.setAttribute('aria-pressed', String(id === category));
       tab.addEventListener('click', () => { category = id; render(); tabs.querySelector(`[data-category="${id}"]`).focus(); });
@@ -110,7 +146,9 @@ export function mountModelCatalog(ed, ui) {
   dialog.addEventListener('close', () => { watcher.disconnect(); waiting.clear(); photographer?.dispose(); photographer = null; });
 
   return {
-    open(start = category) {
+    open(start = category, query) {
+      if (query !== undefined) search.value = query;
+      strip.draw();
       // Relu à chaque ouverture : les sapins créés dans l'atelier y entrent aussitôt.
       models = readyModels(TREE_MODELS);
       category = start;

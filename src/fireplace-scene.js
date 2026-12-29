@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { createFireMaterial, fireFlicker } from './fire-shader.js';
 import { applyEmberGlow } from './ember-glow.js';
 import { createBurningLogs } from './burning-logs.js';
+import { noise3 } from './log-geometry.js';
 import { createDecoratedTree, lightPalettes, resolveLightPalette, treeDetail } from './christmas-tree.js';
 import { createMantelExtras, MANTEL_STYLES } from './mantel-garland.js';
 import { createGifts, buildRoom } from './christmas-tree-scene.js';
 import { createCardGeometry, createConiferMaterials } from './conifer.js';
 import { createCabinEnvironment } from './cabin-scene.js';
 import { createHearthFacing } from './hearth.js';
+import { buildHearthSlab } from './hearth-stones.js';
 import { selectVariant, decorParams, decorBase } from './decor-models.js';
 import { defaultParams } from './component-models.js';
 import { lightLevel } from './lighting.js';
@@ -199,15 +201,25 @@ function rustTexture() {
 }
 // Cendre poudreuse : alpha irrégulier, dense au fond (contre le foyer), qui s'éclaircit vers l'avant.
 function ashTexture() {
-  const w = 128, h = 48, a = valueNoise(w, 9, 17), b = valueNoise(w, 31, 19), c = valueNoise(w, 90, 23);
+  const w = 256, h = 96, a = valueNoise(w, 9, 17), b = valueNoise(w, 31, 19), c = valueNoise(w, 90, 23);
   return dataTexture(w, h, (x, y) => {
     const back = y / h; // v = 1 : côté foyer
     const edge = Math.min(1, Math.min(x, w - 1 - x) / (w * .12));
-    const density = Math.max(0, (a(x, y * 2.6) * .6 + b(x, y * 2.6) * .4) - .62 + .55 * back * back) * 1.8;
-    const alpha = Math.min(1, density * edge) * (.55 + .45 * c(x, y * 2.6));
-    const v = 180 + 50 * c(x, y * 2.6);
+    const density = Math.max(0, (a(x, y * 2.6) * .6 + b(x, y * 2.6) * .4) - .52 + .6 * back * back) * 2.1;
+    // Bord avant fondu (contour irrégulier) : sinon une ligne claire traverse la dalle.
+    const t = Math.max(0, Math.min(1, (back - .06 - .22 * a(x * 1.7, y * 1.3)) / .4));
+    const alpha = Math.min(1, density * edge) * (.55 + .45 * c(x, y * 2.6)) * t * t * (3 - 2 * t);
+    const v = 140 + 70 * b(x * 2.3, y * 4) + 40 * c(x, y * 2.6);
     return [v, v * .98, v * .95, Math.round(255 * Math.min(.85, alpha))];
   });
+}
+
+// Nappe de cendre en relief : plan (repère x, y) dont la hauteur z suit `height`.
+function ashHeap(width, depth, nx, ny, height) {
+  const geometry = new THREE.PlaneGeometry(width, depth, nx, ny), p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, height(p.getX(i), p.getY(i)));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 // Halo de flamme : disque additif très doux (diffusion dans l'air et l'objectif).
@@ -505,8 +517,8 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
     mesh.name = name;
     return mesh;
   };
-  const slateSet = textures.pbr('stone', { tone: [.17, .17, .18], cells: 2, seed: 23 });
-  const slate = new THREE.MeshStandardMaterial({ ...slateSet, roughness: .55, metalness: .05 });
+  const slateSet = textures.pbr('stone', { tone: [.25, .27, .29], cleft: true, seed: 23 });
+  const slate = new THREE.MeshStandardMaterial({ ...slateSet, vertexColors: true, roughness: 1, metalness: 0 });
   // Fond du foyer jusqu'à 2,15 m, puis l'avaloir : une ouverture noire sur toute la largeur utile
   // où la fumée s'engouffre dans le conduit (sans elle, flammes et fumée semblaient s'évaporer
   // contre un plafond plein). Deux retours de briques l'encadrent.
@@ -516,7 +528,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   throat.name = 'firebox-throat'; throat.castShadow = throat.receiveShadow = false; throat.userData.noAO = true;
   sootWall('firebox-side-left', .08, 2.7, 1, -1.02, 1.35, -3.1, [1, 36, 14]);
   sootWall('firebox-side-right', .08, 2.7, 1, 1.02, 1.35, -3.1, [1, 36, 14]);
-  addMesh(hearth, scaledBox(4.3, .14, 1.6, 1.2), slate, 0, .07, -2.55).name = 'hearth-slab';
+  addMesh(hearth, buildHearthSlab({ quality: textures.quality }), slate, 0, 0, 0).name = 'hearth-slab';
   // Chenets et grille en fonte : noir mat graphité, rouille légère par plaques (texture calculée,
   // sans canevas : la scène se construit aussi hors navigateur).
   const iron = new THREE.MeshStandardMaterial({ map: rustTexture(), color: 0xffffff, metalness: .55, roughness: .72 });
@@ -542,13 +554,14 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const emberMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0xffffff, normalMap: coalSet.normalMap,
     emissive: 0xff4a0a, emissiveIntensity: .75 }), { scale: 15, crackWidth: .7, gain: .9, ash: true });
   // Morceau bosselé : icosaèdre subdivisé, déformé par un bruit déterministe puis aplati.
-  const coalGeometry = new THREE.IcosahedronGeometry(.06, 1);
+  const coalGeometry = new THREE.IcosahedronGeometry(.06, 2);
   {
     const p = coalGeometry.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      const bump = .78 + .3 * (.5 + .5 * Math.sin(v.x * 71 + v.y * 37) * Math.sin(v.z * 53 - v.x * 29));
-      v.multiplyScalar(bump); v.y *= .62;
+      // Éclats de charbon : cassures franches à deux échelles, allongés dans le fil du bois.
+      const bump = .62 + .72 * noise3(v.x * 38 + 5, v.y * 38, v.z * 38) + .3 * (noise3(v.x * 95, v.y * 95 + 7, v.z * 95) - .5);
+      v.multiplyScalar(bump); v.y *= .6; v.x *= 1.3;
       p.setXYZ(i, v.x, v.y, v.z);
     }
     coalGeometry.computeVertexNormals();
@@ -573,7 +586,12 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Lit de cendres sous les charbons : poudre grise mate, quelques points encore rouges.
   const ashMaterial = applyEmberGlow(new THREE.MeshLambertMaterial({ color: 0x3a3634, emissive: 0xff4a0a, emissiveIntensity: .75 }),
     { scale: 34, crackWidth: .22, gain: .18 });
-  const ashBed = new THREE.Mesh(new THREE.CircleGeometry(1, 40), ashMaterial);
+  // Tas irréguliers au contour fondu : le bord passe sous la sole par endroits.
+  const ashBed = new THREE.Mesh(ashHeap(2, 2, 72, 72, (x, y) => {
+    const r = Math.hypot(x, y) + (noise3(x * 3, y * 3, 2) - .5) * .5;
+    return Math.max(0, 1 - r * r) * (.012 + .07 * noise3(x * 3.5 + 9, y * 5, 0) ** 2) - (r > .9 ? .012 : 0)
+      + (noise3(x * 19, y * 19, 4) - .5) * .008;
+  }), ashMaterial);
   ashBed.name = 'ash-bed';
   ashBed.rotation.x = -Math.PI / 2; ashBed.scale.set(.78, .34, 1); ashBed.position.set(0, .145, -2.75);
   ashBed.receiveShadow = true; ashBed.userData.noAO = true;
@@ -583,7 +601,15 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   hearth.add(ashBed);
   // Cendre tombée sur les dalles devant l'ouverture : voile gris clair poudreux, irrégulier,
   // dense contre le foyer et qui s'éclaircit vers la pièce.
-  const ashDust = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .8), new THREE.MeshLambertMaterial({ color: 0x8a8580,
+  // Quelques petits tas gris près de la grille, jamais jusqu'au bord avant du voile.
+  const piles = [[-.55, .25, .24, .045], [-.12, .3, .17, .034], [.38, .27, .28, .052], [.72, .19, .13, .022], [.12, .22, .15, .024]];
+  const dustHeaps = ashHeap(2.1, .8, 140, 56, (x, y) => piles.reduce((h, [px, py, r, top]) => {
+    const d = Math.hypot(x - px, (y - py) * 1.9) / r + (noise3(x * 14, y * 14, 1) - .5) * .7;
+    return h + top * Math.max(0, 1 - d * d);
+  }, 0) * (.75 + .5 * noise3(x * 45, y * 45, 3))
+    // Mottes et grumeaux : la cendre accroche la lumière rasante des braises.
+    * (.8 + .4 * noise3(x * 24, y * 24, 6)));
+  const ashDust = new THREE.Mesh(dustHeaps, new THREE.MeshLambertMaterial({ color: 0x8e8882,
     map: ashTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   ashDust.rotation.x = -Math.PI / 2; ashDust.position.set(0, .1405, -2.12); ashDust.receiveShadow = true;
   ashDust.name = 'ash-dust';
@@ -698,11 +724,11 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   spare.root.name = 'spare-logs';
   // Rangées dans le panier (fond à 4 cm), légèrement tournées : elles dépassent du bord comme
   // un vrai panier rempli, au lieu de traîner devant sur le plancher.
-  spare.root.scale.setScalar(.34);
+  spare.root.scale.setScalar(.43);
   // Les bûches sont bâties dans le repère du foyer (centrées en z = -2,2, y ≈ 0,42) : recentrées
   // sur l'origine pour tourner et se poser dans le panier.
   spare.root.children.forEach(log => { log.position.z += 2.2; log.position.y -= .42; });
-  spare.root.position.set(-2.6, .3, -2.2);
+  spare.root.position.set(-2.6, .35, -2.2);
   spare.root.rotation.y = .55;
   root.add(spare.root);
 
@@ -1048,8 +1074,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   const params = (s, family) => ({ ...defaultParams(family), ...decorParams(s, family) });
   const facing = hearth.children.filter(child => child.name === 'hearth-facing');
   const finish = facing[0].material;
-  const hood = hearth.children.find(child => child.isMesh && child.material !== finish && child.geometry.type === 'CylinderGeometry'
-    && child.geometry.parameters.radialSegments === 4);
+  const hood = hearth.getObjectByName('hearth-hood');
   // Tablette du manteau (4,4 × 0,3 m posée à y = 3,55) : la seule pièce de la façade à cette hauteur.
   const shelf = facing.find(mesh => Math.abs(mesh.position.y - 3.55) < 1e-3);
   const shelfY = shelf.position.y;
@@ -1143,7 +1168,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
         // ensemble vers la droite juste assez pour libérer la place.
         const shift = bp.side === 'right' && s.basketModel !== 'none' ? Math.max(0, x + .61 * bp.scale + .05 - 2.04) : 0;
         tree.root.position.x = 3.6 + shift; gifts.position.x = shift;
-        spare.root.position.set(x, .3 * bp.scale, -2.2); spare.root.scale.setScalar(.34 * bp.scale);
+        spare.root.position.set(x, .35 * bp.scale, -2.2); spare.root.scale.setScalar(.43 * bp.scale);
         const logs = Math.min(spare.root.children.length, Math.round(3 * bp.fill));
         spare.root.children.forEach((log, i) => { log.visible = i < logs; });
         tintColor.set(bp.tint);

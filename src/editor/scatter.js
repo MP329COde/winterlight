@@ -144,7 +144,7 @@ export function openScatterDialog(ui, { types, models = {}, existing = [], area:
   const modelLists = Array.isArray(models) ? { tree: models } : models;
   const treeModels = (modelLists.tree ?? []).map(item => [item.id, item.label ?? item.id]);
   const fileModels = (modelLists.model ?? []).map(item => [item.path, item.name ?? item.path]);
-  const available = (types ?? Object.keys(ELEMENT_TYPES)).filter(type => ELEMENT_TYPES[type] && (type !== 'model' || fileModels.length));
+  const available = (types ?? Object.keys(ELEMENT_TYPES)).filter(type => ELEMENT_TYPES[type] && !ELEMENT_TYPES[type].hidden && (type !== 'model' || fileModels.length));
   const state = { type: available[0] ?? 'tree' };
 
   const typeSelect = el('select', { name: 'type' }, ...available.map(type => el('option', { value: type, textContent: t(ELEMENT_TYPES[type].label) })));

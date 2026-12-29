@@ -1,9 +1,11 @@
 // Panneau « Assistant » : discussion, contexte et réglages. L'agent tourne dans le serveur de
 // l'éditeur (tools/ai/) ; la page exécute ses demandes (ai-live.js).
 import './ai-panel.css';
+import { detachable } from './ai-detach.js';
 import { el } from './fields.js';
 import { icon, setIcon } from './icons.js';
 import { createLiveActions, shrinkImage } from './ai-live.js';
+import { openConnectAi } from './connect-ai.js';
 import { createAiCursor } from './ai-cursor.js';
 import { createAiHud } from './ai-hud.js';
 import { createChat, picture, TOOL_LABELS } from './ai-chat.js';
@@ -104,6 +106,10 @@ export function mountAiPanel(ed, ui) {
   const chat = createChat({
     onSuggestion: prompt => { if (prompt === null) file.click(); else { input.value = prompt; grow(); input.focus(); } },
     onApproval: (id, allowed, answer) => call('approval', { id, allowed, answer }).catch(report),
+    savePreview: async () => {
+      const before = perform.peekTurn()?.picture;
+      return before ? { before, after: await perform('picture') } : null;
+    },
     onUndo: turn => { try { perform.undoTurn(turn); report(null); return true; } catch (error) { report(error); return false; } },
     onStatus: text => { state.textContent = text; }
   });
@@ -237,7 +243,9 @@ export function mountAiPanel(ed, ui) {
   const handle = el('div', { className: 'ai-resize', tabIndex: 0, role: 'separator', ariaLabel: 'Largeur de l’assistant', title: 'Glisser pour élargir, double-clic pour rétablir' });
   const header = el('header', {},
     el('div', { className: 'ai-title' }, el('span', { className: 'ai-orb' }, icon('sparkles', 16)), el('div', {}, el('h2', { textContent: 'Assistant' }), state),
+      button('', 'Connecter mon IA', () => ed.connectAi(), 'ed-tool', 'dock'),
       button('', 'Nouvelle conversation', () => call('reset', {}).then(() => { chat.clear(); hud.hide(); perform.takeTurn(); setBusy(false); setTab('chat'); return refreshUsage(); }).catch(report), 'ed-tool', 'reset'),
+      button('', 'Détacher dans une autre fenêtre', () => detached.open(), 'ed-tool ai-detach', 'external'),
       button('', 'Fermer l’assistant', () => setOpen(false), 'ed-tool', 'close')),
     el('div', { className: 'ai-pickers' }, providerSelect, modelSelect),
     el('nav', { className: 'ai-tabs', role: 'tablist' }, ...tabs));
@@ -279,8 +287,11 @@ export function mountAiPanel(ed, ui) {
   });
   new MutationObserver(() => { if (ui.root.dataset.aiDock !== 'float') panel.removeAttribute('style'); }).observe(ui.root, { attributeFilter: ['data-ai-dock'] });
 
+  const detached = detachable(panel, ui.root, () => setOpen(false));
   const toggle = button('Assistant', 'Assistant IA : reproduire une photo, créer et ajuster (Ctrl+J)', () => setOpen(panel.hidden), 'ed-tool ed-toggle ai-toggle', 'sparkles');
   function setOpen(open) {
+    // Détaché : « ouvrir » ramène sa fenêtre devant, « fermer » le range d'abord dans l'éditeur.
+    if (detached.window) { if (open) { detached.window.focus(); return; } detached.close(); }
     panel.hidden = !open;
     toggle.setAttribute('aria-pressed', String(open));
     ui.root.classList.toggle('ai-open', open);
@@ -293,6 +304,7 @@ export function mountAiPanel(ed, ui) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'j') { event.preventDefault(); setOpen(panel.hidden); }
   });
   // « Demander à l'assistant » depuis l'inspecteur ou la palette.
+  ed.connectAi = () => openConnectAi(ui, () => { setOpen(true); setTab('settings'); });
   ed.askAssistant = (text = '') => { setOpen(true); setTab('chat'); if (text) { input.value = text; grow(); } input.focus(); };
 
   const source = new EventSource('/__editor/ai/events');
@@ -327,6 +339,16 @@ export function mountAiPanel(ed, ui) {
   if (width) setWidth(width);
   // Demande préparée ailleurs dans l'éditeur (atelier 3D) : le panneau s'ouvre, l'utilisateur complète et envoie.
   window.addEventListener('winterlight:ask-ai', event => { setOpen(true); input.value = event.detail.text; input.focus(); });
-  if (localStorage.getItem('winterlight.editor.ai') === '1') setOpen(true);
+  // Panneau posé sur l'inspecteur : choisir un autre objet (vue ou hiérarchie) le referme pour
+  // montrer ses réglages. Jamais pendant que l'assistant travaille.
+  let picked = null;
+  const selectionKey = () => ed.selection ? `${ed.selection.kind}:${ed.selection.id ?? ed.selection.name ?? ''}` : '';
+  document.addEventListener('pointerdown', () => { picked = selectionKey(); }, true);
+  document.addEventListener('pointerup', event => {
+    if (panel.hidden || ui.root.dataset.aiDock !== 'overlay' || !stopButton.hidden || !event.target.closest?.('canvas, .ed-left')) return;
+    const before = picked;
+    setTimeout(() => { if (selectionKey() && selectionKey() !== before) setOpen(false); });
+  }, true);
+  // Rouvert au démarrage seulement s'il ne recouvre pas l'inspecteur.
 }
 

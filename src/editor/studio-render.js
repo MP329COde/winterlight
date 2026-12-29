@@ -114,7 +114,7 @@ export function createRenderController(getOptions, onStats, onDisplay) {
       pacing = paceStep(pacing, frames / ((now - since) / 1000), hz);
     }
     pace();
-    if (getOptions().stats) {
+    {
       const info = engine().renderer.info, canvas = engine().canvas;
       onStats({ hz, fps: frames / ((now - since) / 1000), ms: frames ? cost / frames : 0, calls: info.render.calls,
         triangles: info.render.triangles, textures: info.memory.textures, geometries: info.memory.geometries,
@@ -139,7 +139,7 @@ export function createRenderController(getOptions, onStats, onDisplay) {
       viewport.helpers.remove(previous); previous.dispose(); viewport.helpers.add(grid);
       viewport.grid = grid;
     }
-    viewport.grid.visible = prefs.grid;
+    viewport.grid.visible = prefs.floorGrid;
     viewport.grid.material.opacity = prefs.gridOpacity;
     viewport.gizmo.setSize(prefs.gizmoSize);
     viewport.showBoxes = prefs.boxes;

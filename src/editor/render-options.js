@@ -16,7 +16,9 @@ export const VIEW_MODES = { lit: 'Rendu', clay: 'Argile', wire: 'Fil de fer', no
 export const FPS_CHOICES = [15, 30, 60, 90, 120, 144, 165, 240, 'max'];
 
 // Ni la cadence ni la définition ne dépassent ce que l'écran peut montrer : au-delà, le calcul est perdu.
-export const targetFps = (fps, hz) => fps === 'max' ? hz : Math.min(fps, hz);
+// Jamais sous la cadence demandée quand l'écran ne la divise pas : à 100 Hz, « 60 » donnait une image
+// sur deux, soit 50 i/s. On rend alors la division de l'écran juste au-dessus (100, ou 72 sur 144 Hz).
+export const targetFps = (fps, hz) => fps === 'max' || fps >= hz ? hz : hz / Math.floor(hz / fps + .05);
 // Échelle qui atteint la définition native. Le moteur plafonne la densité à `cap` (src/engine.js) :
 // seul un écran plus dense que ce plafond laisse une marge au-dessus de 100 %.
 export const maxRenderScale = (dpr = 1, cap = 2) => Math.min(1.5, Math.max(1, dpr / Math.min(dpr, cap)));

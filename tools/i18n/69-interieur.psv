@@ -1,0 +1,76 @@
+Intérieur|Interior|Interior|Innenraum|Interni|Interior|室内|室内
+Vitres|Windows|Cristales|Scheiben|Vetri|Vidros|玻璃|窓ガラス
+Voir à travers les fenêtres|See through the windows|Ver a través de las ventanas|Durch die Fenster sehen|Vedere attraverso le finestre|Ver através das janelas|透过窗户观看|窓から中を見る
+Teinte du verre|Glass tint|Tono del cristal|Glastönung|Tinta del vetro|Cor do vidro|玻璃色调|ガラスの色
+Teinte des vitres|Window tint|Tono de los cristales|Scheibentönung|Tinta dei vetri|Cor dos vidros|窗玻璃色调|窓ガラスの色
+Force de la teinte|Tint strength|Intensidad del tono|Tönungsstärke|Intensità della tinta|Intensidade da cor|色调强度|色の濃さ
+Voir depuis l’intérieur|View from inside|Ver desde dentro|Von innen ansehen|Guarda dall’interno|Ver de dentro|从室内查看|内側から見る
+Pièces|Rooms|Habitaciones|Räume|Stanze|Divisões|房间|部屋
+Peinture des murs|Wall paint|Pintura de las paredes|Wandfarbe|Pittura delle pareti|Tinta das paredes|墙面颜色|壁の色
+Meubles|Furniture|Muebles|Möbel|Mobili|Móveis|家具|家具
+Parquet de chêne|Oak floor|Parqué de roble|Eichenparkett|Parquet di rovere|Soalho de carvalho|橡木地板|オークの床
+Parquet de noyer|Walnut floor|Parqué de nogal|Nussbaumparkett|Parquet di noce|Soalho de nogueira|胡桃木地板|ウォールナットの床
+Dallage de pierre|Stone flags|Losas de piedra|Steinplatten|Lastre di pietra|Lajes de pedra|石板地面|石畳の床
+Tomettes|Terracotta tiles|Baldosas de barro|Terrakottafliesen|Cotto|Tijoleira|陶土地砖|テラコッタタイル
+Rez-de-chaussée|Ground floor|Planta baja|Erdgeschoss|Piano terra|Rés-do-chão|底层|1階
+Ajouter un meuble ou un objet…|Add furniture or an object…|Añadir un mueble u objeto…|Möbel oder Objekt hinzufügen…|Aggiungi un mobile o un oggetto…|Adicionar um móvel ou objeto…|添加家具或物品…|家具や小物を追加…
+Cliquez un point du plan pour le régler, glissez-le pour le déplacer.|Click a dot on the plan to adjust it, drag it to move it.|Haz clic en un punto del plano para ajustarlo, arrástralo para moverlo.|Punkt im Grundriss anklicken zum Einstellen, ziehen zum Verschieben.|Clicca un punto della pianta per regolarlo, trascinalo per spostarlo.|Clique num ponto da planta para ajustar, arraste para mover.|点击平面图上的圆点进行调整，拖动即可移动。|平面図の点をクリックで調整、ドラッグで移動します。
+Ameublement de départ|Default furnishing|Amueblado inicial|Standardmöblierung|Arredo iniziale|Mobília inicial|默认陈设|初期の家具
+Vider les pièces|Empty the rooms|Vaciar las habitaciones|Räume leeren|Svuota le stanze|Esvaziar as divisões|清空房间|部屋を空にする
+Changer la taille et la forme…|Change size and shape…|Cambiar tamaño y forma…|Größe und Form ändern…|Cambia dimensioni e forma…|Alterar tamanho e forma…|修改大小和形状…|大きさと形を変更…
+Entrer dans la maison|Go inside the house|Entrar en la casa|Ins Haus gehen|Entra in casa|Entrar na casa|进入房屋|家の中に入る
+Ressortir de la maison|Leave the house|Salir de la casa|Haus verlassen|Esci di casa|Sair da casa|离开房屋|家の外に出る
+Créer un fond avec cette maison|Create a scene with this house|Crear un fondo con esta casa|Szene mit diesem Haus erstellen|Crea uno sfondo con questa casa|Criar um fundo com esta casa|用这座房屋创建场景|この家で背景を作る
+Créer un fond|Create a scene|Crear un fondo|Szene erstellen|Crea uno sfondo|Criar um fundo|创建场景|背景を作る
+Un nouveau fond autour de cette maison|A new scene around this house|Un fondo nuevo alrededor de esta casa|Eine neue Szene rund um dieses Haus|Un nuovo sfondo attorno a questa casa|Um novo fundo à volta desta casa|以这座房屋为中心的新场景|この家を中心にした新しい背景
+Maisons|Houses|Casas|Häuser|Case|Casas|房屋|家
+Intérieur visible|Visible interior|Interior visible|Sichtbarer Innenraum|Interni visibili|Interior visível|可见室内|室内を表示
+Pièces construites et meublées, visibles à travers des vitres transparentes.|Built and furnished rooms, visible through clear windows.|Habitaciones construidas y amuebladas, visibles a través de cristales transparentes.|Gebaute und möblierte Räume, durch klare Scheiben sichtbar.|Stanze costruite e arredate, visibili attraverso vetri trasparenti.|Divisões construídas e mobiladas, visíveis através de vidros transparentes.|建好并布置家具的房间，可透过透明玻璃看到。|家具のある部屋が透明な窓越しに見えます。
+Couleur du verre.|Colour of the glass.|Color del cristal.|Farbe des Glases.|Colore del vetro.|Cor do vidro.|玻璃的颜色。|ガラスの色。
+De 0 (verre clair) à 0,85 (verre presque opaque).|From 0 (clear glass) to 0.85 (almost opaque).|De 0 (cristal claro) a 0,85 (casi opaco).|Von 0 (klares Glas) bis 0,85 (fast undurchsichtig).|Da 0 (vetro chiaro) a 0,85 (quasi opaco).|De 0 (vidro claro) a 0,85 (quase opaco).|从 0（透明玻璃）到 0.85（几乎不透明）。|0（透明）から0.85（ほぼ不透明）まで。
+Créer ma scène avec cette maison|Create my scene with this house|Crear mi escena con esta casa|Meine Szene mit diesem Haus erstellen|Crea la mia scena con questa casa|Criar a minha cena com esta casa|用这座房子创建我的场景|この家で自分のシーンを作る
+Poser dans la scène ouverte|Place in the open scene|Colocar en la escena abierta|In die geöffnete Szene setzen|Metti nella scena aperta|Colocar na cena aberta|放入当前场景|開いているシーンに置く
+Cloisons par étage|Partitions per floor|Tabiques por planta|Trennwände je Etage|Tramezzi per piano|Divisórias por piso|每层隔墙|階ごとの間仕切り
+Rendre les meubles déplaçables|Make the furniture movable|Hacer movibles los muebles|Möbel beweglich machen|Rendi spostabili i mobili|Tornar os móveis deslocáveis|让家具可移动|家具を動かせるようにする
+Étage|Floor|Planta|Etage|Piano|Piso|楼层|階
+Rez-de-chaussée|Ground floor|Planta baja|Erdgeschoss|Piano terra|Rés do chão|底层|1階
+{count} meubles sont maintenant des éléments de la scène : cliquez-les pour les déplacer.|{count} pieces of furniture are now scene elements: click them to move them.|{count} muebles son ahora elementos de la escena: haz clic para moverlos.|{count} Möbelstücke sind jetzt Elemente der Szene: zum Verschieben anklicken.|{count} mobili sono ora elementi della scena: cliccali per spostarli.|{count} móveis são agora elementos da cena: clique neles para os mover.|{count} 件家具现在是场景元素：点击即可移动。|{count} 点の家具がシーンの要素になりました。クリックして移動できます。
+Porte ouverte|Open door|Puerta abierta|Offene Tür|Porta aperta|Porta aberta|开门|ドアを開ける
+Intérieur détaillé|Detailed interior|Interior detallado|Detaillierter Innenraum|Interni dettagliati|Interior detalhado|精细室内|詳細な室内
+Vraies lampes dans les pièces et sapin décoré. Plus lent quand beaucoup de maisons l’ont.|Real lamps in the rooms and a decorated tree. Slower when many houses use it.|Lámparas reales en las habitaciones y árbol decorado. Más lento si muchas casas lo tienen.|Echte Lampen in den Räumen und ein geschmückter Baum. Langsamer, wenn viele Häuser das nutzen.|Vere lampade nelle stanze e albero decorato. Più lento se molte case lo usano.|Candeeiros verdadeiros nas divisões e árvore decorada. Mais lento se muitas casas o usarem.|房间内有真实灯光和装饰好的圣诞树。多座房子启用时会变慢。|部屋に本物の照明と飾り付けたツリー。多くの家で使うと遅くなります。
+Retirer le mur devant la caméra|Remove the wall in front of the camera|Quitar la pared frente a la cámara|Wand vor der Kamera entfernen|Togli il muro davanti alla fotocamera|Retirar a parede à frente da câmara|移除镜头前的墙|カメラの前の壁を外す
+Mur avant|Front wall|Pared delantera|Vorderwand|Muro anteriore|Parede da frente|前墙|正面の壁
+Mur arrière|Back wall|Pared trasera|Rückwand|Muro posteriore|Parede de trás|后墙|背面の壁
+Mur gauche|Left wall|Pared izquierda|Linke Wand|Muro sinistro|Parede esquerda|左墙|左の壁
+Mur droit|Right wall|Pared derecha|Rechte Wand|Muro destro|Parede direita|右墙|右の壁
+Plafonds|Ceilings|Techos|Decken|Soffitti|Tetos|天花板|天井
+Retirer|Remove|Quitar|Entfernen|Togli|Retirar|移除|外す
+Remettre|Put back|Reponer|Wieder einsetzen|Rimetti|Repor|恢复|戻す
+Meublée|Furnished|Amueblada|Möbliert|Arredata|Mobilada|带家具|家具付き
+Meubles d’origine de la maison, tant qu’ils ne sont pas devenus des objets de la scène.|The house’s original furniture, until it becomes scene objects.|Muebles originales de la casa, mientras no sean objetos de la escena.|Ursprüngliche Möbel des Hauses, solange sie keine Szenenobjekte sind.|Mobili originali della casa, finché non diventano oggetti della scena.|Móveis originais da casa, enquanto não forem objetos da cena.|房屋原有家具，在成为场景对象之前。|シーンのオブジェクトになる前の、家の元の家具。
+Agrandir à taille réelle|Enlarge to real size|Ampliar a tamaño real|Auf echte Größe vergrößern|Ingrandisci a grandezza reale|Ampliar para tamanho real|放大到真实尺寸|実寸に拡大
+Plan de travail avec évier|Worktop with sink|Encimera con fregadero|Arbeitsplatte mit Spüle|Piano di lavoro con lavello|Bancada com lava-louça|带水槽的操作台|シンク付き調理台
+Cuisinière et hotte|Cooker and hood|Cocina y campana|Herd mit Dunstabzug|Cucina e cappa|Fogão e exaustor|灶台与油烟机|コンロとレンジフード
+Réfrigérateur|Refrigerator|Frigorífico|Kühlschrank|Frigorifero|Frigorífico|冰箱|冷蔵庫
+Baignoire sur pieds|Freestanding bathtub|Bañera con patas|Freistehende Badewanne|Vasca con piedini|Banheira com pés|独立式浴缸|猫脚バスタブ
+Toilettes|Toilet|Inodoro|Toilette|Water|Sanita|马桶|トイレ
+Meuble vasque avec miroir|Washstand with mirror|Lavabo con espejo|Waschtisch mit Spiegel|Mobile lavabo con specchio|Móvel de lavatório com espelho|带镜子的洗手台|鏡付き洗面台
+Ajouter un étage|Add a floor|Añadir una planta|Etage hinzufügen|Aggiungi un piano|Adicionar um piso|增加一层|階を追加
+Retirer un étage|Remove a floor|Quitar una planta|Etage entfernen|Togli un piano|Retirar um piso|减少一层|階を削除
+Changer de toit|Change the roof|Cambiar el tejado|Dach wechseln|Cambia il tetto|Mudar o telhado|更换屋顶|屋根を変える
+Maison de ville|Town house|Casa de ciudad|Stadthaus|Casa di città|Casa de cidade|联排住宅|町家
+Trois étages de briques sous un toit de tuiles.|Three brick storeys under a tiled roof.|Tres plantas de ladrillo bajo un tejado de tejas.|Drei Backsteinetagen unter einem Ziegeldach.|Tre piani di mattoni sotto un tetto di tegole.|Três pisos de tijolo sob um telhado de telhas.|瓦顶下的三层砖房。|瓦屋根の3階建てレンガ造り。
+Maison mansardée|Mansard house|Casa abuhardillada|Mansardenhaus|Casa mansardata|Casa com mansarda|复斜屋顶住宅|マンサード屋根の家
+Toit brisé qui ouvre de grandes pièces sous les combles.|A broken roof that opens large attic rooms.|Tejado quebrado que da amplias estancias bajo cubierta.|Gebrochenes Dach mit großen Dachzimmern.|Tetto spezzato che apre ampie stanze sottotetto.|Telhado quebrado com amplas divisões no sótão.|折线屋顶带来宽敞的阁楼房间。|腰折れ屋根で屋根裏が広い。
+Maison bleue du port|Blue harbour house|Casa azul del puerto|Blaues Hafenhaus|Casa blu del porto|Casa azul do porto|港口蓝屋|港の青い家
+Bardage bleu, volets blancs et auvent d’entrée.|Blue cladding, white shutters and a porch.|Revestimiento azul, contraventanas blancas y porche.|Blaue Verschalung, weiße Läden und Vordach.|Rivestimento blu, scuri bianchi e pensilina.|Revestimento azul, portadas brancas e alpendre.|蓝色护墙板、白色百叶窗和门廊。|青い外壁、白い雨戸と玄関ひさし。
+Loft à toit incliné|Loft with sloping roof|Loft de tejado inclinado|Loft mit Pultdach|Loft a tetto spiovente|Loft de telhado inclinado|单坡顶阁楼屋|片流れ屋根のロフト
+Grandes baies et toit d’un seul pan.|Large glazing and a single-pitch roof.|Grandes ventanales y tejado a un agua.|Große Glasfronten und ein Pultdach.|Grandi vetrate e tetto a una falda.|Grandes envidraçados e telhado de uma água.|大面积玻璃与单坡屋顶。|大きな窓と片流れ屋根。
+Petit immeuble|Small apartment block|Edificio pequeño|Kleines Mietshaus|Palazzina|Pequeno prédio|小公寓楼|小さな集合住宅
+Quatre étages de fenêtres alignées et toit plat.|Four floors of aligned windows and a flat roof.|Cuatro plantas de ventanas alineadas y azotea.|Vier Etagen mit Fensterreihen und Flachdach.|Quattro piani di finestre allineate e tetto piano.|Quatro pisos de janelas alinhadas e cobertura plana.|四层整齐窗户与平屋顶。|窓が並ぶ4階建ての陸屋根。
+Auberge et son aile|Inn with its wing|Posada con ala|Gasthof mit Anbau|Locanda con ala|Estalagem com ala|带侧翼的客栈|別棟のある宿屋
+Grande salle à colombages et aile de pierre.|A half-timbered main hall and a stone wing.|Gran sala con entramado y ala de piedra.|Fachwerksaal mit steinernem Flügel.|Grande sala a graticcio e ala in pietra.|Grande sala em enxaimel e ala de pedra.|半木结构大厅与石砌侧翼。|木骨組みの本館と石造りの別棟。
+Mas en U|U-shaped farmhouse|Masía en U|Gehöft in U-Form|Casale a U|Quinta em U|U形农舍|コの字型の農家
+Corps de logis à étage encadré de deux ailes.|A two-storey main house flanked by two wings.|Cuerpo principal de dos plantas con dos alas.|Zweigeschossiges Haupthaus mit zwei Flügeln.|Corpo centrale a due piani con due ali.|Corpo principal de dois pisos com duas alas.|两层主屋，两侧各有一翼。|2階建ての母屋と左右の翼棟。
+Grande demeure|Grand house|Gran mansión|Herrenhaus|Grande dimora|Grande mansão|大宅邸|大邸宅
+Vaste maison de pierre taillée aux hautes fenêtres.|A large cut-stone house with tall windows.|Amplia casa de sillería con altos ventanales.|Großes Haus aus Quadern mit hohen Fenstern.|Ampia casa in pietra squadrata con alte finestre.|Ampla casa de cantaria com janelas altas.|高窗的宽敞方石大宅。|背の高い窓の広い切石の家。

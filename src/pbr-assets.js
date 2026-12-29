@@ -3,6 +3,7 @@
 // Sans Vite (tests Node), les matériaux se réduisent à leur couleur.
 import * as THREE from 'three';
 import { enhanceMaterial } from './materials.js';
+import { breakRepeat } from './texture-repeat.js';
 
 const files = import.meta.env
   ? import.meta.glob('./assets/pbr/*.webp', { eager: true, query: '?url&no-inline', import: 'default' }) : {};
@@ -58,11 +59,14 @@ function plainMaterial(context, name, { tint = '#ffffff', roughness = 1, normal 
   if (!url('color')) {
     return new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.color).multiply(new THREE.Color(tint)), roughness: .85, ...options });
   }
-  return new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(tint), map: load(context, url('color'), true), normalMap: load(context, url('normal')),
     roughnessMap: load(context, url('rough')), roughness, normalScale: new THREE.Vector2(normal, normal), ...options
   });
+  return GRAINED.has(name) ? breakRepeat(material) : material;
 }
+// Bois à un seul fil, répétés court : leurs nœuds se voyaient en grille.
+const GRAINED = new Set(['timber', 'pine']);
 
 // Projection par face : uv = position en mètres / taille d'une répétition.
 export function worldUv(geometry, name) {

@@ -3,7 +3,8 @@
 import { api } from './api.js';
 import { el } from './fields.js';
 import { language, t } from '../i18n.js';
-import { openDefectReport, rememberImport } from './defect-report.js';
+import { ceilingFor } from './photo-ceiling.js';
+import { missingList, openDefectReport, rememberImport } from './defect-report.js';
 
 const MAX_PHOTO_BYTES = 40 * 1024 * 1024;
 const POLL_MS = 1000;
@@ -59,11 +60,14 @@ function askOptions(ed, ui, photo) {
     el('option', { value: 'non', textContent: t('Sans IA : calcul sur cette machine seulement') }),
     el('option', { value: 'oui', textContent: t('Avec l’assistant IA : il reçoit la photo') }));
   const ask = el('input', { type: 'checkbox', id: 'ed-photo-validate', checked: true });
+  // Sans nom choisi, la scène porterait celui du fichier photo.
+  const name = el('input', { type: 'text', id: 'ed-photo-name', maxLength: 80, value: t('Ma scène photo') });
   const cancel = button(t('Fermer'), 'secondary'), launch = button(t('Lancer le calcul'), 'primary', { id: 'ed-photo-start' });
   cancel.addEventListener('click', () => box.dialog.close());
-  launch.addEventListener('click', () => run(ed, ui, box, photo, assistant.value, ask.checked ? 'oui' : 'non'));
+  launch.addEventListener('click', () => run(ed, ui, box, photo, assistant.value, ask.checked ? 'oui' : 'non', undefined, name.value.trim()));
   box.show(t('Importer une photo'),
     el('p', { textContent: photo.name }),
+    el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Nom de la scène') }), name),
     el('p', { textContent: t('Le calcul peut durer plusieurs minutes et faire chauffer la machine.') }),
     el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Assistant IA') }), assistant),
     el('label', { className: 'ed-field' }, ask, el('span', { textContent: ` ${t('Me demander avant de corriger une erreur')}` })),
@@ -72,7 +76,7 @@ function askOptions(ed, ui, photo) {
   launch.focus();
 }
 
-async function run(ed, ui, box, photo, ia, valider, champ) {
+async function run(ed, ui, box, photo, ia, valider, champ, name) {
   let id = null, cancelled = false;
   const bar = el('span'), step = el('p', { id: 'ed-photo-step', role: 'status', textContent: t('Envoi de la photo…') });
   const detail = el('p', { textContent: '' }), remaining = el('p', { id: 'ed-photo-remaining', textContent: '' });
@@ -124,12 +128,12 @@ async function run(ed, ui, box, photo, ia, valider, champ) {
     const files = await Promise.all(['scene.json', ...state.modeles].map(name => api.importFile(id, name)));
     if (cancelled) return;
     box.dialog.removeEventListener('close', cancel);
-    await ed.importReconstruction(files);
+    await ed.importReconstruction(files, name);
     // importReconstruction signale son échec dans la barre d'état.
     if (ui.status.dataset.tone === 'error') throw new Error(ui.status.textContent);
     rememberImport(ed.doc.id, id);
     if (ed.tab !== 'scene') ed.setTab('scene');
-    await showReview(ed, ui, box, state, id, angle => run(ed, ui, box, photo, ia, valider, angle));
+    await showReview(ed, ui, box, state, id, angle => run(ed, ui, box, photo, ia, valider, angle, name));
   } catch (error) {
     box.dialog.removeEventListener('close', cancel);
     if (cancelled) return;
@@ -166,7 +170,11 @@ async function showReview(ed, ui, box, state, id, redo) {
   const items = doubtful(state.verification, ed.doc.elements);
   const removed = (state.verification ?? []).filter(item => item.retire);
   const doubt = redo ? state.camera : null;
-  if (!serious.length && !items.length && !removed.length && !doubt) { box.dialog.close(); return; }
+  const missing = await missingList(ed, ui, id).catch(() => null);
+  const ceiling = ceilingFor(ed.doc.elements);
+  if (!serious.length && !items.length && !removed.length && !doubt && !missing && !ceiling) { box.dialog.close(); return; }
+  const roof = ceiling ? button(t('Ajouter un plafond'), 'secondary', { id: 'ed-photo-ceiling' }) : null;
+  roof?.addEventListener('click', () => { if (ed.mutate(doc => { doc.elements.push({ rotation: [0, 0, 0], scale: [1, 1, 1], ...structuredClone(ceiling) }); }, 'element')) ed.viewport.overlay.setElement(ed.doc.elements.at(-1)); roof.disabled = true; });
   // La question de caméra vient en dernier : la suivre relance le calcul avec l'autre champ.
   const views = doubt ? await Promise.all(doubt.preuves.map(name => proof(id, name))) : [];
   if (views[0]) views[0].alt = t('Cadrage retenu'); if (views[1]) views[1].alt = t('Cadrage proposé');
@@ -195,7 +203,8 @@ async function showReview(ed, ui, box, state, id, redo) {
     ...serious.map(problem => el('p', { textContent: `${problem.sujet} : ${problem.message}` })),
     removed.length ? el('p', { textContent: t('Retirés d’office : {names}', { names: removed.map(item => item.nom).join(', ') }) }) : null,
     items.length ? el('p', { textContent: t('Cochez les objets à retirer. Vous pourrez annuler.') }) : null,
-    ...rows, ...question, actions(close, ...(remove ? [remove] : [])));
+    ceiling ? el('p', { textContent: t('Aucun plafond n’a été reconnu : le ciel se voit dans la pièce.') }) : null, roof,
+    ...rows, ...(missing ? [missing] : []), ...question, actions(close, ...(remove ? [remove] : [])));
 }
 
 function setStatusLine(ui, text, tone) {

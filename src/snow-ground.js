@@ -57,27 +57,30 @@ const COMMON = /* glsl */`
     for (int j = 0; j < 2; j++) {
       float kk = k + float(j);
       float h1 = sgHash(vec2(kk, seed)), h2 = sgHash(vec2(kk + 17.3, seed * 1.7));
-      float z = ends.y - (kk + (h1 - .5) * .08) * stride;
+      float z = ends.y - (kk + (h1 - .5) * .3) * stride;
       float tz;
       float cx = sgPathX(ends, z, wander, seed, tz);
       float cx2 = sgPathX(ends, z - .1, wander, seed, tz);
       vec2 fwd = normalize(vec2(cx2 - cx, -.1));
       vec2 side = vec2(-fwd.y, fwd.x);           // à droite du marcheur
       float s = mod(kk, 2.) < 1. ? -1. : 1.;      // gauche, droite, gauche…
-      vec2 c = vec2(cx, z) + side * s * (.1 + (h2 - .5) * .03);
+      vec2 c = vec2(cx, z) + side * s * (.1 + (h2 - .5) * .075);
       // Pointe légèrement ouverte vers l'extérieur.
-      float a = s * (.1 + (h2 - .5) * .08);
+      float a = s * (.12 + (h2 - .5) * .3) + (h1 - .5) * .16;
       vec2 f2 = fwd * cos(a) + side * sin(a), s2 = vec2(-f2.y, f2.x);
       vec2 d = p - c, q = vec2(dot(d, s2), dot(d, f2));
-      if (abs(q.y) > .25 || abs(q.x) > .16) continue;
+      if (abs(q.y) > .36 || abs(q.x) > .2) continue;
       // Comblement : âge le long de la piste, congères qui en effacent par plaques, bout final.
       float fill = clamp(fill0 + (sgNoise(c * .7 + seed) - .45) * .55 + (h1 - .5) * .1, 0., .96);
       fill = max(fill, smoothstep(.2, .3, kk * stride - span * 1.04));
       float soft = .006 + fill * .03 + blur;      // la neige fraîche arrondit les arêtes
       float sd = sgBoot(q * (1. + fill * .12));
       // La neige se casse au bord : contour irrégulier au lieu d'un trait de pochoir.
-      sd += ((sgNoise(p * 46. + kk * 7.) - .5) * .009 + (sgNoise(p * 110.) - .5) * .004) * (1. - smoothstep(.004, .02, blur));
-      float cav = 1. - smoothstep(-soft, soft, sd);
+      sd += ((sgNoise(p * 14. + kk * 7.) - .5) * .034 + (sgNoise(p * 46. + kk * 7.) - .5) * .014 + (sgNoise(p * 110.) - .5) * .004) * (1. - smoothstep(.004, .02, blur));
+      // Marche dans la poudreuse : la jambe laboure la neige en sortant ; un sillon peu profond, inégal, prolonge
+      // l'empreinte vers l'avant et l'arrière, et relie parfois deux pas.
+      float drag = exp(-pow((q.x + (h2 - .5) * .05) / (.022 + .03 * h1), 2.)) * smoothstep(.34, .1, abs(q.y)) * (.12 + .5 * h2 * h1);
+      float cav = max(1. - smoothstep(-soft, soft, sd), drag);
       // Fond : pointe enfoncée par la poussée, crampons visibles de près.
       float floorShape = .8 + .3 * smoothstep(-.1, .12, q.y) 
         - .13 * smoothstep(.25, .45, abs(fract(q.y * 26. + abs(q.x) * 9.) - .5)) * (1. - smoothstep(.002, .008, blur)) * (.4 + .6 * h2)
@@ -109,7 +112,7 @@ const COMMON = /* glsl */`
       cav = max(cav, sgPaw(d.yx, vec2(.032, .04), blur));
     }
     float far = smoothstep(.04, .12, blur);
-    cav = mix(cav * .8, exp(-lat * lat / .004) * .18, far);
+    cav = mix(cav * .5, exp(-lat * lat / .004) * .12, far);
     return vec3(cav, 0., cav * .6);
   }
   vec3 sgHare(vec2 p, float blur) {
@@ -132,7 +135,7 @@ const COMMON = /* glsl */`
     cav = max(cav, sgPaw(vec2(g.y - .065, g.x - .14), vec2(.03, .075), blur));
     cav = max(cav, sgPaw(vec2(g.y + .065, g.x - .14), vec2(.03, .075), blur));
     float far = smoothstep(.04, .12, blur);
-    cav = mix(cav * .8, exp(-lat * lat / .01) * .1, far);
+    cav = mix(cav * .55, exp(-lat * lat / .01) * .08, far);
     return vec3(cav, 0., cav * .7);
   }
   vec3 sgMarks(vec2 p, float blur) {
@@ -153,6 +156,8 @@ const COMMON = /* glsl */`
   }
   float sgHeight(vec2 p, float detail, float blur, vec2 mask, out vec3 marks) {
     float h = (sgNoise(p * .55 + 9.) - .5) * .16 * (1. + (snowThickness - 1.) * .8); // congères douces, plus grosses à mesure que la neige s'accumule
+    // Grandes ondulations couchées par le vent : pentes éclairées et versants bleus alternent.
+    h += (sgNoise(vec2(p.x * .2 + p.y * .1, p.y * .34 - p.x * .08) + 3.) - .5) * .42;
     if (mask.x > .001) {
       vec2 wind = vec2(.86, .51);
       float along = dot(p, wind), across = dot(p, vec2(-wind.y, wind.x));
@@ -161,13 +166,13 @@ const COMMON = /* glsl */`
       float phase = fract(along * 1.3 + warp + across * .05 + sgNoise(p * 2.7) * .35);
       float ridge = smoothstep(0., .7, phase) * (1. - smoothstep(.7, 1., phase));
       // Plaques de rides discontinues : le vent ne sculpte pas toute la clairière.
-      h += ridge * mask.x * .022;
+      h += ridge * mask.x * .034;
     }
     if (detail > 0.) h += ((sgNoise(p * 9.0) - .5) * .006 + (sgNoise(p * 3.1) - .5) * .018) * detail; // grain de la croûte
     // Grumeaux : petits paquets tombés des branches et grains agglomérés, visibles de près.
     if (mask.y > .001) h += smoothstep(.62, .9, sgNoise(p * 17. + sgNoise(p * 5.) * 3.)) * .004 * mask.y * detail;
     marks = sgMarks(p, blur);
-    h += -marks.z * .055 + marks.y * .012;                  // creux, bourrelet
+    h += -marks.z * .085 + marks.y * .02;                  // creux, bourrelet
     return h;
   }
 `;

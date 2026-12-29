@@ -131,12 +131,21 @@ export function applyEmberGlow(material, { scale = 9, crackWidth = .5, gain = 1,
           vec3 ashColor = vec3(.045, .047, .052) * (.85 + .3 * emberNoise(p * emberScale * 6.0));
           diffuseColor.rgb = mix(coal, ashColor, dust) * (1.0 - .7 * crack * (1.0 - dust));
           float base = (1.0 - .9 * ashy) * vEmberHeat * (.03 + .97 * under) * (.2 + .8 * center);
-          heat = ((crack * .85 + core * .7) * lit * (.55 + .8 * pulse) + under * under * (.35 + .65 * center) * pulse) * base * (1.0 - .85 * dust);
+          // Taches informes et grenues : les fentes ne luisent que là où la braise est vive, sans
+          // jamais dessiner un réseau continu.
+          float blot = smoothstep(.45, .72, emberNoise(p * emberScale * 1.9 + 61.0) * .7 + emberNoise(p * emberScale * 6.0) * .3);
+          float speck = .4 + .6 * emberNoise(p * emberScale * 11.0 + wave * 2.0);
+          heat = ((crack * .16 + core * .18) * lit * blot * (.55 + .8 * pulse)) * base * (1.0 - .85 * dust)
+            // Cœur du lit : des faces entières rougeoient, même vues de côté.
+            + blot * speck * (.5 + .7 * under) * (.3 + .7 * center) * (.6 + .8 * pulse) * vEmberHeat * (1.0 - ashy) * (1.0 - .7 * dust) * 1.1;
           ` : `
           // Lit de cendres vu dans les interstices : plaques incandescentes au centre, fissures autour.
           float hotPatch = smoothstep(.35, .75, emberNoise(p * emberScale * .25 + vec3(0.0, emberTime * .03, 0.0)));
-          diffuseColor.rgb *= 1.0 - .6 * crack;
-          heat = ((crack * .7 + core * .6) * lit * (.5 + .8 * pulse) + (hotPatch * .7 + .2) * pulse)
+          // Cendre poudreuse : grain et mottes, sans craquelures dessinées.
+          float grain = emberNoise(p * emberScale * 1.6) * .6 + emberNoise(p * emberScale * 6.0) * .4;
+          diffuseColor.rgb *= .35 + 1.25 * grain;
+          float blot = smoothstep(.55, .8, emberNoise(p * emberScale * .7 + 13.0) * .65 + emberNoise(p * emberScale * 3.0) * .35);
+          heat = (blot * hotPatch * 2.0 * (.5 + .8 * pulse) + hotPatch * .12)
             * vEmberHeat * (.08 + .92 * center * center);
           `}
           emberHeatLevel = clamp(heat, 0.0, 1.1);

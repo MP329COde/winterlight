@@ -151,7 +151,7 @@
     {
       "id": "stocking-1",
       "type": "stocking",
-      "position": [-1.3, 3.28, -1.72],
+      "position": [-1.3, 3.28, -2.17],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -165,7 +165,7 @@
     {
       "id": "stocking-2",
       "type": "stocking",
-      "position": [1.3, 3.28, -1.72],
+      "position": [1.3, 3.28, -2.17],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -179,8 +179,8 @@
     {
       "id": "wreath-1",
       "type": "wreath",
-      "position": [0, 4.7, -2.5],
-      "rotation": [0, 0, 0],
+      "position": [0, 4.7, -2.9],
+      "rotation": [-2.1, 0, 0],
       "scale": [1, 1, 1],
       "params": {
         "style": "mixed",

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 // Fil de discussion de l'assistant : messages, outils, autorisations et bilan d'un tour.
 import { el } from './fields.js';
 import { icon } from './icons.js';
@@ -7,10 +8,10 @@ import { describeCall } from '../ai/describe.js';
 
 export const TOOL_LABELS = {
   place_from_photo: 'Place les objets d’après la photo', create_object: 'Crée un objet', garland: 'Accroche une guirlande', edit_element: 'Retouche un élément',
-  decompose: 'Décompose la photo', survey: 'Relève la photo et construit', draw: 'Dessine le plan', build: 'Construit l’étape', review_stage: 'Juge l’étape', measure: 'Mesure la photo', build_exterior: 'Construit la maison', optimize_scene: 'Optimise la scène', cut_zone: 'Découpe une zone', adjust_camera: 'Déplace la caméra', match_camera: 'Cale la caméra sur la photo', sculpt: 'Modélise un objet', compare_elements: 'Compare élément par élément', zoom: 'Zoome sur un détail', set_mood: 'Change l’ambiance', frame_view: 'Cadre la vue', compose_scene: 'Compose le décor', scatter: 'Disperse des éléments', fix_scene: 'Corrige les défauts',
+  design_house: 'Compose la maison', decompose: 'Décompose la photo', survey: 'Relève la photo et construit', draw: 'Dessine le plan', build: 'Construit l’étape', review_stage: 'Juge l’étape', measure: 'Mesure la photo', build_exterior: 'Construit la maison', optimize_scene: 'Optimise la scène', cut_zone: 'Découpe une zone', adjust_camera: 'Déplace la caméra', match_camera: 'Cale la caméra sur la photo', sculpt: 'Modélise un objet', compare_elements: 'Compare élément par élément', zoom: 'Zoome sur un détail', set_mood: 'Change l’ambiance', frame_view: 'Cadre la vue', compose_scene: 'Compose le décor', scatter: 'Disperse des éléments', fix_scene: 'Corrige les défauts',
   get_catalog: 'Consulte le catalogue', get_scene: 'Lit la scène', create_scene: 'Crée un fond', open_scene: 'Ouvre une scène',
   add_elements: 'Ajoute des éléments', update_elements: 'Ajuste des éléments', remove_elements: 'Retire des éléments', set_camera: 'Place la caméra',
-  set_scene_settings: 'Règle l’ambiance', list_base_objects: 'Liste les objets', set_base_objects: 'Modifie le décor de base', screenshot: 'Regarde le rendu',
+  set_scene_settings: 'Règle l’ambiance', save_version: 'Garde une version', list_versions: 'Liste les versions', restore_version: 'Restaure une version', set_color: 'Change la couleur', set_weather: 'Change la météo', place_free: 'Écarte les éléments', object_from_shapes: 'Assemble un objet', scene_budget: 'Mesure le coût', list_base_objects: 'Liste les objets', set_base_objects: 'Modifie le décor de base', screenshot: 'Regarde le rendu',
   save_scene: 'Enregistre', plan: 'Prépare la liste des tâches', furnish: 'Meuble la pièce', analyze: 'Analyse la photo', ask_user: 'Vous pose une question', task: 'Met à jour la liste', inspect_element: 'Examine un élément', inspect_scene: 'Visite la scène', build_room: 'Construit la pièce', find_texture: 'Cherche une texture', use_texture: 'Télécharge une texture', create_texture: 'Fabrique une texture', load_reference_photo: 'Charge la photo', build_model: 'Modélise un objet', blender_python: 'Script Blender',
   get_model: 'Lit un objet', preview_model: 'Regarde l’objet', save_library: 'Crée une bibliothèque', export_library: 'Exporte une bibliothèque', import_library: 'Installe une bibliothèque',
   import_model: 'Importe un modèle', save_tree_model: 'Crée un sapin', save_component: 'Crée un modèle de décor'
@@ -24,7 +25,7 @@ const SUGGESTIONS = [
 
 export const picture = image => el('img', { className: 'ai-shot', src: `data:${image.mime};base64,${image.data}`, alt: '' });
 
-export function createChat({ onSuggestion, onApproval, onUndo, onStatus }) {
+export function createChat({ onSuggestion, onApproval, onUndo, onStatus, savePreview }) {
   const log = el('div', { className: 'ai-log', role: 'log', ariaLive: 'polite' });
   const cards = new Map();
   let streaming = null, streamed = '';
@@ -51,6 +52,8 @@ export function createChat({ onSuggestion, onApproval, onUndo, onStatus }) {
     activity.hidden = false; log.append(activity); tick(); follow();
     timer ??= setInterval(tick, 1000);
   }
+  // Durée totale d'une demande, depuis le premier geste.
+  let started = 0;
   function idle() { clearInterval(timer); timer = null; label = ''; activity.hidden = true; }
   const closeThought = () => { if (thinking.isConnected) { thinking.open = false; thinking.replaceWith(thinking.cloneNode(true)); } };
   let board = null;
@@ -67,7 +70,13 @@ export function createChat({ onSuggestion, onApproval, onUndo, onStatus }) {
 
   function show(event) {
     if (event.type === 'plan') { plan(event.tasks); return; }
-    if (event.type === 'done') { idle(); closeThought(); return; }
+    if (event.type === 'done') {
+      idle(); closeThought();
+      if (started) status(t('Terminé en {seconds} s.', { seconds: Math.round((Date.now() - started) / 1000) }));
+      started = 0;
+      return;
+    }
+    if (event.type === 'user') started = Date.now();
     if (event.type === 'user') working('Le modèle lit la demande');
     if (event.type === 'tool_result') working('Le modèle réfléchit à la suite');
     if (event.type === 'tool') { closeThought(); working(`En cours : ${TOOL_LABELS[event.name] ?? event.name}`); }
@@ -90,11 +99,15 @@ export function createChat({ onSuggestion, onApproval, onUndo, onStatus }) {
       const what = describeCall(event.name, event.args);
       const card = push(el('details', { className: 'ai-tool' }, el('summary', {}, el('span', {}, el('b', { textContent: label }), ...(what ? [el('small', { textContent: what })] : [])), state),
         el('pre', { textContent: JSON.stringify(event.args, null, 1) })));
+      card.dataset.since = String(Date.now());
       cards.set(event.id, card);
       onStatus(`${TOOL_LABELS[event.name] ?? event.name}…`);
     } else if (event.type === 'tool_result') {
       const card = cards.get(event.id);
       if (!card) return;
+      // Durée de l'étape, à côté de son nom.
+      const seconds = (Date.now() - Number(card.dataset.since)) / 1000;
+      card.querySelector('summary b')?.after(el('time', { textContent: ` · ${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s` }));
       card.classList.toggle('failed', !event.ok);
       const state = card.querySelector('em');
       state.className = ''; state.ariaLabel = event.ok ? 'réussi' : 'échec';
@@ -110,8 +123,13 @@ export function createChat({ onSuggestion, onApproval, onUndo, onStatus }) {
         el('div', { className: 'ai-row' }, field, button('Répondre', 'Envoyer la réponse', () => reply(field.value.trim()), 'ed-button primary'))));
     } else if (event.type === 'approval') {
       const answer = allowed => { onApproval(event.id, allowed); box.replaceChildren(el('p', { textContent: allowed ? 'Autorisé.' : 'Refusé.' })); };
-      const box = push(el('div', { className: 'ai-approval' }, el('strong', { textContent: event.title }), el('pre', { textContent: event.detail }),
-        el('div', { className: 'ai-row' }, button('Refuser', 'Refuser', () => answer(false), 'ed-button secondary'), button('Autoriser', 'Autoriser', () => answer(true), 'ed-button primary'))));
+      // Avant d'enregistrer : l'avant et l'après, pour choisir en voyant.
+      const saving = event.kind === 'save';
+      const [no, yes] = saving ? ['Ne pas enregistrer', 'Garder et enregistrer'] : ['Refuser', 'Autoriser'];
+      const preview = el('div');
+      const box = push(el('div', { className: 'ai-approval' }, el('strong', { textContent: event.title }), el('pre', { textContent: event.detail }), preview,
+        el('div', { className: 'ai-row' }, button(no, no, () => answer(false), 'ed-button secondary'), button(yes, yes, () => answer(true), 'ed-button primary'))));
+      if (saving) savePreview?.().then(images => { if (images && preview.isConnected) preview.append(comparison(images.before, images.after)); follow(); }).catch(() => {});
     }
   }
 

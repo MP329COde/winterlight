@@ -50,7 +50,16 @@ export function surfaceDetail({ macro = .1, micro = .3, frequency = 24, antiTile
           float wlMacro = wlFbm(wlWorldPos.xz * .45 + wlWorldPos.y * .31) - .5;
           diffuseColor.rgb *= 1. + wlDetail.x * wlMacro * vec3(1.05, 1., .92);`)
         .replace('#include <roughnessmap_fragment>', `${chunk('roughnessmap_fragment')}
+          #if defined( WL_STONE_ROUGHNESS ) && defined( USE_COLOR_ALPHA )
+            roughnessFactor *= vColor.a; // moellons : une rugosité par pierre
+          #endif
           roughnessFactor = clamp(roughnessFactor * (1. + wlDetail.x * .6 * wlMacro), .04, 1.);`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+          #if defined( WL_STONE_ROUGHNESS ) && defined( USE_COLOR_ALPHA )
+            // Joints profonds et suie : presque aucun reflet, même tout près des flammes.
+            float wlOpen = smoothstep(.02, .3, vColor.g);
+            material.specularColor *= wlOpen; material.specularF90 *= wlOpen;
+          #endif`)
         .replace('#include <normal_fragment_maps>', `${chunk('normal_fragment_maps')}
           #ifdef USE_MAP
           if (wlDetail.y > 0.) {

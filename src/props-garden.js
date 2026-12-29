@@ -1,5 +1,6 @@
 // Jardin d'hiver, première moitié : topiaires, bacs, treilles et mobilier de jardin enneigé.
 // La suite (abris, jeux, objets animés) est dans props-garden-more.js.
+import { surfaceGrain } from './wear.js';
 import * as THREE from 'three';
 import { bump, instances, material, mesh, srgb } from './props-kit.js';
 import { bow, drift, freshSnow, pine, sagCurve, satin, snowCap, V } from './outdoor-kit.js';
@@ -120,7 +121,7 @@ export function buildGarden(spec, context) {
   const p = spec.params, k = kit(context), snow = p.snow ? freshSnow(context) : null;
   ({ ...GARDEN, ...GARDEN_MORE })[p.item](k, {
     wood: k.wood(p.wood), hex: p.color, paint: k.paint(p.color), satin: satin(p.color), accent: satin(p.accent), bulbs: p.bulbs, lit: p.lit, snow, snowy: p.snow ? .5 : 0,
-    pot: material('#a5593a', { roughness: .85 }), stone: material('#a7a39b', { roughness: .95 }), wicker: material('#8a6238', { roughness: .9, side: THREE.DoubleSide }),
+    pot: surfaceGrain(material('#a5593a', { roughness: .85 }), 'terracotta'), stone: surfaceGrain(material('#a7a39b', { roughness: .95 }), 'stone'), wicker: surfaceGrain(material('#8a6238', { roughness: .9, side: THREE.DoubleSide }), 'weave'),
     iron: k.iron(), metal: k.brass(), cream: material('#efe6d6', { roughness: .8 }), glaze: k.glaze(p.color), gold: material('#d3a548', { metalness: 1, roughness: .3 }), berry: material('#a3131d', { roughness: .25 }),
     ice: new THREE.MeshPhysicalMaterial({ color: srgb('#d4ecf8'), roughness: .1, transparent: true, opacity: .75, clearcoat: 1 })
   });

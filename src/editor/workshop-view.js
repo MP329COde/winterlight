@@ -101,6 +101,7 @@ export function createWorkshop(container, { api = {}, onChange } = {}) {
     get trees() { return trees; },
     get components() { return components; },
     get activeId() { return state.id; },
+    get objects() { return studios[OBJECTS_ENTRY].view; },
     // Atelier affiché (enregistrement, raccourcis) et modifications en attente dans les créations.
     get current() { return studios[state.id]?.view ?? (state.id === TREES_ENTRY ? trees : components); },
     get dirty() { return Object.values(studios).some(studio => studio.view?.dirty); },

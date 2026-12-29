@@ -11,6 +11,8 @@ import { BULB_COLORS, GARLAND_STYLES } from './garland.js';
 import { BLINKS } from '../garland-wire.js';
 import { ANGLES, CAMERA_STEPS, CORNERS } from './camera.js';
 import { MOODS } from './moods.js';
+import { HOUSE_SCHEMA } from '../house/ai-schema.js';
+import { EXTRA_TOOLS } from './extra-tool-defs.js';
 
 const vector = description => ({ type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description });
 const scene = { type: 'string', description: 'Id de scène ; par défaut la scène ouverte.' };
@@ -43,7 +45,7 @@ const PART = object({
 
 export const TOOLS = [
   { name: 'get_catalog', description: 'Référence : types d’éléments et paramètres (elements), réglages d’ambiance (settings), scènes (scenes), modèles 3D, objets modifiables et sapins (models), familles de décor (components), bibliothèques de modèles (libraries).',
-    inputSchema: object({ section: { type: 'string', enum: ['elements', 'settings', 'scenes', 'models', 'components', 'libraries'] }, types: { type: 'array', items: { type: 'string' }, description: 'section elements : seulement ces types' } }, ['section']) },
+    inputSchema: object({ section: { type: 'string', enum: ['elements', 'settings', 'scenes', 'models', 'components', 'libraries', 'house'] }, types: { type: 'array', items: { type: 'string' }, description: 'section elements : seulement ces types' } }, ['section']) },
   { name: 'find_asset', description: 'Cherche un modèle 3D existant (projet, bibliothèque partagée, Poly Haven photoréaliste, Open Source 3D Assets, catalogues). À faire AVANT de créer un objet.',
     inputSchema: object({ query: { type: 'string', description: 'l’objet en quelques mots EN ANGLAIS, ex. « wooden armchair » (traduis la demande, quelle que soit sa langue)' } }, ['query']) },
   { name: 'use_asset', description: 'Récupère un résultat de find_asset (télécharge si besoin), l’adapte si demandé et le place.',
@@ -70,6 +72,8 @@ export const TOOLS = [
       direction: { type: 'string', enum: ['left', 'right', 'back', 'front'], description: 'escalier : côté vers lequel il monte' } }, ['name', 'box']) } }, ['items']) },
   { name: 'create_object', description: 'Crée un objet qui n’existe pas (ou qu’aucun élément existant ne permet de modifier), y compris un arbre : pine (pin à tronc nu), birch (bouleau), baretree.',
     inputSchema: object({ scene, name: { type: 'string' }, kind: { type: 'string', enum: OBJECT_KINDS }, size: vector('[largeur, hauteur, profondeur] en m'), color: { type: 'string' }, material: { type: 'string' }, position: vector('[x,y,z]'), rotation: vector('degrés') }, ['name', 'kind', 'position']) },
+  { name: 'design_house', description: 'Compose ou modifie UNE maison sur mesure (élément customhouse, atelier Maison) : volumes, toit, murs, fenêtres, portes, guirlandes, cheminée, auvent, balcon. template = maison de départ. id = maison existante à modifier (seuls les champs donnés changent). Format détaillé : get_catalog section house.',
+    inputSchema: object({ scene, id: { type: 'string', description: 'maison à modifier' }, position: vector('[x,y,z] du pied'), rotation: vector('degrés'), ...HOUSE_SCHEMA.properties }) },
   { name: 'build_exterior', description: 'Construit une MAISON ou un bâtiment vu de l’extérieur, identique à une photo : un volume par corps de bâtiment (toit gable = deux pans, shed = appentis, flat = plat), baies vitrées et portes placées sur les façades, terrasses avec garde-corps et escaliers, cheminée. Repère : mètres, façade avant vers +z (caméra), x à droite. Puis frame : le cadre de la maison sur la photo, et la caméra est calculée. Rappeler l’outil remplace la construction précédente.',
     inputSchema: object({ scene,
       blocks: { type: 'array', items: object({ name: { type: 'string' }, x: { type: 'number', description: 'centre' }, z: { type: 'number', description: 'centre, négatif = loin' }, floor: { type: 'number', description: 'hauteur du plancher' }, width: { type: 'number' }, depth: { type: 'number' }, height: { type: 'number', description: 'des murs, sans le toit' }, roof: { type: 'string', enum: ROOFS }, rise: { type: 'number', description: 'hauteur du toit' }, high: { type: 'string', enum: ['left', 'right'], description: 'shed : côté haut' }, apex: { type: 'number', description: 'gable : décalage x du faîte' }, overhang: { type: 'number' }, wall: { type: 'string', enum: Object.keys(WALLS) }, color: { type: 'string', description: '#rrggbb des murs' }, roof_color: { type: 'string' }, photo_box: { type: 'array', items: { type: 'number' }, description: 'zone de mur sur la photo [g,h,d,b] 0 à 1000 : sa couleur est relevée' },
@@ -201,6 +205,8 @@ export const TOOLS = [
   { name: 'save_component', description: 'Crée ou remplace un modèle de décor (cheminée, bougies…).',
     inputSchema: object({ family: { type: 'string' }, model: { type: 'object' } }, ['family', 'model']) }
 ];
+
+TOOLS.push(...EXTRA_TOOLS);
 
 export const TOOL_NAMES = new Set(TOOLS.map(tool => tool.name));
 

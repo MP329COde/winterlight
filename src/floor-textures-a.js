@@ -1,4 +1,6 @@
+import { cleave, mineral } from './material-recipes.js';
 import { tileNoise, fbm, buildPbr } from './textures.js';
+import { hash2 } from './texture-noise.js';
 
 // Générateurs PBR procéduraux pour les sols (lot A), sur le modèle de src/wall-textures.js.
 // Chaque motif est tuilable (périodique en u, v ∈ [0, 1[) et renvoie la même structure
@@ -6,12 +8,6 @@ import { tileNoise, fbm, buildPbr } from './textures.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-
-function hash2(x, y, seed) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
 
 export const floorGeneratorsA = {
   // Parquet en chevrons : lames à 45° alternant d'une colonne à l'autre, fil du bois le long de chaque lame.
@@ -149,14 +145,15 @@ export const floorGeneratorsA = {
       // Clivage : stries fines et écailles légères, présentes sur chaque dalle.
       const cleft = tileNoise(u * 96, v * 96, [96, 96], seed + 2);
       const fleck = tileNoise(u * 300, v * 300, [300, 300], seed + 3);
+      const strata = cleave(u + id * 3, v + id * 7, seed + 4), grit = mineral(u + id, v, seed + 6), slab = 1 + .34 * grit.pit / grit.shade;
       const tint = .85 + .3 * id;
-      const s = tint * (.85 + .15 * n) * (.9 + .1 * cleft) * (.94 + .06 * fleck);
+      const s = tint * (.85 + .15 * n) * (.9 + .1 * cleft) * (.94 + .06 * fleck) * (.78 + .44 * strata) * grit.shade * slab;
       const body = tone.map(x => x * s);
       const joint = body.map(x => x * .45);
       const c = body.map((x, i) => mix(x, joint[i], groove));
-      const height = bevel * (.7 + .15 * cleft + .1 * n) + .02 * fleck;
+      const height = bevel * (.45 + .06 * cleft + .55 * strata + .1 * n) + .02 * fleck + (grit.relief + .08 * grit.pit) * .5;
       const roughness = .6 + .1 * cleft - .05 * bevel + .1 * groove;
       return [...c, height, roughness];
-    }, { normalStrength: 1.4 });
+    }, { normalStrength: 2.4 });
   },
 };

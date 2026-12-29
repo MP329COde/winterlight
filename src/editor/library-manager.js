@@ -1,5 +1,7 @@
 // Bibliothèques de modèles : composition, export / import .wlpack, partage GitHub.
 // createLibraryManager(container, { api, onChange }) → { element, save, dirty, setActive, refresh }
+import { History } from './state.js';
+import { historyFor, writeHistory } from './history-keep.js';
 import './tree-editor.css';
 import './model-editor.css';
 import { el } from './fields.js';
@@ -28,7 +30,9 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   const message = el('p', { className: 'te-status', role: 'status' });
   const dialog = el('dialog', { className: 'ed-dialog' });
   const file = el('input', { type: 'file', accept: '.wlpack', hidden: true });
+  let history = new History(), shown = null;
   const actions = {
+    undo: button('↶', 'undo'), redo: button('↷', 'redo'),
     create: button(t('Nouvelle bibliothèque'), 'create', 'ed-button primary'), importFile: button(t('Importer (.wlpack)'), 'import'),
     remote: button(t('Partagées sur GitHub'), 'remote'),
     save: button(t('Enregistrer'), 'save', 'ed-button primary'), exportFile: button(t('Exporter'), 'export'),
@@ -41,7 +45,7 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     el('section', { className: 'te-main' },
       el('header', { className: 'te-head' },
         el('div', { className: 'te-head-text' }, el('div', { className: 'te-title-row' }, title), el('div', { className: 'te-sub' }, sub)),
-        el('div', { className: 'te-head-actions' }, actions.remove, actions.publish, actions.exportFile, actions.save)),
+        el('div', { className: 'te-head-actions' }, actions.undo, actions.redo, actions.remove, actions.publish, actions.exportFile, actions.save)),
       body, message),
     dialog);
   container.append(element);
@@ -54,8 +58,30 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   const confirmDiscard = async () => !dirty() || !!(await ask({ title: t('Modifications non enregistrées'),
     text: t('Abandonner les changements de cette bibliothèque ?'), confirm: t('Abandonner les modifications'), danger: true }));
 
+  const keep = () => { if (shown && state.work) writeHistory(`bibliotheque.${shown}`, history, snapshot()); };
+  addEventListener('pagehide', keep);
+  function travel(way) {
+    if (!state.work) return;
+    const previous = history[way](snapshot());
+    if (previous === null) return;
+    state.work = JSON.parse(previous);
+    render();
+  }
+  actions.undo.title = t('Annuler (Ctrl+Z)'); actions.redo.title = t('Rétablir (Ctrl+Y)');
+  actions.undo.addEventListener('click', () => travel('undo'));
+  actions.redo.addEventListener('click', () => travel('redo'));
+  element.addEventListener('keydown', event => {
+    const letter = event.key.toLowerCase();
+    // Dans un champ de texte, le navigateur annule déjà la saisie.
+    if (!(event.ctrlKey || event.metaKey) || (letter !== 'z' && letter !== 'y') || event.target.matches('input[type=text], textarea')) return;
+    event.preventDefault(); event.stopPropagation();
+    travel(letter === 'y' || event.shiftKey ? 'redo' : 'undo');
+  });
+
   function chrome() {
     const work = state.work;
+    actions.undo.disabled = !history.canUndo; actions.redo.disabled = !history.canRedo;
+    actions.undo.hidden = actions.redo.hidden = !work || isNative();
     title.textContent = state.remote ? t('Partagées sur GitHub') : work?.name || t('Bibliothèques');
     sub.textContent = state.remote ? state.remote.repo : work ? `content/libraries/${work.id}.json · ${work.items.length} ${t('éléments')}` : '';
     actions.save.disabled = !dirty() || !work.items.length || !work.name.trim();
@@ -100,7 +126,7 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     }
     const input = (label, key, tag = 'input') => {
       const node = el(tag, tag === 'input' ? { type: 'text', value: work[key] ?? '', maxLength: 80 } : { value: work[key] ?? '', rows: 3 });
-      node.addEventListener('input', () => { work[key] = node.value; chrome(); });
+      node.addEventListener('input', () => { history.record(snapshot(), key); work[key] = node.value; chrome(); });
       return el('label', {}, el('span', { className: 'ed-field-label', textContent: label }), node);
     };
     const chosen = new Set(work.items.map(keyOf));
@@ -114,6 +140,7 @@ export function createLibraryManager(container, { api, onChange } = {}) {
         const box = el('input', { type: 'checkbox', checked: chosen.has(keyOf(item)) });
         box.addEventListener('change', () => {
           const { label: ignored, ...entry } = item;
+          history.record(snapshot());
           work.items = box.checked ? [...work.items, entry] : work.items.filter(other => keyOf(other) !== keyOf(item));
           chrome();
         });
@@ -128,10 +155,12 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   const render = () => { renderList(); renderBody(); chrome(); };
 
   function open(id) {
+    if (id !== shown) keep();
     const library = state.libraries.find(item => item.id === id);
     state.remote = null;
     state.work = library ? structuredClone(library) : null;
     state.saved = library ? snapshot() : null;
+    if (shown !== (library?.id ?? null)) { shown = library?.id ?? null; history = shown ? historyFor(`bibliotheque.${shown}`, snapshot()) : new History(); }
     status('');
     render();
   }

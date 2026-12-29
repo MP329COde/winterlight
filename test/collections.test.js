@@ -78,3 +78,14 @@ test('fixture : toutes les variantes sont finies, légères, et chacune porte sa
   }
 });
 test('toy : toutes les variantes sont finies, légères et posées au sol', () => checkType('toy'));
+
+test('sièges : les réglages de forme changent le meuble et restent bornés', () => {
+  const size = shape => { const object = buildFurniture({ params: { ...ELEMENT_TYPES.furniture.defaults, item: 'sofa3', size: 1, shape } }, {}).object; object.updateMatrixWorld(true); return new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3()); };
+  const base = size();
+  assert.ok(size({ seats: 5 }).x > base.x && size({ seats: 1 }).x < base.x);
+  assert.ok(size({ depth: 1.2 }).z > base.z);
+  assert.ok(size({ legHeight: .3 }).y > base.y);
+  assert.deepEqual(size({ seats: NaN, armStyle: 'inconnu' }), base);
+  assert.ok(Math.abs(size({ seats: 99 }).x - size({ seats: 5 }).x) < 1e-6);
+  for (const armStyle of ['square', 'none']) for (const legStyle of ['square', 'metal', 'none']) assert.ok(Number.isFinite(size({ armStyle, legStyle, cushions: 0, piping: false }).x));
+});

@@ -65,3 +65,8 @@ test('chaque réglage d’un élément sorti a un libellé, une aide et une vale
     assert.deepEqual(Object.keys(cleanElementParams(type, spec.defaults)).sort(), Object.keys(spec.defaults).sort(), type);
   }
 });
+
+test('chaque verrou de fonction est lu quelque part', () => {
+  const sources = ['src/app.js', 'src/library-panel.js', 'src/editor/main.js'].map(path => readFileSync(new URL(path, root), 'utf8')).join('\n');
+  for (const id of Object.keys(FEATURE_RELEASES)) assert.match(sources, new RegExp(`'${id}'`), `verrou « ${id} » déclaré mais jamais lu`);
+});

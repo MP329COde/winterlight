@@ -34,8 +34,15 @@ export const referenceScenes = [
   { name: 'Chalet sous les étoiles', scene: 'night', kind: 'starlit', mood: 'night', camera: [8, 3.6, 11, 0, 2, -9] }
 ];
 
+// Numéro du décor 3D affiché, ou sur lequel un nouveau fond est construit ; null sinon.
+export function referenceIndex(settings) {
+  if (settings.scene === 'photo') return settings.photoIndex;
+  const match = /^photo-(\d+)$/.exec(sceneBase(settings.scene) ?? '');
+  return match ? Number(match[1]) : null;
+}
+
 export function referenceFor(settings) {
-  return settings.scene === 'photo' ? referenceScenes[settings.photoIndex] : null;
+  return referenceScenes[referenceIndex(settings)] ?? null;
 }
 
 export function sceneKind(settings) {

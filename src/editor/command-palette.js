@@ -1,6 +1,7 @@
 // Palette de commandes (Ctrl+K) : toutes les actions de l'éditeur, cherchables au clavier.
 import { el } from './fields.js';
 import { t } from '../i18n.js';
+import { keyLabel } from './key-labels.js';
 
 export const fold = text => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -32,7 +33,7 @@ export function createPalette(root, getCommands) {
     shown = searchCommands(commands, input.value);
     list.replaceChildren(...(shown.length ? shown.map((command, index) => {
       const row = el('li', { className: 'ed-palette-row', role: 'option' }, el('small', { textContent: command.group }),
-        el('span', { textContent: command.label }), command.keys ? el('kbd', { textContent: command.keys }) : null);
+        el('span', { textContent: command.label }), command.keys ? el('kbd', { textContent: keyLabel(command.keys) }) : null);
       row.addEventListener('pointermove', () => highlight(index));
       row.addEventListener('click', () => run(command));
       return row;

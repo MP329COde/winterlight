@@ -14,6 +14,21 @@ export const WOODS = {
 export { WOOD_LABELS } from './element-collections.js';
 export const BULB_SETS = { warm: ['#ffc27b'], cold: ['#cfe0ff'], gold: ['#ffb43c'], multicolor: ['#ff3a2a', '#2aff55', '#3a6cff', '#ffa31a'], candy: ['#ff3b30', '#ffffff'] };
 
+// Corps de bougie : dessus creusé par la flamme au bord irrégulier, coulures de cire et mèche.
+function waxBody(group, mat, x, y, z, r, h, seed) {
+  const body = new THREE.LatheGeometry([[0, 0], [r * 1.03, 0], [r * 1.02, h * .5], [r, h - r * .25], [r * .96, h], [r * .8, h - r * .06], [r * .45, h - r * .3], [0, h - r * .36]].map(p => new THREE.Vector2(...p)), 32), p = body.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > h - r * .2) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, p.getY(i) + r * .09 * (Math.sin(a * 3 + seed) + .6 * Math.sin(a * 7 + seed * 2))); }
+  body.computeVertexNormals(); mesh(group, body, mat, x, y, z);
+  // Coulures : une larme allongée et sa goutte, là où le bord a cédé.
+  for (let i = 0; i < 3; i++) {
+    const a = seed * 2.3 + i * 2.2, length = Math.min(h * .7, r * (1.2 + ((i * 7 + seed * 3) % 5) * .45)), at = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+    mesh(group, new THREE.CapsuleGeometry(r * .11, length, 4, 8), mat, at[0], y + h - length / 2 - r * .12, at[1]);
+    mesh(group, new THREE.SphereGeometry(r * .17, 10, 8).scale(1, 1.25, 1), mat, at[0], y + h - length - r * .14, at[1]);
+  }
+  const wick = mesh(group, new THREE.CylinderGeometry(.0012, .0014, .016, 6), new THREE.MeshStandardMaterial({ color: 0x17100c, roughness: 1 }), x, y + h - r * .36 + .007, z);
+  wick.rotation.z = .18;
+}
+
 export function kit(context) {
   const group = new THREE.Group(), motions = [];
   let flames = 0;
@@ -62,7 +77,8 @@ export function kit(context) {
     },
     // Bougie : cire, mèche, flamme et halo (sans source de lumière : sans coût d'ombre).
     candle(x, y, z, r = .035, h = .14, hex = '#f3e8d2') {
-      mesh(group, new THREE.CylinderGeometry(r, r * 1.03, h, 28), new THREE.MeshPhysicalMaterial({ color: srgb(hex), roughness: .5, sheen: .4, emissive: 0xff9a40, emissiveIntensity: .06 }), x, y + h / 2, z);
+      const wax = new THREE.MeshPhysicalMaterial({ color: srgb(hex), roughness: .5, sheen: .4, emissive: 0xff9a40, emissiveIntensity: .06 });
+      waxBody(group, wax, x, y, z, r, h, flames);
       const flame = mesh(group, flameGeometry(Math.min(.013, r * .42), .055), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .62, .26).multiplyScalar(5), transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }), x, y + h + .006, z);
       flame.castShadow = false;
       group.add(createParticles('halo', [[x, y + h + .035, z]], { color: 0xff9a40, boost: 1.3, size: .17, opacity: .35 }));

@@ -7,12 +7,15 @@
 //    (« fireplace », « tree », « photo-3 »…) : éléments ajoutés, masqués ou déplacés ;
 //  - ou crée un nouveau fond (id libre) construit sur une base procédurale ou « empty ».
 
+import { cleanShape } from './furniture-shape.js';
 import { applyReleaseGate, elementLocked } from './release-gate.js';
 import { baseTreeKey, cleanHiddenEntry } from './base-trees.js';
 import { BLINKS, BULB_SHAPES, FOLIAGE_SPECIES, GARLAND_DECOR, WIRE_STYLES, cleanPalette, cleanSegments, cleanSet } from './garland-wire.js';
 import { LIGHT_MOTIONS } from './light-rig.js';
 import { FIXTURES, TOYS, GARDEN, DOORS, FURNITURE, PAPERS, PRESENTS, TABLETOP, TIMBERS, WOOD_LABELS } from './element-collections.js';
 import { sanitizeSceneWeather } from './weather.js';
+import { cleanPlan } from './house/plan.js';
+import { templatePlan, DEFAULT_TEMPLATE } from './house/templates.js';
 
 export const SCENE_FORMAT = 1;
 export const ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;
@@ -46,6 +49,9 @@ export function isBaseId(id) {
   const match = /^photo-(\d+)$/.exec(id);
   return !!match && Number(match[1]) < PHOTO_COMPOSITIONS && String(Number(match[1])) === match[1];
 }
+
+// Un nouveau fond peut aussi partir d'un des décors 3D (« photo-3 »).
+export const isDecorBase = base => typeof base === 'string' && base.startsWith('photo-') && isBaseId(base);
 
 // Clé de surcharge des réglages courants : la scène, ou la composition du décor.
 export function overlayKey(settings) {
@@ -88,6 +94,14 @@ const MOTION_HELP = {
 };
 
 export const ELEMENT_TYPES = {
+  // Interne : copie d'un objet du décor de la scène (Copier, Dupliquer). Absente de la bibliothèque.
+  decorcopy: {
+    label: 'Copie du décor',
+    description: 'Copie d’un objet qui fait partie de la scène. Elle n’existe que dans la scène d’origine.',
+    hidden: true,
+    params: { source: { type: 'path', of: 'target' } },
+    defaults: { source: '' }, help: { source: 'Nom de l’objet copié.' }
+  },
   tree: {
     label: 'Sapin décoré',
     description: 'Sapin de Noël complet (feuillage, guirlande, boules, pied) généré à partir d’un modèle de conifère. Sert de pièce maîtresse d’une scène intérieure ou à disperser en petit bosquet.',
@@ -128,7 +142,7 @@ export const ELEMENT_TYPES = {
       width: 'Largeur du cadeau (axe X), en mètres.',
       height: 'Hauteur du cadeau, en mètres.',
       depth: 'Profondeur du cadeau (axe Z), en mètres.',
-      paper: 'Numéro du papier d’emballage (0 à 3) : motif et couleur du papier et du ruban.'
+      paper: 'Papier d’emballage : 0 rouge à étoiles dorées, 1 vert rayé, 2 kraft à pois rouges, 3 bleu nuit à flocons. Autre couleur : « Cadeau à composer ».'
     }
   },
   candle: {
@@ -148,9 +162,9 @@ export const ELEMENT_TYPES = {
     label: 'Lumière',
     description: 'Source de lumière invisible pour éclairer une zone : ponctuelle (rayonne dans toutes les directions) ou projecteur (cône orienté par la rotation).',
     params: { kind: choice('point', 'spot'), color, intensity: num(0, 200, .1), distance: num(0, 60, .1),
-      angle: num(.05, 1.5), penumbra: num(0, 1), castShadow: bool, motion: choice('none', 'flicker', 'pulse') },
-    defaults: { kind: 'point', color: '#ffc27b', intensity: 6, distance: 8, angle: .6, penumbra: .5, castShadow: false, motion: 'none' },
-    labels: { motion: 'Animation de la lumière' },
+      angle: num(.05, 1.5), penumbra: num(0, 1), castShadow: bool, shadowStrength: num(0, 1, .05), motion: choice('none', 'flicker', 'pulse') },
+    defaults: { kind: 'point', color: '#ffc27b', intensity: 6, distance: 8, angle: .6, penumbra: .5, castShadow: false, shadowStrength: 1, motion: 'none' },
+    labels: { motion: 'Animation de la lumière', shadowStrength: 'Force des ombres' },
     valueLabels: { none: 'Aucune', flicker: 'Vacillement de flamme', pulse: 'Pulsation lente' },
     help: {
       kind: 'Ponctuelle : éclaire tout autour ; projecteur : cône dirigé vers le bas de l’objet.',
@@ -160,6 +174,7 @@ export const ELEMENT_TYPES = {
       angle: 'Demi-ouverture du cône du projecteur, en radians (0,6 ≈ 34°, 1,5 ≈ 86°).',
       penumbra: 'Douceur du bord du cône, de 0 (bord net) à 1 (bord très flou).',
       castShadow: 'La lumière projette des ombres (plus réaliste mais plus coûteux).',
+      shadowStrength: 'Noirceur des ombres de cette lumière (1 : pleines, 0 : invisibles).',
       motion: 'Fait vivre la lumière : vacillement d’une flamme ou pulsation lente.'
     }
   },
@@ -311,6 +326,22 @@ const festive = (label, category, description, fields, valueLabels) => ({
 });
 
 Object.assign(ELEMENT_TYPES, {
+  hearthcustom: festive('Cheminée sur mesure', 'fixtures', 'Cheminée composée de zéro : forme de la façade, forme du foyer, matière, dimensions, manteau, conduit et feu.', {
+    front: [choice('straight', 'arched', 'pointed'), 'straight', 'Forme de la façade', 'Dessus droit, cintré ou en pignon.'],
+    opening: [choice('arch', 'square', 'round', 'gothic'), 'arch', 'Forme du foyer', 'Ouverture dans laquelle brûle le feu.'],
+    width: [num(.8, 4, .05), 2, 'Largeur (m)', 'Largeur de la façade.'],
+    height: [num(.8, 3, .05), 1.5, 'Hauteur (m)', 'Hauteur de la façade.'],
+    depth: [num(.25, 1.2, .05), .5, 'Profondeur (m)', 'Profondeur du foyer.'],
+    openingWidth: [num(.3, .8, .01), .55, 'Largeur du foyer', 'Part de la largeur de la façade.'],
+    openingHeight: [num(.3, .72, .01), .55, 'Hauteur du foyer', 'Part de la hauteur de la façade.'],
+    material: [choice('stone', 'veinedstone', 'plaster', 'planks', 'none'), 'stone', 'Matière', 'Pierre, marbre veiné, enduit, bois ou uni.'],
+    color: [color, '#b9aa98', 'Couleur', 'Teinte de la façade.'],
+    mantel: [bool, true, 'Manteau', 'Tablette de bois au-dessus du foyer.'],
+    mantelColor: [color, '#7a4f30', 'Couleur du manteau', 'Teinte de la tablette.'],
+    chimney: [num(0, 4, .1), 1.4, 'Conduit (m)', 'Hauteur du conduit au-dessus de la façade ; 0 : aucun.'],
+    lit: [bool, true, 'Allumée', 'Flammes, braises et lumière du feu.'],
+    flame: [num(.3, 2, .05), 1, 'Force du feu', 'Hauteur des flammes et puissance de la lumière.']
+  }, { straight: 'Droite', arched: 'Cintrée', pointed: 'En pignon', arch: 'Voûté', square: 'Carré', round: 'Rond', gothic: 'Ogive', stone: 'Pierre', veinedstone: 'Marbre veiné', plaster: 'Enduit', planks: 'Bois', none: 'Uni' }),
   window: festive('Fenêtre', 'outdoor', 'Fenêtre de Noël à poser sur un mur ou une façade : forme, vitre éclairée, givre, rideaux, volets et décor.', {
     style: [choice('classic', 'georgian', 'arched', 'gothic', 'round', 'french'), 'classic', 'Forme', 'Forme de la fenêtre et découpage des petits bois.'],
     width: [num(.3, 3, .05), 1.1, 'Largeur (m)', 'Largeur de l’ouverture, en mètres.'],
@@ -445,6 +476,11 @@ Object.assign(ELEMENT_TYPES, {
     roofColor: [color, '#ffffff', 'Toit', 'Teinte de la couverture (blanc : couleur d’origine).'],
     doorColor: [color, '#2f5d46', 'Porte', 'Couleur de la porte.'],
     lit: [bool, true, 'Fenêtres allumées', 'Éclaire les fenêtres.'],
+    interior: [bool, true, 'Intérieur visible', 'Pièces construites et meublées, visibles à travers des vitres transparentes.'],
+    furnished: [bool, true, 'Meublée', 'Meubles d’origine de la maison, tant qu’ils ne sont pas devenus des objets de la scène.'],
+    detail: [bool, false, 'Intérieur détaillé', 'Vraies lampes dans les pièces et sapin décoré. Plus lent quand beaucoup de maisons l’ont.'],
+    glassColor: [color, '#cfe2f2', 'Teinte des vitres', 'Couleur du verre.'],
+    glassTint: [num(0, .85, .01), .1, 'Force de la teinte', 'De 0 (verre clair) à 0,85 (verre presque opaque).'],
     snow: [bool, true, 'Neige', 'Toit enneigé et stalactites.']
   }, { cottage: 'Cottage enduit', colombage: 'Maison à colombages', brick: 'Maison de brique', stone: 'Longère de pierre', chalet: 'Chalet à balcon', cabin: 'Cabane en rondins', manor: 'Manoir', shop: 'Boutique à auvent', chapel: 'Chapelle' }),
   reindeer: festive('Renne', 'outdoor', 'Renne décoratif à bois ramifiés, collier et grelot.', {
@@ -573,7 +609,8 @@ Object.assign(ELEMENT_TYPES, {
     accent: [color, '#e6d8b8', 'Couleur d’accent', 'Couleur des coussins et des passepoils.'],
     size: [num(.5, 2.5, .05), 1.5, 'Taille', 'Échelle du meuble.'],
     lit: [bool, true, 'Lumière', 'Lampe ou bougie éclairant le meuble, quand il en a une.'],
-    festive: [bool, true, 'Décor de fête', 'Coussins et guirlande de Noël.']
+    festive: [bool, true, 'Décor de fête', 'Coussins et guirlande de Noël.'],
+    wear: [num(0, 1, .05), 0, 'Usure', 'Salissures, zones ternies et éraflures (0 = neuf).']
   }, { ...FURNITURE, ...WOOD_LABELS, linen: 'Lin', knit: 'Maille', velvet: 'Velours', leather: 'Cuir' }),
   present: festive('Cadeau à composer', 'gifts', 'Paquet cadeau dont on choisit la forme, le papier, le nœud et le ruban.', {
     item: [choice(...Object.keys(PRESENTS)), 'cube', 'Forme', 'Forme de la boîte ou du paquet.'],
@@ -860,12 +897,21 @@ export function validModelPath(path) {
     !path.includes('..') && MODEL_EXTENSIONS.some(ext => path.toLowerCase().endsWith(ext));
 }
 
+// Maison composée dans l'atelier « Maison » (src/house/) : tout est dans son plan.
+Object.assign(ELEMENT_TYPES, {
+  customhouse: festive('Maison sur mesure', 'structure', 'Maison composée dans l’atelier : volumes, toits, fenêtres, portes, guirlandes et neige.', {
+    plan: [{ type: 'path', of: 'houseplan' }, templatePlan(DEFAULT_TEMPLATE), 'Plan', 'Plan de la maison ; il se modifie dans l’atelier Maison.']
+  })
+});
+
 // Borne un paramètre selon sa règle ; renvoie undefined si la valeur est inutilisable.
 function cleanParam(rule, value) {
   if (rule.type === 'bool') return typeof value === 'boolean' ? value : undefined;
   if (rule.type === 'color') return typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : undefined;
   if (rule.type === 'enum') return rule.values.includes(value) ? value : undefined;
   if (rule.of === 'segments') return cleanSegments(value);
+  if (rule.of === 'target') return typeof value === 'string' && value.length <= 80 ? value : undefined;
+  if (rule.of === 'houseplan') return isObject(value) ? cleanPlan(value) : undefined;
   if (rule.type === 'set') return cleanSet(value, rule.values);
   if (rule.type === 'colors') return cleanPalette(value);
   if (rule.of === 'holes') {
@@ -886,7 +932,28 @@ function cleanParam(rule, value) {
 export function cleanElementParams(type, params) {
   const rules = ELEMENT_TYPES[type]?.params;
   if (!rules || !isObject(params)) return {};
-  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Object.hasOwn(rules, key) ? cleanParam(rules[key], value) : undefined]).filter(([, value]) => value !== undefined));
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, key === 'shape' && type === 'furniture' ? cleanShape(value) : Object.hasOwn(rules, key) ? cleanParam(rules[key], value) : undefined]).filter(([, value]) => value !== undefined));
+}
+
+// Teintes d'un modèle 3D : numéro de partie → couleur.
+function cleanTints(value) {
+  if (!isObject(value)) return null;
+  const entries = Object.entries(value);
+  return entries.length <= 24 && entries.every(([key, hex]) => /^\d{1,2}$/.test(key) && typeof hex === 'string' && HEX.test(hex))
+    ? Object.fromEntries(entries.map(([key, hex]) => [key, hex.toLowerCase()])) : null;
+}
+
+// Apparence donnée à un objet du décor : couleur, couleur unie, matière, aspect. Seul ce qui change est gardé.
+export function cleanLook(item) {
+  const look = {}, bounded = (v, min, max) => Math.round(Math.max(min, Math.min(max, v)) * 1000) / 1000;
+  if (typeof item?.color === 'string' && HEX.test(item.color)) look.color = item.color.toLowerCase();
+  if (item?.plain === true) look.plain = true;
+  if (item?.texture !== 'none' && TEXTURES.includes(item?.texture)) {
+    look.texture = item.texture;
+    if (finite(item.repeat)) look.repeat = bounded(item.repeat, .1, 40);
+  }
+  for (const key of ['roughness', 'metalness']) if (finite(item?.[key])) look[key] = bounded(item[key], 0, 1);
+  return look;
 }
 
 function validateElement(element, index, errors, ids) {
@@ -908,6 +975,13 @@ function validateElement(element, index, errors, ids) {
   if (element.params !== undefined && !isObject(element.params)) errors.push(`${where} : params doit être un objet.`);
   const params = { ...type.defaults };
   for (const [key, value] of Object.entries(element.params || {})) {
+    // Forme d'un canapé ou d'un fauteuil : absente tant qu'on garde celle du modèle.
+    if (key === 'shape' && element.type === 'furniture') {
+      const shape = cleanShape(value);
+      if (!shape) errors.push(`${where} : valeur invalide pour « shape ».`);
+      else if (Object.keys(shape).length) params.shape = shape;
+      continue;
+    }
     const rule = type.params[key];
     if (!rule) { errors.push(`${where} : paramètre inconnu « ${key} » pour ${element.type}.`); continue; }
     const clean = cleanParam(rule, value);
@@ -918,6 +992,16 @@ function validateElement(element, index, errors, ids) {
   if (typeof element.name === 'string' && element.name.trim()) result.name = element.name.trim().slice(0, 80);
   if (element.hidden !== undefined && typeof element.hidden !== 'boolean') errors.push(`${where} : hidden doit être vrai ou faux.`);
   else if (element.hidden) result.hidden = true;
+  // Verrou et groupe : réglages de l'éditeur, sans effet sur le rendu.
+  if (element.locked === true) result.locked = true;
+  if (typeof element.group === 'string' && ID_PATTERN.test(element.group)) result.group = element.group;
+  // Maison dont ce meuble fait partie : il la suit.
+  if (typeof element.home === 'string' && ID_PATTERN.test(element.home)) result.home = element.home;
+  if (element.type === 'model' && element.tints !== undefined) {
+    const tints = cleanTints(element.tints);
+    if (!tints) errors.push(`${where} : tints doit associer un numéro de partie à une couleur.`);
+    else if (Object.keys(tints).length) result.tints = tints;
+  }
   if (element.type === 'model') {
     if (!validModelPath(element.model)) errors.push(`${where} : modèle « ${element.model} » invalide (fichier .glb ou .gltf dans content/models/).`);
     else result.model = element.model;
@@ -947,7 +1031,7 @@ export function validateSceneData(data, { expectedId } = {}) {
   const overlay = typeof data.id === 'string' && isBaseId(data.id);
   const expectedBase = overlay ? (data.id.startsWith('photo-') ? 'photo' : data.id) : null;
   if (overlay && data.base !== expectedBase) errors.push(`base « ${data.base} » : la surcharge de « ${data.id} » doit avoir la base « ${expectedBase} ».`);
-  if (!overlay && !NEW_SCENE_BASES.includes(data.base)) errors.push(`base « ${data.base} » inconnue (attendu : ${NEW_SCENE_BASES.join(', ')}).`);
+  if (!overlay && !NEW_SCENE_BASES.includes(data.base) && !isDecorBase(data.base)) errors.push(`base « ${data.base} » inconnue (attendu : ${NEW_SCENE_BASES.join(', ')}).`);
   const label = {};
   if (data.label !== undefined) {
     if (typeof data.label === 'string') label.fr = data.label;
@@ -975,7 +1059,8 @@ export function validateSceneData(data, { expectedId } = {}) {
     else data.overrides.forEach((item, i) => {
       if (!isObject(item) || typeof item.target !== 'string' || !item.target) { errors.push(`overrides[${i}] : target manquant.`); return; }
       if (!validTarget(item.target)) { errors.push(`overrides[${i}] : target « ${item.target} » invalide (nom, ou chemin « ancre/0/3 »).`); return; }
-      const entry = { target: item.target };
+      const entry = { target: item.target, ...cleanLook(item) };
+      if (typeof item.name === 'string' && item.name.trim()) entry.name = item.name.trim().slice(0, 60);
       for (const key of ['position', 'rotation', 'scale']) {
         if (item[key] === undefined) continue;
         if (!vector(item[key])) errors.push(`overrides[${i}] : ${key} doit être un tableau de trois nombres.`);

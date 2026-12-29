@@ -1,0 +1,20 @@
+/* La colonne de gauche : la bande, puis la rubrique ouverte. */
+.ed.ed { --ed-left-w: max(300px, min(var(--ed-left, clamp(320px, 21vw, 440px)), 32vw)); }
+.ed.ed.rail-closed { --ed-left-w: 73px; }
+.ed.ed .ed-left { flex-direction: row; }
+.ed-rail { display: flex; flex-direction: column; gap: 4px; flex: none; width: 72px; padding: 8px 5px; overflow-y: auto; border-right: 1px solid var(--border-subtle); }
+.ed-rail button { display: grid; justify-items: center; gap: 4px; padding: 9px 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-secondary); font: 500 10.5px var(--font-sans); cursor: pointer; }
+.ed-rail button:hover { background: var(--surface-3); color: var(--text-primary); }
+.ed-rail button[aria-pressed=true] { border-color: var(--accent-primary); background: var(--surface-selected); color: var(--text-primary); }
+.ed-left-panels { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.ed.rail-closed .ed-left-panels, .ed.rail-closed .ed-left > .ed-split { display: none; }
+/* « Objets » montre la hiérarchie ; les autres rubriques la bibliothèque. */
+.ed .ed-left-panels > .ed-panel:not(.grow) { flex: 1 1 0; max-height: none; overflow-y: auto; border-bottom: 0; }
+.ed[data-rail=objects] .ed-left-panels > .ed-panel:not(.grow) { display: none; }
+.ed .ed-left-panels > .ed-panel.grow { display: none; }
+.ed[data-rail=objects] .ed-left-panels > .ed-panel.grow { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.ed-decor > summary { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-3); padding: 8px; border-radius: 8px; background: var(--surface-2); font-weight: 600; font-size: 12px; }
+.ed-inspector-head + .ed-actions { margin-top: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+/* Le nom d'abord : la famille reste en info-bulle. */
+.ed[data-rail=objects] #ed-hierarchy .ed-row[data-element] > small { display: none; }
+.ed .ed-rail .ed-rail-settings { margin-top: auto; }

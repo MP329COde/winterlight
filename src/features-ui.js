@@ -7,6 +7,7 @@ import { searchSettings } from './settings-search.js';
 import { pickTargets } from './pick-target.js';
 import { namesAt } from './scene-view.js';
 import { t } from './i18n.js';
+import { featureReleased } from './release-gate.js';
 
 export const PINNED_PAGES = ['personnalisation', 'decor', 'eclairage', 'meteo', 'rendu'];
 // Jamais annulés ni réinitialisés : la photo retirée est effacée de l'appareil.
@@ -14,7 +15,7 @@ const EXCLUDED = new Set(['framePhoto', 'pinPreview']);
 
 export function initFeaturesUi({ getSettings, patch, getEngine, currentPage }) {
   const $ = id => document.getElementById(id);
-  const sections = PINNED_PAGES.map($);
+  const sections = PINNED_PAGES.filter(id => featureReleased(id)).map($);
 
   // ——— Réglages couverts : les contrôles des pages Personnalisation et Rendu ———
   const controls = sections.flatMap(section => [...section.querySelectorAll('input[id], select[id]')])

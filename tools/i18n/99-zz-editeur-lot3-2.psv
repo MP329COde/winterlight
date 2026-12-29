@@ -1,0 +1,80 @@
+L’assistant agit dans la scène : vous voyez chaque changement, et pouvez l’annuler.|The assistant works in the scene: you see every change and can undo it.|El asistente actúa en la escena: ves cada cambio y puedes deshacerlo.|Der Assistent arbeitet in der Szene: Du siehst jede Änderung und kannst sie rückgängig machen.|L’assistente agisce nella scena: vedi ogni modifica e puoi annullarla.|O assistente atua na cena: vê cada alteração e pode anulá-la.|助手直接在场景中操作：每一处改动都看得见，也能撤销。|アシスタントはシーン内で操作します。変更はすべて見え、元に戻せます。
+Réflexion du modèle|Model reasoning|Razonamiento del modelo|Überlegung des Modells|Ragionamento del modello|Raciocínio do modelo|模型的思考|モデルの思考
+Le modèle lit la demande|The model is reading the request|El modelo lee la petición|Das Modell liest die Anfrage|Il modello legge la richiesta|O modelo lê o pedido|模型正在阅读请求|モデルが依頼を読んでいます
+Le modèle réfléchit à la suite|The model is thinking about the next step|El modelo piensa en el siguiente paso|Das Modell überlegt den nächsten Schritt|Il modello pensa al passo successivo|O modelo pensa no passo seguinte|模型正在考虑下一步|モデルが次の手順を考えています
+Le modèle réfléchit|The model is thinking|El modelo está pensando|Das Modell denkt nach|Il modello sta pensando|O modelo está a pensar|模型思考中|モデルが考えています
+réussi|succeeded|correcto|erfolgreich|riuscito|concluído|成功|成功
+échec|failed|error|fehlgeschlagen|non riuscito|falhou|失败|失敗
+Votre réponse|Your answer|Tu respuesta|Deine Antwort|La tua risposta|A sua resposta|你的回答|あなたの回答
+Réponse à l’assistant|Answer to the assistant|Respuesta al asistente|Antwort an den Assistenten|Risposta all’assistente|Resposta ao assistente|回复助手|アシスタントへの返答
+Répondre|Answer|Responder|Antworten|Rispondi|Responder|回答|回答する
+Envoyer la réponse|Send answer|Enviar respuesta|Antwort senden|Invia risposta|Enviar resposta|发送回答|回答を送る
+Autorisé.|Allowed.|Autorizado.|Erlaubt.|Autorizzato.|Autorizado.|已允许。|許可しました。
+Refusé.|Declined.|Rechazado.|Abgelehnt.|Rifiutato.|Recusado.|已拒绝。|拒否しました。
+Ne pas enregistrer|Don’t save|No guardar|Nicht speichern|Non salvare|Não guardar|不保存|保存しない
+Garder et enregistrer|Keep and save|Conservar y guardar|Behalten und speichern|Tieni e salva|Manter e guardar|保留并保存|残して保存
+Comparer avant et après|Compare before and after|Comparar antes y después|Vorher und nachher vergleichen|Confronta prima e dopo|Comparar antes e depois|对比前后|前後を比較
+Après|After|Después|Nachher|Dopo|Depois|之后|後
+Annuler ces changements|Undo these changes|Deshacer estos cambios|Diese Änderungen rückgängig machen|Annulla queste modifiche|Anular estas alterações|撤销这些改动|この変更を取り消す
+Revenir à l’état d’avant (Ctrl+Z pour les retrouver)|Go back to the previous state (Ctrl+Z to get them back)|Volver al estado anterior (Ctrl+Z para recuperarlos)|Zum vorherigen Stand zurück (Strg+Z holt sie wieder)|Torna allo stato precedente (Ctrl+Z per recuperarle)|Voltar ao estado anterior (Ctrl+Z para as recuperar)|回到之前的状态（Ctrl+Z 可找回）|前の状態に戻す（Ctrl+Zで復元）
+Lecture de la demande|Reading the request|Leyendo la petición|Anfrage wird gelesen|Lettura della richiesta|A ler o pedido|正在读取请求|依頼を読み取り中
+Réflexion|Thinking|Pensando|Überlegen|Riflessione|A pensar|思考中|思考中
+Préparation|Preparing|Preparación|Vorbereitung|Preparazione|Preparação|准备中|準備中
+Le modèle rédige l’action…|The model is writing the action…|El modelo redacta la acción…|Das Modell formuliert die Aktion…|Il modello scrive l’azione…|O modelo redige a ação…|模型正在编写操作…|モデルが操作を作成中…
+En cours…|In progress…|En curso…|Läuft…|In corso…|A decorrer…|进行中…|実行中…
+La vue est en comparaison (lecture seule).|The view is in comparison mode (read only).|La vista está en modo comparación (solo lectura).|Die Ansicht ist im Vergleichsmodus (nur lesen).|La vista è in confronto (sola lettura).|A vista está em comparação (só leitura).|视图处于对比模式（只读）。|比較表示中です（読み取り専用）。
+Modification refusée (voir la barre d’état).|Change refused (see the status bar).|Cambio rechazado (ver la barra de estado).|Änderung abgelehnt (siehe Statusleiste).|Modifica rifiutata (vedi la barra di stato).|Alteração recusada (ver a barra de estado).|改动被拒绝（见状态栏）。|変更が拒否されました（ステータスバーを参照）。
+Le rendu n’est pas encore prêt.|The render is not ready yet.|La imagen aún no está lista.|Das Bild ist noch nicht fertig.|Il rendering non è ancora pronto.|A imagem ainda não está pronta.|渲染尚未就绪。|レンダリングはまだ準備できていません。
+près du sol|near the floor|cerca del suelo|in Bodennähe|vicino al pavimento|perto do chão|靠近地面|床の近く
+Enregistrement refusé (voir la barre d’état).|Save refused (see the status bar).|Guardado rechazado (ver la barra de estado).|Speichern abgelehnt (siehe Statusleiste).|Salvataggio rifiutato (vedi la barra di stato).|Gravação recusada (ver a barra de estado).|保存被拒绝（见状态栏）。|保存が拒否されました（ステータスバーを参照）。
+Ouvrez la scène modifiée pour annuler.|Open the modified scene to undo.|Abre la escena modificada para deshacer.|Öffne die geänderte Szene, um rückgängig zu machen.|Apri la scena modificata per annullare.|Abra a cena alterada para anular.|请打开被修改的场景后撤销。|取り消すには変更したシーンを開いてください。
+Recherche de Blender…|Looking for Blender…|Buscando Blender…|Blender wird gesucht…|Ricerca di Blender…|A procurar o Blender…|正在查找 Blender…|Blenderを検索中…
+Photo de référence|Reference photo|Foto de referencia|Referenzfoto|Foto di riferimento|Foto de referência|参考照片|参考写真
+Opacité de la photo|Photo opacity|Opacidad de la foto|Deckkraft des Fotos|Opacità della foto|Opacidade da foto|照片不透明度|写真の不透明度
+Référence|Reference|Referencia|Referenz|Riferimento|Referência|参考|参考
+Retirer la photo de la vue|Remove the photo from the view|Quitar la foto de la vista|Foto aus der Ansicht entfernen|Rimuovi la foto dalla vista|Retirar a foto da vista|从视图中移除照片|ビューから写真を外す
+Prêt|Ready|Listo|Bereit|Pronto|Pronto|就绪|準備完了
+Choisir un modèle…|Choose a model…|Elegir un modelo…|Modell wählen…|Scegli un modello…|Escolher um modelo…|选择模型…|モデルを選択…
+Contexte utilisé : voir le détail|Context used: see details|Contexto usado: ver detalle|Genutzter Kontext: Details ansehen|Contesto usato: vedi dettagli|Contexto usado: ver detalhe|已用上下文：查看详情|使用中のコンテキスト：詳細
+Décrivez le fond voulu, ou demandez un changement…|Describe the background you want, or ask for a change…|Describe el fondo que quieres, o pide un cambio…|Beschreibe den gewünschten Hintergrund oder bitte um eine Änderung…|Descrivi lo sfondo che vuoi, o chiedi una modifica…|Descreva o fundo que quer, ou peça uma alteração…|描述你想要的背景，或提出修改…|作りたい背景を書くか、変更を依頼してください…
+Message à l’assistant|Message to the assistant|Mensaje al asistente|Nachricht an den Assistenten|Messaggio all’assistente|Mensagem ao assistente|发给助手的消息|アシスタントへのメッセージ
+Scène jointe|Scene attached|Escena adjunta|Szene angehängt|Scena allegata|Cena anexada|已附加场景|シーンを添付
+Scène non jointe|Scene not attached|Escena no adjunta|Szene nicht angehängt|Scena non allegata|Cena não anexada|未附加场景|シーン未添付
+Joindre l’état de la scène et la sélection à la demande|Attach the scene state and selection to the request|Adjuntar el estado de la escena y la selección|Szenenstand und Auswahl an die Anfrage anhängen|Allega lo stato della scena e la selezione|Anexar o estado da cena e a seleção|随请求附上场景状态和所选内容|シーンの状態と選択を依頼に添付
+1 objet sélectionné|1 object selected|1 objeto seleccionado|1 Objekt ausgewählt|1 oggetto selezionato|1 objeto selecionado|已选择 1 个物体|1個のオブジェクトを選択中
+Demander à l’assistant|Ask the assistant|Preguntar al asistente|Den Assistenten fragen|Chiedi all’assistente|Perguntar ao assistente|询问助手|アシスタントに依頼
+Modifier la sélection en le décrivant (Ctrl+J)|Change the selection by describing it (Ctrl+J)|Modificar la selección describiéndolo (Ctrl+J)|Auswahl per Beschreibung ändern (Strg+J)|Modifica la selezione descrivendola (Ctrl+J)|Alterar a seleção descrevendo-a (Ctrl+J)|用文字描述来修改所选内容（Ctrl+J）|言葉で選択物を変更（Ctrl+J）
+Retirer cette photo|Remove this photo|Quitar esta foto|Dieses Foto entfernen|Rimuovi questa foto|Retirar esta foto|移除此照片|この写真を外す
+Reproduis cette photo en fond d’hiver.|Recreate this photo as a winter background.|Reproduce esta foto como fondo de invierno.|Baue dieses Foto als Winterhintergrund nach.|Riproduci questa foto come sfondo invernale.|Reproduz esta foto como fundo de inverno.|把这张照片重现为冬季背景。|この写真を冬の背景として再現してください。
+Envoyer (Entrée)|Send (Enter)|Enviar (Intro)|Senden (Eingabe)|Invia (Invio)|Enviar (Enter)|发送（回车）|送信（Enter）
+Arrêter l’assistant|Stop the assistant|Detener el asistente|Assistenten anhalten|Ferma l’assistente|Parar o assistente|停止助手|アシスタントを停止
+réfléchit…|thinking…|pensando…|denkt nach…|sta pensando…|a pensar…|思考中…|考え中…
+prépare son action…|preparing its action…|prepara su acción…|bereitet die Aktion vor…|prepara l’azione…|prepara a ação…|正在准备操作…|操作を準備中…
+crée un fond|creating a background|crea un fondo|erstellt einen Hintergrund|crea uno sfondo|cria um fundo|正在创建背景|背景を作成中
+Joindre une photo à reproduire|Attach a photo to reproduce|Adjuntar una foto para reproducir|Foto zum Nachbauen anhängen|Allega una foto da riprodurre|Anexar uma foto a reproduzir|附上要重现的照片|再現する写真を添付
+Réglages|Settings|Ajustes|Einstellungen|Impostazioni|Definições|设置|設定
+Rien à compresser pour le moment.|Nothing to compress for now.|Nada que comprimir por ahora.|Derzeit nichts zu komprimieren.|Niente da comprimere per ora.|Nada a comprimir por agora.|目前没有可压缩的内容。|今のところ圧縮するものはありません。
+Largeur de l’assistant|Assistant width|Ancho del asistente|Breite des Assistenten|Larghezza dell’assistente|Largura do assistente|助手面板宽度|アシスタントの幅
+Glisser pour élargir, double-clic pour rétablir|Drag to widen, double-click to reset|Arrastra para ensanchar, doble clic para restablecer|Ziehen zum Verbreitern, Doppelklick zum Zurücksetzen|Trascina per allargare, doppio clic per ripristinare|Arraste para alargar, duplo clique para repor|拖动加宽，双击复原|ドラッグで拡大、ダブルクリックで元に戻す
+Nouvelle conversation|New conversation|Nueva conversación|Neues Gespräch|Nuova conversazione|Nova conversa|新对话|新しい会話
+Fermer l’assistant|Close the assistant|Cerrar el asistente|Assistenten schließen|Chiudi l’assistente|Fechar o assistente|关闭助手|アシスタントを閉じる
+Assistant IA : reproduire une photo, créer et ajuster (Ctrl+J)|AI assistant: reproduce a photo, create and adjust (Ctrl+J)|Asistente de IA: reproducir una foto, crear y ajustar (Ctrl+J)|KI-Assistent: Foto nachbauen, erstellen und anpassen (Strg+J)|Assistente IA: riprodurre una foto, creare e regolare (Ctrl+J)|Assistente de IA: reproduzir uma foto, criar e ajustar (Ctrl+J)|AI 助手：重现照片、创建和调整（Ctrl+J）|AIアシスタント：写真の再現、作成と調整（Ctrl+J）
+Résultats|Results|Resultados|Ergebnisse|Risultati|Resultados|结果|結果
+Chargement des réglages…|Loading settings…|Cargando ajustes…|Einstellungen werden geladen…|Caricamento impostazioni…|A carregar definições…|正在加载设置…|設定を読み込み中…
+Seuil de compression|Compression threshold|Umbral de compresión|Komprimierungsschwelle|Soglia di compressione|Limite de compressão|压缩阈值|圧縮のしきい値
+Taille du contexte|Context size|Tamaño del contexto|Kontextgröße|Dimensione del contesto|Tamanho do contexto|上下文大小|コンテキストのサイズ
+Compresser maintenant|Compress now|Comprimir ahora|Jetzt komprimieren|Comprimi ora|Comprimir agora|立即压缩|今すぐ圧縮
+Résumer le début de la conversation|Summarise the start of the conversation|Resumir el inicio de la conversación|Anfang des Gesprächs zusammenfassen|Riassumi l’inizio della conversazione|Resumir o início da conversa|总结对话开头|会話の冒頭を要約
+Taille de la fenêtre|Window size|Tamaño de la ventana|Fenstergröße|Dimensione della finestra|Tamanho da janela|窗口大小|ウィンドウサイズ
+Valeur exacte (jetons)|Exact value (tokens)|Valor exacto (tokens)|Genauer Wert (Token)|Valore esatto (token)|Valor exato (tokens)|精确值（token）|正確な値（トークン）
+Modèles locaux : transmise à Ollama et LM Studio. Plus grande = plus de mémoire occupée.|Local models: passed to Ollama and LM Studio. Larger means more memory used.|Modelos locales: se transmite a Ollama y LM Studio. Cuanto mayor, más memoria usa.|Lokale Modelle: wird an Ollama und LM Studio übergeben. Größer = mehr Speicher.|Modelli locali: passato a Ollama e LM Studio. Più grande = più memoria occupata.|Modelos locais: passado ao Ollama e LM Studio. Maior = mais memória ocupada.|本地模型：传给 Ollama 和 LM Studio。越大占用内存越多。|ローカルモデル：OllamaとLM Studioに渡します。大きいほどメモリを使います。
+Compression automatique|Automatic compression|Compresión automática|Automatische Komprimierung|Compressione automatica|Compressão automática|自动压缩|自動圧縮
+Compresser à partir de|Compress from|Comprimir a partir de|Komprimieren ab|Comprimi a partire da|Comprimir a partir de|开始压缩的阈值|圧縮を始める値
+Messages récents gardés entiers|Recent messages kept in full|Mensajes recientes conservados enteros|Vollständig behaltene letzte Nachrichten|Messaggi recenti conservati per intero|Mensagens recentes mantidas inteiras|完整保留的最近消息|全文を残す最近のメッセージ
+Rendus gardés en mémoire|Renders kept in memory|Imágenes conservadas en memoria|Bilder im Speicher behalten|Rendering conservati in memoria|Imagens mantidas em memória|保留在记忆中的渲染图|記憶に残すレンダリング
+La photo de référence reste toujours.|The reference photo always stays.|La foto de referencia siempre se conserva.|Das Referenzfoto bleibt immer erhalten.|La foto di riferimento resta sempre.|A foto de referência fica sempre.|参考照片始终保留。|参考写真は常に保持されます。
+Longueur des anciens résultats|Length of older results|Longitud de los resultados antiguos|Länge alter Ergebnisse|Lunghezza dei risultati vecchi|Comprimento dos resultados antigos|旧结果的长度|古い結果の長さ
+Longueur maximale d’une réponse|Maximum answer length|Longitud máxima de una respuesta|Maximale Antwortlänge|Lunghezza massima di una risposta|Comprimento máximo de uma resposta|回答最大长度|回答の最大長
+Ce que l’IA sait|What the AI knows|Lo que sabe la IA|Was die KI weiß|Cosa sa l’IA|O que a IA sabe|AI 掌握的信息|AIが知っていること
+Joindre la scène et la sélection|Attach the scene and selection|Adjuntar la escena y la selección|Szene und Auswahl anhängen|Allega scena e selezione|Anexar a cena e a seleção|附上场景和所选内容|シーンと選択を添付
+Chaque demande emporte l’état actuel de l’éditeur.|Every request carries the current state of the editor.|Cada petición lleva el estado actual del editor.|Jede Anfrage enthält den aktuellen Stand des Editors.|Ogni richiesta porta lo stato attuale dell’editor.|Cada pedido leva o estado atual do editor.|每次请求都附带编辑器的当前状态。|依頼ごとにエディターの現在の状態を送ります。

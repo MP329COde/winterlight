@@ -20,10 +20,11 @@ export const PRESENTS = {
 export const PAPERS = { plain: 'Uni', stripes: 'Rayures', diagonal: 'Rayures obliques', dots: 'Pois', plaid: 'Tartan', gingham: 'Vichy', flakes: 'Flocons', stars: 'Étoiles', firs: 'Petits sapins', chevron: 'Chevrons', kraft: 'Kraft', foil: 'Papier métallisé' };
 
 export const FURNITURE = {
-  armchair: 'Fauteuil', wingchair: 'Fauteuil à oreilles', sofa2: 'Canapé deux places', sofa3: 'Canapé trois places', chesterfield: 'Canapé capitonné', rocking: 'Fauteuil à bascule', chair: 'Chaise', stool: 'Tabouret haut',
+  armchair: 'Fauteuil', wingchair: 'Fauteuil à oreilles', sofa2: 'Canapé deux places', sofa3: 'Canapé trois places', chesterfield: 'Canapé capitonné', sofa4: 'Canapé quatre places', clubchair: 'Fauteuil club', slipper: 'Chauffeuse', bergere: 'Bergère', modernsofa: 'Canapé moderne', lowsofa: 'Canapé bas profond', banquette: 'Banquette capitonnée', rocking: 'Fauteuil à bascule', chair: 'Chaise', stool: 'Tabouret haut',
   pouf: 'Pouf', footbench: 'Repose-pieds', bench: 'Banc d’intérieur', bed: 'Lit double', coffeetable: 'Table basse', logtable: 'Table en rondin', roundtable: 'Table ronde', diningtable: 'Table à manger', diningset: 'Table et quatre chaises',
   sidetable: 'Guéridon', console: 'Console', bookshelf: 'Bibliothèque garnie', dresser: 'Vaisselier', chest: 'Commode', nightstand: 'Table de chevet', trunk: 'Malle ancienne', desk: 'Bureau', clock: 'Horloge comtoise',
-  floorlamp: 'Lampadaire de salon', tablelamp: 'Lampe à poser', chandelier: 'Lustre à bougies', antlerlamp: 'Suspension en fer', ladder: 'Échelle à plaids', coatrack: 'Portemanteau', mirror: 'Miroir sur pied', screen: 'Paravent', stove: 'Poêle à bois'
+  floorlamp: 'Lampadaire de salon', tablelamp: 'Lampe à poser', chandelier: 'Lustre à bougies', antlerlamp: 'Suspension en fer', ladder: 'Échelle à plaids', coatrack: 'Portemanteau', mirror: 'Miroir sur pied', screen: 'Paravent', stove: 'Poêle à bois',
+  kitchencounter: 'Plan de travail avec évier', cooker: 'Cuisinière et hotte', fridge: 'Réfrigérateur', bathtub: 'Baignoire sur pieds', toilet: 'Toilettes', washbasin: 'Meuble vasque avec miroir'
 };
 
 export const TABLETOP = {

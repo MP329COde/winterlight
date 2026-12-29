@@ -1,8 +1,11 @@
 // Panneaux de l'éditeur : bibliothèque, hiérarchie et inspecteur.
+import { tooSmall } from '../house/lifesize.js';
 import { paramActs } from '../model-effects.js';
-import { placementControls, presetGrid, segmentRows } from './garland-tool.js';
+import { ALIGN_ACTIONS, runAlign } from './actions.js';
+import { presetGrid, segmentRows } from './garland-tool.js';
 import { applyPreset } from '../garland-presets.js';
-import { ELEMENT_TYPES, baseObjectLabel, describeBaseObject, isBaseId, isEffectObject } from '../scene-data.js';
+import { ELEMENT_TYPES, TEXTURES, TEXTURE_LABELS, baseObjectLabel, cleanLook, describeBaseObject, isBaseId, isEffectObject } from '../scene-data.js';
+import { shadeOf } from '../model-tint.js';
 import { nameCounts } from '../scene-overlay.js';
 import { baseTreeKey } from '../base-trees.js';
 import { PARAM_LABELS, VALUE_LABELS, el, field, signedStep, vectorField } from './fields.js';
@@ -119,86 +122,14 @@ export const SCENE_SETTINGS = {
     help: 'Intensité du clair de lune et de la lune dans le ciel (1 : normale, 0 : aucune).' }
 };
 
-function addGrid(ed, keep) {
-  return el('div', { className: 'ed-add-grid' }, ...Object.entries(ELEMENT_TYPES).filter(keep).map(([type, spec]) => {
-    const button = el('button', { type: 'button', className: 'ed-add', title: `${t(spec.label)} — ${spec.description}` },
-      el('span', { className: 'ed-add-icon', ariaHidden: 'true' }, typeIcon(type, 20)), el('span', { textContent: t(spec.label) }));
-    button.setAttribute('aria-description', spec.description);
-    button.dataset.add = type;
-    button.addEventListener('click', () => ed.addElement(type));
-    return button;
-  }));
-}
-
-export function renderLibrary(ed, root) {
-  const catalog = el('button', { type: 'button', className: 'ed-button primary ed-catalog', textContent: t('Catalogue de modèles…'),
-    title: t('Plus de mille modèles prêts à poser, avec vignettes et recherche') });
-  catalog.addEventListener('click', () => ed.catalog.open());
-  fill(root, 
-    catalog,
-    el('h3', { textContent: t('Ajouter') }),
-    addGrid(ed, ([type, spec]) => type !== 'model' && !spec.category),
-    el('h3', { textContent: t('Intérieur') }),
-    addGrid(ed, ([, spec]) => spec.category === 'indoor'),
-    el('h3', { textContent: t('Murs, portes et charpente') }),
-    addGrid(ed, ([, spec]) => spec.category === 'structure'),
-    el('h3', { textContent: t('Luminaires') }),
-    addGrid(ed, ([, spec]) => spec.category === 'lighting'),
-    el('h3', { textContent: t('Jouets et musique') }),
-    addGrid(ed, ([, spec]) => spec.category === 'toys'),
-    el('h3', { textContent: t('Cadeaux') }),
-    addGrid(ed, ([, spec]) => spec.category === 'gifts'),
-    el('h3', { textContent: t('Table et goûter') }),
-    addGrid(ed, ([, spec]) => spec.category === 'table'),
-    el('h3', { textContent: t('Vie extérieure') }),
-    el('p', { className: 'ed-hint', textContent: t('Traces dans la neige et accessoires : à poser dehors ou sur le sol des vues par les fenêtres.') }),
-    addGrid(ed, ([, spec]) => spec.category === 'outdoor'),
-    (() => {
-      const scatter = el('button', { type: 'button', className: 'ed-button secondary ed-scatter', textContent: 'Disperser…',
-        title: 'Placer d’un coup de nombreux éléments tous différents (taille, modèle, réglages) dans une zone' });
-      scatter.dataset.level = 'advanced';
-      scatter.addEventListener('click', () => ed.scatter());
-      return scatter;
-    })(),
-    (() => {
-      const draw = el('button', { type: 'button', className: 'ed-button secondary ed-garland', textContent: t('Dessiner une guirlande…'),
-        title: t('Cliquer les points d’accroche dans la vue, puis régler chaque segment') });
-      draw.addEventListener('click', () => ed.garland.start());
-      return draw;
-    })(),
-    placementControls(ed),
-    (() => {
-      const align = el('button', { type: 'button', className: 'ed-button secondary ed-align', textContent: t('Aligner des copies…'),
-        title: t('Répéter l’élément choisi en rangée, en allée ou en cercle') });
-      align.addEventListener('click', () => ed.align());
-      return align;
-    })(),
-    lv(el('div', {}, el('h3', { textContent: t('Modèles 3D') }),
-    ed.models.length
-      ? el('ul', { className: 'ed-models' }, ...ed.models.map(model => {
-        const item = el('li', {}, el('span', { className: 'ed-model-name', textContent: model.name, title: model.path }),
-          el('small', { textContent: model.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(model.bytes / 1024))} Kio` : `${(model.bytes / 1024 / 1024).toFixed(1)} Mio` }));
-        const add = el('button', { type: 'button', className: 'ed-mini', textContent: t('Ajouter') });
-        add.addEventListener('click', () => ed.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') }));
-        item.append(add);
-        return item;
-      }))
-      : el('p', { className: 'ed-hint', textContent: t('Aucun modèle. Déposez un fichier .glb dans la vue ou importez-le.') }),
-    (() => {
-      const input = el('input', { type: 'file', accept: '.glb,.gltf', hidden: true, multiple: true });
-      input.addEventListener('change', () => { ed.importModels(input.files); input.value = ''; });
-      const button = el('button', { type: 'button', className: 'ed-button secondary ed-import', textContent: t('Importer des modèles…') });
-      button.addEventListener('click', () => input.click());
-      return el('div', {}, button, input);
-    })()), 'expert')
-  );
-}
+export { renderLibrary } from './library-panel.js';
 
 // Libellé d'un objet de base : son nom lisible, sinon une description déduite de sa forme.
 const GEOMETRY_LABELS = { BoxGeometry: 'Boîte', PlaneGeometry: 'Panneau', CylinderGeometry: 'Cylindre', SphereGeometry: 'Sphère',
   CircleGeometry: 'Disque', TorusGeometry: 'Anneau', TubeGeometry: 'Tube', ConeGeometry: 'Cône', LatheGeometry: 'Pièce tournée',
   ExtrudeGeometry: 'Pièce profilée', ShapeGeometry: 'Forme plate', RingGeometry: 'Anneau plat', CapsuleGeometry: 'Capsule' };
 export function objectLabel(object) {
+  if (object.userData.label) return object.userData.label;
   if (object.name) return baseObjectLabel(object.name);
   if (object.isLight) return object.isSpotLight ? t('Projecteur') : object.isPointLight ? t('Lumière ponctuelle') : object.isDirectionalLight ? t('Lumière directionnelle')
     : object.isHemisphereLight ? t('Lumière du ciel') : t('Lumière');
@@ -236,7 +167,7 @@ export function renderHierarchy(ed, root) {
     eye.addEventListener('click', event => { event.stopPropagation(); ed.toggleElementHidden(element.id); });
     const row = el('li', { className: `ed-row${ed.isSelected(item) ? ' selected' : ''}${element.hidden ? ' hidden-object' : ''}`, title: `${displayName(element, doc.elements)} — ${ELEMENT_TYPES[element.type].description} (${element.id})` },
       eye, el('span', { className: 'ed-row-name', textContent: displayName(element, doc.elements) }),
-      el('small', { textContent: t(ELEMENT_TYPES[element.type].label) }));
+      el('small', { textContent: `${element.locked ? '🔒 ' : ''}${element.group ? '⛓ ' : ''}${t(ELEMENT_TYPES[element.type].label)}` }));
     row.dataset.element = element.id;
     row.addEventListener('click', event => choose(event, item));
     return row;
@@ -244,7 +175,7 @@ export function renderHierarchy(ed, root) {
 
   // Objets de la scène : arborescence (racines de la scène, enfants dépliables), cibles calculées une fois.
   const scene = vp.engine.scene, counts = nameCounts(scene);
-  const removed = new Set(doc.remove), moved = new Set(doc.overrides.map(item => item.target));
+  const removed = new Set(doc.remove), moved = new Set(doc.overrides.filter(item => item.position || item.rotation || item.scale).map(item => item.target));
   const selectedObjects = new Set(ed.selectedItems.filter(item => item.kind === 'base').map(item => vp.baseObject(item.name)).filter(Boolean));
   // Les ancêtres des objets sélectionnés sont dépliés.
   ed.openNodes ??= new Set();
@@ -319,6 +250,12 @@ export function renderHierarchy(ed, root) {
     row.addEventListener('click', event => object && choose(event, { kind: 'base', name: target }));
     return row;
   });
+  // Le décor de la scène reste replié tant qu'on n'y touche pas.
+  const decor = el('details', { className: 'ed-decor', open: ed.openDecor || selectedObjects.size > 0 },
+    el('summary', {}, el('span', { textContent: t('Décor de la scène') }), el('small', { textContent: String(roots.length) })),
+    el('p', { className: 'ed-hint' }, ...withIcon(t('Maj+clic : sélection multiple · {icon} : sous-objets · double-clic : cadrer.'), 'chevronRight')),
+    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: t('Le studio vide ne contient que le sol et les lumières.') }));
+  decor.addEventListener('toggle', () => { ed.openDecor = decor.open; });
   // Grande scène : éléments rangés par zone, pour la reprendre à la main sans chercher.
   const elementList = () => {
     if (rows.length <= 12) return el('ul', { className: 'ed-list' }, ...rows);
@@ -339,11 +276,9 @@ export function renderHierarchy(ed, root) {
     }));
   };
   fill(root,
-    el('h3', {}, t('Éléments ajoutés '), el('small', { textContent: String(doc.elements.length) })),
+    el('h3', {}, t('Mes objets '), el('small', { textContent: String(doc.elements.length) })),
     rows.length ? elementList() : el('p', { className: 'ed-hint', textContent: t('Ajoutez des sapins, cadeaux, lumières, traces ou modèles depuis la bibliothèque.') }),
-    el('h3', {}, t('Objets de la scène '), el('small', { textContent: String(roots.length) })),
-    el('p', { className: 'ed-hint' }, ...withIcon(t('Maj+clic : sélection multiple · {icon} : sous-objets · double-clic : cadrer.'), 'chevronRight')),
-    bases.length ? el('ul', { className: 'ed-list' }, ...bases) : el('p', { className: 'ed-hint', textContent: t('Le studio vide ne contient que le sol et les lumières.') }),
+    decor,
     hiddenRows.length ? el('h3', {}, t('Objets masqués '), el('small', { textContent: String(hiddenRows.length) })) : null,
     hiddenRows.length ? el('ul', { className: 'ed-list' }, ...hiddenRows) : null
   );
@@ -362,8 +297,32 @@ function elementZone(element) {
 // replaceChildren n'ignore pas null : on retire les blocs optionnels absents.
 function fill(root, ...children) { root.replaceChildren(...children.filter(child => child !== null && child !== undefined && child !== false)); }
 
+// Section repliable de l'inspecteur ; l'état ouvert ou fermé est gardé pendant la séance.
+const closedSections = new Set();
 function section(title, ...children) {
-  return el('section', { className: 'ed-section' }, el('h3', { textContent: title }), ...children);
+  const details = el('details', { className: 'ed-section', open: !closedSections.has(title) },
+    el('summary', {}, el('h3', { textContent: title })), el('div', { className: 'ed-section-body' }, ...children.filter(Boolean)));
+  details.addEventListener('toggle', () => { if (details.open) closedSections.delete(title); else closedSections.add(title); });
+  return details;
+}
+// Boutons ± sous les valeurs : montrés à la demande (18 boutons sinon).
+let showNudges = false;
+function transformSection(ed, value, commit) {
+  const body = section(t('Transformation'), ...transformFields(ed, value, commit));
+  body.classList.toggle('no-nudges', !showNudges);
+  const toggle = el('button', { type: 'button', className: 'ed-mini ed-nudge-toggle', textContent: '±', title: t('Afficher les pas rapides'), ariaPressed: String(showNudges) });
+  toggle.addEventListener('click', event => {
+    event.preventDefault(); showNudges = !showNudges;
+    body.classList.toggle('no-nudges', !showNudges); toggle.setAttribute('aria-pressed', String(showNudges));
+  });
+  body.querySelector('summary').append(toggle);
+  return body;
+}
+
+// Élément verrouillé : ses champs de position restent lisibles mais fermés.
+function locked(element, node) {
+  if (element.locked) for (const input of node.querySelectorAll('input, .ed-nudge, .ed-reset')) input.disabled = true;
+  return node;
 }
 
 // Niveau d'affichage d'un contrôle (data-level, voir modes.js) ; renvoie le nœud.
@@ -412,6 +371,7 @@ function transformFields(ed, value, commit) {
 
 export function renderInspector(ed, root) {
   const { doc, selection } = ed;
+  ed.inspectorRoot = root;
   ed.transformInputs = null;
   if (selection && ed.extras.length) { renderMultiInspector(ed, root); return; }
   if (selection?.kind === 'element') {
@@ -433,10 +393,18 @@ export function renderInspector(ed, root) {
     }).map(([key, rule]) => lv(localizeOptions(withHelp(field(key, { ...rule, labels: type.valueLabels }, element.params[key], {
       label: paramLabel(element.type, key),
       onInput: value => ed.previewParam(element.id, key, value),
-      onCommit: value => ed.updateElement(element.id, item => { item.params[key] = value; }, 'element')
+      onCommit: value => ed.updateElement(element.id, item => {
+        item.params[key] = value;
+        // Remplacer le matériau part de la couleur que l'objet montrait, pas du blanc.
+        if (element.type === 'model' && key === 'overrideMaterial' && value && item.params.color === type.defaults.color) item.params.color = mainShade(ed, item) ?? item.params.color;
+      }, 'element')
     }), type.help?.[key]), key), paramLevel(element.type, key)));
     const actions = el('div', { className: 'ed-actions' },
       lv(button(t('Dupliquer'), () => ed.duplicate(), 'secondary', 'Ctrl+D'), 'advanced'),
+      lv(button(t('Copier'), () => ed.copy(), 'secondary', 'Ctrl+C'), 'advanced'),
+      button(t('Remplacer…'), () => ed.replace()),
+      button(t('Poser au sol'), () => ed.dropToFloor()),
+      button(element.locked ? t('Déverrouiller') : t('Verrouiller'), () => ed.toggleLock(), 'secondary', 'L'),
       lv(button(element.hidden ? 'Afficher' : 'Masquer', () => ed.toggleHidden(), 'secondary', 'H'), 'advanced'),
       button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr'),
       lv(button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'), 'advanced'));
@@ -444,15 +412,39 @@ export function renderInspector(ed, root) {
       el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: t(type.label).toUpperCase() }),
         type.description ? el('p', { className: 'ed-hint ed-type-description', textContent: type.description }) : null,
         el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Nom') }), name),
-        el('p', { className: 'ed-hint', textContent: element.id, style: 'font-family:var(--font-mono);margin-top:0' }),
-        element.model ? el('p', { className: 'ed-hint', textContent: element.model }) : null,
+        lv(el('p', { className: 'ed-hint', textContent: element.id, style: 'font-family:var(--font-mono);margin-top:0' }), 'expert'),
+        element.model ? lv(el('p', { className: 'ed-hint', textContent: element.model }), 'expert') : null,
         element.type === 'light' ? el('p', { className: 'ed-hint', textContent: t('Chaque lumière ajoutée se règle une par une : intensité, couleur et portée.') }) : null),
-      section('Transformation', ...transformFields(ed, element, (key, value) => ed.updateElement(element.id, item => { item[key] = value; }, 'transform'))),
+      actions,
+      ['customhouse', 'decorcopy', 'light'].includes(element.type) ? null : button(t('Personnaliser…'), () => ed.customize(element), 'primary'),
+      element.locked ? el('p', { className: 'ed-hint', textContent: t('Verrouillé : ni déplacé ni supprimé tant qu’il l’est.') }) : null,
+      element.type === 'customhouse' ? el('button', { type: 'button', className: 'ed-button primary', textContent: `🏠 ${t('Modifier la maison…')}`, onclick: () => ed.openHouse(element.id) }) : null,
+      ...(element.type === 'customhouse' || element.type === 'house' ? [
+        element.type === 'house' ? button(t('Changer la taille et la forme…'), () => ed.shapeHouse(element.id), 'primary') : null,
+        button(ed.viewport.inside === element.id ? t('Ressortir de la maison') : t('Entrer dans la maison'), () => ed.toggleInside(element.id)),
+        ...(element.type === 'customhouse' ? [
+          button(t('Ajouter un étage'), () => ed.changeHouse(element.id, 'floor', 1)),
+          button(t('Retirer un étage'), () => ed.changeHouse(element.id, 'floor', -1)),
+          button(t('Changer de toit'), () => ed.changeHouse(element.id, 'roof', 1))
+        ] : []),
+        element.type === 'customhouse' && tooSmall(element.params.plan) ? button(t('Agrandir à taille réelle'), () => ed.growHouse(element.id), 'primary') : null,
+        ...(element.type === 'customhouse' ? [
+          button(t('Retirer le mur devant la caméra'), () => ed.toggleWall(element.id, 'facing')),
+          ...[['front', t('Mur avant')], ['back', t('Mur arrière')], ['left', t('Mur gauche')], ['right', t('Mur droit')], ['roof', t('Toit')], ['floors', t('Plafonds')], ['partitions', t('Cloisons')]]
+            .map(([part, label]) => button(element.params.plan.interior.removed?.includes(part) ? `${t('Remettre')} : ${label}` : `${t('Retirer')} : ${label}`, () => ed.toggleWall(element.id, part)))
+        ] : []),
+        ...(ed.viewport.inside === element.id && element.type === 'customhouse' && element.params.plan.blocks[0].floors > 1
+          ? Array.from({ length: element.params.plan.blocks[0].floors }, (_, floor) => button(floor ? `${t('Étage')} ${floor}` : t('Rez-de-chaussée'), () => ed.toggleInside(element.id, floor), ed.viewport.insideFloor === floor ? 'primary' : 'secondary'))
+          : []),
+        button(t('Créer un fond avec cette maison'), () => ed.sceneFromHouse(element))
+      ] : []),
       element.type === 'stringlights' ? section(t('Préréglages'), presetGrid(element.params, id => ed.updateElement(element.id, item => { item.params = applyPreset(item.params, id); }, 'element'))) : null,
+      element.type === 'model' && !element.params.overrideMaterial ? tintSection(ed, element) : null,
       section(t('Paramètres'), ...params),
       element.type === 'stringlights' && element.params.points.length > 1 ? section(t('Segments'), ...segmentRows(ed, element)) : null,
+      locked(element, transformSection(ed, element, (key, value) => ed.updateElement(element.id, item => { item[key] = value; }, 'transform'))),
       lv(section(t('Paramètres bruts'), el('pre', { className: 'ed-hint', textContent: JSON.stringify(element.params, null, 2), style: 'white-space:pre-wrap;font-family:var(--font-mono)' })), 'expert'),
-      actions);
+    );
     return;
   }
   if (selection?.kind === 'tree') {
@@ -479,13 +471,17 @@ export function renderInspector(ed, root) {
     const hidden = doc.remove.includes(selection.name);
     fill(root, 
       el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'OBJET DE LA SCÈNE' }), el('h2', { textContent: object ? objectLabel(object) : baseObjectLabel(selection.name) }),
-        el('p', { className: 'ed-hint', textContent: selection.name, style: 'font-family:var(--font-mono);margin-top:0' }),
+        lv(el('p', { className: 'ed-hint', textContent: selection.name, style: 'font-family:var(--font-mono);margin-top:0' }), 'expert'),
         object?.name && describeBaseObject(object.name) ? el('p', { className: 'ed-hint ed-type-description', textContent: describeBaseObject(object.name) }) : null,
-        el('p', { className: 'ed-hint', textContent: 'Objet procédural : vous pouvez le déplacer, le masquer ou le supprimer (il est alors masqué dans la scène, et rétablissable) ; la modification est enregistrée dans le JSON de la scène.' }),
+        el('p', { className: 'ed-hint', textContent: 'Objet procédural : vous pouvez changer sa couleur et sa matière, le déplacer, le masquer ou le supprimer (il est alors masqué dans la scène, et rétablissable) ; la modification est enregistrée dans le JSON de la scène.' }),
         object && !object.visible && !hidden ? el('p', { className: 'ed-hint', textContent: 'Variante inactive : masquée par les réglages de la scène (modèle de pied, de tapis…).' }) : null),
+      el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Nom') }),
+        el('input', { type: 'text', maxLength: 60, value: override?.name ?? '', placeholder: object ? objectLabel(object) : '',
+          onchange: event => { const name = event.target.value.trim(); if (name) ed.overrideBase(selection.name, { name }); else ed.dropOverride(selection.name, ['name']); } })),
       lv(section('Affichage', field('visible', { type: 'bool' }, !hidden, { label: 'Visible', onCommit: () => ed.toggleBase(selection.name) })), 'advanced'),
-      section('Transformation', ...transformFields(ed, current, (key, value) => ed.overrideBase(selection.name, { [key]: value }))),
-      el('div', { className: 'ed-actions' }, override ? lv(button(t('Rétablir la position d’origine'), () => ed.resetBase(selection.name), 'secondary'), 'advanced') : null,
+      transformSection(ed, current, (key, value) => ed.overrideBase(selection.name, { [key]: value })),
+      object ? lookSection(ed, selection.name, object, override) : null,
+      el('div', { className: 'ed-actions' }, hidden ? null : button(t('Remplacer…'), () => ed.replace(), 'primary'), hidden ? null : button(t('Dupliquer'), () => ed.duplicate()), hidden ? null : button(t('Copier'), () => ed.copy()), override?.position || override?.rotation || override?.scale ? lv(button(t('Rétablir la position d’origine'), () => ed.resetBase(selection.name), 'secondary'), 'advanced') : null,
         lv(button('Cadrer', () => ed.viewport.focus(), 'secondary', 'F'), 'advanced'),
         hidden ? button(t('Rétablir'), () => ed.toggleBase(selection.name), 'secondary', 'H') : button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr')),
       parentTarget || kids.length ? lv(section('Structure',
@@ -503,6 +499,55 @@ export function renderInspector(ed, root) {
   renderSceneProperties(ed, root);
 }
 
+// Couleur de la plus grande partie d'un modèle chargé, telle qu'on la voit.
+function mainShade(ed, element) {
+  const parts = ed.viewport.overlay.parts(element.id);
+  const main = parts.reduce((best, part) => !best || part.size > best.size ? part : best, null);
+  return main ? element.tints?.[parts.indexOf(main)] ?? main.shade() : null;
+}
+
+// Teinte d'un modèle 3D, une couleur par matière du fichier ; la texture est gardée.
+function tintSection(ed, element) {
+  const parts = ed.viewport.overlay.parts(element.id);
+  if (!parts.length) {
+    // Fichier pas encore lu : le panneau est redessiné une fois, à l'arrivée du modèle.
+    const asked = ed.partsAsked ??= new Set();
+    if (!asked.has(element.id)) {
+      asked.add(element.id);
+      ed.viewport.overlay.loaded(element.id).then(() => {
+        asked.delete(element.id);
+        if (ed.selection?.id === element.id && ed.viewport.overlay.parts(element.id).length) { ed.viewport.select({ ...ed.selection }); renderInspector(ed, ed.inspectorRoot); }
+      });
+    }
+    return null;
+  }
+  const set = (index, value) => ed.updateElement(element.id, item => {
+    const tints = { ...item.tints };
+    if (value) tints[index] = value; else delete tints[index];
+    if (Object.keys(tints).length) item.tints = tints; else delete item.tints;
+  }, 'element');
+  return section(t('Teinte'), ...parts.map((part, index) => {
+    const own = part.shade();
+    return field(`tint-${index}`, { type: 'color' }, element.tints?.[index] ?? own, {
+      label: part.name || (parts.length > 1 ? t('Partie {n}', { n: index + 1 }) : t('Couleur')),
+      defaultValue: own, onReset: () => set(index, null), onCommit: value => set(index, value)
+    });
+  }));
+}
+
+// Couleur et matière d'un objet de la scène, enregistrées avec sa place dans le fichier.
+function lookSection(ed, name, object, override) {
+  let material = null;
+  object.traverse(mesh => { if (!material && mesh.isMesh && mesh.material?.color && !Array.isArray(mesh.material)) material = mesh.material; });
+  if (!material) return null;
+  const look = cleanLook(override), set = (key, value) => ed.lookBase(name, { [key]: value });
+  return section(t('Apparence'),
+    field('color', { type: 'color' }, look.color ?? shadeOf(material), { label: 'Couleur', onCommit: value => set('color', value) }),
+    field('texture', { type: 'enum', values: TEXTURES, labels: { ...TEXTURE_LABELS, none: 'D’origine' } }, look.texture ?? 'none', { label: 'Matière', onCommit: value => set('texture', value) }),
+    field('plain', { type: 'bool' }, !!look.plain, { label: 'Couleur unie, sans texture', onCommit: value => set('plain', value) }),
+    Object.keys(look).length ? button(t('Rétablir l’apparence d’origine'), () => ed.resetLook(name), 'secondary') : null);
+}
+
 // Plusieurs objets sélectionnés : liste, actions groupées ; la poignée les déplace ensemble.
 function renderMultiInspector(ed, root) {
   const items = ed.selectedItems;
@@ -513,7 +558,7 @@ function renderMultiInspector(ed, root) {
   };
   const elements = items.filter(item => item.kind === 'element').length;
   fill(root,
-    el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'SÉLECTION MULTIPLE' }), el('h2', { textContent: `${items.length} objets` }),
+    el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: 'SÉLECTION MULTIPLE' }), el('h2', { textContent: t('{count} objets', { count: items.length }) }),
       el('p', { className: 'ed-hint', textContent: 'La poignée déplace, tourne ou met à l’échelle tout le groupe autour de son centre (G, R, S). Maj+clic retire un objet de la sélection.' })),
     section('Objets', el('ul', { className: 'ed-list' }, ...items.map(item => {
       const row = el('li', { className: `ed-row${item === ed.selection ? ' selected' : ''}` }, el('span', {}, typeIcon(item.kind === 'element' ? ed.doc.elements.find(e => e.id === item.id)?.type : 'cube', 14)),
@@ -523,9 +568,17 @@ function renderMultiInspector(ed, root) {
     }))),
     el('div', { className: 'ed-actions' },
       elements ? button(t('Dupliquer'), () => ed.duplicate(), 'secondary', 'Ctrl+D') : null,
+      elements ? button(t('Copier'), () => ed.copy(), 'secondary', 'Ctrl+C') : null,
+      elements > 1 ? button(t('Grouper'), () => ed.group(), 'secondary', 'Ctrl+G') : null,
+      ed.selectedElements().some(element => element.group) ? button(t('Dégrouper'), () => ed.ungroup(), 'secondary', 'Ctrl+Maj+G') : null,
+      elements ? button(t('Verrouiller / déverrouiller'), () => ed.toggleLock(), 'secondary', 'L') : null,
+      elements ? button(t('Poser au sol'), () => ed.dropToFloor()) : null,
+      elements > 1 ? button(t('Poser sur le dernier choisi'), () => ed.putOnTop()) : null,
+      ed.selectedElements().some(element => element.type === 'primitive') ? button(t('En faire un objet'), () => ed.objectFromSelection()) : null,
       button('Masquer / afficher', () => ed.toggleHidden(), 'secondary', 'H'),
       button(t('Supprimer'), () => ed.deleteSelection(), 'danger', 'Suppr'),
-      button(t('Désélectionner'), () => ed.select(null), 'secondary', 'Échap')));
+      button(t('Désélectionner'), () => ed.select(null), 'secondary', 'Échap')),
+    elements > 1 ? section(t('Aligner et répartir'), el('div', { className: 'ed-actions' }, ...ALIGN_ACTIONS.map(([label, axis, edge]) => button(t(label), () => runAlign(ed, axis, edge))))) : null);
 }
 
 function button(text, onClick, variant = 'secondary', shortcut) {
@@ -546,6 +599,26 @@ function parentButton(text, onClick) {
   return node;
 }
 
+// Champs des réglages d'ambiance choisis, avec leur retour à la valeur par défaut.
+export function settingFields(ed, keys) {
+  const { doc } = ed;
+  return keys.map(key => {
+    const rule = SCENE_SETTINGS[key];
+    const overridden = key in doc.settings;
+    const node = withHelp(localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
+      label: t(rule.label),
+      onInput: value => ed.previewSetting(key, value),
+      onCommit: value => ed.mutate(d => { d.settings[key] = value; }, 'settings')
+    }), key), rule.help && t(rule.help));
+    node.classList.toggle('overridden', overridden);
+    if (overridden) {
+      const reset = el('button', { type: 'button', className: 'ed-reset', title: t('Revenir à la valeur par défaut'), ariaLabel: t('Revenir à la valeur par défaut') }, icon('reset', 14));
+      reset.addEventListener('click', event => { event.preventDefault(); ed.mutate(d => { delete d.settings[key]; }, 'settings'); });
+      node.querySelector('.ed-field-label').after(reset);
+    }
+    return node;
+  });
+}
 function renderSceneProperties(ed, root) {
   const { doc } = ed;
   const custom = !isBaseId(doc.id);
@@ -563,28 +636,14 @@ function renderSceneProperties(ed, root) {
     el('div', { className: 'ed-actions' },
       button(t('Utiliser la vue actuelle'), () => ed.mutate(d => { d.camera = ed.viewport.currentCamera(); }, 'camera'), 'secondary'),
       camera ? button(t('Caméra par défaut'), () => ed.mutate(d => { d.camera = null; }, 'camera'), 'secondary') : null));
-  const settings = Object.entries(SCENE_SETTINGS).map(([key, rule]) => {
-    const overridden = key in doc.settings;
-    const node = withHelp(localizeOptions(field(key, rule, overridden ? doc.settings[key] : ed.baseSettings[key], {
-      label: t(rule.label),
-      onInput: value => ed.previewSetting(key, value),
-      onCommit: value => ed.mutate(d => { d.settings[key] = value; }, 'settings')
-    }), key), rule.help && t(rule.help));
-    node.classList.toggle('overridden', overridden);
-    if (overridden) {
-      const reset = el('button', { type: 'button', className: 'ed-reset', title: t('Revenir à la valeur par défaut'), ariaLabel: t('Revenir à la valeur par défaut') }, icon('reset', 14));
-      reset.addEventListener('click', event => { event.preventDefault(); ed.mutate(d => { delete d.settings[key]; }, 'settings'); });
-      node.querySelector('.ed-field-label').after(reset);
-    }
-    return node;
-  });
   fill(root, 
     el('header', { className: 'ed-inspector-head' }, el('p', { className: 'ed-eyebrow', textContent: custom ? 'FOND PERSONNALISÉ' : t('SURCHARGE D’UNE SCÈNE') }),
       el('h2', { textContent: doc.label.fr || ed.sceneName(doc.id) }),
       el('p', { className: 'ed-hint', textContent: custom ? t('Base : {base} · content/scenes/{id}.json', { base: VALUE_LABELS[doc.base] ?? doc.base, id: doc.id }) : `content/scenes/${doc.id}.json` })),
     custom ? lv(section(t('Identité'), label('fr'), label('en')), 'advanced') : null,
     lv(cameraSection, 'advanced'),
-    lv(section('Ambiance', el('p', { className: 'ed-hint' }, ...withIcon(t('Les valeurs marquées {icon} sont propres à cette scène.'), 'reset')), ...settings), 'advanced'),
+    section(t('Ambiance'), el('p', { className: 'ed-hint', textContent: t('La météo, la lumière et les guirlandes de la scène se règlent dans la bibliothèque.') }),
+      el('div', { className: 'ed-actions' }, button(t('Météo'), () => ed.showLibrary('weather')), button(t('Lumière'), () => ed.showLibrary('light')), button(t('Guirlandes'), () => ed.showLibrary('garlands')))),
     custom ? lv(section('Partager', el('p', { className: 'ed-hint', textContent: t('Proposez ce fond à la bibliothèque partagée : il est examiné avant publication, selon des règles à accepter.') }),
       el('div', { className: 'ed-actions' }, button(t('Proposer à la bibliothèque…'), () => ed.share(), 'secondary'))), 'advanced') : null,
     custom ? el('div', { className: 'ed-actions' }, button(t('Supprimer ce fond…'), () => ed.confirmDeleteScene(), 'danger')) : null);

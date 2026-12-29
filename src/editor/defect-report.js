@@ -56,6 +56,35 @@ function pane(source, label, onDraw) {
   };
 }
 
+// « Ajouter » : les éléments vus sur la photo mais absents, à cocher ; le moteur les recherche un par un.
+export async function missingList(ed, ui, id) {
+  const { elements } = await api.importMissing(id, ed.doc.elements.map(element => element.id));
+  if (!elements.length) return null;
+  const checks = elements.map(() => el('input', { type: 'checkbox' }));
+  const add = button('Rechercher les éléments cochés', 'secondary', { id: 'ed-missing-add' });
+  const status = el('p', { role: 'status', textContent: t('Chaque recherche peut durer plusieurs minutes.') });
+  add.addEventListener('click', async () => {
+    const chosen = elements.filter((_, i) => checks[i].checked);
+    if (!chosen.length) { status.textContent = t('Cochez au moins un élément.'); return; }
+    add.disabled = true;
+    let added = 0;
+    for (const [i, item] of chosen.entries()) {
+      status.textContent = t('Recherche {n} sur {total} : {name}…', { n: i + 1, total: chosen.length, name: item.id });
+      try {
+        await api.importFix(id, 'corriger', { points: item.points, actions: ['rechercher'], ia: 'non' });
+        const change = await waitFix(id, 'corriger', () => add.isConnected);
+        if (!change) return;
+        // Une recherche n'enlève rien de ce qui est déjà là.
+        added += (await apply(ed, id, { ...change, retirer: [] })).added;
+      } catch (error) { status.textContent = `${item.id} : ${t(error.message)}`; }
+    }
+    status.textContent = t('{count} éléments ajoutés. Vous pouvez annuler.', { count: added });
+    add.disabled = false;
+  });
+  return el('details', { className: 'ed-missing' }, el('summary', { textContent: t('{count} éléments vus sur la photo manquent', { count: elements.length }) }),
+    ...elements.map((item, i) => el('label', { className: 'ed-check' }, checks[i], el('span', { textContent: ` ${item.id}` }))), add, status);
+}
+
 export async function openDefectReport(ed, ui, say) {
   const id = importOf(ed.doc?.id);
   if (!id) { say('Ouvrez une scène importée depuis une photo sur cet appareil.', 'error'); return; }
@@ -122,6 +151,11 @@ export async function openDefectReport(ed, ui, say) {
     el('div', { className: 'ed-defect-panes' }, ...panes.map(item => item.node)),
     status, el('label', { className: 'ed-check' }, assistant, el('span', { textContent: ` ${t('Demander l’avis de l’assistant IA')}` })), answer,
     el('div', { className: 'ed-dialog-actions' }, close, analyse)));
+  // Comparer directement dans la vue 3D : photo superposée, rideau et pipette.
+  const overlay = button('Superposer la photo à la vue', 'secondary');
+  overlay.addEventListener('click', async () => { dialog.close(); (await import('./photo-compare.js')).openPhotoCompare(ed, ui, say, photo); });
+  close.before(overlay);
+  missingList(ed, ui, id).then(node => { if (node) answer.before(node); }).catch(() => {});
   ui.root.append(dialog);
   dialog.showModal();
 }

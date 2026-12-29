@@ -74,7 +74,7 @@ export const BUILTIN_DECOR_MODELS = {
     terracotta: 'Tomettes en terre cuite', slate: 'Dalles d’ardoise', flagstone: 'Dallage en pierre', marble: 'Marbre veiné',
     concrete: 'Béton ciré', carpet: 'Moquette de laine', cementtile: 'Carreaux de ciment',
     paintedboards: 'Lames de bois peintes en blanc', mosaic: 'Mosaïque de smalt', pebble: 'Galets de rivière', boucle: 'Moquette bouclée',
-    versailles: 'Parquet Versailles', basketweave: 'Parquet à damier'
+    versailles: 'Parquet Versailles', basketweave: 'Parquet à damier', hexagon: 'Tomettes hexagonales', terrazzo: 'Terrazzo', cork: 'Liège'
   } },
   wallModel: { label: 'Murs de la pièce', scenes: ['fireplace', 'tree'], choices: {
     classic: 'Revêtement d’origine', limewash: 'Badigeon à la chaux', stripes: 'Papier peint rayé', toile: 'Toile de Jouy',
@@ -82,7 +82,7 @@ export const BUILTIN_DECOR_MODELS = {
     beadboard: 'Lambris à baguettes', stonewall: 'Pierre sèche', velvet: 'Tenture de velours', tadelakt: 'Enduit ciré', concretewall: 'Béton banché',
     damask: 'Papier damassé', woodpanel: 'Panneaux de bois peints', roughcast: 'Crépi rustique', faience: 'Carreaux de faïence blancs',
     burntwood: 'Bois brûlé', embossed: 'Papier gaufré', tartan: 'Tartan de laine', snowflakes: 'Papier peint aux flocons',
-    firwallpaper: 'Papier peint aux sapins'
+    firwallpaper: 'Papier peint aux sapins', zellige: 'Zellige émaillé', shingles: 'Bardeaux de cèdre', corduroy: 'Velours côtelé'
   } },
   baseboardModel: { label: 'Plinthes', scenes: ['fireplace', 'tree'], choices: {
     simple: 'Plinthe droite', moulded: 'Plinthe moulurée', tall: 'Plinthe haute', none: 'Sans plinthe'
@@ -114,6 +114,7 @@ export const BUILTIN_DECOR_MODELS = {
 // --- Briques de schéma ---------------------------------------------------------------
 const factor = (label, help, min = .5, max = 1.5, step = .05) => ({ type: 'number', min, max, step, default: 1, label, help: `${help} (1 = inchangé).` });
 const count = (label, help, max, min = 0) => ({ type: 'number', min, max, step: 1, integer: true, default: 0, label, help: `${help} (0 = automatique, celui du modèle de base).` });
+const wearParam = { type: 'number', min: 0, max: 1, step: .05, default: 0, label: 'Usure', help: 'Salissures, zones ternies et éraflures (0 = neuf).' };
 const tint = (label, help) => ({ type: 'color', default: '#ffffff', label, help: `${help} (blanc = couleur d’origine).` });
 const flag = (label, help) => ({ type: 'bool', default: false, label, help });
 const pick = (label, help, values) => ({ type: 'enum', values: { auto: 'Comme le modèle de base', ...values }, default: 'auto', label, help });
@@ -176,7 +177,8 @@ const FAMILY_INFO = {
     params: {
       tint: tint('Teinte', 'Couleur multipliée sur le sol'),
       scale: factor('Taille du motif', 'Taille des lames, carreaux ou dalles', .4, 2.5),
-      gloss: factor('Brillance', 'Vernis ou poli : plus haut = reflets plus nets', 0, 2)
+      gloss: factor('Brillance', 'Vernis ou poli : plus haut = reflets plus nets', 0, 2),
+      wear: wearParam
     }
   },
   wallModel: {
@@ -185,6 +187,7 @@ const FAMILY_INFO = {
       tint: tint('Teinte', 'Couleur multipliée sur les murs'),
       scale: factor('Taille du motif', 'Taille des briques, lames, carreaux ou motifs', .4, 2.5),
       gloss: factor('Brillance', 'Satiné ou mat', 0, 2),
+      wear: wearParam,
       mortarTint: tint('Teinte du joint', 'Couleur multipliée sur les joints de mortier, de coulis ou de rainures (briques, pierres, carreaux)'),
       accentTint: tint('Teinte du motif', 'Couleur des motifs imprimés (papier damassé, toile de Jouy, rayures)')
     }
@@ -327,7 +330,7 @@ const FAMILY_INFO = {
 };
 
 // Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
-export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss'], wallModel: ['tint', 'scale', 'gloss', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'], treeTrimModel: ['density', 'scale'], treeGarlandModel: ['scale', 'tint'], treeTopperModel: ['scale'] };
+export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss', 'wear'], wallModel: ['tint', 'scale', 'gloss', 'wear', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'], treeTrimModel: ['density', 'scale'], treeGarlandModel: ['scale', 'tint'], treeTopperModel: ['scale'] };
 
 // Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
 export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {

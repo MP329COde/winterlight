@@ -117,6 +117,18 @@ export function ribbon(parent, mat, points, width, across = V(0, 0, 1), taper = 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index); geometry.computeVertexNormals();
+  // Épaisseur : deux faces écartées le long de la normale et leurs lisières ; un ruban n'est pas une feuille de calcul.
+  const normal = geometry.attributes.normal, n = position.length / 3, half = Math.min(.0022, width * .045);
+  const both = [], uvs = uv.concat(uv), faces = [];
+  for (const side of [1, -1]) for (let i = 0; i < n; i++) both.push(position[i * 3] + normal.getX(i) * half * side,
+    position[i * 3 + 1] + normal.getY(i) * half * side, position[i * 3 + 2] + normal.getZ(i) * half * side);
+  for (let t = 0; t < index.length; t += 3) faces.push(index[t], index[t + 1], index[t + 2], index[t] + n, index[t + 2] + n, index[t + 1] + n);
+  for (const k of [0, 4]) for (let i = 0; i < steps; i++) {
+    const a = i * 5 + k, b = a + 5;
+    if (k) faces.push(a, a + n, b, b, a + n, b + n); else faces.push(a, b, a + n, b, b + n, a + n);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(both, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(faces); geometry.computeVertexNormals();
   return mesh(parent, geometry, mat);
 }
 // Nœud bouffant face à +Z ; size : demi-envergure des boucles. Renvoie un groupe à placer.

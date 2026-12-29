@@ -1,6 +1,7 @@
 // Menu « Modèles en ligne » : parcourir les bibliothèques 3D libres, télécharger et poser dans la scène.
 // Les recherches et téléchargements passent par le serveur de l'éditeur (tools/ai/assets.mjs).
 import './asset-browser.css';
+import { libraryStrip } from './library-strip.js';
 import { el } from './fields.js';
 import { api } from './api.js';
 import { renderLibrary } from './panels.js';
@@ -40,6 +41,8 @@ export function mountAssetBrowser(ed, ui) {
       el('details', { className: 'ab-catalogs' }, el('summary', { textContent: 'Ajouter mes propres catalogues' }),
         el('p', { className: 'ed-hint', textContent: 'Une adresse https par ligne, vers un fichier {"name", "assets": [{"name", "url" (.glb), "tags", "license", "thumbnail"}]} hébergé avec ses modèles.' }),
         catalogs, saveCatalogs)));
+  const strip = libraryStrip(ed, dialog, 'online');
+  dialog.prepend(strip.node);
   ui.root.append(dialog);
 
   let offset = 0, request = 0;
@@ -76,7 +79,7 @@ export function mountAssetBrowser(ed, ui) {
     return el('li', { className: 'ab-card' },
       item.thumbnail ? el('img', { src: item.thumbnail, alt: '', loading: 'lazy' }) : el('div', { className: 'ab-blank', textContent: '3D' }),
       el('strong', { textContent: item.name, title: item.name }),
-      el('small', { textContent: [item.source, item.license, item.detail].filter(Boolean).join(' · ') }),
+      el('small', { textContent: [item.source, item.license, item.detail?.replace(/^content\/models\/[^,]+(, )?/, '')].filter(Boolean).join(' · ') }),
       el('span', { className: `ab-usage ab-usage-${item.usage}`, textContent: t(item.usage === 'libre' && !item.license ? 'Contenu du projet' : usage.label) }), add);
   }
 
@@ -94,15 +97,13 @@ export function mountAssetBrowser(ed, ui) {
   });
 
   async function open() {
+    strip.draw();
     dialog.showModal();
     query.focus();
     try { catalogs.value = ((await call('config')).assetLibraries ?? []).join('\n'); } catch { /* réglages indisponibles */ }
     await load();
   }
-  const button = el('button', { type: 'button', className: 'ed-tool ab-open', textContent: 'Modèles en ligne', title: 'Parcourir les bibliothèques 3D libres' });
-  button.addEventListener('click', open);
-  button.title = t(button.title); dialog.ariaLabel = t('Modèles 3D en ligne');
-  ui.helpButton.before(button);
-  translateTree(dialog); translateTree(button);
+  dialog.ariaLabel = t('Modèles 3D en ligne');
+  translateTree(dialog);
   return open;
 }

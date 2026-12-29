@@ -104,7 +104,7 @@ const urlFor = async (entry, path) => entry.base ? `${entry.base}${path}`
 // Les profils légers (télé, économie, minimal) coupent le halo pour ménager le rendu 3D. Dans une boucle,
 // il est déjà calculé : ce choix de performance n'écarte pas la vidéo, bien plus légère à afficher.
 const LIGHT_PROFILES = new Set(['tv', 'economy', 'minimal']);
-export const loopSettings = settings => LIGHT_PROFILES.has(settings.profile) && settings.bloom === false ? { ...settings, bloom: true } : settings;
+export const loopSettings = settings => LIGHT_PROFILES.has(settings.profile) && settings.bloom === false ? { ...settings, bloom: true, dof: true } : settings;
 
 export async function findShipped(wanted) {
   const settings = loopSettings(wanted);

@@ -27,7 +27,9 @@ function curveOf(points, smooth) {
 function straight(p) {
   return Array.from({ length: 49 }, (_, i) => {
     const u = i / 48, local = (u * p.swags) % 1 || (i ? 1 : 0);
-    return [(u - .5) * p.length, -p.sag * 4 * local * (1 - local), 0];
+    // Aucun feston posé à la main n'a exactement la même flèche : ±12 %, et le fil ondule un peu.
+    const swag = Math.min(p.swags - 1, Math.floor(u * p.swags)), slack = 1 + .12 * Math.sin(swag * 2.4 + 1);
+    return [(u - .5) * p.length, -p.sag * slack * 4 * local * (1 - local) + .006 * Math.sin(u * p.length * 9), .008 * Math.sin(u * p.length * 5.3)];
   });
 }
 
@@ -90,8 +92,8 @@ export function buildGarland(spec) {
       if (radius) {
         // Dans le feuillage, les ampoules tournent autour de la guirlande au lieu de former une ligne.
         const turn = Math.sin(total * 2.39996);
-        at.y += turn * radius * .72;
-        at.z += radius * (.95 - .3 * Math.abs(turn)) + .012;
+        at.y += turn * radius * .55;
+        at.z += radius * (.78 - .34 * Math.abs(turn)) + .008; // nichées dans les rameaux, pas devant
       } else at.y -= .04;
       if (hang > 0) {
         const drop = hang * (.45 + .55 * ((b * 7919) % 11) / 10);
@@ -108,6 +110,14 @@ export function buildGarland(spec) {
     const [from, drop] = drops[i];
     o.position.copy(from); o.position.y -= drop / 2; o.scale.y = drop;
   });
+
+  // Accroches : un clou de laiton au-dessus des rameaux et le cordon qui y suspend le fil, à chaque point.
+  const hooks = routed ? p.points : Array.from({ length: Math.round(p.swags) + 1 }, (_, i) => [(i / Math.round(p.swags) - .5) * p.length, 0, 0]);
+  if ((p.wire ?? 'single') !== 'none' && clothed) {
+    const brass = material('#c9a35a', { roughness: .28, metalness: .85 }), rise = .15;
+    instances(group, new THREE.SphereGeometry(.026, 14, 10), brass, hooks.length, (i, o) => o.position.set(hooks[i][0], hooks[i][1] + rise, hooks[i][2] + .012)).name = 'garland-hooks';
+    instances(group, new THREE.CylinderGeometry(.005, .005, rise, 6), brass, hooks.length, (i, o) => o.position.set(hooks[i][0], hooks[i][1] + rise / 2, hooks[i][2] + .012)).name = 'garland-loops';
+  }
 
   const animated = [], sockets = new Map();
   for (const { style, size, hex, list } of bulbs.values()) {

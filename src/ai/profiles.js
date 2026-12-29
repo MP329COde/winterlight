@@ -38,16 +38,33 @@ export function isCompact(id = '', info = {}) {
   return /(^|[-_/:])(0\.\d+|[1-8](\.\d+)?)b\b/i.test(id);
 }
 
-const OUTDOOR_TOOLS = ['compose_scene', 'scatter', 'add_elements', 'update_elements', 'remove_elements', 'place_element', 'arrange_copies', 'check_scene', 'fix_scene',
+const OUTDOOR_TOOLS = ['set_color', 'set_weather', 'place_free', 'save_version', 'restore_version', 'scene_budget', 'object_from_shapes', 'compose_scene', 'scatter', 'add_elements', 'update_elements', 'remove_elements', 'place_element', 'arrange_copies', 'check_scene', 'fix_scene',
   'screenshot', 'inspect_element', 'inspect_scene', 'set_camera', 'set_scene_settings', 'get_scene', 'get_catalog', 'find_asset', 'use_asset', 'build_model', 'get_model',
-  'decompose', 'survey', 'draw', 'build', 'review_stage', 'measure', 'save_scene', 'create_scene', 'open_scene', 'plan', 'task', 'ask_user', 'create_object', 'garland', 'edit_element', 'frame_view', 'set_mood', 'compare_elements', 'zoom', 'sculpt', 'adjust_camera', 'build_exterior', 'optimize_scene', 'cut_zone', 'match_camera'];
+  'decompose', 'survey', 'draw', 'build', 'review_stage', 'measure', 'save_scene', 'create_scene', 'open_scene', 'plan', 'task', 'ask_user', 'create_object', 'garland', 'edit_element', 'frame_view', 'set_mood', 'compare_elements', 'zoom', 'sculpt', 'adjust_camera', 'build_exterior', 'optimize_scene', 'cut_zone', 'match_camera', 'design_house'];
 const COMPACT_TOOLS = ['compose_scene', 'scatter', 'add_elements', 'update_elements', 'remove_elements', 'screenshot',
-  'get_scene', 'create_object', 'garland', 'edit_element', 'frame_view', 'set_mood', 'compare_elements', 'sculpt', 'adjust_camera', 'optimize_scene', 'cut_zone'];
+  'get_scene', 'create_object', 'garland', 'edit_element', 'frame_view', 'set_mood', 'compare_elements', 'sculpt', 'adjust_camera', 'optimize_scene', 'cut_zone', 'design_house'];
 // Retouche ciblée : de quoi la faire, rien de plus.
-const TARGETED_TOOLS = ['get_scene', 'edit_element', 'add_elements', 'update_elements', 'remove_elements', 'garland', 'create_object', 'place_element', 'find_asset', 'use_asset', 'get_catalog', 'screenshot', 'inspect_element', 'frame_view', 'set_mood', 'compare_elements', 'zoom', 'sculpt', 'adjust_camera', 'optimize_scene', 'cut_zone', 'match_camera'];
+const TARGETED_TOOLS = ['set_color', 'set_weather', 'get_scene', 'edit_element', 'add_elements', 'update_elements', 'remove_elements', 'garland', 'create_object', 'place_element', 'find_asset', 'use_asset', 'get_catalog', 'screenshot', 'inspect_element', 'frame_view', 'set_mood', 'compare_elements', 'zoom', 'sculpt', 'adjust_camera', 'optimize_scene', 'cut_zone', 'match_camera', 'design_house'];
+
+// Petit modèle (souvent 8 000 jetons de contexte) : pour une retouche, les gestes de base et ce que la demande nomme.
+const SMALL_TOOLS = ['get_scene', 'add_elements', 'update_elements', 'remove_elements', 'place_element', 'set_color'];
+const SMALL_EXTRAS = [[/guirlande|garland/i, 'garland'], [/neige|vent|m[ée]t[ée]o|temp[êe]te|brouillard|snow|storm|weather/i, 'set_weather'],
+  [/ambiance|nuit|soir|aube|jour|mood|night/i, 'set_mood'], [/cr[ée]e|fabrique|objet|create/i, 'create_object']];
+
+// Les éléments que la demande nomme (« la table basse »), avec leur position : la liste jointe n'en montre que quarante.
+export function namedElements(text, elements, limit = 4) {
+  const plain = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = [...new Set(plain(text).split(/[^a-z]+/).filter(word => word.length >= 4))];
+  return elements.map(element => ({ element, score: words.filter(word => new RegExp(`(^|[^a-z])${word}s?([^a-z]|$)`).test(plain(`${element.id} ${element.name ?? ''}`))).length }))
+    .filter(entry => entry.score).sort((a, b) => b.score - a.score).slice(0, limit).map(entry => entry.element);
+}
 
 // Une photo à reproduire garde tous les outils : sa chaîne (analyze, build_room, furnish) est éprouvée.
-export function toolsFor(tools, { intent, compact }) {
+export function toolsFor(tools, { intent, compact, request = '' }) {
+  if (intent === 'targeted' && compact) {
+    const wanted = new Set([...SMALL_TOOLS, ...SMALL_EXTRAS.filter(([pattern]) => pattern.test(request)).map(([, name]) => name)]);
+    return tools.filter(tool => wanted.has(tool.name));
+  }
   if (intent === 'targeted') return tools.filter(tool => TARGETED_TOOLS.includes(tool.name));
   if (intent === 'photo' || (!compact && (intent === 'room' || intent === 'general'))) return tools;
   const names = new Set(compact ? [...COMPACT_TOOLS, ...(intent === 'room' || intent === 'general' ? ['build_room', 'furnish', 'create_scene'] : [])] : OUTDOOR_TOOLS);
@@ -58,6 +75,7 @@ const BASE = `Tu es l’agent de décor de Winterlight (fonds d’écran d’hiv
 Repère : mètres, y vers le haut, sol à y=0, la caméra regarde vers -z (x négatif = à gauche). La position d’un élément est celle de son pied.
 Garde ce qui est déjà dans la scène : ajuste et complète, ne supprime que si on le demande. Réponds à la fin, en deux ou trois phrases, dans la langue de l’utilisateur.
 Caméra mal placée : ne la retouche pas à la main ; adjust_camera (mouvement net), frame_view (cadrer) ou match_camera (photo : quatre coins du mur du fond).
+Maison demandée sans photo à reproduire : design_house (template ou volumes, puis retouche avec son id).
 Objet à créer : sculpt, pièce par pièce (on + side), avec tous ses détails ; regarde le gros plan et refais-le tant qu’il ne ressemble pas. Meuble courant : create_object.
 Guirlandes : garland (ceiling = tour du plafond ; path = points un par un), avec couleur et clignotement demandés.
 Image encombrée ou éléments en trop : optimize_scene, ou cut_zone sur la zone à vider.

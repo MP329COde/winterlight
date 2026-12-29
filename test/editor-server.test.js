@@ -76,3 +76,24 @@ test('les écritures refusent les chemins détournés, les requêtes étrangère
   assert.equal(modelFileName('Lanterne Rouge (v2).GLB'), 'lanterne-rouge-v2.glb');
   assert.equal(existsSync(join(dir, 'scenes')), false);
 }));
+
+test('les versions d’une scène sont des fichiers à côté du contenu, sans doublon', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'winterlight-versions-'));
+  const middleware = createEditorMiddleware({ dir: join(root, 'content') });
+  const server = createServer((req, res) => middleware(req, res, () => { res.statusCode = 404; res.end(); }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/__editor/versions`;
+  const add = async doc => (await (await fetch(`${url}/veillee`, {
+    method: 'POST', headers: { 'X-Winterlight-Editor': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ doc, author: 'moi' })
+  })).json()).added;
+  try {
+    assert.equal(await add('a'), true);
+    assert.equal(await add('a'), false);
+    assert.equal(await add('b'), true);
+    const list = await (await fetch(`${url}/veillee`)).json();
+    assert.deepEqual(list.map(entry => entry.doc), ['a', 'b']);
+    assert.equal((await readdir(join(root, '.winterlight/versions/veillee'))).length, 2);
+    assert.deepEqual((await (await fetch(url)).json()).map(entry => entry.doc), ['b']);
+    assert.equal((await fetch(`${url}/..%2Ffuite`)).status, 400);
+  } finally { server.close(); await rm(root, { recursive: true, force: true }); }
+});

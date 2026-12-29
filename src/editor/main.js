@@ -1,10 +1,20 @@
 // Éditeur visuel des scènes Winterlight (développement : npm run editor).
+import { keepOnExit, readHistory } from './history-keep.js';
 import '../compat.js';
 import './editor.css';
 import { createGarlandTool } from './garland-tool.js';
-import { ELEMENT_TYPES, NEW_SCENE_BASES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
+import * as THREE from 'three';
+import { followHouses } from '../house/follow.js';
+import { ROOF_TYPES } from '../house/plan.js';
+import { furnish } from '../house/interior-plan.js';
+import { lifeFactor, lifesize } from '../house/lifesize.js';
+import { ELEMENT_TYPES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
 import { registerScene } from '../scene-registry.js';
 import { importScene } from './import-scene.js';
+import { isTextEntry, takesLetters } from './typing.js';
+import { describeChange } from './describe-change.js';
+import { createDiskVersionStore, createVersionStore } from './versions.js';
+import { openHistoryPanel } from './history-panel.js';
 import { addHidden, baseTreeKey, coniferElementFromInstance, removeHidden } from '../base-trees.js';
 import { profiles, validateSettings, defaults, loadSettings } from '../settings.js';
 import { t, ensureLanguage, resolveLanguage, setLanguage } from '../i18n.js';
@@ -24,18 +34,38 @@ import { createWorkshop } from './workshop-view.js';
 import { interiorModels } from '../settings.js';
 import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
 import { setCustomComponents } from '../decor-models.js';
-import { renderHierarchy, renderInspector, renderLibrary, nextElementName, isAutoName } from './panels.js';
+import { renderHierarchy, renderInspector, renderLibrary, nextElementName, isAutoName, displayName, objectLabel } from './panels.js';
 import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
 import { mountAiPanel } from './ai-panel.js';
+import { watchScene } from './sync.js';
 import { mountTracePanel } from './trace-panel.js';
+import { featureReleased } from '../release-gate.js';
 import { mountModelCatalog } from './model-catalog.js';
+import { mountFurnitureBuilder } from './furniture-builder.js';
 import { mountAssetBrowser } from './asset-browser.js';
 import { mountStudio } from './studio.js';
 import { applyRenderOptions } from './render-options.js';
 import { openShareDialog } from './share-dialog.js';
+import { openHouseBuilder } from './house-builder.js';
+import { planFromVillage, sceneFromHouse } from '../house/scene.js';
+import { openNewSceneDialog } from './new-scene.js';
 import { normalizeEditorMode, readEditorMode, writeEditorMode, EDITOR_MODE_HELP } from './modes.js';
 import './skin.css';
+import { mountSceneBrowser } from './scene-browser.js';
+import { translateLive } from './translate.js';
+import { arrangeActions } from './arrange-actions.js';
+import { groupMembers, recipeFromElements } from './arrange.js';
+import { openCustomizer } from './customize.js';
+import { pickPhoto } from './photo-compare.js';
+import { OBJECTS_ENTRY } from './workshop-index.js';
+import { isSeat } from './furniture-builder.js';
+import { mountOnboarding } from './onboarding.js';
+import { mountTopbar } from './topbar.js';
+import { mountRail } from './rail.js';
+import { mountSide } from './side.js';
+import { installPointer } from './pointer.js';
+import { contextSelect, openObjectMenu } from './actions.js';
 
 // Langue de l'éditeur : celle du réglage `language` de l'application (localStorage), comme dans app.js.
 // Chargée avant de construire la barre : les libellés passent par t() à la construction.
@@ -43,6 +73,7 @@ const editorLanguage = resolveLanguage(loadSettings(localStorage).language);
 await ensureLanguage(editorLanguage);
 setLanguage(editorLanguage);
 const ui = buildShell(document.querySelector('#editor'));
+translateLive(document.body);
 let bakePanel = null; // créé à la première ouverture (il lit la scène courante)
 const clone = value => structuredClone(value);
 const json = value => JSON.stringify(value);
@@ -59,6 +90,15 @@ function clearRecovery(id) {
 }
 const sameItem = (a, b) => !!a && !!b && a.kind === b.kind &&
   (a.kind === 'element' ? a.id === b.id : a.kind === 'tree' ? baseTreeKey(a) === baseTreeKey(b) : a.name === b.name);
+// Ceux-là se posent contre ce que l'on regarde (mur, façade) ; les autres sur un sol dégagé.
+const WALL_TYPES = new Set(['window', 'glazing', 'wreath', 'stocking', 'icicles', 'door', 'frontdoor', 'timber', 'stringlights']);
+// « Piano droit », puis « Piano droit 2 ».
+const numbered = (label, elements) => {
+  const taken = new Set(elements.map(item => item.name));
+  for (let n = 1; ; n++) { const name = n > 1 ? `${label} ${n}` : label; if (!taken.has(name)) return name; }
+};
+const OUTDOOR_BASES = new Set(['forest', 'night', 'empty']);
+
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
 const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
 const PLURAL = new Set(['tracks']);
@@ -71,7 +111,7 @@ const BASE_ENTRIES = [
 ];
 
 const ed = {
-  doc: null, saved: null, history: new History(), selection: null, extras: [], models: [], custom: [], viewport: null,
+  doc: null, saved: null, history: new History(), histories: new Map(), versions: isNative() ? createVersionStore() : createDiskVersionStore(api), aiTouched: false, lab: null, selection: null, extras: [], models: [], custom: [], viewport: null,
   tab: 'scene', trees: null, compare: createCompareState(), split: createSplitState(), splitBusy: false, keptSelection: null, splitView: null,
   studio: null, loadToken: 0, saving: null, pendingPreview: null, baseSettings: validateSettings(defaults), transformInputs: null,
 
@@ -87,10 +127,96 @@ const ed = {
 
   sceneName(id) { return BASE_ENTRIES.find(entry => entry.id === id)?.label ?? id; },
   get dirty() { return this.doc && json(this.doc) !== this.saved; },
+  // Point de comparaison « avant » : le début du labo, sinon la version enregistrée.
+  get reference() { return this.lab ? this.lab.base : this.saved; },
+
+  // Image de la vue, sans poignées, pour reconnaître une version.
+  async thumbnail() {
+    const viewport = this.viewport, helpers = viewport?.showHelpers;
+    try {
+      viewport.setHelpersVisible(false);
+      let url;
+      try { url = await viewport.engine.captureStill(.8); } finally { viewport.setHelpersVisible(helpers); }
+      if (!url) return '';
+      const image = await createImageBitmap(await (await fetch(url)).blob());
+      const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: Math.round(320 * image.height / image.width) });
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', .7);
+    } catch { return ''; }
+  },
+  // L'historique ne doit jamais empêcher d'enregistrer.
+  async keepVersion(scene, doc, author, thumb) {
+    try { await this.versions.add({ scene, doc, author, thumb }); }
+    catch (error) { console.warn('Historique des versions indisponible', error); }
+  },
+  // Avant d'écraser le fichier : garder ce qu'il contient, s'il n'est pas déjà dans l'historique.
+  async keepDiskVersion(scene) {
+    if (!this.saved) return;
+    const known = await this.versions.list(scene).catch(() => []);
+    await this.keepVersion(scene, this.saved, known.length ? 'externe' : 'origine');
+  },
+  restoreVersion(doc) {
+    const text = json(validateSceneData(doc));
+    this.history.begin(json(this.doc));
+    this.history.end(text);
+    this.restore(text);
+    setStatus(ui, t('Version restaurée. Enregistrez pour la garder, ou annulez.'), 'success');
+  },
+  canRecreate(id) { return !isBaseId(id); },
+  async writeCopy(data) {
+    if (!(await this.confirmLeave())) return false;
+    try {
+      await api.createScene(validateSceneData(data));
+      await this.refreshSceneList();
+      this.saved = json(this.doc);
+      await this.loadScene(data.id);
+      return true;
+    } catch (error) { setStatus(ui, error.message, 'error'); return false; }
+  },
+  duplicateVersion(doc) {
+    const name = `${doc.label?.fr || this.sceneName(doc.id)} (${t('copie')})`.slice(0, 80);
+    const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
+    return this.writeCopy({ ...doc, id: uniqueId(`${doc.id}-copie`, taken), base: doc.base ?? doc.id, label: { fr: name } });
+  },
+  recreateScene(doc) { return this.writeCopy(doc); },
+  openHistory() { openHistoryPanel(this, ui, this.versions); },
+
+  // Labo : des essais sur la scène ouverte, sans rien écrire. « Jeter » revient au point de départ.
+  startLab() {
+    if (this.lab || this.frozen()) return;
+    if (this.dirty) writeRecovery(this.doc);
+    this.lab = { base: json(this.doc) };
+    this.showLab();
+    setStatus(ui, t('Labo : essayez librement, rien n’est enregistré.'));
+  },
+  keepLab() {
+    if (!this.lab) return;
+    this.lab = null; this.showLab(); this.scheduleRecovery();
+    setStatus(ui, t('Essais gardés. Enregistrez pour les conserver.'), 'success');
+  },
+  dropLab() {
+    if (!this.lab) return;
+    if (this.compare && isShowingBefore(this.compare)) this.setCompare(false);
+    if (isSplitOn(this.split)) this.setSplit(false);
+    const { base } = this.lab;
+    this.lab = null; this.showLab();
+    if (json(this.doc) !== base) {
+      this.history.begin(json(this.doc));
+      this.history.end(base);
+      this.restore(base);
+    }
+    setStatus(ui, t('Essais jetés : la scène est revenue à son état d’avant le labo.'), 'success');
+  },
+  showLab() {
+    ui.labBar.hidden = !this.lab;
+    ui.labButton.setAttribute('aria-pressed', String(!!this.lab));
+    ui.root.querySelector('.ed-cursor-tag.left').textContent = this.lab ? t('Avant le labo') : t('Enregistré');
+  },
 
   // Anti-rebond : 800 ms sans nouvelle modification, copie le document non enregistré.
   scheduleRecovery() {
     clearTimeout(recoveryTimer);
+    if (this.lab) return;
     recoveryTimer = setTimeout(() => { recoveryTimer = null; if (this.dirty) writeRecovery(this.doc); }, 800);
   },
 
@@ -119,10 +245,21 @@ const ed = {
     if (keep) this.doc = recovered; else clearRecovery(id);
   },
 
-  async loadScene(id) {
-    if (this.dirty && !(await openDialog(ui, { title: t('Modifications non enregistrées'), text: t('Quitter cette scène sans enregistrer ?'), confirm: t('Abandonner les modifications'), danger: true }))) {
-      ui.sceneSelect.value = this.doc.id; return;
+  async confirmLeave() {
+    if (this.lab) {
+      if (json(this.doc) !== this.lab.base && !(await openDialog(ui, { title: t('Jeter les essais du labo ?'), text: t('Ils n’ont pas été gardés.'), confirm: 'Jeter', danger: true }))) return false;
+      this.dropLab();
     }
+    if (!this.dirty) return true;
+    const answer = await openDialog(ui, { title: t('Modifications non enregistrées'), text: t('Enregistrer la scène avant de la quitter ?'), confirm: t('Abandonner les modifications'), danger: true, other: t('Enregistrer et continuer') });
+    // Enregistrement refusé ou en échec : on reste sur la scène.
+    if (answer === 'other') { await this.save(); return !this.dirty; }
+    return !!answer;
+  },
+
+  async loadScene(id) {
+    this.viewport?.leaveHouse();
+    if (!(await this.confirmLeave())) { ui.sceneSelect.value = this.doc.id; return; }
     setStatus(ui, t('Chargement de « {id} »…', { id }));
     // Un changement de scène pendant ce chargement l'emporte : la réponse plus ancienne est ignorée.
     const token = ++this.loadToken;
@@ -136,27 +273,43 @@ const ed = {
       if (this.doc) ui.sceneSelect.value = this.doc.id;
       return;
     }
+    if (this.doc) this.histories.set(this.doc.id, { history: this.history, present: json(this.doc) });
     this.doc = doc;
     this.saved = json(this.doc);
     await this.offerRecovery(id);
     if (token !== this.loadToken) return;
-    this.history.reset();
+    const kept = this.histories.get(id) ?? readHistory(`scene.${id}`);
+    this.history = kept?.history ?? new History();
+    this.history.pending = null;
+    // Modifications abandonnées en partant : « Annuler » les retrouve.
+    if (kept && kept.present !== json(this.doc)) { this.history.undoStack.push(kept.present); this.history.redoStack = []; }
+    this.aiTouched = false;
     this.selection = null; this.extras = [];
+    this.viewport?.select(null); // premier chargement : la vue n’existe pas encore
     if (!isBaseId(id)) registerScene(this.doc);
     const settings = this.settingsFor(this.doc);
     if (!this.viewport) {
       this.viewport = new Viewport(ui.canvas, {
         settings, data: this.doc,
-        onSelect: (selection, { additive } = {}) => additive ? this.toggleSelect(selection) : this.select(selection),
+        onSelect: (selection, { additive } = {}) => additive ? this.toggleSelect(selection) : this.selectGroup(selection),
+        onContext: (hit, event) => {
+          if (this.frozen()) return;
+          contextSelect(this, hit);
+          if (hit?.kind !== 'camera') openObjectMenu(this, ui, event.clientX, event.clientY);
+        },
         onTransformStart: group => {
           this.history.begin(json(this.doc));
           // Première modification d'un sapin de base : il devient un élément (même place) avant le glissement.
           for (const item of group ?? []) if (item.kind === 'tree') this.convertTree(item);
         },
         onTransform: (selection, group) => this.syncTransform(selection, group),
+        // Barre posée sur l'objet choisi.
+        onAction: name => ({ drop: () => this.dropToFloor(), duplicate: () => this.duplicate(), delete: () => this.deleteSelection() })[name]?.(),
         onCameraChange: camera => this.mutate(d => { d.camera = camera; }, 'camera'),
         onTransformEnd: group => {
-          this.history.end(json(this.doc));
+          if (this.history.pending) this.syncLinked(followHouses(JSON.parse(this.history.pending), this.doc));
+          // Un simple clic sur la poignée ne compte pas comme un déplacement.
+          if (this.history.end(json(this.doc))) this.guide?.note('move');
           this.scheduleRecovery();
           // Les éléments posés sur le relief (traces) s'y recalent à leur nouvelle place.
           for (const item of group ?? []) if (item.kind === 'element') this.viewport.overlay?.placeElement(item.id);
@@ -168,7 +321,11 @@ const ed = {
         onError: message => setStatus(ui, message, 'error')
       });
       this.studio.attach(this.viewport);
-    } else this.viewport.apply(settings, this.doc, { rebuild: true });
+      this.pointer = installPointer({ viewport: this.viewport, canvas: ui.canvas, mode: () => this.studio.prefs.pointer, onKind: () => this.updateHint() });
+    } else this.viewport.apply(settings, this.doc, { rebuild: true, reframe: true });
+    // Une scène choisie par l'utilisateur (pas celle du démarrage).
+    if (this.opened) this.guide?.note('create');
+    this.opened = true;
     history.replaceState(null, '', `?scene=${id}${this.tab === 'trees' ? '&tab=trees' : ''}`);
     ui.sceneSelect.value = id;
     this.renderAll();
@@ -182,6 +339,7 @@ const ed = {
     this.refreshChrome();
   },
   refreshChrome() {
+    this.showSceneName();
     ui.save.classList.toggle('dirty', !!this.dirty);
     ui.dirty.hidden = !this.dirty;
     ui.undo.disabled = !this.history.canUndo;
@@ -195,7 +353,8 @@ const ed = {
     const before = json(this.doc), next = clone(this.doc);
     let valid;
     // La modification porte sur une copie : refusée, elle laisse le document intact.
-    try { change(next); valid = clone(validateSceneData(next)); }
+    let linked = { moved: [], removed: [] };
+    try { change(next); linked = followHouses(JSON.parse(before), next); valid = clone(validateSceneData(next)); }
     catch (error) {
       setStatus(ui, `${error.message}${error.errors ? ` — ${error.errors.join(' ; ')}` : ''}`, 'error');
       renderInspector(this, ui.inspector);
@@ -204,9 +363,17 @@ const ed = {
     if (json(valid) === before) return true;
     this.doc = valid;
     this.history.begin(before); this.history.end(json(this.doc));
+    this.syncLinked(linked);
     this.refreshView(kind);
+    if (kind === 'settings') this.guide?.note('weather');
+    if (kind === 'transform') this.guide?.note('move');
     this.scheduleRecovery();
     return true;
+  },
+  syncLinked({ moved, removed }) {
+    for (const id of removed) this.viewport.overlay?.removeElement(id);
+    for (const id of moved) this.viewport.overlay?.setElement(this.doc.elements.find(item => item.id === id));
+    if (moved.length || removed.length) this.viewport.overlay?.apply(this.viewport.engine.settings);
   },
   refreshView(kind) {
     const viewport = this.viewport, settings = this.settingsFor(this.doc);
@@ -216,6 +383,7 @@ const ed = {
     if (kind === 'camera' && !viewport.engine.freeCamera) viewport.engine.apply(viewport.engine.requested);
     this.viewSelect();
     renderHierarchy(this, ui.hierarchy);
+    if ((['settings', 'all'].includes(kind) && this.libraryTab !== 'add') || (kind === 'element' && this.libraryTab === 'light')) renderLibrary(this, ui.library);
     if (kind !== 'transform') renderInspector(this, ui.inspector);
     else this.updateTransformInputs();
     this.refreshChrome();
@@ -232,11 +400,41 @@ const ed = {
     this.viewSelect();
     renderHierarchy(this, ui.hierarchy);
     renderInspector(this, ui.inspector);
+    this.updateHint();
   },
   viewSelect() {
+    this.viewport.isLocked = id => !!this.doc.elements.find(element => element.id === id)?.locked;
     this.viewport.select(this.selection ? { ...this.selection } : null, this.extras.map(item => ({ ...item })));
     this.garland?.handles(this.selection?.kind === 'element' && !this.extras.length ? this.selection.id : null);
   },
+  // Clic dans la vue : un élément groupé entraîne son groupe (la hiérarchie les prend un par un).
+  selectGroup(selection) {
+    if (selection?.kind !== 'element') { this.select(selection); return; }
+    this.select(selection, groupMembers(this.doc.elements, selection.id).filter(id => id !== selection.id).map(id => ({ kind: 'element', id })));
+  },
+  // « Personnaliser » : l'atelier qui convient à l'objet ; un sapin de base devient d'abord un élément.
+  customize(element) {
+    if (this.frozen()) return;
+    if (isSeat(element)) this.furniture.open(element);
+    else if (element.type === 'customhouse') this.openHouse(element.id);
+    else openCustomizer(this, ui, element);
+  },
+  // Atelier 3D : objet neuf, ou brouillon fait des formes simples choisies.
+  async newObject(recipe) {
+    this.modelKind = OBJECTS_ENTRY;
+    this.setTab('trees');
+    await this.setModelKind(OBJECTS_ENTRY);
+    const view = this.workshop.objects;
+    await view.ready;
+    if (recipe) await view.start(recipe); else await view.create();
+  },
+  async objectFromSelection() {
+    const taken = (this.models ?? []).map(model => String(model.name ?? model).replace(/\.gl(b|tf)$/i, ''));
+    const recipe = recipeFromElements(this.selectedElements(), { id: uniqueId('objet', taken), name: t('Mon objet') });
+    if (!recipe) { setStatus(ui, t('Choisissez une ou plusieurs formes simples pour en faire un objet.'), 'error'); return; }
+    await this.newObject(recipe);
+  },
+  comparePhoto() { pickPhoto(this, ui, (text, level) => setStatus(ui, text, level)); },
   get selectedItems() { return this.selection ? [...this.extras, this.selection] : []; },
   isSelected(item) { return this.selectedItems.some(other => sameItem(other, item)); },
   // Maj+clic : ajoute l'objet à la sélection, ou l'en retire s'il y est déjà.
@@ -247,6 +445,30 @@ const ed = {
       const rest = this.selectedItems.filter(item => !sameItem(item, selection));
       this.select(rest.at(-1) ?? null, rest.slice(0, -1));
     } else this.select(selection, this.selectedItems);
+  },
+
+  // Onglet de la bibliothèque (ajouter, guirlandes, météo, lumière) ; field : réglage à montrer.
+  showLibrary(tab, field) {
+    this.libraryTab = tab; this.libraryQuery = '';
+    renderLibrary(this, ui.library);
+    ui.openDrawer?.('left');
+    const target = field && ui.library.querySelector(`[data-field="${field}"]`);
+    if (target) { target.scrollIntoView({ block: 'center' }); target.querySelector('input, select')?.focus({ preventScroll: true }); }
+    else ui.library.parentElement.scrollTop = 0;
+  },
+  selectAll() {
+    const items = this.doc.elements.map(element => ({ kind: 'element', id: element.id }));
+    this.select(items.at(-1) ?? null, items.slice(0, -1));
+  },
+  setGizmo(mode) {
+    this.viewport.setMode(mode);
+    ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  },
+  // Rappel court des gestes, selon le pointeur et la sélection.
+  updateHint() {
+    ui.helpText.textContent = this.selection ? t('Glisser l’objet : déplacer · anneau : tourner · boule : agrandir · Clic droit : actions · Suppr : supprimer')
+      : this.pointer?.trackpad ? t('Deux doigts : tourner · Maj : déplacer · Pincer : zoomer · ? : raccourcis')
+        : t('Glisser : tourner · Clic droit glissé : déplacer · Molette : zoom · ? : raccourcis');
   },
 
   // Dispersion : un lot d'éléments tous différents, annulable d'un seul Ctrl+Z.
@@ -298,21 +520,60 @@ const ed = {
   addGarland(element) {
     element.name = nextElementName(element.type, this.doc.elements);
     if (!this.mutate(doc => { doc.elements.push(element); }, 'element')) return;
+    if (element.type === 'house' || element.type === 'customhouse') queueMicrotask(() => this.releaseFurniture(element.id));
     this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
     this.select({ kind: 'element', id: element.id });
   },
 
+  // « Remplacer… » : le prochain modèle posé prend la place et l'orientation de l'objet choisi.
+  replace() {
+    const selection = this.selection, object = this.viewport?.selection?.object;
+    if (!selection || !object || !['element', 'base'].includes(selection.kind)) return;
+    const element = selection.kind === 'element' ? this.doc.elements.find(item => item.id === selection.id) : null;
+    if (element?.locked) { setStatus(ui, t('Verrouillé : déverrouillez (L) avant de remplacer.'), 'error'); return; }
+    const box = new THREE.Box3().setFromObject(object), center = box.getCenter(new THREE.Vector3());
+    const yaw = new THREE.Euler().setFromQuaternion(object.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
+    const round = v => Math.round(v * 1000) / 1000;
+    this.replacing = { kind: selection.kind, id: selection.id, name: selection.name,
+      label: element ? displayName(element, this.doc.elements) : objectLabel(object),
+      position: element?.position ?? [center.x, box.min.y, center.z].map(round),
+      rotation: element?.rotation ?? [0, round(yaw * 180 / Math.PI), 0] };
+    this.showLibrary('add');
+    setStatus(ui, t('Choisissez le modèle qui remplacera « {name} » (Échap : annuler).', { name: this.replacing.label }));
+  },
+  cancelReplace() {
+    if (!this.replacing) return false;
+    this.replacing = null;
+    renderLibrary(this, ui.library);
+    setStatus(ui, t('Remplacement annulé.'));
+    return true;
+  },
+
   addElement(type, extra = {}) {
     const spec = ELEMENT_TYPES[type];
+    const old = this.replacing;
+    if (old) extra = { ...extra, at: [...old.position], rotation: [...old.rotation] };
     const id = uniqueId(extra.name || spec.label, this.doc.elements.map(item => item.id));
     // Nom lisible (« Sapin 3 ») si l'élément n'en a pas encore : l'identifiant technique reste inchangé.
-    const element = { id, type, name: extra.name || nextElementName(type, this.doc.elements), position: this.viewport.dropPoint(), rotation: [0, 0, 0], scale: [1, 1, 1], params: { ...spec.defaults, ...structuredClone(extra.params ?? {}) } };
+    const element = { id, type, name: extra.name || (extra.label ? numbered(extra.label, this.doc.elements) : nextElementName(type, this.doc.elements)), position: extra.at ?? this.viewport.dropPoint({ avoid: true, wall: WALL_TYPES.has(type) }), rotation: extra.rotation ?? [0, 0, 0], scale: extra.scale ?? [1, 1, 1], params: { ...spec.defaults, ...structuredClone(extra.params ?? {}) } };
     if (type === 'light') element.position[1] += 1.6;
     if (extra.model) element.model = extra.model;
-    if (!this.mutate(doc => { doc.elements.push(element); }, 'element')) return;
+    if (extra.tints) element.tints = structuredClone(extra.tints);
+    // L'ancien part dans la même action : un seul « Annuler » rétablit tout.
+    if (!this.mutate(doc => {
+      if (old?.kind === 'element') doc.elements = doc.elements.filter(item => item.id !== old.id);
+      if (old?.kind === 'base') doc.remove = [...new Set([...doc.remove, old.name])];
+      doc.elements.push(element);
+    }, old?.kind === 'base' ? 'base' : 'element')) return;
+    if (old) {
+      this.replacing = null;
+      if (old.kind === 'element') { this.viewport.overlay.removeElement(old.id); this.viewport.engine.renderer.shadowMap.needsUpdate = true; }
+      renderLibrary(this, ui.library);
+    }
     const holder = this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.viewport.arrive(holder);
     // Suspensions, couronnes… : remontées pour ne pas apparaître sous le sol (dans la même action d'annulation).
     const lift = type === 'light' || extra.model ? 0 : liftFor(holder, element.position[1]);
     if (lift) {
@@ -321,8 +582,185 @@ const ed = {
       this.viewport.overlay.setElement(added_);
     }
     this.select({ kind: 'element', id });
+    this.guide?.note('add');
     // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
-    setStatus(ui, `${t('{label} {added}.', { label: spec.label, added: added(type) })}${spec.category === 'outdoor' ? ` ${t('Déplacez-le sur la neige (G), orientez-le (R).')}` : ''}`);
+    setStatus(ui, `${t('{label} {added}.', { label: spec.label, added: added(type) })}${spec.category === 'outdoor' && OUTDOOR_BASES.has(this.doc.base) ? ` ${t('Déplacez-le sur la neige (G), orientez-le (R).')}` : ''}`);
+  },
+
+  // Atelier Maison : nouvelle maison, ou modification de celle d'un élément.
+  openHouse(id) {
+    const element = id ? this.doc.elements.find(item => item.id === id) : null;
+    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan: element?.params.plan, editing: !!element, onScene: plan => this.sceneFromPlan(plan), onPlace: plan => {
+      if (element) { this.updateElement(element.id, item => { item.params.plan = plan; }, 'element'); this.releaseFurniture(element.id); }
+      else this.addElement('customhouse', { name: plan.name || undefined, params: { plan } });
+    } });
+  },
+
+  // Maison de village → maison sur mesure au même endroit : volumes, toits et ouvertures deviennent libres.
+  shapeHouse(id) {
+    const element = this.doc.elements.find(item => item.id === id);
+    if (!element) return;
+    const plan = lifesize(planFromVillage(element.params));
+    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan, editing: true, onScene: next => this.sceneFromPlan(next), onPlace: next => {
+      // Les meubles de l'ancienne maison cèdent la place à ceux de la nouvelle.
+      const old = this.doc.elements.filter(item => item.home === id);
+      for (const item of old) this.viewport.overlay.removeElement(item.id);
+      this.mutate(doc => {
+        doc.elements = doc.elements.filter(item => item.home !== id);
+        Object.assign(doc.elements.find(item => item.id === id), { type: 'customhouse', params: { plan: next } });
+      }, 'element');
+      this.viewport.overlay.setElement(this.doc.elements.find(item => item.id === id));
+      this.releaseFurniture(id);
+      this.select({ kind: 'element', id });
+    } });
+  },
+
+  // Vue depuis l'intérieur de la maison : les éléments ajoutés se posent alors sur son plancher.
+  toggleInside(id, floor) {
+    const element = this.doc.elements.find(item => item.id === id);
+    if (!element || (this.viewport.inside === id && floor === undefined)) this.viewport.leaveHouse();
+    else this.viewport.enterHouse(id, element.type === 'house' ? planFromVillage(element.params) : element.params.plan, floor ?? 0);
+    this.select({ kind: 'element', id });
+  },
+
+  // Retire ou remet un mur, le toit, les plafonds ou les cloisons. « facing » : le mur que la caméra regarde.
+  toggleWall(id, part) {
+    const holder = this.viewport.houseHolder(id);
+    if (part === 'facing') {
+      if (!holder) return;
+      const local = point => holder.worldToLocal(point.clone());
+      const look = local(this.viewport.orbit.target).sub(local(this.viewport.camera.position));
+      // Dehors, le mur visé est celui qui est entre la caméra et la maison ; dedans, celui d'en face.
+      const way = this.viewport.inside === id ? 1 : -1;
+      part = Math.abs(look.x) > Math.abs(look.z) ? (look.x * way > 0 ? 'right' : 'left') : (look.z * way > 0 ? 'front' : 'back');
+    }
+    const floor = this.viewport.insideFloor;
+    this.updateElement(id, item => {
+      const inside = item.params.plan.interior, removed = inside.removed ?? [];
+      inside.removed = removed.includes(part) ? removed.filter(entry => entry !== part) : [...removed, part];
+    }, 'element');
+    if (this.viewport.inside === id) {
+      const element = this.doc.elements.find(item => item.id === id), view = [this.viewport.camera.position.clone(), this.viewport.orbit.target.clone()];
+      this.viewport.enterHouse(id, element.params.plan, floor);
+      this.viewport.camera.position.copy(view[0]); this.viewport.orbit.target.copy(view[1]); this.viewport.orbit.update();
+    }
+    this.select({ kind: 'element', id });
+  },
+
+  // Étages et toit, sans repasser par l'atelier : tous les volumes changent ensemble.
+  changeHouse(id, what, step) {
+    this.viewport.leaveHouse();
+    this.updateElement(id, item => {
+      const plan = item.params.plan;
+      if (what === 'roof') {
+        const type = ROOF_TYPES[(ROOF_TYPES.indexOf(plan.blocks[0].roof.type) + step) % ROOF_TYPES.length];
+        for (const block of plan.blocks) block.roof.type = type;
+        return;
+      }
+      const main = plan.blocks[0], floors = Math.max(1, Math.min(4, main.floors + step));
+      if (floors === main.floors) return;
+      const level = main.height / main.floors, top = main.floors * level;
+      // Les fenêtres du dernier étage sont recopiées, ou retirées avec lui.
+      const upper = plan.openings.filter(o => o.block === main.id && o.kind !== 'door' && o.y > top - level - .05 && o.y + o.height <= top + .05);
+      if (step > 0) plan.openings.push(...upper.map((o, i) => ({ ...o, id: `etage${floors}-${i}`, y: o.y + level })));
+      else plan.openings = plan.openings.filter(o => !upper.includes(o));
+      // Ce qui était sur le toit ou les pignons suit le faîte.
+      for (const o of plan.openings) if (o.block === main.id && !upper.includes(o) && o.y + o.height > top + .05) o.y += step * level;
+      main.floors = floors; main.height = Math.round(floors * level * 100) / 100;
+      // L'étage neuf arrive meublé.
+      if (step > 0) plan.interior.items = furnish([main]).filter(entry => entry.floor === floors - 1).map(entry => ({ ...entry, id: `e${floors}-${entry.id}` }));
+    }, 'element');
+    if (what === 'floor') {
+      const house = this.doc.elements.find(item => item.id === id), main = house.params.plan.blocks[0];
+      // Les meubles d'un étage retiré partent avec lui.
+      const top = house.position[1] + main.height * house.scale[1] - .05;
+      const gone = this.doc.elements.filter(item => item.home === id && item.position[1] >= top).map(item => item.id);
+      if (gone.length) {
+        for (const key of gone) this.viewport.overlay.removeElement(key);
+        this.mutate(doc => { doc.elements = doc.elements.filter(item => !gone.includes(item.id)); }, 'element');
+      }
+      if (step > 0) this.releaseFurniture(id);
+    }
+    this.select({ kind: 'element', id });
+  },
+
+  // Maison dessinée en miniature : agrandie à taille d'homme, ses meubles écartés d'autant.
+  growHouse(id) {
+    const element = this.doc.elements.find(item => item.id === id);
+    if (element?.type !== 'customhouse') return;
+    const k = lifeFactor(element.params.plan), { items, partitions } = element.params.plan.interior;
+    const plan = lifesize(element.params.plan, k);
+    Object.assign(plan.interior, { items: items.map(item => ({ ...item, x: item.x * k, z: item.z * k })), partitions });
+    this.viewport.leaveHouse();
+    this.mutate(doc => {
+      const house = doc.elements.find(item => item.id === id), [x, y, z] = house.position;
+      house.params.plan = plan;
+      for (const item of doc.elements) if (item.home === id) item.position = [x + (item.position[0] - x) * k, y + (item.position[1] - y) * k, z + (item.position[2] - z) * k];
+    }, 'element');
+    for (const item of this.doc.elements) if (item.id === id || item.home === id) this.viewport.overlay.setElement(item);
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id });
+  },
+
+  // Les meubles de l'atelier deviennent des éléments de la scène : on les choisit, déplace et supprime à la souris.
+  releaseFurniture(id) {
+    const element = this.doc.elements.find(item => item.id === id);
+    const holder = this.viewport.houseHolder(id);
+    if ((element?.type !== 'customhouse' && element?.type !== 'house') || !holder) return;
+    holder.updateWorldMatrix(true, true);
+    const parts = new Map();
+    holder.traverse(node => { if (node.name.startsWith('interieur:') && node.userData.item) parts.set(node.userData.item.id, node); });
+    const taken = this.doc.elements.map(item => item.id), round = v => Math.round(v * 1000) / 1000;
+    const position = new THREE.Vector3(), turn = new THREE.Quaternion(), scale = new THREE.Vector3(), angles = new THREE.Euler();
+    const added_ = [...parts.values()].map(node => node.userData.item).map(item => {
+      parts.get(item.id).matrixWorld.decompose(position, turn, scale);
+      angles.setFromQuaternion(turn, 'YXZ');
+      const spec = ELEMENT_TYPES[item.type], key = uniqueId(item.params?.item ?? item.type, taken);
+      taken.push(key);
+      return { id: key, type: item.type, home: id, name: t(spec.valueLabels?.[item.params?.item ?? spec.defaults.item] ?? spec.label),
+        position: position.toArray().map(round), rotation: [0, round(THREE.MathUtils.radToDeg(angles.y)), 0], scale: scale.toArray().map(round),
+        params: { ...spec.defaults, ...structuredClone(item.params) } };
+    });
+    if (!added_.length) return;
+    if (!this.mutate(doc => {
+      const house = doc.elements.find(item => item.id === id);
+      if (house.type === 'house') house.params.furnished = false;
+      else house.params.plan.interior.items = [];
+      doc.elements.push(...added_);
+    }, 'element')) return;
+    for (const item of [id, ...added_.map(entry => entry.id)]) this.viewport.overlay.setElement(this.doc.elements.find(entry => entry.id === item));
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id });
+    setStatus(ui, t('{count} meubles sont maintenant des éléments de la scène : cliquez-les pour les déplacer.', { count: added_.length }), 'success');
+  },
+
+  sceneFromHouse(element) {
+    return this.sceneFromPlan(element.type === 'house' ? lifesize(planFromVillage(element.params)) : element.params.plan);
+  },
+
+  async sceneFromPlan(plan) {
+    if (!(await this.confirmLeave())) return;
+    const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
+    const label = plan.name || t('Ma maison');
+    await this.createAndLoad(sceneFromHouse(plan, { id: uniqueId(label, taken), label }));
+    if (this.doc.elements.some(item => item.id === 'maison')) this.select({ kind: 'element', id: 'maison' });
+  },
+
+  async createAndLoad(data) {
+    try {
+      if (name) data.label = { fr: name.slice(0, 80) };
+      await api.createScene(data);
+      this.models = await api.listModels();
+      renderLibrary(this, ui.library);
+      await this.refreshSceneList();
+      this.saved = json(this.doc);
+      await this.loadScene(data.id);
+      // Les meubles d'une maison sont d'emblée des objets de la scène.
+      const houses = this.doc.elements.filter(item => item.type === 'customhouse' || item.type === 'house');
+      for (const house of houses) this.releaseFurniture(house.id);
+      if (houses.length) await this.save();
+      setStatus(ui, t('Fond « {name} » créé et ajouté au catalogue de précalcul.', { name: data.label.fr }), 'success');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
   },
 
   // Modèle du catalogue donné à un élément existant : sa place, son nom et ses autres réglages restent.
@@ -428,13 +866,36 @@ const ed = {
       if (override) Object.assign(override, transform); else doc.overrides.push({ target: name, ...transform });
     }, 'base');
   },
-  resetBase(name) { this.mutate(doc => { doc.overrides = doc.overrides.filter(item => item.target !== name); }, 'base'); },
+  // La place et l'apparence d'un objet de la scène se rétablissent séparément.
+  resetBase(name) { this.dropOverride(name, ['position', 'rotation', 'scale']); },
+  resetLook(name) { this.dropOverride(name, ['color', 'plain', 'texture', 'repeat', 'roughness', 'metalness']); },
+  lookBase(name, look) { this.overrideBase(name, look); },
+  dropOverride(name, keys) {
+    this.mutate(doc => {
+      doc.overrides = doc.overrides.map(item => item.target === name ? Object.fromEntries(Object.entries(item).filter(([key]) => !keys.includes(key))) : item)
+        .filter(item => Object.keys(item).length > 1);
+    }, 'base');
+  },
 
-  // Ctrl+D : duplique les éléments sélectionnés (les objets de la scène ne se dupliquent pas).
+  // L'objet du décor sélectionné, décrit comme un élément prêt à copier.
+  decorElement() {
+    const object = this.viewport?.selection?.object;
+    if (this.selection?.kind !== 'base' || !object) return null;
+    const box = new THREE.Box3().setFromObject(object), center = box.getCenter(new THREE.Vector3());
+    const round = v => Math.round(v * 1000) / 1000;
+    return { id: 'copie', type: 'decorcopy', name: `${objectLabel(object)} (${t('copie')})`.slice(0, 60),
+      position: [center.x, box.min.y, center.z].map(round), rotation: [0, 0, 0], scale: [1, 1, 1], params: { source: this.selection.name } };
+  },
+
+  // Ctrl+D : duplique la sélection.
   duplicate() {
-    const sources = this.selectedItems.filter(item => item.kind === 'element').map(item => this.doc.elements.find(element => element.id === item.id)).filter(Boolean);
+    const decor = this.decorElement();
+    const chosen = [...this.selectedItems.filter(item => item.kind === 'element').map(item => this.doc.elements.find(element => element.id === item.id)).filter(Boolean), ...(decor ? [decor] : [])];
+    // Une maison se duplique avec ses meubles.
+    const sources = [...chosen, ...this.doc.elements.filter(item => item.home && !chosen.includes(item) && chosen.some(house => house.id === item.home))];
+    const copyOf = new Map();
     if (!sources.length) {
-      if (this.selection) setStatus(ui, t('Les objets de la scène ne peuvent pas être dupliqués : ajoutez un élément depuis la bibliothèque.'), 'error');
+      if (this.selection) setStatus(ui, t('Cet objet ne se duplique pas.'), 'error');
       return;
     }
     const taken = this.doc.elements.map(item => item.id), named = [...this.doc.elements], copies = sources.map(source => {
@@ -442,6 +903,8 @@ const ed = {
       copy.id = uniqueId(source.id, taken); taken.push(copy.id);
       if (isAutoName(source)) copy.name = nextElementName(source.type, named);
       named.push(copy);
+      copyOf.set(source.id, copy.id);
+      if (copyOf.has(source.home)) copy.home = copyOf.get(source.home);
       copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
       return copy;
     });
@@ -456,7 +919,9 @@ const ed = {
   deleteSelection() {
     const items = this.selectedItems;
     if (!items.length) return;
-    const ids = new Set(items.filter(item => item.kind === 'element').map(item => item.id));
+    const locked = new Set(this.doc.elements.filter(element => element.locked).map(element => element.id));
+    const ids = new Set(items.filter(item => item.kind === 'element' && !locked.has(item.id)).map(item => item.id));
+    if (!ids.size && items.every(item => item.kind === 'element')) { setStatus(ui, t('Verrouillé : déverrouillez (L) avant de supprimer.'), 'error'); return; }
     const targets = items.filter(item => item.kind === 'base').map(item => item.name);
     const trees = items.filter(item => item.kind === 'tree');
     this.selection = null; this.extras = [];
@@ -520,18 +985,32 @@ const ed = {
     setStatus(ui, t(isSplitOn(this.split) ? 'Comparaison en deux moitiés : quittez-la pour modifier la scène.' : 'Relâchez B (ou le bouton Avant / après) pour modifier la scène.'), 'error');
     return true;
   },
-  undo() { if (!this.frozen()) this.restore(this.history.undo(json(this.doc))); },
-  redo() { if (!this.frozen()) this.restore(this.history.redo(json(this.doc))); },
+  undo() { this.travel('undo'); },
+  redo() { this.travel('redo'); },
+  travel(way) {
+    if (this.frozen()) return;
+    const current = this.doc, snapshot = this.history[way](json(current));
+    if (snapshot === null) return;
+    this.restore(snapshot);
+    // Annuler raconte le changement défait (ancien → actuel), rétablir celui qui revient.
+    const what = way === 'undo' ? describeChange(this.doc, current) : describeChange(current, this.doc);
+    setStatus(ui, t(way === 'undo' ? 'Annulé : {what}.' : 'Rétabli : {what}.').replace('{what}', what));
+  },
 
   // Un seul enregistrement à la fois (Ctrl+S répété, précalcul et partage l'attendent).
   save() {
+    if (this.lab) { setStatus(ui, t('Vous êtes dans le labo : gardez ou jetez vos essais avant d’enregistrer.'), 'error'); return Promise.resolve(false); }
     this.saving ??= this.writeScene().finally(() => { this.saving = null; });
     return this.saving;
   },
   async writeScene() {
     try {
       const sent = json(this.doc), id = this.doc.id;
+      await this.keepDiskVersion(id);
+      const author = this.aiTouched ? 'ia' : 'moi';
       const saved = await api.saveScene(this.doc);
+      this.aiTouched = false;
+      this.guide?.note('save');
       clearTimeout(recoveryTimer); clearRecovery(id);
       if (this.doc.id !== id) return true;
       // Modifications faites pendant l'envoi : elles restent à enregistrer, sans être écrasées.
@@ -542,6 +1021,7 @@ const ed = {
       if (!isBaseId(this.doc.id) && !this.custom.some(item => item.id === this.doc.id)) await this.refreshSceneList();
       this.refreshChrome();
       setStatus(ui, t('Enregistré dans content/scenes/{id}.json', { id: this.doc.id }), 'success');
+      await this.keepVersion(id, json(saved), author, this.doc.id === id ? await this.thumbnail() : '');
       return true;
     } catch (error) {
       setStatus(ui, `${error.message}${error.details ? ` — ${error.details.join(' ; ')}` : ''}`, 'error');
@@ -602,34 +1082,64 @@ const ed = {
     }
     ui.sceneSelect.replaceChildren(...groups.values());
     if (this.doc) ui.sceneSelect.value = this.doc.id;
+    this.showSceneName();
+  },
+  showSceneName() {
+    if (!this.doc) return;
+    ui.sceneName.textContent = this.sceneEntries().find(item => item.id === this.doc.id)?.label ?? (this.doc.label.fr || this.doc.id);
   },
 
-  async newScene() {
-    const result = await openDialog(ui, {
-      title: t('Nouveau fond'), confirm: t('Créer le fond'),
-      fields: [
-        { name: 'label', label: t('Nom affiché'), value: t('Mon fond d’hiver') },
-        { name: 'id', label: t('Identifiant (fichier)'), value: '', placeholder: 'mon-fond-d-hiver', pattern: '[a-z0-9-]+' },
-        { name: 'base', label: t('Point de départ'), options: NEW_SCENE_BASES.map(base => [base, BASE_LABELS[base]]), value: 'empty' }
-      ]
-    });
-    if (!result) return;
-    const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
-    const id = result.id ? result.id.trim() : uniqueId(result.label, taken);
+  sceneEntries() {
+    return [...BASE_ENTRIES.map(item => ({ ...item, builtin: true })), ...this.custom.map(item => ({ id: item.id, label: item.label?.fr || item.id, group: 'Fonds personnalisés', builtin: false, base: item.base }))];
+  },
+  async readOrCreate(id) {
+    if (id === this.doc.id) return clone(this.doc);
+    return (await api.readScene(id)) ?? createSceneData({ id, ...(isBaseId(id) ? {} : { base: 'empty', label: id }) });
+  },
+  async duplicateScene(id) {
+    try { await this.duplicateVersion(clone(validateSceneData(await this.readOrCreate(id)))); }
+    catch (error) { setStatus(ui, error.message, 'error'); }
+  },
+  async renameScene(id) {
+    const entry = this.sceneEntries().find(item => item.id === id);
+    const answer = await openDialog(ui, { title: t('Renommer la scène'), fields: [{ name: 'label', label: t('Nom affiché'), value: entry?.label ?? id }], confirm: 'Renommer' });
+    const label = answer?.label.trim().slice(0, 80);
+    if (!label) return;
     try {
-      if (taken.includes(id)) throw new Error(t('L’identifiant « {id} » est déjà utilisé.', { id }));
-      const data = createSceneData({ id, base: result.base, label: result.label.trim() || id });
-      await api.createScene(data);
+      // La scène ouverte est renommée dans le document (annulable) ; l'autre directement sur le disque.
+      if (id === this.doc.id) { this.mutate(doc => { doc.label.fr = label; }, 'meta'); await this.save(); }
+      else {
+        const data = await this.readOrCreate(id);
+        await api.saveScene(validateSceneData({ ...data, label: { ...data.label, fr: label } }));
+      }
       await this.refreshSceneList();
-      this.saved = json(this.doc);
-      await this.loadScene(id);
-      setStatus(ui, t('Fond « {name} » créé et ajouté au catalogue de précalcul.', { name: data.label.fr }), 'success');
+    } catch (error) { setStatus(ui, error.message, 'error'); }
+  },
+  async removeScene(id) {
+    if (id === this.doc.id) return this.confirmDeleteScene();
+    const ok = await openDialog(ui, { title: t('Supprimer ce fond ?'), text: t('content/scenes/{id}.json et sa variante de précalcul seront supprimés.', { id }), confirm: t('Supprimer'), danger: true });
+    if (!ok) return;
+    try {
+      const data = await this.readOrCreate(id);
+      // La dernière version reste dans la corbeille.
+      await this.keepVersion(id, json(data), 'moi', '');
+      await api.deleteScene(id);
+      this.histories.delete(id);
+      await this.refreshSceneList();
+      setStatus(ui, t('Fond supprimé. Il reste dans la corbeille de « Mes scènes ».'), 'success');
     } catch (error) { setStatus(ui, error.message, 'error'); }
   },
 
+  async newScene() {
+    if (!(await this.confirmLeave())) return;
+    const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
+    const data = await openNewSceneDialog(ui, { custom: this.custom, taken });
+    if (data) await this.createAndLoad(data);
+  },
+
   // Scène reconstruite d'après une photo : scene.json devient un fond ordinaire, modifiable élément par élément.
-  async importReconstruction(files) {
-    if (!files.length) return;
+  async importReconstruction(files, name) {
+    if (!files.length || !(await this.confirmLeave())) return;
     try {
       const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id)];
       const data = await importScene(files, { taken, upload: file => api.uploadModel(file) });
@@ -646,10 +1156,14 @@ const ed = {
   async confirmDeleteScene() {
     const ok = await openDialog(ui, { title: t('Supprimer ce fond ?'), text: t('content/scenes/{id}.json et sa variante de précalcul seront supprimés.', { id: this.doc.id }), confirm: t('Supprimer'), danger: true });
     if (!ok) return;
-    await api.deleteScene(this.doc.id);
-    this.saved = json(this.doc);
+    const id = this.doc.id;
+    await this.keepVersion(id, json(this.doc), 'moi', await this.thumbnail());
+    try { await api.deleteScene(id); } catch (error) { setStatus(ui, error.message, 'error'); return; }
+    this.lab = null; this.showLab(); this.histories.delete(id);
+    this.doc = { ...this.doc }; this.saved = json(this.doc);
     await this.refreshSceneList();
     await this.loadScene('fireplace');
+    this.histories.delete(id);
   },
 
   async share() {
@@ -674,6 +1188,7 @@ const ed = {
   setTab(tab) {
     this.tab = tab;
     ui.root.classList.toggle('trees-mode', tab === 'trees');
+    ui.root.classList.toggle('trace-mode', tab === 'trace');
     ui.trees.hidden = tab !== 'trees';
     ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
     this.trace?.setActive(tab === 'trace');
@@ -745,7 +1260,7 @@ const ed = {
     // La sélection est mémorisée avant l'avant, puis reprise au relâchement (si l'élément existe encore).
     if (showing) this.keptSelection = this.selection ? { ...this.selection } : null;
     if (this.viewport && this.doc) {
-      const shown = sceneToShow(after, { saved: JSON.parse(this.saved), current: this.doc });
+      const shown = sceneToShow(after, { saved: JSON.parse(this.reference), current: this.doc });
       this.viewport.apply(this.settingsFor(shown), shown, { rebuild: needsRebuild(this.doc, shown) });
       if (!showing) this.restoreSelection(shown);
     }
@@ -769,12 +1284,12 @@ const ed = {
     let image = null;
     this.keptSelection = this.selection ? { ...this.selection } : null;
     try {
-      const saved = JSON.parse(this.saved);
+      const saved = JSON.parse(this.reference);
       this.viewport.apply(this.settingsFor(saved), saved, { rebuild: needsRebuild(this.doc, saved) });
       image = await this.viewport.engine.captureStill(.92);
     } catch { image = null; }
     // La vue courante revient dans tous les cas (la capture ne doit pas rester à l'écran).
-    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: needsRebuild(this.doc, JSON.parse(this.saved)) });
+    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: needsRebuild(this.doc, JSON.parse(this.reference)) });
     this.restoreSelection(this.doc);
     this.splitBusy = false;
     if (!image) { setStatus(ui, t('Aperçu de l’avant indisponible : la scène n’est pas encore prête.'), 'error'); return; }
@@ -817,6 +1332,13 @@ window.__editor = ed;
 ui.bind(ed);
 // Avant les raccourcis ci-dessous : la palette et les préférences doivent les précéder.
 ed.studio = mountStudio(ui, ed);
+ed.sceneBrowser = mountSceneBrowser(ed, ui);
+// L'atelier des modèles demande le niveau Avancé : le lien « Plus de modèles » y passe.
+ed.openWorkshop = () => ui.root.dataset.mode === 'simple' ? ui.moreModels.click() : ed.setTab('trees');
+mountTopbar(ed, ui);
+mountRail(ed, ui);
+ed.guide = mountOnboarding(ui);
+ui.helpPanel.steps = () => ed.guide.restart();
 
 // Niveau d'affichage : le CSS masque les contrôles de niveau supérieur (data-level) selon data-mode.
 const editorMode = readEditorMode(localStorage);
@@ -838,28 +1360,39 @@ ui.moreModels.addEventListener('click', () => {
 });
 applyEditorMode(editorMode);
 // Raccourcis de gestion des éléments (en plus de ceux de shell.js, écoutés avant eux) :
+Object.assign(ed, arrangeActions(ed, (text, level) => setStatus(ui, text, level)));
 ed.garland = createGarlandTool(ed, { say: (text, level) => setStatus(ui, text, level) });
 // G / R / S : déplacer, tourner, mettre à l'échelle (comme Blender ; W et E restent valables),
 // H : masquer ou afficher la sélection, Ctrl+A : sélectionner tous les éléments ajoutés.
-function setGizmoMode(mode) {
-  ed.viewport.setMode(mode);
-  ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-}
 window.addEventListener('keydown', event => {
-  if (ed.garland.active || ed.tab === 'trees' || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
+  if (ed.garland.active || ed.tab === 'trees' || document.querySelector('dialog[open]')) return;
   const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
   const handled = () => { event.preventDefault(); event.stopImmediatePropagation(); };
-  if (mod && key === 'a') { handled(); const items = ed.doc.elements.map(element => ({ kind: 'element', id: element.id })); ed.select(items.at(-1) ?? null, items.slice(0, -1)); return; }
+  if (mod ? isTextEntry(document.activeElement) : takesLetters(document.activeElement)) return;
+  if (mod && key === 'a') { handled(); ed.selectAll(); return; }
+  // Presse-papiers des éléments ; le texte sélectionné dans la page garde Ctrl+C.
+  if (mod && key === 'c' && !String(getSelection())) { handled(); ed.copy(); return; }
+  if (mod && key === 'x') { handled(); ed.cut(); return; }
+  if (mod && key === 'v') { handled(); ed.paste(); return; }
+  if (mod && key === 'g') { handled(); if (event.shiftKey) ed.ungroup(); else ed.group(); return; }
+  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    handled();
+    const rect = ui.canvas.getBoundingClientRect();
+    openObjectMenu(ed, ui, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return;
+  }
+  if (event.key === 'Escape' && ed.cancelReplace()) { handled(); return; }
   if (mod || event.altKey) return;
-  if (key === 'g') { handled(); setGizmoMode('translate'); }
-  else if (key === 'r') { handled(); setGizmoMode('rotate'); }
-  else if (key === 's') { handled(); setGizmoMode('scale'); }
+  if (key === 'g') { handled(); ed.setGizmo('translate'); }
+  else if (key === 'r') { handled(); ed.setGizmo('rotate'); }
+  else if (key === 's') { handled(); ed.setGizmo('scale'); }
   else if (key === 'h') { handled(); ed.toggleHidden(); }
+  else if (key === 'l') { handled(); ed.toggleLock(); }
 }, { capture: true });
 // Avant / après : B maintenu ou bouton maintenu affichent l'état enregistré ; relâcher revient à l'après.
 window.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'b' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
+  if (takesLetters(document.activeElement) || document.querySelector('dialog[open]')) return;
   event.preventDefault(); ed.setCompare(true);
 });
 window.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'b') ed.setCompare(false); });
@@ -891,7 +1424,15 @@ for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.ad
   ui.split.addEventListener('click', () => ed.setSplit(!isSplitOn(ed.split)));
 }
 ui.modes.forEach((button, i) => { button.title = `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'GRS'[i]})`; });
-ui.help.textContent = t('Clic : sélectionner · Maj+clic : sélection multiple · Alt+clic : pièce exacte · G/R/S : déplacer/tourner/échelle · H : masquer · Suppr : supprimer · Ctrl+D : dupliquer · F : cadrer · Échap : désélectionner');
+ui.helpClose.addEventListener('click', () => ed.studio.setPrefs({ ...ed.studio.prefs, showHelp: false }));
+// Clic droit dans la hiérarchie : le même menu que dans la vue.
+ui.hierarchy.addEventListener('contextmenu', event => {
+  const row = event.target.closest('.ed-row');
+  if (!row || (!row.dataset.element && !row.dataset.base)) return;
+  event.preventDefault();
+  contextSelect(ed, row.dataset.element ? { kind: 'element', id: row.dataset.element } : { kind: 'base', name: row.dataset.base });
+  openObjectMenu(ed, ui, event.clientX, event.clientY);
+});
 // Dans l'application : créations installées et atelier connus avant d'ouvrir une scène.
 if (isNative()) { await loadInstalledLibrary(); adaptEditor(ed, ui); }
 await ed.refreshSceneList();
@@ -902,7 +1443,8 @@ const params = new URLSearchParams(location.search), requested = params.get('sce
 window.addEventListener('beforeunload', event => {
   if (!ed.dirty) return;
   clearTimeout(recoveryTimer);
-  writeRecovery(ed.doc);
+  if (!ed.lab) writeRecovery(ed.doc);
+  else if (ed.lab.base !== ed.saved) writeRecovery(JSON.parse(ed.lab.base));
   event.preventDefault();
   event.returnValue = '';
 });
@@ -911,6 +1453,21 @@ await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fi
 if (['modeles', 'trees'].includes(requestedTab) && editorMode !== 'simple') ed.setTab('trees');
 // Assistant IA : monté une fois la scène chargée (tools/ai/, docs/assistant-ia.md).
 ed.catalog = mountModelCatalog(ed, ui);
-if (!isNative()) { mountAiPanel(ed, ui); mountAssetBrowser(ed, ui); ed.trace = mountTracePanel(ed, ui); }
+ed.furniture = mountFurnitureBuilder(ed, ui);
+let openOnline = null;
+if (!isNative()) {
+  if (featureReleased('assistant')) mountAiPanel(ed, ui);
+watchScene(ed, { read: id => api.readScene(id), say: (text, level) => setStatus(ui, text, level) });
+  mountSide(ui);
+  openOnline = mountAssetBrowser(ed, ui);
+  if (featureReleased('trace')) ed.trace = mountTracePanel(ed, ui);
+}
 else ui.tabs[2].hidden = true;
+// Une seule bibliothèque à l'usage : les mêmes onglets dans chacune de ses fenêtres.
+ed.libraries = { models: () => ed.catalog.open(), seats: () => ed.furniture.open(), online: openOnline,
+  files: () => { ed.shelfCategory = 'files'; ed.showLibrary('add'); ui.library.querySelector('.ed-import')?.scrollIntoView({ block: 'center' }); } };
 if (requestedTab === 'trace' && ed.trace) ed.setTab('trace');
+
+// « Annuler » est retrouvé après fermeture.
+keepOnExit(() => [...[...ed.histories].map(([id, kept]) => [`scene.${id}`, kept.history, kept.present]),
+  ...(ed.doc ? [[`scene.${ed.doc.id}`, ed.history, JSON.stringify(ed.doc)]] : [])]);

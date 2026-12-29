@@ -1,0 +1,58 @@
+/* Atelier Maison : trois colonnes plein écran. */
+.hb { width: calc(100vw - 24px); height: calc(100dvh - 24px); max-width: none; max-height: none; padding: 0; overflow: hidden;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-dialog); background: var(--bg-window); color: var(--text-primary); }
+.hb[open] { display: flex; flex-direction: column; }
+.hb::backdrop { background: rgba(0, 0, 0, .65); }
+.hb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); }
+.hb-name { width: 200px; }
+.hb-spacer { flex: 1; }
+.hb-message { color: var(--text-secondary); font-size: 12px; max-width: 32ch; }
+.hb-body { flex: 1; display: grid; grid-template-columns: 290px minmax(320px, 1fr) 270px; min-height: 0; }
+.hb-left, .hb-side { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.hb-left { border-right: 1px solid var(--border-subtle); overflow: hidden; }
+.hb-side { border-left: 1px solid var(--border-subtle); padding: 10px; gap: 10px; }
+.hb-side > *, .hb-panel > * { flex: none; }
+.hb-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 8px 0; }
+.hb-panel { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow: auto; min-height: 0; }
+.hb-center { display: grid; grid-template-rows: auto auto minmax(220px, 1.1fr) minmax(180px, 1fr); min-width: 0; min-height: 0; }
+.hb-bar { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 8px; }
+.hb-facade, .hb-view { width: 100%; height: 100%; min-height: 0; display: block; touch-action: none; }
+.hb-facade:focus-visible { outline: 2px solid #ffd36a; outline-offset: -2px; }
+.hb-view { border-top: 1px solid var(--border-subtle); }
+
+.hb-btn, .hb-chip, .hb-tab { font: inherit; font-size: 12px; color: inherit; cursor: pointer; padding: 5px 10px; min-height: 28px;
+  border: 1px solid var(--border-subtle); border-radius: 8px; background: transparent; }
+.hb-btn:hover, .hb-chip:hover, .hb-tab:hover, .hb-card:hover { background: rgba(128, 150, 190, .16); }
+.hb-btn:disabled { opacity: .4; cursor: default; }
+.hb-btn.primary { background: #c8303a; border-color: #c8303a; color: #fff; }
+.hb-btn.danger { color: #ff8a80; }
+.hb-chip[aria-pressed="true"], .hb-tab[aria-selected="true"], .hb-photo[aria-pressed="true"] { border-color: #ffd36a; background: rgba(255, 211, 106, .16); }
+.hb-chips, .hb-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.hb-dot { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .4); vertical-align: -1px; }
+
+.hb-section { display: grid; gap: 7px; }
+.hb-section h3 { margin: 4px 0 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.hb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.hb-row > span { flex: 0 0 100%; color: var(--text-secondary); }
+.hb-row input[type=range] { flex: 1; min-width: 0; }
+.hb-row select { flex: 1; }
+.hb-num { width: 64px; }
+.hb-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.hb-hint, .hb-status { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.hb-status[data-tone="error"] { color: #ff8a80; }
+.hb-status[data-tone="success"] { color: #8fe0a0; }
+.hb textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; resize: vertical; }
+
+.hb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hb-card { display: grid; gap: 4px; width: 100%; padding: 4px; font: inherit; font-size: 12px; color: inherit; text-align: center; cursor: pointer;
+  border: 1px solid var(--border-subtle); border-radius: 10px; background: transparent; }
+.hb-card canvas { width: 100%; height: auto; border-radius: 6px; }
+.hb-mine { position: relative; }
+.hb-del { position: absolute; top: 6px; right: 6px; background: var(--bg-window); }
+.hb-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.hb-photo { padding: 2px; border: 1px solid var(--border-subtle); border-radius: 6px; background: transparent; cursor: pointer; }
+.hb-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block; }
+
+@media (max-width: 1100px) { .hb-body { grid-template-columns: 230px minmax(280px, 1fr) 220px; } .hb-cards { grid-template-columns: 1fr; } }
+
+.hb-map{display:block;width:100%;border-radius:8px;touch-action:none;cursor:grab;margin:6px 0}

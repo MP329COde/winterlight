@@ -1,0 +1,9 @@
+.wp { display: grid; gap: 10px; margin-bottom: 10px; }
+.wp-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.wp-card { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px; border: 2px solid transparent; border-radius: 8px; color: #fff; text-shadow: 0 1px 3px #000a; cursor: pointer; text-align: left; font: inherit; }
+.wp-card[aria-pressed="true"] { border-color: var(--accent, #e7c27a); }
+.wp-range { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.wp-range input { grid-column: 1 / -1; width: 100%; }
+.wp-wind { display: flex; gap: 4px; }
+.wp-wind button { flex: 1; }
+.wp-wind button[aria-pressed="true"] { outline: 2px solid var(--accent, #e7c27a); }

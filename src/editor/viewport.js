@@ -6,6 +6,9 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { Engine } from '../engine.js';
 import { isEffectObject } from '../scene-data.js';
 import { HELPER_LAYER, baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
+import { isBackdrop } from './backdrop.js';
+import { freeSpot } from './free-spot.js';
+import { installHandles } from './handles.js';
 import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } from './camera-gizmo.js';
 
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
@@ -21,9 +24,9 @@ class EditorEngine extends Engine {
 }
 
 export class Viewport {
-  constructor(canvas, { settings, data, onSelect, onTransformStart, onTransform, onTransformEnd, onCameraChange, onError }) {
+  constructor(canvas, { settings, data, onSelect, onContext, onTransformStart, onTransform, onTransformEnd, onCameraChange, onError }) {
     this.canvas = canvas;
-    this.callbacks = { onSelect, onTransformStart, onTransform, onTransformEnd, onCameraChange };
+    this.callbacks = { onSelect, onContext, onTransformStart, onTransform, onTransformEnd, onCameraChange };
     this.cameraView = null;
     shared.data = data;
     this.engine = new EditorEngine(canvas, settings, onError);
@@ -34,6 +37,8 @@ export class Viewport {
     this.orbit.dampingFactor = .12;
     this.orbit.maxPolarAngle = Math.PI / 2 - .03;
     this.orbit.minDistance = .15;
+    // Au-delà, le décor sort de la portée de la caméra et le vide apparaît autour.
+    this.orbit.maxDistance = 90;
     this.orbit.screenSpacePanning = false;
     this.orbit.target.copy(this.engine.cameraTarget);
     this.orbit.update();
@@ -107,19 +112,39 @@ export class Viewport {
     this.engine.afterRender = (renderer, camera) => {
       if (shared.freeCamera) this.orbit.update();
       this.updateBoxes();
+      this.handles?.update();
       if (!this.showHelpers) return;
       const autoClear = renderer.autoClear, toneMapping = renderer.toneMapping;
       renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
       renderer.clearDepth();
+      if (this.grid.visible) this.writeDepth(renderer, camera);
       // Vue depuis la caméra de la scène : son boîtier entoure l'œil et boucherait toute l'image.
       this.cameraGizmo.visible = this.cameraGizmo.position.distanceTo(camera.position) > .6;
       renderer.render(this.helpers, camera);
       renderer.autoClear = autoClear; renderer.toneMapping = toneMapping;
     };
+    this.onResized = () => this.engine.resize();
+    addEventListener('ed-resized', this.onResized);
     this.installPicking();
+    this.handles = installHandles(this);
   }
 
   get overlay() { return this.engine.overlay; }
+
+  // Profondeur de la scène seule, sans couleur : la grille passe ensuite derrière les murs et les meubles.
+  writeDepth(renderer, camera) {
+    const scene = this.engine.scene, hidden = [];
+    this.depthOnly ??= new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    scene.traverseVisible(node => {
+      if (node.isPoints || node.isSprite || node.isLine || (node.isMesh && node.material?.transparent)) hidden.push(node);
+    });
+    for (const node of hidden) node.visible = false;
+    const { background, overrideMaterial } = scene, { autoUpdate } = renderer.shadowMap;
+    scene.background = null; scene.overrideMaterial = this.depthOnly; renderer.shadowMap.autoUpdate = false;
+    renderer.render(scene, camera);
+    scene.background = background; scene.overrideMaterial = overrideMaterial; renderer.shadowMap.autoUpdate = autoUpdate;
+    for (const node of hidden) node.visible = true;
+  }
 
   // La boîte précise parcourt tous les sommets : recalculée quand l'objet bouge, sinon deux fois par
   // seconde au plus (modèle glTF arrivé après la sélection), pas à chaque image.
@@ -137,13 +162,20 @@ export class Viewport {
   }
 
   // Applique de nouveaux réglages ; rebuild force la reconstruction complète (changement de base).
-  apply(settings, data, { rebuild = false } = {}) {
+  // reframe : on ouvre une autre scène, la vue libre reprend son cadrage.
+  apply(settings, data, { rebuild = false, reframe = false } = {}) {
     const previous = this.selection, extras = this.group.filter(item => item !== previous);
     this.select(null);
     shared.data = data;
     if (rebuild) this.engine.builtKey = null;
     else this.engine.createOverlay(this.engine.settings ?? settings, data);
+    if (reframe) { this.restoreView(); shared.freeCamera = false; }
     this.engine.apply(settings);
+    if (reframe) {
+      shared.freeCamera = true;
+      this.orbit.target.copy(this.engine.cameraTarget);
+      this.orbit.update();
+    }
     setCameraGizmo(this.cameraGizmo, data?.camera ?? DEFAULT_CAMERA);
     if (previous?.kind === 'camera') this.selectCamera();
     else if (previous) this.reselect(previous, extras);
@@ -226,6 +258,7 @@ export class Viewport {
   // extras : autres objets de la multi-sélection. object est l'objet 3D.
   select(selection, extras = []) {
     this.gizmo.detach();
+    this.handles?.attach(null);
     this.box.visible = false;
     this.boxes.forEach(box => { this.helpers.remove(box); box.dispose(); });
     this.boxes = [];
@@ -244,6 +277,9 @@ export class Viewport {
       box.visible = this.showBoxes;
       this.boxes.push(box); this.helpers.add(box);
     }
+    if (selection.kind === 'base' && this.group.length === 1 && this.isFixed(selection.name, selection.object)) { this.boxes.forEach(box => { box.visible = false; }); return; }
+    // Un élément verrouillé se choisit mais n'a pas de poignée.
+    if (this.group.some(item => item.kind === 'element' && this.isLocked?.(item.id))) return;
     if (this.group.length > 1) {
       const center = new THREE.Vector3();
       this.group.forEach(item => center.add(item.object.getWorldPosition(new THREE.Vector3())));
@@ -251,7 +287,10 @@ export class Viewport {
       this.pivot.quaternion.identity(); this.pivot.scale.set(1, 1, 1);
       this.pivot.updateMatrixWorld(true);
       this.gizmo.attach(this.pivot);
-    } else this.gizmo.attach(selection.object);
+    } else {
+      this.gizmo.attach(selection.object);
+      if (selection.kind === 'element' || selection.kind === 'base') this.handles?.attach(selection.object);
+    }
     this.updateSnap();
   }
   reselect(selection, extras = []) {
@@ -321,6 +360,57 @@ export class Viewport {
     return unit;
   }
 
+  // Caméra posée dans la pièce du bas, dos au mur avant ; leaveHouse rend la vue d'où l'on venait.
+  enterHouse(id, plan, floor = 0) {
+    const holder = this.houseHolder(id);
+    const block = plan?.blocks[0];
+    if (!holder || !block) return;
+    this.restoreView();
+    this.outside ??= { position: this.camera.position.clone(), target: this.orbit.target.clone(), fov: this.camera.fov };
+    this.inside = id; this.insideFloor = floor;
+    const level = block.height / block.floors, at = (x, y, z) => holder.localToWorld(new THREE.Vector3(block.x + x, floor * level + y, block.z + z));
+    holder.updateWorldMatrix(true, false);
+    // Caméra du côté gauche, hors des cloisons qui partagent la largeur au milieu.
+    const x = plan.interior.partitions ? -block.width / (2 * (plan.interior.partitions + 1)) * plan.interior.partitions : 0;
+    // Yeux d'une personne debout.
+    this.camera.position.copy(at(x, Math.min(level * .8, 1.65), block.depth / 2 - .35));
+    // Cible tout près de l'œil : glisser fait regarder autour de soi, la molette fait avancer.
+    const ahead = at(x, Math.min(level * .4, .9), -block.depth * .2).sub(this.camera.position).normalize();
+    this.orbit.target.copy(this.camera.position).addScaledVector(ahead, .05);
+    Object.assign(this.orbit, { minDistance: .02, maxDistance: .06, maxPolarAngle: Math.PI * .85, enableZoom: false, enablePan: false, rotateSpeed: -.35 });
+    this.camera.near = .03; this.camera.fov = 68; this.camera.updateProjectionMatrix();
+    this.orbit.update();
+    // Molette : avancer ou reculer, sans traverser les murs.
+    this.walk ??= event => {
+      if (!this.inside) return;
+      event.preventDefault();
+      const house = this.houseHolder(this.inside);
+      if (!house) return;
+      const forward = this.orbit.target.clone().sub(this.camera.position).setY(0).normalize();
+      const next = house.worldToLocal(this.camera.position.clone().addScaledVector(forward, -Math.sign(event.deltaY) * .25));
+      const { bounds } = this;
+      next.x = Math.max(bounds.x0, Math.min(bounds.x1, next.x)); next.z = Math.max(bounds.z0, Math.min(bounds.z1, next.z));
+      const move = house.localToWorld(next).sub(this.camera.position);
+      this.camera.position.add(move); this.orbit.target.add(move); this.orbit.update();
+    };
+    // Un mur retiré laisse sortir la caméra par ce côté.
+    const gone = side => plan.interior.removed?.includes(side), far = 30;
+    this.bounds = { x0: block.x - block.width / 2 + (gone('left') ? -far : .3), x1: block.x + block.width / 2 - (gone('right') ? -far : .3),
+      z0: block.z - block.depth / 2 + (gone('back') ? -far : .3), z1: block.z + block.depth / 2 - (gone('front') ? -far : .3) };
+    this.canvas.addEventListener('wheel', this.walk, { passive: false });
+  }
+  houseHolder(id) { return this.overlay?.root.children.find(item => item.userData.elementId === id); }
+  leaveHouse() {
+    const view = this.outside;
+    this.outside = null; this.inside = null;
+    if (this.walk) this.canvas.removeEventListener('wheel', this.walk);
+    if (!view) return;
+    Object.assign(this.orbit, { minDistance: .15, maxDistance: 90, maxPolarAngle: Math.PI / 2 - .03, enableZoom: true, enablePan: true, rotateSpeed: 1 });
+    this.camera.position.copy(view.position); this.orbit.target.copy(view.target);
+    this.camera.near = .1; this.camera.fov = view.fov; this.camera.updateProjectionMatrix();
+    this.orbit.update();
+  }
+
   focus() {
     const object = this.selection?.object;
     if (!object) return;
@@ -336,44 +426,138 @@ export class Viewport {
 
   // Point du sol visé par le centre de la vue : position d'un nouvel élément. Premier objet
   // touché s'il regarde vers le haut (sol, table) ; sur un mur, juste devant lui, posé sur le sol.
-  dropPoint() {
+  dropPoint({ avoid = false, wall = false } = {}) {
+    const spot = avoid && !wall ? this.openSpot() : null;
+    if (spot) return spot.toArray().map(v => Math.round(v * 100) / 100);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
     const round = point => point.toArray().map(v => Math.round(v * 100) / 100);
     const scene = this.engine.scene, overlay = this.overlay?.root;
     const visible = object => { for (let o = object; o; o = o.parent) if (!o.visible || o === overlay) return false; return true; };
-    const hit = ray.intersectObjects(scene.children, true).find(item => item.object.isMesh && !item.object.isInstancedMesh && visible(item.object) &&
+    // Pour un élément mural, les briques et pierres répétées comptent aussi : sinon le rayon traverse la cheminée.
+    const hit = ray.intersectObjects(scene.children, true).find(item => item.object.isMesh && (wall || !item.object.isInstancedMesh) && visible(item.object) &&
       !(item.object.material?.transparent && item.object.material.opacity < .9) && item.distance < 60);
     let point = hit ? hit.point.clone() : null;
     if (hit) {
       const normal = hit.face?.normal?.clone().transformDirection(hit.object.matrixWorld);
       if (!normal || normal.y < .6) point.addScaledVector(ray.ray.direction, -.5);
-      else return round(point);
+      else if (!avoid) return round(point);
+      else return round(this.clearOfElements(point));
     }
     if (!point) point = this.orbit.target.clone();
     const y = surfaceHeight(scene, point.x, point.z, point.y + .5, overlay);
     // Pièce pas encore chargée : le rayon descend jusqu'au paysage lointain ; on reste au sol.
     point.y = y === null || y === undefined || y < -3 ? 0 : y;
-    return round(point);
+    return round(avoid ? this.clearOfElements(point) : point);
+  }
+
+  // Premier sol (ou dessus de meuble) dégagé, du centre de la vue vers le bas : un point coincé
+  // contre un mur ou dans le foyer d'une cheminée est écarté au profit d'un point plus proche.
+  openSpot() {
+    const ray = new THREE.Raycaster(), overlay = this.overlay?.root;
+    const solid = item => {
+      const object = item.object, material = [object.material].flat()[0];
+      if (!object.isMesh || !material || material.blending === THREE.AdditiveBlending || (material.transparent && material.opacity < .9)) return false;
+      for (let o = object; o; o = o.parent) if (!o.visible || o === overlay) return false;
+      return true;
+    };
+    const first = () => ray.intersectObjects(this.engine.scene.children, true).find(solid);
+    const ahead = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    for (const y of [0, -.3, -.45, -.6, -.75]) {
+      ray.setFromCamera(new THREE.Vector2(0, y), this.camera);
+      ray.far = 60;
+      const hit = first();
+      const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+      if (!hit || normal.y < .6) continue;
+      // Il faut de la place derrière : environ la moitié d'un grand meuble.
+      ray.set(hit.point.clone().add(new THREE.Vector3(0, .35, 0)), ahead);
+      ray.far = 1.1;
+      if (first()) continue;
+      return this.clearOfElements(hit.point.clone());
+    }
+    return null;
+  }
+
+  // Décale le point visé s'il tombe dans un élément déjà posé (les très grands, guirlandes au loin
+  // ou traces, ne comptent pas).
+  clearOfElements(point) {
+    const boxes = [];
+    for (const holder of this.overlay?.root?.children ?? []) {
+      // Une maison n'est pas un obstacle : on doit pouvoir poser dedans.
+      if (!holder.visible || holder.userData.elementType === 'house' || holder.userData.elementType === 'customhouse') continue;
+      const box = new THREE.Box3().setFromObject(holder, false);
+      if (box.isEmpty() || box.max.x - box.min.x > 3 || box.max.z - box.min.z > 3 || box.max.y - box.min.y < .05) continue;
+      boxes.push({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z });
+    }
+    const [rightX, , rightZ] = this.camera.matrixWorld.elements;
+    const [x, z] = freeSpot([point.x, point.z], boxes, [rightX, rightZ]);
+    if (x === point.x && z === point.z) return point;
+    const y = surfaceHeight(this.engine.scene, x, z, point.y + .5, this.overlay?.root);
+    return new THREE.Vector3(x, y === null || y === undefined || y < -3 ? point.y : y, z);
   }
 
   installPicking() {
-    const pointer = new THREE.Vector2(), ray = new THREE.Raycaster();
     let down = null;
-    this.canvas.addEventListener('pointerdown', event => { down = [event.clientX, event.clientY]; });
+    this.canvas.addEventListener('pointerdown', event => { down = [event.clientX, event.clientY, event.button]; });
+    this.canvas.addEventListener('contextmenu', event => event.preventDefault());
     this.canvas.addEventListener('pointerup', event => {
-      if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4 || this.gizmo.dragging) { down = null; return; }
+      const moved = !down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4, button = down?.[2];
       down = null;
+      if (moved || this.gizmo.dragging) return;
+      // Clic droit sans glisser : menu d'actions (le glisser déplace toujours la vue).
+      if (button === 2) { if (!this.clickTool) this.callbacks.onContext?.(this.hitAt(event), event); return; }
+      if (button !== 0) return;
       // Outil actif (guirlande point par point) : le clic lui revient, sans changer la sélection.
       if (this.clickTool) { this.clickTool(event); return; }
-      const rect = this.canvas.getBoundingClientRect();
-      pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
-      ray.setFromCamera(pointer, this.camera);
-      ray.layers.mask = this.camera.layers.mask;
-      ray.params.Line.threshold = .04;
-      if (this.cameraGizmo.visible && ray.intersectObject(this.cameraGizmo, true).length) { this.selectCamera(); return; }
-      this.callbacks.onSelect?.(this.pick(ray, { precise: event.altKey }), { additive: event.shiftKey || event.ctrlKey || event.metaKey });
+      const hit = this.hitAt(event);
+      if (hit?.kind === 'camera') { this.selectCamera(); return; }
+      this.callbacks.onSelect?.(hit, { additive: event.shiftKey || event.ctrlKey || event.metaKey });
     });
+  }
+
+  // Ce qui se trouve sous le pointeur : la caméra du précalcul, un objet, ou rien.
+  hitAt(event) {
+    const pointer = new THREE.Vector2(), ray = new THREE.Raycaster(), rect = this.canvas.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    ray.setFromCamera(pointer, this.camera);
+    ray.layers.mask = this.camera.layers.mask;
+    ray.params.Line.threshold = .04;
+    if (this.cameraGizmo.visible && ray.intersectObject(this.cameraGizmo, true).length) return { kind: 'camera' };
+    return this.pick(ray, { precise: event.altKey });
+  }
+
+  // Point de la scène sous le pointeur (dépôt d'une carte glissée) ; sans surface touchée, à la hauteur du point visé.
+  pointAt(event) {
+    const rect = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), this.camera);
+    ray.far = 80;
+    const hit = ray.intersectObjects(this.engine.scene.children, true).find(item => {
+      const material = [item.object.material].flat()[0];
+      if (!item.object.isMesh || !material || (material.transparent && material.opacity < .9)) return false;
+      for (let o = item.object; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    });
+    const point = hit?.point.clone() ?? ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.orbit.target.y), new THREE.Vector3()) ?? this.orbit.target.clone();
+    // Sur un mur : légèrement devant lui.
+    const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+    if (normal && Math.abs(normal.y) < .6) point.addScaledVector(normal, .05);
+    return point.toArray().map(v => Math.round(v * 100) / 100);
+  }
+
+  // Objet posé : il descend à sa place et grandit un instant, pour qu'on voie où il est arrivé.
+  arrive(holder) {
+    if (!holder || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const scale = holder.scale.clone(), y = holder.position.y, start = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - start) / 420), e = 1 - (1 - k) ** 3;
+      // Un réglage fait pendant la chute a reconstruit l'élément : rien à remettre.
+      if (!holder.parent) return;
+      holder.scale.copy(scale).multiplyScalar(.6 + .4 * e);
+      holder.position.y = y + (1 - e) * .5;
+      if (!this.engine.running) this.engine.renderStill?.();
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   // Neige (congères, traces) : fine et au ras du sol, elle se manque au rayon. Emprise de
@@ -391,11 +575,16 @@ export class Viewport {
     return best;
   }
 
+  // Sol, mur, plafond : son apparence se règle, mais il n'a ni poignée ni barre de placement.
+  isFixed(target, object) { return isBackdrop(target, new THREE.Box3().setFromObject(object, false).getSize(new THREE.Vector3()).toArray()); }
+
   // precise : l'objet exact sous le curseur (Alt+clic) plutôt que son unité.
   pick(ray, { precise = false } = {}) {
     const visible = object => { for (let o = object; o; o = o.parent) if (!o.visible) return false; return true; };
     const hits = ray.intersectObjects(this.engine.scene.children, true)
-      .filter(hit => !hit.object.isPoints && !hit.object.isSprite && !hit.object.isLine && visible(hit.object) && hit.object.material?.visible !== false);
+      .filter(hit => !hit.object.isPoints && !hit.object.isSprite && !hit.object.isLine && visible(hit.object) && hit.object.material?.visible !== false
+        // Les vitres claires se traversent : on clique ce qui est dans la maison. Alt+clic les atteint.
+        && (precise || !hit.object.userData.glass));
     const effect = object => { for (let o = object; o; o = o.parent) if (isEffectObject(o.name)) return true; return false; };
     const snow = precise ? null : this.snowCandidate(ray);
     for (const hit of hits) {
@@ -415,12 +604,15 @@ export class Viewport {
       // Objet de base : unité compacte autour du maillage touché, adressée par sa cible.
       const unit = precise ? hit.object : this.selectionUnit(hit.object);
       const target = this.targetOf(unit);
+      // Sol, murs, plafond : la neige posée dessus passe avant eux.
+      if (target && !precise && snow && this.isFixed(target, unit)) return { kind: 'element', id: snow.id };
       if (target) return { kind: 'base', name: target };
     }
     return snow ? { kind: 'element', id: snow.id } : null;
   }
 
   dispose() {
+    removeEventListener('ed-resized', this.onResized);
     this.gizmo.dispose(); this.orbit.dispose();
     this.engine.dispose();
   }

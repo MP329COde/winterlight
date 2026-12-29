@@ -1,0 +1,48 @@
+.ed-top { flex-wrap: nowrap; overflow: hidden; }
+.ed-top > * { flex-shrink: 0; }
+/* Tout le reste passe par « ⋯ », la bande de gauche ou les onglets de droite. */
+.ed .ed-top :is(#ed-create, .ed-tools > :not(.ed-try), #ed-lab, #ed-history, #ed-bake, #ed-export, .ed-more-models, .ai-toggle, #ed-report-defect, #ed-help-button) { display: none; }
+.ed:not(.trees-mode, .trace-mode) .ed-top .ed-tabs { display: none; }
+.ed-view > .ed-transform { position: absolute; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px;
+  border: 1px solid var(--border-strong); border-radius: 12px; background: color-mix(in srgb, var(--bg-window) 92%, transparent); box-shadow: var(--shadow-md); white-space: nowrap; }
+/* La manipulation se fait sur l'objet lui-même (handles.js) ; G, R et S restent au clavier. */
+.ed .ed-view > .ed-transform { display: none; }
+.ed.previewing .ed-view > .ed-transform, .ed.trees-mode .ed-view > .ed-transform, .ed.trace-mode .ed-view > .ed-transform { display: none; }
+.ed-top .ed-spacer { flex: 1 1 0; }
+.ed-top #ed-help-button { margin-left: 0; }
+#ed-scenes { display: inline-flex; align-items: center; gap: 8px; max-width: clamp(120px, 18vw, 300px); }
+#ed-scenes .ed-scene-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-drawer { display: none; }
+
+@media (max-width: 1100px) {
+  .ed-drawer { display: inline-grid; place-items: center; }
+  .ed.ed.ed, .ed.ed.ed[data-layout] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "view" "foot"; }
+  .ed.ed .ed-left, .ed.ed .ed-right { position: fixed; z-index: 12; top: 57px; bottom: 30px; width: min(340px, 86vw); display: none; visibility: visible; box-shadow: var(--shadow-lg); }
+  .ed.ed .ed-left { left: 0; border-right: 1px solid var(--border-strong); }
+  .ed.ed .ed-right { right: 0; border-left: 1px solid var(--border-strong); }
+  .ed.ed.drawer-left .ed-left, .ed.ed.drawer-right .ed-right { display: flex; }
+  .ed .ed-left > .ed-split, .ed .ed-right > .ed-split, #ed-toggle-left, #ed-toggle-right { display: none; }
+  .ed.ed .ed-view { grid-area: view; }
+  .ed.ed .ed-trees { grid-column: 1; }
+  .ed.ed .ai-panel { position: fixed; z-index: 13; top: 57px; right: 0; bottom: 30px; width: min(380px, 100vw); height: auto; }
+  .ed.ed .ed-help { max-width: calc(100% - 24px); }
+}
+@media (max-width: 700px) {
+  .ed-top { gap: 4px; padding-inline: 8px; }
+  .ed-top .ed-brand { display: none; }
+  .ed-top .ed-group { padding-left: 4px; gap: 3px; }
+  .ed-top #ed-save .wl-label { display: none; }
+  #ed-scenes { max-width: 130px; }
+}
+
+/* Hors de l'onglet Scène, les outils de la scène n'ont pas de sens. */
+.ed.trees-mode .ed-top .ed-tools, .ed.trace-mode .ed-top .ed-tools { display: none; }
+
+/* Un même gabarit pour toutes les fenêtres : bord, coins, titre et voile. */
+.ed dialog:not(.ed-prefs):not(.ed-palette) { border: 1px solid var(--border-subtle); border-radius: var(--radius-dialog); background: var(--bg-window); color: var(--text-primary); box-shadow: var(--shadow-lg); }
+.ed dialog:not(.ed-prefs):not(.ed-palette)::backdrop { background: rgb(0 0 0 / .55); }
+.ed dialog :is(h2) { font-family: var(--font-display); font-weight: 500; }
+.ed dialog > header h2, .ed dialog > form > header h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+/* Les onglets gardent la même place d'un atelier à l'autre. */
+.ed.ed.trace-mode .ed-top .ed-brand { display: flex; }
+.ed.ed.trace-mode .ed-top .ed-brand-text { display: grid; }

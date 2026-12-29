@@ -124,6 +124,13 @@ function frostPixel(u, v, amount) {
   return [236, 244, 255, Math.round(alpha)];
 }
 
+// Vraie vitre : on voit la pièce construite derrière, à travers une teinte plus ou moins marquée.
+// userData.glass : le clic de l'éditeur et le point de pose la traversent.
+export function clearGlass(color, tint, lit = true) {
+  return new THREE.MeshStandardMaterial({ color: srgb(lit ? color : '#16202e'), roughness: .04, metalness: .1, envMapIntensity: .7,
+    transparent: true, opacity: lit ? .03 + tint : Math.max(.6, tint), depthWrite: false, side: THREE.DoubleSide });
+}
+
 // ShapeGeometry donne des uv en mètres : ramenés à [0, 1] sur l'ouverture.
 function pane(outline, width, height) {
   const geometry = new THREE.ShapeGeometry(outline, 40), position = geometry.attributes.position, uv = geometry.attributes.uv;
@@ -271,13 +278,17 @@ export function buildWindow(spec, { textures } = {}) {
 
   // Définition suivant la taille réelle (≈ 240 px/m, plafonnée) : une fenêtre agrandie reste nette.
   const texels = size => Math.round(Math.min(768, Math.max(192, size * 240)));
-  const view = paintView(p.view, texels(p.width), texels(p.height), aspect, p.variant);
+  const clear = p.view === 'clear';
   const glow = p.view === 'warm' ? p.glow : .6;
-  const glass = mesh(group, pane(inner, p.width, p.height), new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: .08, metalness: .4,
-    emissive: 0xffffff, emissiveMap: view, emissiveIntensity: glow }), 0, 0, -.02);
+  const glass = mesh(group, pane(inner, p.width, p.height), clear ? clearGlass(p.glass ?? '#cfe2f2', p.tint ?? .1, p.glassLit !== false)
+    : new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: .08, metalness: .4, emissive: 0xffffff,
+      emissiveMap: paintView(p.view, texels(p.width), texels(p.height), aspect, p.variant), emissiveIntensity: glow }), 0, 0, -.02);
   glass.castShadow = false;
+  if (clear) {
+    glass.userData.glass = true;
+  }
   // Vue sur la nuit : la neige tombe de l'autre côté de la vitre.
-  if (p.view !== 'warm' && p.view !== 'dark') {
+  if (p.view !== 'warm' && p.view !== 'dark' && !clear) {
     group.add(createParticles('flake', scatterPoints(Math.round(60 * p.width * p.height) + 12,
       rand => [(rand(1) - .5) * p.width * .72, p.height * (.82 + .12 * rand(2)), -.012], 6),
       { color: 0xdfeaff, size: .016, life: 6, travel: p.height * .8, opacity: .8 }));
@@ -287,6 +298,7 @@ export function buildWindow(spec, { textures } = {}) {
     const layer = mesh(group, pane(inner, p.width, p.height),
       new THREE.MeshStandardMaterial({ map: frost, transparent: true, depthWrite: false, roughness: .9 }), 0, 0, .005);
     layer.castShadow = false;
+    if (clear) layer.userData.glass = true;
   }
   mesh(group, frameGeometry(p.style, p.width, p.height, p.frameWidth, .11), wood);
   // Petits bois découpés au contour : les barres ne dépassent pas des cintres.
@@ -324,7 +336,12 @@ export function buildWindow(spec, { textures } = {}) {
     }
   }
   if (p.shutters) addShutters(group, p);
-  if (p.curtains !== 'none') addCurtains(group, p, textures);
+  if (p.curtains !== 'none') {
+    const hung = new THREE.Group();
+    // Vraie vitre : les rideaux pendent dans la pièce, derrière le mur.
+    if (clear) hung.position.z = -.36;
+    group.add(hung); addCurtains(hung, p, textures);
+  }
   if (p.decor !== 'none') addDecor(group, p);
   const lamps = twinkle(group), particles = fxUpdater(group);
   const flames = group.children.filter(child => child.userData.flame);
@@ -364,6 +381,12 @@ export function buildGlazing(spec) {
     const glass = p.view === 'photo' ? mesh(group, geometry.translate(-minX - width / 2, -minY - height / 2, 0), fenestraMaterial(frameOf, p), minX + width / 2, minY + height / 2, 0)
       : mesh(group, geometry, roomMaterial(frameOf, p), 0, 0, 0);
     glass.castShadow = false;
+    const at = (a, b, t) => a.clone().lerp(b, t);
+    for (let i = 1; i < p.cols; i++) bar(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.rows; i++) bar(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
+  } else if (p.view === 'clear') {
+    const glass = mesh(group, geometry, clearGlass(p.glass ?? '#cfe2f2', p.tint ?? .1, p.glassLit !== false), 0, 0, 0);
+    glass.castShadow = false; glass.userData.glass = true;
     const at = (a, b, t) => a.clone().lerp(b, t);
     for (let i = 1; i < p.cols; i++) bar(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
     for (let i = 1; i < p.rows; i++) bar(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);

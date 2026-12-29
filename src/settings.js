@@ -18,20 +18,20 @@ export const interiorModels = TREE_MODELS.filter(model => model.interior);
 // GPU des cibles de post-traitement, quelle que soit la définition de l'écran.
 export const profiles = {
   minimal: { fps: 10, scale: 0.35, maxPixels: .5, particles: 0, shadows: false, fireQuality: 'low', treeQuality: 'low',
-    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
+    dof: false, bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
   economy: { fps: 15, scale: 0.5, maxPixels: .9, particles: 40, shadows: false, fireQuality: 'low', treeQuality: 'low',
-    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
+    dof: false, bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low' },
   // Télé (navigateur d'un téléviseur, dont le processeur et le GPU sont ceux d'un petit boîtier) : 30 i/s
   // réguliers, définition modeste (la télé agrandit l'image), adaptation automatique active qui baisse
   // la définition puis la cadence (30 → 20 → 15 i/s) plutôt que de saccader.
   tv: { fps: 30, scale: .7, maxPixels: 1.1, particles: 80, shadows: false, fireQuality: 'low', treeQuality: 'low',
-    bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low', automatic: true },
+    dof: false, bloom: false, ao: false, antialias: 'off', shadowQuality: 'low', textureQuality: 'low', automatic: true },
   // Équilibré et Élevé rendent à la définition native d'un écran Retina courant (≈ 5 Mpx) :
   // une image agrandie paraît floue ou pixelisée. SMAA, plus net que FXAA, pour les bords.
   // 60 i/s : à 30 i/s, la neige qui tombe paraît saccadée ; l'adaptation automatique allège
   // la définition et les particules si la machine ne suit pas.
   balanced: { fps: 60, scale: 1, maxPixels: 5.3, particles: 120, shadows: true, fireQuality: 'medium', treeQuality: 'medium',
-    bloom: true, ao: false, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'medium' },
+    dof: false, bloom: true, ao: false, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'medium' },
   high: { fps: 60, scale: 1, maxPixels: 6.5, particles: 240, shadows: true, fireQuality: 'high', treeQuality: 'high',
     bloom: true, ao: true, antialias: 'smaa', shadowQuality: 'medium', textureQuality: 'high' },
   ultra: { fps: 120, scale: 1.25, maxPixels: 8.3, particles: 400, shadows: true, fireQuality: 'high', treeQuality: 'high',
@@ -47,7 +47,7 @@ export function refreshModelChoices() {
 
 // Ambiances d'étalonnage prêtes à l'emploi ; toute retouche manuelle bascule en « custom ».
 export const looks = {
-  natural: { toneMapping: 'agx', exposure: 1.12, saturation: .96, contrast: 1.03, colorTemperature: 0, vignette: .18, grain: .025, chromaticAberration: 0, bloomStrength: .32 },
+  natural: { toneMapping: 'agx', exposure: 1.34, saturation: 1, contrast: 1.07, colorTemperature: 0, vignette: .24, grain: .07, chromaticAberration: .06, bloomStrength: .42 },
   cinematic: { toneMapping: 'aces', exposure: 1.05, saturation: .92, contrast: 1.12, colorTemperature: .08, vignette: .45, grain: .18, chromaticAberration: .25, bloomStrength: .7 },
   cozy: { toneMapping: 'agx', exposure: 1.15, saturation: 1.08, contrast: 1.04, colorTemperature: .35, vignette: .35, grain: .1, chromaticAberration: 0, bloomStrength: .8 },
   frost: { toneMapping: 'neutral', exposure: .95, saturation: .85, contrast: 1.06, colorTemperature: -.35, vignette: .3, grain: .06, chromaticAberration: 0, bloomStrength: .5 },
@@ -175,7 +175,7 @@ export const defaults = {
   treeModel: 'nordmann', landscapeTrees: true,
   renderMode: 'photographic', bakeQuality: 'standard',
   look: 'natural', ...looks.natural,
-  dof: false, dofAperture: .35, giftTagStyle: 'classic', envIntensity: 1,
+  dof: true, dofAperture: .08, giftTagStyle: 'classic', envIntensity: 1,
   lightColor: 'warm', lightCustomColors: '#ff3b30,#ffffff,#34c759', lightAnimation: 'twinkle', ornamentPalette: 'classic', skyMood: 'night', cocoaSteam: 'realistic', candleBurn: false, framePhotoZoom: 1, framePhotoX: 0, framePhotoY: 0, uiMode: 'simple', roomLight: 1, roomLightTint: 0, updateFrequency: 'daily', updateAutoInstall: false, updateChannel: 'stable', screensaverClock: true, screensaverScene: 'current', screensaverDrift: true,
   moonLight: 1, snowSize: 1, snowAccumulation: 'off', snowDepthMax: 1, snowStyle: 'fluffy', snowDepthDebug: -1, fireColor: 0, pet: 'cat', windowBird: 'none', wildlife: false,
   pinPreview: true, dayCycle: false, sceneFade: false,
@@ -267,6 +267,11 @@ export function compactDisplay(env = globalThis) {
 // Rendu allégé : ni post-traitement, ni ombres, ni anticrénelage (profils minimal, économie et télé). Le moteur
 // y réduit aussi ce qui ne dépend pas de la définition : lumières d'appoint, pas de lancer du feu, simulation.
 export const liteRendering = settings => !settings.bloom && !settings.ao && !settings.shadows && settings.antialias === 'off';
+
+// Lumière photo du temps réel (src/photo-live.js) : qualités haute et moyenne seulement. Les rendus allégés et les
+// profils bas gardent leurs lumières d'origine.
+export const photoLiveEnabled = settings => !liteRendering(settings) && !['minimal', 'economy', 'tv'].includes(settings.profile) &&
+  !(settings.treeQuality === 'low' && settings.fireQuality === 'low');
 
 // Navigateur d'un téléviseur ou d'un boîtier (Tizen, webOS, Android TV, Fire TV, Roku, Chromecast, HbbTV…).
 export function tvDevice(env = globalThis) {

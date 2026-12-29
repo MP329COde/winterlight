@@ -40,6 +40,13 @@ export const MODEL_EFFECTS = {
     sofa2: 'wood fabric color accent size festive',
     sofa3: 'wood fabric color accent size festive',
     chesterfield: 'wood fabric color accent size festive',
+    sofa4: 'wood fabric color accent size festive',
+    clubchair: 'wood fabric color accent size festive',
+    slipper: 'wood fabric color accent size festive',
+    bergere: 'wood fabric color accent size festive',
+    modernsofa: 'wood fabric color accent size festive',
+    lowsofa: 'fabric color accent size festive',
+    banquette: 'wood fabric color accent size festive',
     rocking: 'wood fabric color size',
     chair: 'wood fabric color accent size festive',
     stool: 'wood size',
@@ -69,7 +76,8 @@ export const MODEL_EFFECTS = {
     coatrack: 'wood fabric color accent size',
     mirror: 'wood size',
     screen: 'wood fabric color size',
-    stove: 'size lit'
+    stove: 'size lit',
+    kitchencounter: 'wood accent size', cooker: 'size', fridge: 'size', bathtub: 'size', toilet: 'size', washbasin: 'wood accent size'
   },
   present: {
     cube: 'paper bow color accent ribbon size tag snow',

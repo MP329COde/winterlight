@@ -20,7 +20,9 @@ const SNOW = [
 const SNOW_TINTS = [['white', 'Blanc'], ['blue', 'Bleuté'], ['gold', 'Doré'], ['pink', 'Rosé']];
 const RAIN = [
   ['rainAmount', 'Pluie', 0, 2, .05, value => value ? percent(value) : t('Aucune')],
-  ['lightning', 'Éclairs (extérieurs)', 0, 1, .05, value => value ? percent(value) : t('Aucun')]
+  ['lightning', 'Éclairs (extérieurs)', 0, 1, .05, value => value ? percent(value) : t('Aucun')],
+  ['wetAmount', 'Surfaces mouillées (extérieurs)', 0, 1, .05, value => value ? percent(value) : t('Désactivé')],
+  ['wetSpots', 'Gouttes et auréoles', 0, 1, .05, value => value ? percent(value) : t('Aucune')]
 ];
 const CLOUDS = [
   ['cloudCover', 'Couverture du ciel', 0, 2, .05, percent],

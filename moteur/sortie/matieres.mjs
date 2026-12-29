@@ -145,23 +145,37 @@ export function matieresObjets(vus, { photo, vue, metre, avis, max = 8 }) {
     const [x0, y0, x1, y1] = cadre(masque), w = x1 - x0, h = y1 - y0, data = new Uint8Array(w * h * 3), valide = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) data.set(photo.data.subarray(3 * ((y + y0) * photo.width + x0), 3 * ((y + y0) * photo.width + x1)), 3 * y * w); for (let k = 0; k < masque.plages.length; k += 2) for (let i = masque.plages[k]; i < masque.plages[k] + masque.plages[k + 1]; i++) { const x = i % masque.w; valide[((i - x) / masque.w - y0) * w + x - x0] = 1; }
     const v = o.volume, p = [v.x, v.y + v.h / 2 - 1, v.z], D = Math.hypot(v.x, v.z), q = vue.pixel(p), r = vue.pixel([p[0] - v.z / D * .1, p[1], p[2] + v.x / D * .1]), px_par_m = q && r ? Math.hypot(q[0] - r[0], q[1] - r[1]) / .1 / metre : 0;
-    // Une housse n'a un motif à carreaux que si la photo le répète sur ce siège même ; sans répétition, c'est une étoffe unie ou du cuir brun uni.
+    // Un siège, un coussin ou un plaid n'a un motif à carreaux que si la photo le répète sur lui ; sans répétition, c'est une étoffe unie (ou, pour un siège brun, du cuir).
     // Même image que celle qui sera lue (grain seul, sans plis ni ombres) : la répétition se juge sur elle.
-    const grain = HOUSSES.has(genre) ? sansTaches(data, valide, w, h, Math.max(3, Math.round(w / 40))) : data;
+    const garni = HOUSSES.has(genre) || genre === 'coussin' || genre === 'plaid', grain = garni ? sansTaches(data, valide, w, h, Math.max(3, Math.round(w / 40))) : data;
     let matiere = a.matiere, objet = genre;
-    if (HOUSSES.has(genre) && matiere === 'tissu' && px_par_m > 8 && !repete(retirerEclairage({ data: grain, w, h }, valide, { teinte: .6, clarte: 2 }), valide, w, h, px_par_m)) { matiere = brun(data, valide) ? 'cuir' : 'tissu'; objet = 'housse'; }
-    const siege = o.type === 'coussin' && matiere === 'tissu' && ['canapé|tissu', 'fauteuil|tissu'].find(k => faites.get(k)), cle = siege || `${genre}|${matiere}${genre === 'plaid' && o.pieces[0].couleur.reduce((t, v) => t + v, 0) > 330 ? '|clair' : ''}`; // une literie claire n'emprunte pas le motif d'un plaid sombre
+    // Sur un coussin ou un plaid, petit et plissé, la répétition se lit mal : des fils de couleurs différentes, côte à côte, suffisent. Une ombre ne change pas la couleur.
+    const uni = garni && matiere === 'tissu' && px_par_m > 8 && !repete(retirerEclairage({ data: grain, w, h }, valide, { teinte: .6, clarte: 2 }), valide, w, h, px_par_m) && (HOUSSES.has(genre) || couleurFine(data, valide, w, h, Math.max(2, Math.round(3 * masque.w / 1920))) < .027);
+    if (uni) { matiere = HOUSSES.has(genre) && brun(data, valide) ? 'cuir' : 'tissu'; objet = 'housse'; }
+    const siege = o.type === 'coussin' && matiere === 'tissu' && ['canapé|tissu', 'fauteuil|tissu'].find(k => faites.get(k)), cle = siege || `${genre}|${matiere}${uni && !HOUSSES.has(genre) ? '|uni' : ''}${genre === 'plaid' && o.pieces[0].couleur.reduce((t, v) => t + v, 0) > 330 ? '|clair' : ''}`; // une literie claire n'emprunte pas le motif d'un plaid sombre
     if (!faites.has(cle)) {
       if (faites.size >= max && !voulu) continue;
       const m = px_par_m > 8 ? extraireMatiere({ redresse: { image: { data: grain, w, h }, valide, px_par_m, sens: null, pas_m: null }, indice: { matiere, sens: null, objet }, graine: 1 }) : { matiere: null, raison: 'objet trop loin' };
       bilan.push({ id: o.id, matiere: m.matiere, raison: m.raison, confiance: m.confiance, mesure: m.mesure, invente: m.invente }); faites.set(cle, m.matiere ? HOUSSES.has(genre) && o.etoffe ? reteinter(m, o.etoffe) : m : null);
     }
-    const m = faites.get(cle); if (m) o.etoffee = TABLES.has(genre) ? { ...m, sansReflet: true } : m;
+    // Des coussins unis partagent leur trame, pas leur couleur : chacun reprend la sienne.
+    const m = faites.get(cle); if (m) o.etoffee = TABLES.has(genre) ? { ...m, sansReflet: true } : uni && !HOUSSES.has(genre) && o.pieces?.[0] ? reteinter(m, o.pieces[0].couleur) : m;
   }
   return bilan;
 }
 // Un motif se lit sur une surface qui varie : sur un aplat, la corrélation ne fait que suivre le bruit de l’éclairage.
 const repete = (net, valide, w, h, ppm) => { const cl = i => Math.sqrt(.2126 * net.rvb[3 * i] + .7152 * net.rvb[3 * i + 1] + .0722 * net.rvb[3 * i + 2]); let mu = 0, c = 0, vr = 0; for (let i = 0; i < w * h; i++) if (valide[i]) { mu += cl(i); c++; } if (!c) return false; mu /= c; for (let i = 0; i < w * h; i++) if (valide[i]) vr += (cl(i) - mu) ** 2 / c; return Math.sqrt(vr) >= .02 && pasRepete(net, w, h, .08 * ppm, .3 * ppm) > 0; };
+// Écart type de la couleur (sans la clarté) d'un pixel à son voisinage de rayon r, là où tout le voisinage est dans le masque.
+function couleurFine(data, valide, w, h, r) {
+  const teinte = i => { const [R, G, B] = [data[3 * i], data[3 * i + 1], data[3 * i + 2]], L = R + G + B + 30; return [(R - G) / L, (G - B) / L]; };
+  let somme = 0, n = 0;
+  for (let y = r; y < h - r; y += 2) for (let x = r; x < w - r; x += 2) {
+    const i = y * w + x; if (![i, i - r * w - r, i - r * w + r, i + r * w - r, i + r * w + r].every(j => valide[j])) continue;
+    let a = 0, b = 0, q = 0; for (let dy = -r; dy <= r; dy += Math.max(1, r >> 1)) for (let dx = -r; dx <= r; dx += Math.max(1, r >> 1)) { const t = teinte(i + dy * w + dx); a += t[0]; b += t[1]; q++; }
+    const t = teinte(i); somme += (t[0] - a / q) ** 2 + (t[1] - b / q) ** 2; n++;
+  }
+  return n ? Math.sqrt(somme / n) : 0;
+}
 // Cuir brun : en moyenne plus rouge que vert, et nettement plus que bleu.
 const brun = (d, valide) => { let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < valide.length; i++) if (valide[i]) { r += d[3 * i]; g += d[3 * i + 1]; b += d[3 * i + 2]; n++; } return n > 0 && r > g && g > b && (r - b) / n >= 15; };
 // Une cheminée adossée à un pan de pierre est bâtie de la même pierre. metre : mètres par unité.

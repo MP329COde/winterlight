@@ -199,6 +199,9 @@ export function createGarlandTool(ed, { say }) {
   const tool = {
     get active() { return !!session; },
     presetSelect,
+    // Style choisi en image dans la bibliothèque, pour le dessin comme pour la pose automatique.
+    get preset() { return preset; },
+    set preset(id) { preset = id; if (session) draw(); },
     handles(id) { if (session || drag || !ed.viewport) return; grab(); handled = id; showHandles(); },
     // Pose automatique autour de l'objet choisi (ou au plafond) : une guirlande en un clic, réglable ensuite.
     place(style) {
@@ -273,7 +276,7 @@ export function placementControls(ed) {
   const run = el('button', { type: 'button', className: 'ed-button secondary ed-garland-auto', textContent: t('Poser automatiquement') });
   run.addEventListener('click', () => ed.garland.place(style.value));
   const line = (text, control) => el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t(text) }), control);
-  return el('div', { className: 'ed-garland-place' }, line('Préréglage de guirlande', ed.garland.presetSelect()), line('Pose automatique', style), run);
+  return el('div', { className: 'ed-garland-place' }, line('Pose automatique', style), run);
 }
 
 // Guirlandes prêtes à l'emploi : un clic change toute l'apparence, le tracé reste.

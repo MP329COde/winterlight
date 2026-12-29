@@ -46,12 +46,13 @@ test('une scène importée se retouche élément par élément dans l’éditeur
   await page.locator('[data-editor-mode=advanced]').click();
   const source = join(dir, 'scene.json');
   await writeFile(source, JSON.stringify(house));
-  await page.locator('#ed-import-scene ~ input[type=file]').setInputFiles(source);
+  await page.locator('#ed-import-scene ~ input[type=file][multiple]').setInputFiles(source);
   await expect(page.locator('#ed-status')).toContainText('Maison importée', { timeout: 120000 });
   await expect(page.locator('#ed-hierarchy [data-element]')).toHaveCount(house.elements.length);
   await page.waitForTimeout(4000);
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'import-1.png') });
 
+  await page.locator('[data-rail=objects]').click();
   await page.locator('#ed-hierarchy [data-element=fenetre]').click();
   await page.keyboard.press('Delete');
   await expect(page.locator('#ed-hierarchy [data-element]')).toHaveCount(house.elements.length - 1);
@@ -79,7 +80,7 @@ test('une scène du moteur s’importe et se voit depuis sa caméra', async ({ p
   await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
   await page.locator('[data-editor-mode=advanced]').click();
   const files = (await readdir(process.env.SCENE_DIR)).filter(name => /^scene\.json$|\.glb$/.test(name)).map(name => join(process.env.SCENE_DIR, name));
-  await page.locator('#ed-import-scene ~ input[type=file]').setInputFiles(files);
+  await page.locator('#ed-import-scene ~ input[type=file][multiple]').setInputFiles(files);
   await expect(page.locator('#ed-status')).toContainText(/importée|Scène invalide|manquants|rror/, { timeout: 240000 });
   console.log(await page.locator('#ed-status').innerText());
   await page.waitForTimeout(8000);

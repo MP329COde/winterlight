@@ -42,16 +42,34 @@ function hoist(spec) {
   return out;
 }
 
+// Un petit modèle invente des réglages : ils sont écartés (et signalés) au lieu de faire refuser l'élément.
+function knownParams(spec) {
+  const type = ELEMENT_TYPES[spec?.type];
+  if (!type || !spec.params) return { spec, ignored: [] };
+  const params = {}, ignored = [];
+  for (const [key, value] of Object.entries(spec.params)) {
+    if (Object.hasOwn(type.params, key)) params[key] = value;
+    else if (key === 'color' && ['wax', 'paper', 'wood', 'metal'].some(name => Object.hasOwn(type.params, name))) params[['wax', 'paper', 'wood', 'metal'].find(name => Object.hasOwn(type.params, name))] ??= String(value).toLowerCase();
+    else if (key !== 'type') ignored.push(key);
+  }
+  return { spec: { ...spec, params }, ignored };
+}
+
 // Chaque opération modifie le brouillon et renvoie { touched: ids, note }.
 const OPERATIONS = {
   add_elements(doc, args) {
     // Un élément refusé n'annule pas les autres : il est signalé, à renvoyer seul une fois corrigé.
     const taken = doc.elements.map(item => item.id), fresh = [], refused = [];
-    for (const spec of list(args.elements, 'elements').map(hoist)) {
+    const dropped = new Set(), specs = list(args.elements, 'elements').map(hoist);
+    // Premier essai strict ; si rien ne passe, les réglages inventés sont écartés.
+    const strict = specs.some(spec => { try { validateSceneData({ ...doc, elements: [...doc.elements, newElement(spec, [...taken])] }); return true; } catch { return false; } });
+    for (const raw of specs) {
+      const { spec, ignored } = strict ? { spec: raw, ignored: [] } : knownParams(raw);
       try {
         const element = newElement(spec, [...taken]);
         validateSceneData({ ...doc, elements: [...doc.elements, ...fresh, element] });
         fresh.push(element); taken.push(element.id);
+        for (const key of ignored) dropped.add(key);
       } catch (error) {
         const known = Object.keys(ELEMENT_TYPES[spec?.type]?.params ?? {}).join(', ');
         if (/paramètre inconnu/.test(error.errors?.join(' ') ?? '') && known && !refused.some(line => line.includes(known))) refused.push(`paramètres de ${spec.type} : ${known}`);
@@ -61,7 +79,8 @@ const OPERATIONS = {
     if (!fresh.length) fail(refused.join(' | '));
     doc.elements.push(...fresh);
     const rest = refused.length ? `\nRefusé(s), à corriger et renvoyer seul(s) : ${refused.join(' | ')}` : '';
-    return { touched: fresh.map(item => item.id), note: `${fresh.length} élément(s) ajouté(s) : ${fresh.map(item => item.id).join(', ')}${rest}` };
+    const unused = dropped.size ? `\nRéglages inconnus, ignorés : ${[...dropped].join(', ')}.` : '';
+    return { touched: fresh.map(item => item.id), note: `${fresh.length} élément(s) ajouté(s) : ${fresh.map(item => item.id).join(', ')}${rest}${unused}` };
   },
   update_elements(doc, args) {
     const touched = [];
@@ -106,6 +125,7 @@ const OPERATIONS = {
       let entry = doc.overrides.find(item => item.target === change.target);
       if (!entry) doc.overrides.push(entry = { target: change.target });
       for (const key of TRANSFORMS) if (change[key] !== undefined) entry[key] = vec(change[key], key);
+      if (change.color !== undefined) entry.color = String(change.color);
     }
     return { touched: [], note: `Objets de base : ${hide.length} masqué(s), ${show.size} affiché(s), ${overrides.length} déplacé(s).` };
   }

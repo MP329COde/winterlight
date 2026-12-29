@@ -1,0 +1,25 @@
+Neige douce|Gentle snow|Nieve suave|Sanfter Schnee|Neve leggera|Neve suave|细雪|やさしい雪
+Nuit claire|Clear night|Noche despejada|Klare Nacht|Notte serena|Noite limpa|晴夜|晴れた夜
+Gros flocons|Big flakes|Copos grandes|Dicke Flocken|Fiocchi grandi|Flocos grandes|鹅毛大雪|大きな雪片
+Redoux|Thaw|Deshielo|Tauwetter|Disgelo|Degelo|回暖|雪解け
+Sans vent|No wind|Sin viento|Windstill|Senza vento|Sem vento|无风|無風
+Vent →|Wind →|Viento →|Wind →|Vento →|Vento →|风 →|風 →
+Heure|Time|Hora|Uhrzeit|Ora|Hora|时间|時刻
+Redoux ↔ tempête|Thaw ↔ storm|Deshielo ↔ tormenta|Tauwetter ↔ Sturm|Disgelo ↔ tempesta|Degelo ↔ tempestade|回暖 ↔ 暴风雪|雪解け ↔ 吹雪
+Neige soutenue|Steady snow|Nevada sostenida|Anhaltender Schnee|Neve fitta|Neve intensa|持续降雪|本降りの雪
+Calme|Calm|Calma|Ruhig|Calmo|Calmo|平静|穏やか
+Allumer {name}|Turn on {name}|Encender {name}|{name} einschalten|Accendi {name}|Acender {name}|打开{name}|{name}を点ける
+Isoler|Solo|Aislar|Isolieren|Isola|Isolar|单独显示|単独表示
+Ombre|Shadow|Sombra|Schatten|Ombra|Sombra|阴影|影
+Sources de la scène|Scene light sources|Fuentes de la escena|Lichtquellen der Szene|Sorgenti della scena|Fontes da cena|场景光源|シーンの光源
+Aucune lumière ajoutée. Celles du décor de base se règlent ci-dessous.|No added light. Lights of the base set are adjusted below.|No hay luces añadidas. Las del decorado base se ajustan abajo.|Keine hinzugefügten Lichter. Die der Grundszene werden unten eingestellt.|Nessuna luce aggiunta. Quelle dello scenario di base si regolano sotto.|Nenhuma luz adicionada. As do cenário base ajustam-se abaixo.|没有添加的灯光。基础场景的灯光在下方调整。|追加した照明はありません。基本装飾の照明は下で調整します。
+Pipette|Eyedropper|Cuentagotas|Pipette|Contagocce|Conta-gotas|吸管|スポイト
+Régler la lumière|Match the light|Ajustar la luz|Licht anpassen|Regola la luce|Ajustar a luz|匹配光线|光を合わせる
+Cliquez une couleur de la photo.|Click a color in the photo.|Haz clic en un color de la foto.|Klicken Sie auf eine Farbe im Foto.|Clicca un colore della foto.|Clique numa cor da foto.|点击照片中的颜色。|写真の色をクリックしてください。
+Couleur {color} appliquée à l’élément choisi.|Color {color} applied to the selected item.|Color {color} aplicado al elemento elegido.|Farbe {color} auf das gewählte Element angewendet.|Colore {color} applicato all’elemento scelto.|Cor {color} aplicada ao elemento escolhido.|颜色 {color} 已应用到所选元素。|色 {color} を選択した要素に適用しました。
+Couleur {color} copiée.|Color {color} copied.|Color {color} copiado.|Farbe {color} kopiert.|Colore {color} copiato.|Cor {color} copiada.|颜色 {color} 已复制。|色 {color} をコピーしました。
+Lumière rapprochée de la photo. Relancez pour affiner, ou annulez.|Light brought closer to the photo. Run again to refine, or undo.|Luz acercada a la foto. Repite para afinar, o deshaz.|Licht dem Foto angenähert. Erneut ausführen zum Verfeinern oder rückgängig machen.|Luce avvicinata alla foto. Ripeti per affinare, o annulla.|Luz aproximada da foto. Repita para refinar, ou anule.|光线已接近照片。再次运行可微调，或撤销。|光を写真に近づけました。再実行で調整、または元に戻せます。
+Soulager|Lighten|Aligerar|Entlasten|Alleggerisci|Aliviar|减负|負荷を下げる
+Passer au préréglage plus léger|Switch to the lighter preset|Pasar al ajuste más ligero|Zur leichteren Voreinstellung wechseln|Passa al profilo più leggero|Mudar para a predefinição mais leve|切换到更轻的预设|軽いプリセットに切り替える
+Conseillé pour cette machine : {preset}|Recommended for this computer: {preset}|Recomendado para este equipo: {preset}|Für diesen Rechner empfohlen: {preset}|Consigliato per questo computer: {preset}|Recomendado para este computador: {preset}|本机推荐：{preset}|このパソコンの推奨：{preset}
+Comparer à une photo…|Compare with a photo…|Comparar con una foto…|Mit einem Foto vergleichen…|Confronta con una foto…|Comparar com uma foto…|与照片对比…|写真と比較…

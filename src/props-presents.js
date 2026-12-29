@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bump, instances, material, mesh, mix, paintTexture, srgb } from './props-kit.js';
 import { bow, freshSnow, ribbon, satin, snowCap, V } from './outdoor-kit.js';
+import { fbm, voronoi } from './texture-noise.js';
 import { kit } from './props-build.js';
 import { createParticles } from './motion-fx.js';
 
@@ -24,11 +25,28 @@ const PATTERNS = {
   firs: (u, v) => { const r = Math.floor(v * 4), x = Math.abs((u * 4 + r % 2 * .5) % 1 - .5), y = (v * 4) % 1; if (y > .12 && y < .22) return step(x - .03, .02); const t = (y - .22) / .62; return t > 0 && t < 1 ? step(x - (.27 * (1 - t) + .06 * (1 - (t * 3) % 1)), .04) : 0; },
   chevron: (u, v) => step(Math.abs((v * 7 + Math.abs((u * 6) % 1 - .5)) % 1 - .5) - .22, .08)
 };
+// Froissé du papier : facettes aux arêtes marquées et fin grain, partagé par tous les emballages.
+let creases;
+function creaseMap() {
+  if (creases) return creases;
+  const size = 256, data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size;
+    const fold = Math.min(.45, voronoi(u * 5, v * 5, [5, 5], 41).edge), grain = fbm(u * 24, v * 24, [24, 24], 3, 7);
+    const height = Math.round(255 * Math.min(1, fold * 1.3 + grain * .4));
+    data.set([height, height, height, 255], (y * size + x) * 4);
+  }
+  creases = new THREE.DataTexture(data, size, size);
+  creases.wrapS = creases.wrapT = THREE.RepeatWrapping; creases.magFilter = THREE.LinearFilter;
+  creases.minFilter = THREE.LinearMipmapLinearFilter; creases.generateMipmaps = true; creases.needsUpdate = true;
+  return creases;
+}
+const CREASE = { kraft: 4.5, foil: 5.5 };
 function paper(kind, a, b) {
   const A = rgb(kind === 'kraft' ? '#b98f5e' : a), B = rgb(b), pattern = PATTERNS[kind] ?? PATTERNS.plain;
   const map = paintTexture(256, 256, (u, v) => { const g = kind === 'kraft' ? .88 + .2 * bump(Math.floor(u * 256), Math.floor(v * 64)) : 1; return [...mix(A, B, pattern(u, v)).map(c => Math.min(255, Math.round(c * g))), 255]; });
   map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 8;
-  return new THREE.MeshPhysicalMaterial({ map, roughness: kind === 'kraft' ? .92 : kind === 'foil' ? .24 : .42, metalness: kind === 'foil' ? .85 : 0, clearcoat: kind === 'kraft' ? 0 : .35, clearcoatRoughness: .3, side: THREE.DoubleSide });
+  return new THREE.MeshPhysicalMaterial({ map, roughness: kind === 'kraft' ? .92 : kind === 'foil' ? .24 : .42, metalness: kind === 'foil' ? .85 : 0, clearcoat: kind === 'kraft' ? 0 : .35, clearcoatRoughness: .3, side: THREE.DoubleSide, bumpMap: creaseMap(), bumpScale: CREASE[kind] ?? 2 });
 }
 // uv en mètres (motif de 40 cm) par face dominante.
 function wrapUv(geometry, size = .4) {

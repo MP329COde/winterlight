@@ -64,7 +64,7 @@ const fragmentShader = `
   }
 `;
 
-const budgets = { low: 10, medium: 28, high: 56 };
+const budgets = { low: 20, medium: 64, high: 128 };
 
 export class EmberSystem {
   constructor(quality) {
@@ -78,6 +78,7 @@ export class EmberSystem {
     this.seeds = new Float32Array(this.capacity).map(() => Math.random() * 100);
     this.time = 0;
     this.spawnDebt = 0;
+    this.nextPop = 1;
     this.geometry = new THREE.BufferGeometry();
     this.geometry.setAttribute('position',new THREE.BufferAttribute(this.positions,3));
     this.geometry.setAttribute('heat',new THREE.BufferAttribute(this.heat,1));
@@ -96,7 +97,8 @@ export class EmberSystem {
     };
   }
 
-  spawn() {
+  // pop : point d'où part un crépitement ({ x, z }) ; les étincelles en jaillissent vivement, en éventail.
+  spawn(pop = null) {
     const i = this.life.findIndex(value => value <= 0);
     if (i === -1) return;
     this.positions[i*3] = (Math.random()-.5)*.9;
@@ -106,6 +108,14 @@ export class EmberSystem {
     this.velocity[i*3+1] = .6+Math.random()*.9;
     this.velocity[i*3+2] = (Math.random()-.5)*.15;
     this.life[i] = this.maxLife[i] = .9+Math.random()*1.4;
+    if (!pop) return;
+    this.positions[i*3] = pop.x + (Math.random()-.5)*.05;
+    this.positions[i*3+1] = .48;
+    this.positions[i*3+2] = pop.z;
+    this.velocity[i*3] = pop.lean + (Math.random()-.5)*1.1;
+    this.velocity[i*3+1] = 1.1+Math.random()*1.5;
+    this.velocity[i*3+2] = (Math.random()-.2)*.5;
+    this.life[i] = this.maxLife[i] = .35+Math.random()*.8;
   }
 
   update(dt, strength, wind) {
@@ -114,6 +124,13 @@ export class EmberSystem {
     if (strength > 0) {
       this.spawnDebt += dt * strength * (4 + 10 * Math.max(0, Math.sin(this.time * 1.3) * Math.sin(this.time * .71)) ** 4);
       while (this.spawnDebt >= 1) { this.spawn(); this.spawnDebt -= 1; }
+      // Crépitements : à intervalles irréguliers, une gerbe jaillit d'un point du bois.
+      this.nextPop -= dt * Math.min(1.5, strength);
+      if (this.nextPop <= 0) {
+        this.nextPop = .5 + Math.random() * 3;
+        const pop = { x: (Math.random()-.5)*.7, z: -2.85+(Math.random()-.5)*.2, lean: (Math.random()-.5)*.6 };
+        for (let n = Math.round(this.capacity * (.06 + Math.random() * .14)); n > 0; n--) this.spawn(pop);
+      }
     }
     const drag = Math.exp(-dt * 1.1);
     for (let i=0;i<this.capacity;i++) {

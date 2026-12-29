@@ -1,10 +1,5 @@
 import * as THREE from 'three';
-
-function barkRadius(y, angle, seed) {
-  const taper = .15 - y*.023;
-  const ridges = 1 + .07*Math.sin(angle*7 + seed) + .035*Math.sin(angle*13 - y*6 + seed);
-  return taper*ridges;
-}
+import { logGeometry } from './log-geometry.js';
 
 // Écorce de bouleau : papier blanc crème, lenticelles (tirets sombres qui font le tour du tronc),
 // quelques nœuds noirs en chevron. u = tour de la bûche, v = longueur (≈ 1,7 m).
@@ -41,82 +36,17 @@ function birchTexture() {
   return texture;
 }
 
-// Bûche : écorce brun-noir carbonisée (plus noire au centre, là où les flammes lèchent),
-// extrémités sciées en bois clair avec cernes et bord charbonneux. L'attribut emberHeat
-// (0–1) dit où les craquelures luisent : dessous (sur les braises), face arrière (vers les
-// flammes) et milieu de la bûche ; dessus et extrémités restent presque éteints.
-// Repère de la bûche : axe y = longueur ; la bûche est couchée (rotation z de 90°), donc
-// x local < 0 = dessous et z local < 0 = arrière (vers le fond du foyer).
-// Teinte des sections sciées selon le modèle : bois de chêne (défaut), bouleau blanc, bois fendu
-// (clair, fraîchement coupé), bois flotté (gris délavé, section à peine teintée).
-const CUT = { wood: [.5, .34, .2], birch: [.93, .9, .84], split: [.92, .74, .48], driftwood: [.62, .6, .56] };
-function logGeometry(seed, burning, style = 'wood') {
-  const geometry = new THREE.CylinderGeometry(.13, .17, 1.7, 24, 16);
-  const positions = geometry.attributes.position;
-  const normals = geometry.attributes.normal;
-  const colors = new Float32Array(positions.count*3);
-  const heat = new Float32Array(positions.count);
-  const color = new THREE.Color();
-  for (let i=0; i<positions.count; i++) {
-    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    const angle = Math.atan2(x, z), radius = Math.hypot(x, z);
-    const end = Math.abs(normals.getY(i)) > .5;
-    if (radius > 0) {
-      const target = barkRadius(y, angle, seed);
-      positions.setXYZ(i, x/radius*target, y, z/radius*target);
-    }
-    const middle = Math.max(0, 1 - Math.abs(y) / .85);
-    const variation = .5 + .5*Math.sin(angle*11 + y*9 + seed)*Math.sin(y*17 + seed);
-    if (end) {
-      // Bois scié : cernes concentriques, cœur plus foncé, bord carbonisé.
-      const r = radius / .16, rings = .5 + .5 * Math.sin(r * 38 + seed);
-      const charRim = burning ? Math.min(1, Math.max(0, (r - .7) / .3)) : 0;
-      color.setRGB(...(CUT[style] ?? CUT.wood)).multiplyScalar(.72 + .2 * rings - .25 * Math.max(0, .25 - r) * 4);
-      color.lerp(new THREE.Color(.05, .035, .03), charRim * .9);
-      heat[i] = burning ? charRim * .35 : 0;
-    } else if (style === 'birch') {
-      // Bouleau : les marques sont dans la texture ; les sommets ne portent que le roussi du feu.
-      color.setRGB(.92, .9, .86).multiplyScalar(.9 + variation * .15);
-      color.lerp(new THREE.Color(.12, .085, .06), burning ? middle * .5 : 0);
-      const birchUnder = Math.max(0, -x / (radius || 1)), birchBack = Math.max(0, -z / (radius || 1));
-      heat[i] = burning ? Math.min(1, (.2 + .5 * birchUnder + .3 * birchBack) * middle) : 0;
-    } else if (burning) {
-      // Charbon de bois : brun très sombre à noir, gris de cendre sur les arêtes du dessus.
-      const top = Math.max(0, x / (radius || 1)), under = Math.max(0, -x / (radius || 1)), back = Math.max(0, -z / (radius || 1));
-      const char = Math.min(1, .55 + .45 * middle);
-      color.setRGB(...(style === 'driftwood' ? [.4, .38, .35] : [.12, .085, .06])).lerp(new THREE.Color(.022, .018, .016), char);
-      color.lerp(new THREE.Color(.16, .155, .15), top * middle * .25 * variation);
-      // Pas de bruit par sommet (il dessinait des plaques) : la variation vient du shader.
-      heat[i] = Math.min(1, (.25 + .75 * Math.pow(middle, .7)) * (.35 + .45 * under + .35 * back) * (.85 + .15 * Math.sin(y * 2.3 + seed * 3.1)));
-    } else {
-      // Bûche de réserve : écorce brune intacte.
-      color.setRGB(.42, .3, .2).multiplyScalar(.75 + variation * .3);
-      heat[i] = 0;
-    }
-    colors[i*3] = color.r; colors[i*3+1] = color.g; colors[i*3+2] = color.b;
-  }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.setAttribute('emberHeat', new THREE.BufferAttribute(heat, 1));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-// Charbon de bois en écailles (« alligatoring ») : la surface carbonisée se fend en blocs
-// rectangulaires séparés par des fissures où le bois incandescent reste visible.
-// Motif cellulaire de Voronoï déroulé sur le cylindre (périodique autour de la bûche, sans
-// couture), à deux échelles : grandes écailles aux fissures profondes, fines craquelures entre
-// elles. La lueur vit au fond des fissures (rampe corps noir rouge sombre → orange → jaune),
-// déborde un peu sur les bords des blocs, est masquée par l'orientation (dessous et face aux
-// flammes ; attribut emberHeat + normale locale) et respire lentement, bloc par bloc.
-// Le dessus froid se couvre de cendre gris clair sur les arêtes des écailles.
-// Uniforms exposés dans material.userData.ember (emberTime piloté par updateEmberGlow du moteur).
+// Matière des bûches. Écorce : écailles de charbon (« alligatoring ») rectangulaires et
+// irrégulières là où la chaleur a mordu, en relief ; rougeoiement par taches et par fentes
+// isolées, jamais en réseau continu. Bouts : cernes irréguliers autour d'un cœur décentré,
+// fentes, trait de scie, lèvre d'écorce, roussis par le feu. Uniforms exposés dans
+// material.userData.ember (emberTime piloté par updateEmberGlow du moteur).
 const charChunk = `
-  varying vec3 vCharPosition;
-  varying vec3 vCharNormal;
-  varying float vCharHeat;
+  varying vec3 vCharPosition, vCharNormal, vLogCap;
+  varying float vCharHeat, vLogSeed;
   uniform float emberTime, emberGain, emberScales;
+  uniform vec3 capBase;
   float charHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-  vec2 charHash2(vec2 p) { return vec2(charHash(p), charHash(p + 19.19)); }
   float charNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     vec2 o = i.xy + i.z * vec2(37.0, 17.0);
@@ -125,135 +55,200 @@ const charChunk = `
     float b = mix(mix(charHash(o), charHash(o + vec2(1, 0)), f.x), mix(charHash(o + vec2(0, 1)), charHash(o + vec2(1, 1)), f.x), f.y);
     return mix(a, b, f.z);
   }
-  // Voronoï périodique en x (période en cellules) : distance au bord de cellule (2 passes, 3×3)
-  // identifiant de cellule et identifiant de la fissure la plus proche (paire de cellules).
-  vec2 charCells(vec2 p, float period, out float id, out float crackId) {
-    vec2 n = floor(p), f = fract(p), mg = vec2(0), mr = vec2(0);
-    float md = 8.0;
+  float charGlow = 0.0, charHeight = 0.0, charSheen = 0.0, charRim = 0.3;
+  // Cellules irrégulières, périodiques autour de la bûche : x = distance au bord, y = identifiant.
+  vec2 charCells(vec2 q, float period) {
+    vec2 n = floor(q), f = fract(q);
+    float d1 = 8.0, d2 = 8.0, id = 0.0;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
       vec2 g = vec2(i, j), c = n + g; c.x = mod(c.x, period);
-      vec2 r = g + charHash2(c) - f;
-      float d = dot(r, r);
-      if (d < md) { md = d; mr = r; mg = g; }
+      vec2 v = g + vec2(charHash(c), charHash(c + 19.19)) - f;
+      float d = length(v);
+      if (d < d1) { d2 = d1; d1 = d; id = charHash(c + 71.3); } else if (d < d2) d2 = d;
     }
-    vec2 cell = n + mg; cell.x = mod(cell.x, period);
-    id = charHash(cell + 71.3);
-    float edge = 8.0;
-    crackId = 0.0;
-    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-      vec2 g = mg + vec2(i, j), c = n + g; c.x = mod(c.x, period);
-      vec2 r = g + charHash2(c) - f;
-      if (dot(mr - r, mr - r) > .0001) {
-        float e = dot(.5 * (mr + r), normalize(r - mr));
-        if (e < edge) { edge = e; crackId = charHash(cell + c + 5.7); }
-      }
-    }
-    return vec2(edge, sqrt(md));
+    return vec2((d2 - d1) * .5, id);
   }
-  // Renvoie x = lueur (0–1), y = fissure (0–1, pour assombrir l'albédo), z = arête de cendre.
-  vec3 charSurface() {
-    vec3 p = vCharPosition, n = normalize(vCharNormal);
-    bool cap = abs(n.y) > .6;
-    // Coordonnées déroulées : (tour de bûche en cellules, longueur) ; plan xz sur les extrémités.
-    float around = atan(p.x, p.z) / 6.2831853;
-    vec3 w = vec3(charNoise(p * 9.0), charNoise(p * 9.0 + 31.7), charNoise(p * 23.0 + 7.3)) - .5;
-    // Écailles un peu allongées dans le sens du fil (axe y), certaines nettement plus (gauchissement
-    // plus fort en y qu'en x).
-    vec2 big = cap ? p.xz * 15.0 : vec2(around * 14.0, p.y * 10.0);
-    big += w.xy * vec2(.8, 1.5) + w.z * .3;
-    float id, crackId;
-    vec2 coarse = charCells(big, cap ? 1e4 : 14.0, id, crackId);
-    float fineId, fineCrack;
-    vec2 small = (cap ? p.xz * 38.0 : vec2(around * 36.0, p.y * 30.0)) + w.yx * .8;
-    vec2 fine = charCells(small, cap ? 1e4 : 36.0, fineId, fineCrack);
-    // Largeur de fissure variable le long du réseau (fentes qui s'ouvrent et se referment).
-    float open = .35 + 1.0 * charNoise(p * 14.0 + 3.0);
-    float deep = 1.0 - smoothstep(.0, .085 * open, coarse.x);
-    // Cœur de la fente, plus chaud (jaune) que ses lèvres.
-    float core = 1.0 - smoothstep(.0, .03 * open, coarse.x);
-    // Intensité propre à chaque fissure (paire d'écailles) et fentes refermées, sombres sans lueur ;
-    // sur le dessus, presque toutes sont éteintes.
-    float topSide = smoothstep(-.1, .6, n.x);
-    float lit = smoothstep(.18, .45, charNoise(p * 7.0 + 21.0)) * mix(.25, 1.0, crackId * crackId)
-      * mix(1.0, smoothstep(.82, .97, crackId), topSide);
-    float thin = (1.0 - smoothstep(.0, .035, fine.x)) * smoothstep(.3, .7, charNoise(p * 11.0 + 9.0));
-    float crack = max(deep, thin * .35);
-    // Bords des écailles chauffés par la fissure voisine (halo qui décroît dans le bloc).
-    float rim = exp(-coarse.x * 10.0) * .3 * lit;
-    // Orientation : dessous (x local < 0) et arrière (z local < 0) tournés vers les flammes.
-    float facing = clamp(.25 + .55 * max(0.0, -n.x) + .45 * max(0.0, -n.z) - .35 * max(0.0, n.x), 0.0, 1.0);
-    float mask = vCharHeat * facing * (cap ? .5 : 1.0);
-    // Respiration lente : vague de chaleur advectée + déphasage propre à chaque écaille.
-    float wave = charNoise(p * 2.2 + vec3(emberTime * .07, -emberTime * .11, emberTime * .05));
-    float breath = .55 + .45 * sin(emberTime * (.35 + .4 * id) + id * 6.2831853);
-    float pulse = mix(wave, breath, .35);
-    // Quelques écailles du dessous rougeoient tout entières, faiblement.
-    float block = step(.72, id) * .18 * smoothstep(.4, .8, mask);
-    float glow = ((deep * .75 + core * .7) * lit * (.55 + .75 * pulse) + thin * .15 * pulse + rim * pulse + block * pulse) * mask;
-    // Cendre : arêtes des écailles (juste à côté de la fissure) sur les faces froides, et voile
-    // irrégulier sur le dessus.
-    float lip = smoothstep(.03, .06, coarse.x) * (1.0 - smoothstep(.07, .13, coarse.x));
-    float cool = 1.0 - smoothstep(.08, .35, mask);
-    float top = smoothstep(.1, .7, n.x);
-    float ash = clamp(lip * top * cool * smoothstep(.55, .85, charNoise(p * 6.0 + 5.0)) * .6
-      + top * cool * .3 * smoothstep(.6, .85, charNoise(p * 4.0 + 1.3)) * (1.0 - crack), 0.0, 1.0);
-    return vec3(clamp(glow, 0.0, 1.2), max(deep, thin * .25), ash);
+  void barkSurface(inout vec3 albedo) {
+    vec3 p = vCharPosition + vLogSeed * 3.71, n = normalize(vCharNormal);
+    float around = atan(vCharPosition.x, vCharPosition.z) / 6.2831853;
+    // Zone carbonisée, au contour déchiqueté.
+    float zone = 0.0;
+    #ifdef LOG_BURNING
+      zone = smoothstep(.4, .54, charNoise(p * 4.5) * .75 + charNoise(p * 17.0) * .25 + vCharHeat * .3) * emberScales;
+    #endif
+    // Écailles « peau de crocodile » : grands polygones irréguliers, recoupés de gerçures plus fines.
+    vec2 warp = vec2(charNoise(p * 9.0), charNoise(p * 9.0 + 31.7)) - .5;
+    vec2 q = vec2(around * 17.0, p.y * 12.0) + warp * 1.7 + (charNoise(p * 31.0) - .5) * .35;
+    vec2 scaleCell = charCells(q, 17.0);
+    float d = scaleCell.x, id = scaleCell.y;
+    vec2 smallCell = charCells(vec2(around * 41.0, p.y * 33.0) + warp * 3.0, 41.0);
+    float open = charNoise(p * 17.0 + 3.0);
+    float crack = (1.0 - smoothstep(0.0, .05 + .16 * open * open, d)) * smoothstep(.2, .5, open + .25 * zone - .1) * zone;
+    float fine = (1.0 - smoothstep(0.0, .09, smallCell.x)) * zone * smoothstep(.35, .65, charNoise(p * 7.0 + 2.0));
+    float grain = charNoise(p * vec3(55.0, 24.0, 55.0));
+    float fibre = charNoise(p * vec3(70.0, 9.0, 70.0));
+    // Écorce fibreuse : arêtes longitudinales et cassures en travers.
+    float ridge = 1.0 - abs(charNoise(p * vec3(30.0, 4.5, 30.0) + warp.x * 1.5) * 2.0 - 1.0);
+    float snap = 1.0 - smoothstep(0.0, .06, abs(charNoise(p * vec3(8.0, 21.0, 8.0) + 9.0) - .5));
+    snap *= smoothstep(.45, .7, charNoise(p * 11.0 + 4.0));
+    // Chaque écaille est bombée et un peu de travers : elle prend la lumière à sa façon.
+    float dome = smoothstep(0.0, .13, d) * (.0055 + .004 * id) + (id - .5) * .011 * (charNoise(p * 19.0 + 8.0) - .5);
+    // Grain cassant du charbon, à l'échelle de quelques millimètres.
+    float chip = charNoise(p * vec3(120.0, 60.0, 120.0));
+    charHeight = zone * (dome - .004 - .001 * fine) + (1.0 - .6 * zone) * (.007 * ridge * ridge - .004 * snap)
+      + grain * .0028 + fibre * .0025 + chip * .0013;
+    albedo *= (.45 + .7 * fibre + .5 * ridge * ridge) * (1.0 - .6 * snap);
+    // Charbon : presque noir et neutre, l'écorce intacte reste brune.
+    float luma = dot(albedo, vec3(.2126, .7152, .0722));
+    albedo = mix(albedo, vec3(luma * (.3 + .4 * id)), zone * .8) * (.55 + .9 * chip) * (.7 + .6 * grain);
+    // Plaques d'écorce encore brune, noircies par endroits.
+    float brown = smoothstep(.25, .75, charNoise(p * vec3(14.0, 5.0, 14.0) + 2.0));
+    albedo *= .55 + .8 * brown;
+    albedo *= (1.0 - .85 * crack) * (1.0 - .3 * fine);
+    // Cendre : voile continu, mince et nuancé, posé sur le dessus des écailles (jamais en points).
+    float veil = smoothstep(.3, .8, charNoise(p * 5.0 + 5.0) * .7 + charNoise(p * 16.0) * .3);
+    float ash = veil * smoothstep(-.15, .9, n.x) * zone * (1.0 - .8 * crack) * (.6 + .4 * smoothstep(0.0, .3, d));
+    albedo = mix(albedo, vec3(.1, .088, .078) * (.7 + .4 * grain + .3 * chip), ash * .55);
+    // Satiné du charbon : reflets francs sur les écailles, éteints sous la cendre et dans les fentes.
+    charSheen = (.2 + .8 * zone * smoothstep(.2, .7, id + grain * .4)) * (.35 + 1.3 * chip * chip) * (1.0 - .8 * ash) * (1.0 - crack)
+      * (.5 + fibre) * (1.0 - .6 * fine);
+    charRim = (.35 + .65 * ridge) * (1.0 - .6 * crack) * (.6 + .8 * grain);
+    #ifdef LOG_BURNING
+      float facing = clamp(.35 + .65 * max(0.0, -n.x) + .5 * max(0.0, -n.z) - .3 * max(0.0, n.x), 0.0, 1.0);
+      float mask = smoothstep(.12, .7, vCharHeat) * facing;
+      float wave = charNoise(p * 4.0 + vec3(emberTime * .09, -emberTime * .13, emberTime * .06));
+      // Fentes allumées par endroits seulement.
+      float lit = smoothstep(.52, .76, charNoise(p * 6.5 + 21.0));
+      // Plaques de braise : taches informes, grenues, dans le bois consumé.
+      float blot = charNoise(p * vec3(9.0, 6.0, 9.0) + 41.0) * .7 + charNoise(p * 24.0) * .3;
+      float ember = smoothstep(.56, .76, blot) * (.35 + .65 * smoothstep(.25, .7, charNoise(p * 48.0 + wave)));
+      // Les fentes ne rougeoient que par tronçons, au fond des plaques de braise : pas de réseau.
+      charGlow = (crack * lit * (.2 + .9 * smoothstep(.45, .7, blot)) * .8 + ember * (1.0 - .6 * ash) * .9) * mask * (.45 + .9 * wave);
+      // Dessous léché par les braises : le fond des grandes gerçures couve, par tronçons.
+      charGlow += crack * smoothstep(.15, .8, -n.x) * smoothstep(.4, .65, blot) * (.3 + .4 * wave) * mask;
+    #endif
+  }
+  void capSurface(inout vec3 albedo, vec3 wood) {
+    vec2 c = vLogCap.xy;
+    float r = length(c);
+    vec2 pith = c - (vec2(charHash(vec2(vLogSeed, 1.0)), charHash(vec2(vLogSeed, 2.0))) - .5) * .3;
+    float rr = length(pith) + (charNoise(vec3(c * 3.0, vLogSeed)) - .5) * .08 + (charNoise(vec3(c * 11.0, vLogSeed)) - .5) * .015;
+    // Cernes : bois d'été en traits sombres, largeur irrégulière ; fondus quand ils deviennent trop fins.
+    float phase = rr * 10.0 + charNoise(vec3(rr * 7.0, vLogSeed, 0.0)) * 1.4;
+    float f = fract(phase), aa = clamp(fwidth(phase) * 1.5, .04, .5);
+    float line = smoothstep(.5 - aa, .8, f) * (1.0 - smoothstep(.92 - aa * .4, 1.0, f));
+    line = mix(line, .25, smoothstep(.3, .7, fwidth(phase)));
+    float grain = charNoise(vec3(c * 38.0, vLogSeed));
+    albedo = wood * (1.0 - .42 * line) * (.78 + .44 * grain);
+    albedo *= mix(.55, 1.0, smoothstep(.2, .55, rr));
+    // Gerçures rayonnantes et traces de scie.
+    float a = atan(pith.y, pith.x);
+    float ray = smoothstep(.73, .86, charNoise(vec3(a * 9.0, rr * 2.5, vLogSeed))) * smoothstep(.05, .3, rr);
+    albedo *= 1.0 - .65 * ray;
+    albedo *= .92 + .16 * charNoise(vec3((c.x + c.y * .35) * 26.0, c.y * 3.0, 4.0));
+    // Lèvre d'écorce : liber clair puis écorce sombre au bord crénelé.
+    float lip = r + (charNoise(vec3(c * 14.0, vLogSeed + 4.0)) - .5) * .09;
+    albedo = mix(albedo, albedo * 1.35, smoothstep(.78, .82, lip) * (1.0 - smoothstep(.83, .86, lip)));
+    albedo = mix(albedo, vec3(.075, .047, .03) * (.5 + grain), smoothstep(.85, .89, lip));
+    charHeight = -.002 * line - .006 * ray + .002 * grain;
+    #ifdef LOG_BURNING
+      float soot = smoothstep(.45, 1.05, r + (charNoise(vec3(c * 3.5, vLogSeed + 9.0)) - .5) * .9);
+      albedo = mix(albedo, vec3(.018, .014, .012), soot * .94 * smoothstep(.05, .5, vCharHeat + .15));
+      charGlow = smoothstep(.55, .8, charNoise(vec3(c * 8.0, emberTime * .1 + vLogSeed))) * soot * vCharHeat * .9;
+    #endif
+    #ifdef LOG_BURNING
+      albedo *= .3 * diffuse / max(capBase, vec3(.001));
+    #else
+      albedo *= .72 * diffuse / max(capBase, vec3(.001));
+    #endif
   }
 `;
 
-function applyCharredEmbers(material, gain = .4) {
-  const uniforms = { emberTime: { value: 0 }, emberGain: { value: gain }, emberScales: { value: 1 } };
+function applyLogSurface(material, burning, gain = .4) {
+  const uniforms = { emberTime: { value: 0 }, emberGain: { value: gain }, emberScales: { value: 1 }, capBase: { value: material.color.clone() } };
   material.userData.ember = uniforms;
+  if (burning) material.defines = { ...material.defines, LOG_BURNING: '' };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute float emberHeat;
-        varying vec3 vCharPosition;
-        varying vec3 vCharNormal;
-        varying float vCharHeat;`)
+        attribute float emberHeat, logSeed;
+        attribute vec3 logCap;
+        varying vec3 vCharPosition, vCharNormal, vLogCap;
+        varying float vCharHeat, vLogSeed;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCharPosition = transformed;
         vCharNormal = objectNormal;
-        vCharHeat = emberHeat;`);
+        vCharHeat = emberHeat; vLogCap = logCap; vLogSeed = logSeed;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        ${charChunk}
-        vec3 charState;`)
+        ${charChunk}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        charState = charSurface();
-        // Fond des fissures plus noir (profondeur), cendre gris clair sur les arêtes.
-        diffuseColor.rgb *= 1.0 - .75 * charState.y * emberScales;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .215, .21), charState.z * .7 * emberScales);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (vLogCap.z > .5) capSurface(diffuseColor.rgb, vColor.rgb); else barkSurface(diffuseColor.rgb);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
-          float heat = charState.x;
-          // Rampe du corps noir : rouge sombre (≈ 900 K) → orange (≈ 1 200 K) → jaune (≈ 1 400 K).
-          vec3 color = mix(vec3(.3, .018, .002), vec3(1.0, .28, .03), smoothstep(.05, .55, heat));
-          color = mix(color, vec3(1.0, .58, .16), smoothstep(.6, 1.1, heat));
+          // Relief des écailles et des cernes, par dérivées d'écran.
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(charHeight) * r1 + dFdy(charHeight) * r2));
+        }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #ifdef LOG_BURNING
+        {
+          // Lumière propre au foyer, que la lampe unique des flammes ne peut pas donner : renvoi chaud
+          // des braises sous la bûche, contre-jour des flammes en liseré et reflets satinés du charbon.
+          // Tout s'éteint avec le feu (niveau tiré de l'émission).
+          float fireLevel = max(max(emissive.r, emissive.g), emissive.b);
+          vec3 upDir = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+          vec3 bedDir = normalize(mat3(viewMatrix) * vec3(0.0, -.92, .4));
+          vec3 flameDir = normalize(mat3(viewMatrix) * vec3(0.0, .8, -.6));
+          float facing = clamp(dot(normal, geometryViewDir), 0.0, 1.0);
+          float below = pow(clamp(dot(normal, bedDir) * .75 + .25, 0.0, 1.0), 2.5);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, .36, .09) * below * fireLevel * 1.15;
+          // Charbon dans la pénombre : un reste de lumière de la pièce, pour lire la matière de face.
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, .55, .28) * facing * fireLevel * .1;
+          float edge = pow(1.0 - facing, 2.2);
+          float rim = edge * (smoothstep(0.0, .8, dot(normal, upDir)) + .5 * smoothstep(.1, .9, -dot(normal, upDir)));
+          reflectedLight.directSpecular += vec3(1.0, .4, .09) * rim * charRim * fireLevel * .2;
+          float glintBed = pow(max(dot(normal, normalize(bedDir + geometryViewDir)), 0.0), 18.0);
+          float glintFlame = pow(max(dot(normal, normalize(flameDir + geometryViewDir)), 0.0), 14.0);
+          reflectedLight.directSpecular += (vec3(1.0, .33, .07) * glintBed * .016 + vec3(1.0, .62, .32) * glintFlame * .04)
+            * charSheen * fireLevel;
+        }
+        #endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        #ifdef LOG_BURNING
+        {
+          // Rouge sombre → orange ; plafonné sous le jaune pour ne jamais virer au blanc.
+          float heat = min(charGlow, 1.0);
+          vec3 color = mix(vec3(.35, .02, .002), vec3(1.0, .23, .015), smoothstep(.1, .9, heat));
           float level = max(max(emissive.r, emissive.g), emissive.b) * emberGain;
-          totalEmissiveRadiance = color * level * (.6 * heat + 1.6 * heat * heat);
-        }`);
+          totalEmissiveRadiance = color * level * (.5 * heat + 1.1 * heat * heat);
+        }
+        #endif`);
   };
-  material.customProgramCacheKey = () => 'charred-embers';
+  material.customProgramCacheKey = () => `log-surface:${burning ? 1 : 0}`;
   material.needsUpdate = true;
 }
 
+// Désaxement de chaque bûche : un bout se présente vers la pièce et montre ses cernes.
+const YAW = [.34, -.42, .22, -.2];
 export function createBurningLogs(textures, { count = 3, burning = true, name = 'log' } = {}) {
   const root = new THREE.Group();
-  // Relief de l'écorce (normales) conservé ; la teinte vient des couleurs de sommet.
-  const barkSet = textures ? textures.pbr('bark', { tone: [.5, .5, .5], seed: 61 }, [1, 2]) : {};
   // Bûche qui brûle : charbon de bois en diffusion pure (Lambert). Sous la lumière toute proche du
-  // feu, le reflet de Fresnel d'un matériau standard (≈ 4 %) la grisait comme de la cendre.
+  // feu, le reflet de Fresnel d'un matériau standard (≈ 4 %) la grisait comme de la cendre. Sans
+  // texture plaquée : son réseau répété trahissait l'image ; le relief vient de la géométrie et du
+  // shader.
   const bark = burning
-    ? new THREE.MeshLambertMaterial({ map: barkSet.map ?? null, normalMap: barkSet.normalMap ?? null, vertexColors: true, color: 0x9a9a9a })
-    : new THREE.MeshStandardMaterial({ ...barkSet, vertexColors: true, roughness: 1 });
-  // Les bûches qui brûlent portent elles-mêmes leurs craquelures incandescentes.
+    ? new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x4a4a4a })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x877a70, roughness: .95 });
+  // Les bûches qui brûlent portent elles-mêmes leurs braises.
   if (burning) {
     bark.emissive.setHex(0xff5a10);
     bark.emissiveIntensity = 0;
-    applyCharredEmbers(bark);
   }
+  applyLogSurface(bark, burning);
   // Bûches construites à la demande (le nombre peut changer avec les paramètres du modèle).
   // geomStyle : géométrie courante (modèle de bûche : bouleau, bois fendu, bois flotté ou bois de chêne).
   let geomStyle = 'wood';
@@ -264,7 +259,7 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     barkMesh.castShadow = true; barkMesh.receiveShadow = true;
     if (burning) barkMesh.onBeforeRender = scaleEmission;
     log.add(barkMesh);
-    log.rotation.z = Math.PI/2 + (i-1)*.13;
+    log.rotation.set(0, YAW[i % 4], Math.PI/2 + (i-1)*.13);
     log.position.set((i-1)*.17, .42+i*.12, -2.2+i*.13);
     root.add(log);
   };
@@ -277,14 +272,12 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
     written = bark.emissiveIntensity = base * emberFactor;
   }
   const baseColor = bark.color.clone();
-  const oakSkin = { map: bark.map, normalMap: bark.normalMap, roughnessMap: bark.roughnessMap };
   let birchMap;
-  // Bouleau : sa propre écorce, sans le relief à plaques du chêne ni les écailles du charbon.
+  // Bouleau : sa propre écorce, sans les écailles du charbon ; les autres bois sont sans texture.
   function dress(style) {
     const birch = style === 'birch';
-    Object.assign(bark, birch ? { map: birchMap ??= birchTexture(), normalMap: null } : { map: oakSkin.map, normalMap: oakSkin.normalMap });
-    if (!burning) bark.roughnessMap = birch ? null : oakSkin.roughnessMap;
-    if (bark.userData.ember) bark.userData.ember.emberScales.value = birch ? .2 : 1;
+    bark.map = birch ? birchMap ??= birchTexture() : null;
+    bark.userData.ember.emberScales.value = birch ? .2 : 1;
     bark.needsUpdate = true;
   }
   const tint = new THREE.Color();
@@ -323,7 +316,7 @@ export function createBurningLogs(textures, { count = 3, burning = true, name = 
       log.visible = i < shown;
       if (i >= shown) return;
       const { x, row, z, tilt } = yule ? { x: 0, row: 0, z: -2.2, tilt: 0 } : layout(n, i);
-      log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : 0, Math.PI/2 + tilt * (id === 'driftwood' ? 1.6 : 1));
+      log.rotation.set(0, id === 'crossed' ? (i % 2 ? -.52 : .52) : yule ? .2 : YAW[i % 4], Math.PI/2 + tilt * (id === 'driftwood' ? 1.6 : 1));
       // Repère local : y = longueur, x/z = diamètre (la bûche est couchée). Bois fendu : quartiers plus plats.
       log.scale.set(thickness * fat, length * (yule ? .68 : 1), thickness * fat * (id === 'split' ? .82 : 1));
       if (kindling) log.scale.multiply(new THREE.Vector3(.5, .75, .48));

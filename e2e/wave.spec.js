@@ -114,15 +114,21 @@ test.describe('éditeur : mode et atelier des modèles', () => {
     const modes = page.locator('.ed-level-modes [data-editor-mode]');
     await expect(modes).toHaveCount(3);
     await expect(page.locator('.ed-level-modes [data-editor-mode="simple"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.ed-more-models').click();
+    await page.locator('[data-rail=workshops]').click();
+    await page.locator('.lp-card', { hasText: 'Sapins et décor' }).click();
     await expect(page.locator('.ed-level-modes [data-editor-mode="advanced"]')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('winterlight.editor.mode'))).toBe('advanced');
-    await expect(page.locator('.ed-more-models')).toBeHidden();
     await page.locator('.ed-level-modes [data-editor-mode="expert"]').click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('winterlight.editor.mode'))).toBe('expert');
-    await expect(page.locator('#ed-export')).toBeVisible();
+    // L'export n'existe que sur la scène : retour depuis l'atelier.
+    await page.locator('.ed-tab[data-tab=scene]').click();
+    const exportItem = page.getByRole('menuitem', { name: 'Exporter le JSON' });
+    await page.locator('#ed-more').click();
+    await expect(exportItem).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.locator('.ed-level-modes [data-editor-mode="simple"]').click();
-    await expect(page.locator('#ed-export')).toBeHidden();
+    await page.locator('#ed-more').click();
+    await expect(exportItem).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

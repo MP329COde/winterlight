@@ -28,7 +28,7 @@
 .ed.previewing .ed-viewbar, .ed.previewing .ed-hud { display: none; }
 /* La pastille « non enregistré » passe sous la barre quand la vue est étroite. */
 .ed .ed-view { container-type: inline-size; }
-@container (max-width: 760px) { .ed-dirty { top: auto; bottom: 46px; } }
+@container (max-width: 1100px) { .ed-dirty { top: auto; bottom: 62px; } }
 
 .ed-render-panel { position: absolute; z-index: 5; top: 56px; left: 10px; width: min(300px, calc(100% - 20px)); max-height: calc(100% - 68px); overflow-y: auto;
   display: grid; gap: 10px; align-content: start; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-window); box-shadow: var(--shadow-lg); }
@@ -63,3 +63,21 @@
 .ed-palette-row small { color: var(--text-muted); font-size: 11px; }
 .ed-palette-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-palette-row kbd { font: 11px var(--font-mono); color: var(--text-secondary); }
+
+/* Rappel des commandes : une ligne courte, refermable. */
+.ed-help { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.ed-help span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-help button { flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.ed-help button:hover { background: var(--surface-3); }
+
+/* Inspecteur : sections repliables, pas rapides à la demande. */
+details.ed-section { display: block; }
+details.ed-section > summary { display: flex; align-items: center; gap: 8px; list-style: none; min-height: 28px; }
+details.ed-section > summary::-webkit-details-marker { display: none; }
+details.ed-section > summary::before { content: "▾"; color: var(--text-muted); font-size: 11px; }
+details.ed-section:not([open]) > summary::before { content: "▸"; }
+details.ed-section > summary h3 { flex: 1; margin: 0; }
+.ed-section-body { display: grid; gap: 10px; padding-top: 6px; }
+.ed-section.no-nudges .ed-nudges { display: none; }
+.ed-nudge-toggle { min-width: 28px; }
+.ed-nudge-toggle[aria-pressed=true] { border-color: var(--accent-primary); background: var(--surface-selected); }

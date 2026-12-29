@@ -5,6 +5,7 @@
 import { icon } from './icons.js';
 import { el } from './fields.js';
 import { t } from '../i18n.js';
+import { keyLabel } from './key-labels.js';
 
 const TOUR_KEY = 'winterlight.editor.tour';
 
@@ -26,6 +27,9 @@ const SHORTCUTS = [
     ['R / E', 'Poignée : tourner'],
     ['S', 'Poignée : mettre à l’échelle'],
     ['Ctrl+D', 'Dupliquer'],
+    ['Ctrl+C / X / V', 'Copier, couper, coller'],
+    ['Ctrl+G / Ctrl+Maj+G', 'Grouper, dégrouper'],
+    ['L', 'Verrouiller / déverrouiller'],
     ['Suppr', 'Supprimer (un objet de base est masqué, rétablissable)'],
     ['Ctrl+Z', 'Annuler'],
     ['Ctrl+Maj+Z / Ctrl+Y', 'Rétablir'],
@@ -34,6 +38,9 @@ const SHORTCUTS = [
     ['Glisser', 'Tourner autour du point visé'],
     ['Clic droit + glisser', 'Déplacer la vue'],
     ['Molette', 'Zoomer'],
+    ['Deux doigts', 'Trackpad : tourner (avec Maj : déplacer)'],
+    ['Pincer', 'Trackpad : zoomer'],
+    ['Clic droit', 'Menu d’actions de l’objet'],
     ['P', 'Voir depuis la caméra du précalcul (et revenir)']]],
   ['Atelier des modèles', [
     ['M', 'Ouvrir ou fermer l’atelier des modèles'],
@@ -49,31 +56,30 @@ const SHORTCUTS = [
     ['F1', 'Ouvrir l’aide'],
     ['Glisser un séparateur', 'Élargir une colonne (double-clic : largeur par défaut)'],
     ['Ctrl+K', 'Palette de commandes'],
+    ['Ctrl+O', 'Mes scènes'],
     ['[ / ]', 'Masquer ou afficher la bibliothèque, l’inspecteur']]]
 ];
 
-const kbd = keys => keys.split(/( \/ |\+| puis )/).map(part => /^( \/ |\+| puis )$/.test(part) ? part : `<kbd>${t(part)}</kbd>`).join('');
+const kbd = keys => keys.split(/( \/ |\+| puis )/).map(part => /^( \/ |\+| puis )$/.test(part) ? part : `<kbd>${keyLabel(t(part))}</kbd>`).join('');
 const shortcutTable = groups => groups.map(([title, rows]) => `<h4>${t(title)}</h4><dl class="eh-keys">${rows.map(([keys, what]) => `<dt>${kbd(keys)}</dt><dd>${t(what)}</dd>`).join('')}</dl>`).join('');
 
 // Sections du panneau d'aide : [id, titre, HTML]. Contenu statique, rédigé ici (aucune donnée externe).
 export const SECTIONS = [
   ['start', 'Prise en main', `
-<p>L’éditeur compose les fonds d’écran de Winterlight sans toucher au code. Il ne fonctionne qu’en développement, depuis un clone du dépôt, et n’est jamais livré avec l’application.</p>
-<pre>npm install
-npm run editor                          # http://127.0.0.1:5174/editor.html
-npm run editor -- --port 5180 --no-open</pre>
-<p>La fenêtre a deux onglets :</p>
+<p>L’éditeur compose les fonds d’écran de Winterlight sans toucher au code. Dans l’application installée, certaines fonctions (assistant, photos, modèles en ligne) sont absentes.</p>
+<p>La fenêtre a trois espaces de travail, ouverts depuis la bande de gauche ou « ⋯ » (<b>Tracé photo</b>, expérimental, n’existe qu’en développement) :</p>
 <ul><li><b>Scène</b> : à gauche la <b>bibliothèque</b> (ajouter des éléments) et la <b>hiérarchie</b> (ce que contient la scène), au centre la <b>vue 3D</b> rendue par le moteur de l’application, à droite l’<b>inspecteur</b>.</li>
 <li><b>Atelier des modèles</b> (touche <kbd>M</kbd>) : sapins, cheminée, bougies, sols, murs, plinthes… créés sans code, réutilisables dans toutes les scènes.</li></ul>
 <p>Les colonnes s’élargissent en glissant leur bord (double-clic : largeur par défaut) ; la largeur est mémorisée. La vue 3D affiche ce que l’application affichera : « Aperçu final » donne la qualité du précalcul, plus lente.</p>`],
   ['scene', 'Scènes et éléments', `
-<p>Choisissez la scène dans la liste de la barre : les ambiances et les décors 3D existants sont modifiables. Le fichier <code>content/scenes/&lt;id&gt;.json</code> ne contient que les <b>différences</b> avec la scène procédurale d’origine, qui reste intacte :</p>
+<p>Cliquez le nom de la scène dans la barre (<kbd>Ctrl+O</kbd>) pour ouvrir, renommer, dupliquer ou supprimer : les ambiances et les décors 3D existants sont modifiables. Le fichier <code>content/scenes/&lt;id&gt;.json</code> ne contient que les <b>différences</b> avec la scène procédurale d’origine, qui reste intacte :</p>
 <ul><li><b>éléments ajoutés</b> depuis la bibliothèque : sapin décoré, cadeau, bougie, lumière, forme simple, modèle 3D, et pour l’extérieur traces dans la neige, congère, bonhomme de neige, lanterne, tas de bûches, luge ;</li>
 <li><b>objets de base masqués</b> (<code>remove</code>) : œil de la hiérarchie, touche H ou Suppr ;</li>
 <li><b>objets de base déplacés</b> (<code>overrides</code>) : poignée dans la vue ; « Rétablir la position d’origine » annule.</li></ul>
 <p><b>Disperser…</b> place d’un coup de nombreux éléments tous différents (graine par élément) dans une zone rectangulaire ou circulaire, avec un espacement minimal.</p>
-<p><b>Catalogue de modèles…</b>, dans la bibliothèque, propose plus de 1 700 modèles prêts à poser en 17 catégories, avec vignette et recherche : des formes déclinées en bois, couleurs et métaux, qui se règlent ensuite comme tout autre élément.</p>
-<p>La hiérarchie regroupe les objets nommés <code>famille:variante</code> ; ${svg('chevronRight')} déplie les sous-objets. <b>+ Nouveau fond</b> crée une scène à partir de <code>fireplace</code>, <code>forest</code>, <code>tree</code>, <code>night</code>, <code>cabin</code> ou <code>empty</code> (aussi : <code>npm run new-scene -- &lt;id&gt; --base empty</code>).</p>
+<p>La bande de gauche ouvre une rubrique à la fois (Ajouter, Guirlandes, Météo, Lumière, Objets, Ateliers) ; un second clic la referme. Dans Ajouter, cliquez une image ou glissez-la dans la vue ; la recherche trouve tous les modèles. Un clic droit sur un objet ouvre ses actions. <b>Bibliothèque de modèles…</b> propose plus de 1 700 modèles prêts à poser en 17 catégories, avec vignette et recherche : des formes déclinées en bois, couleurs et métaux, qui se règlent ensuite comme tout autre élément.</p>
+<p>La hiérarchie regroupe les objets nommés <code>famille:variante</code> ; ${svg('chevronRight')} déplie les sous-objets. <b>⋯ → Nouvelle scène</b> crée une scène à partir de <code>fireplace</code>, <code>forest</code>, <code>tree</code>, <code>night</code>, <code>cabin</code> ou <code>empty</code> (aussi : <code>npm run new-scene -- &lt;id&gt; --base empty</code>).</p>
+<p><b>Historique</b> revient à une action précédente ou restaure une version enregistrée (fichiers dans <code>.winterlight/versions/</code>, hors git, 50 par scène). <b>Labo</b> permet d’essayer sans rien enregistrer, puis de garder ou de jeter.</p>
 <p>Un fichier invalide est refusé à l’enregistrement avec la liste des erreurs. Paramètres, bornes et valeurs par défaut : <code>src/scene-data.js</code>.</p>`],
   ['gizmo', 'Poignée et raccourcis', `
 <p>La poignée de la vue déplace (G), tourne (R) ou met à l’échelle (S) la sélection ; les boutons de la barre font de même. <b>Aimanter</b> arrondit à 5 cm et 15°. Avec plusieurs objets sélectionnés (Maj+clic), la poignée agit sur le groupe autour de son centre. Un élément ne descend pas sous le sol (les lumières si).</p>
@@ -123,12 +129,26 @@ node tools/library.mjs install &lt;étiquette&gt; [--overwrite]</pre>
 
 // Étapes de la visite guidée : [sélecteur de la zone, titre, texte].
 const TOUR = [
-  ['.ed-left > .ed-panel:first-child', 'Bibliothèque', 'Ajoutez des sapins, cadeaux, bougies, lumières ou accessoires d’extérieur, dispersez-en plusieurs d’un coup, ou importez un modèle 3D (.glb). Juste en dessous, la hiérarchie liste tout ce que contient la scène.'],
-  ['.ed-view', 'Vue 3D', 'Le rendu de l’application. Clic : sélectionner · glisser : tourner · clic droit : déplacer · molette : zoom. La poignée déplace (G), tourne (R) ou met à l’échelle (S) la sélection.'],
+  ['.ed-left', 'Bibliothèque', 'La bande ouvre une rubrique à la fois. Dans Ajouter, cliquez une image ou glissez-la dans la vue ; Objets liste ce que contient la scène ; Ateliers fabrique maisons, meubles et objets.'],
+  ['.ed-view', 'Vue 3D', 'Le rendu de l’application. Clic : sélectionner · glisser : tourner · clic droit : déplacer · molette : zoom. Glissez l’objet choisi pour le déplacer (Maj : en hauteur) ; l’anneau au sol le tourne, la boule au-dessus l’agrandit ; Échap annule le geste.'],
   ['.ed-right', 'Inspecteur', 'Les réglages exacts de la sélection. Sans sélection (Échap) : l’ambiance de la scène et sa caméra du précalcul.'],
-  ['.ed-tab[data-tab=trees]', 'Atelier des modèles', 'Toutes les familles du décor et les sapins : dessinez la silhouette d’un sapin, réglez une cheminée, des bougies ou un sol, comparez avec Avant / après.'],
-  ['#ed-bake', 'Précalculer', 'L’application diffuse des boucles vidéo précalculées depuis la caméra fixe : ce bouton prépare celle de la scène ouverte.'],
-  ['#ed-save', 'Enregistrer', 'Enregistre la scène dans content/scenes/ (Ctrl+S). Le bouton « ? » rouvre cette aide et cette visite ; la touche « ? » affiche les raccourcis.']
+  ['.ed-rail [data-rail=workshops]', 'Ateliers', 'Toutes les familles du décor et les sapins : dessinez la silhouette d’un sapin, réglez une cheminée, des bougies ou un sol, comparez avec Avant / après.'],
+  ['#ed-scenes', 'Vos scènes', 'Le nom de la scène ouvre toutes les autres, en vignettes. « ⋯ » part de zéro, d’une photo ou importe une scène.'],
+  ['#ed-more', 'Précalculer et le reste', 'L’application diffuse des boucles vidéo précalculées depuis la caméra fixe : « ⋯ » prépare celle de la scène ouverte, et réunit l’historique, l’import et les outils.'],
+  ['#ed-save', 'Enregistrer', 'Enregistre la scène dans content/scenes/ (Ctrl+S). « ⋯ → Aide » rouvre cette aide ; la touche « ? » affiche les raccourcis.']
+];
+
+// Visites propres à un atelier, rejouables depuis l'aide (atelier des modèles) ou son en-tête (maison).
+const WORKSHOP_TOUR = [
+  ['.ed-trees .te-side', 'Familles et modèles', 'Choisissez une famille (sapins, cheminée, bougies, sols…) puis un modèle à copier ou à modifier.'],
+  ['.ed-trees .te-stage, .ed-trees canvas', 'Aperçu', 'La vue tourne à la souris ou à deux doigts. Double-clic : recadrer.'],
+  ['.ed-trees .te-inspector', 'Réglages', 'Chaque valeur change l’aperçu en direct. « Enregistrer » rend le modèle disponible dans toutes les scènes.']
+];
+const HOUSE_TOUR = [
+  ['.hb-left', 'Modèles et parties', 'Partez d’un modèle, puis réglez volumes, matières et décor. « Photos et IA » propose une maison d’après vos photos.'],
+  ['.hb-facade', 'La façade', 'Choisissez un outil au-dessus, puis cliquez la façade pour poser fenêtres, portes et guirlandes. Faites-les glisser pour les déplacer.'],
+  ['.hb-view', 'La maison en volume', 'Le résultat, à tourner librement.'],
+  ['.hb-side', 'L’élément choisi', 'Ses dimensions, sa couleur et sa suppression.']
 ];
 
 const storage = {
@@ -143,8 +163,9 @@ export function mountHelp(ui) {
   const close = el('button', { type: 'button', className: 'eh-close', title: t('Fermer (Échap)'), ariaLabel: t('Fermer') }, icon('close'));
   const keysButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Raccourcis'), title: t('Raccourcis clavier (?)') });
   const tourButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Visite guidée') });
+  const stepsButton = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Premiers pas') });
   const panel = el('dialog', { className: 'eh-dialog', ariaLabel: t('Aide de l’éditeur') },
-    el('header', { className: 'eh-head' }, el('h2', { textContent: t('Aide de l’éditeur') }), el('span', { className: 'eh-head-actions' }, keysButton, tourButton, close)),
+    el('header', { className: 'eh-head' }, el('h2', { textContent: t('Aide de l’éditeur') }), el('span', { className: 'eh-head-actions' }, keysButton, stepsButton, tourButton, close)),
     el('div', { className: 'eh-body' }, nav, content));
   const links = SECTIONS.map(([id, title]) => {
     const link = el('button', { type: 'button', className: 'eh-link', textContent: t(title) });
@@ -183,10 +204,10 @@ export function mountHelp(ui) {
   const card = el('div', { className: 'eh-card', role: 'dialog', ariaLabel: t('Visite guidée') }, cardStep, cardTitle, cardText,
     el('div', { className: 'eh-card-actions' }, skip, el('span', { className: 'eh-card-nav' }, prev, next)));
   const layer = el('div', { className: 'eh-tour', hidden: true }, spot, card);
-  let step = -1;
+  let step = -1, steps = TOUR;
   function place() {
     if (step < 0) return;
-    const target = document.querySelector(TOUR[step][0]);
+    const target = document.querySelector(steps[step][0]);
     const rect = target?.getBoundingClientRect();
     const pad = 6, gap = 14, vw = innerWidth, vh = innerHeight;
     const box = rect && rect.width ? { left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }
@@ -205,28 +226,33 @@ export function mountHelp(ui) {
   }
   function go(index) {
     step = index;
-    const [, title, text] = TOUR[step];
-    cardStep.textContent = t('Étape {step} sur {total}', { step: step + 1, total: TOUR.length });
+    const [, title, text] = steps[step];
+    cardStep.textContent = t('Étape {step} sur {total}', { step: step + 1, total: steps.length });
     cardTitle.textContent = t(title); cardText.textContent = t(text);
     prev.disabled = step === 0;
-    next.textContent = step === TOUR.length - 1 ? t('Terminer') : t('Suivant');
+    next.textContent = step === steps.length - 1 ? t('Terminer') : t('Suivant');
     place();
     next.focus();
   }
   function endTour() {
     if (step < 0) return;
     step = -1; layer.hidden = true;
+    if (layer.parentElement !== ui.root) ui.root.append(layer);
     storage.set(TOUR_KEY, 'done');
   }
-  function tour() {
+  // which : 'house' (dans sa fenêtre, host) ; sans argument, la visite de l'onglet affiché.
+  function tour(which, host) {
     closeAll();
-    if (ui.root.classList.contains('trees-mode')) ui.tabs[0]?.click(); // la visite présente l'onglet Scène
+    const workshop = ui.root.classList.contains('trees-mode');
+    steps = which === 'house' ? HOUSE_TOUR : workshop ? WORKSHOP_TOUR : TOUR;
     if (ui.root.classList.contains('previewing')) ui.preview?.click();
+    // Une fenêtre modale recouvre la page : la visite s'affiche à l'intérieur.
+    (host ?? ui.root).append(layer);
     layer.hidden = false;
     go(0);
   }
   prev.addEventListener('click', () => go(Math.max(0, step - 1)));
-  next.addEventListener('click', () => (step === TOUR.length - 1 ? endTour() : go(step + 1)));
+  next.addEventListener('click', () => (step === steps.length - 1 ? endTour() : go(step + 1)));
   skip.addEventListener('click', endTour);
   addEventListener('resize', place);
   new ResizeObserver(place).observe(ui.root);
@@ -264,5 +290,7 @@ export function mountHelp(ui) {
   ui.root.append(panel, keys, layer);
   // Premier lancement : visite après le chargement de la scène (jamais sous automatisation : tests e2e).
   const firstRun = !storage.get(TOUR_KEY) && !navigator.webdriver;
-  return { open, shortcuts, tour, startIfFirstRun: () => { if (firstRun && step < 0 && !document.querySelector('dialog[open]')) tour(); } };
+  const api = { steps: null };
+  stepsButton.addEventListener('click', () => { panel.close(); api.steps?.(); });
+  return Object.assign(api, { open, shortcuts, tour, startIfFirstRun: () => { if (firstRun && step < 0 && !document.querySelector('dialog[open]')) tour(); } });
 }

@@ -3,9 +3,9 @@ import { createStudioApi } from '../studio/editor-api.js';
 import { isNative } from '../studio/native.js';
 const headers = { 'X-Winterlight-Editor': '1' };
 
-async function call(method, path, body, extra = {}) {
+async function call(method, path, body, extra = {}, signal) {
   const response = await fetch(path, {
-    method, headers: { ...headers, ...(body !== undefined && !(body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...extra },
+    signal, method, headers: { ...headers, ...(body !== undefined && !(body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...extra },
     body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
@@ -27,6 +27,15 @@ const httpApi = {
   libraryRules: () => call('GET', '/__editor/library/rules'),
   propose: (id, body) => call('POST', `/__editor/library/propose/${encodeURIComponent(id)}`, body),
   listModels: () => call('GET', '/__editor/models'),
+  listVersions: scene => call('GET', `/__editor/versions/${scene}`),
+  latestVersions: () => call('GET', '/__editor/versions'),
+  addVersion: (scene, entry) => call('POST', `/__editor/versions/${scene}`, entry),
+  houseModels: () => call('GET', '/__editor/house/models'),
+  saveHouseModel: (id, body) => call('PUT', `/__editor/house/models/${id}`, body),
+  deleteHouseModel: id => call('DELETE', `/__editor/house/models/${id}`),
+  houseAi: (body, signal) => call('POST', '/__editor/house/ai', body, {}, signal),
+  libraryList: () => call('GET', '/__editor/library'),
+  libraryInstall: tag => call('POST', `/__editor/library/install/${encodeURIComponent(tag)}`, {}),
   uploadModel: file => call('POST', `/__editor/models?name=${encodeURIComponent(file.name)}`, file, { 'Content-Type': 'application/octet-stream' }),
   catalog: () => call('GET', '/__editor/catalog'),
   // Atelier 3D (objets modifiables), bibliothèques de modèles et Blender (tools/studio-routes.mjs).
@@ -83,6 +92,7 @@ const httpApi = {
   },
   importZone: (id, points) => call('POST', `/__editor/import/${id}/zone`, { points }),
   importFix: (id, mode, request) => call('POST', `/__editor/import/${id}/${mode}`, request),
+  importMissing: (id, ids) => call('POST', `/__editor/import/${id}/manquants`, { ids }),
   importFixState: (id, mode) => call('GET', `/__editor/import/${id}/${mode}`),
   async importPhoto(id) {
     const response = await fetch(`/__editor/import/${id}/photo`, { headers });

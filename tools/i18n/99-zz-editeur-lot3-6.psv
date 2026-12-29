@@ -1,0 +1,26 @@
+Bibliothèque à gauche, inspecteur à droite|Library left, inspector right|Biblioteca a la izquierda, inspector a la derecha|Bibliothek links, Inspektor rechts|Libreria a sinistra, ispettore a destra|Biblioteca à esquerda, inspetor à direita|素材库在左，属性在右|ライブラリ左・インスペクター右
+Inversée (inspecteur à gauche)|Mirrored (inspector left)|Invertida (inspector a la izquierda)|Gespiegelt (Inspektor links)|Invertita (ispettore a sinistra)|Invertida (inspetor à esquerda)|镜像（属性在左）|左右反転（インスペクター左）
+Tout à droite|All on the right|Todo a la derecha|Alles rechts|Tutto a destra|Tudo à direita|全部靠右|すべて右側
+Tout à gauche|All on the left|Todo a la izquierda|Alles links|Tutto a sinistra|Tudo à esquerda|全部靠左|すべて左側
+Très grands|Very large|Muy grandes|Sehr groß|Molto grandi|Muito grandes|特大|特大
+Selon la largeur|Depending on width|Según el ancho|Je nach Breite|In base alla larghezza|Conforme a largura|随宽度而定|幅に合わせる
+Icônes seules|Icons only|Solo iconos|Nur Symbole|Solo icone|Só ícones|仅图标|アイコンのみ
+En haut à gauche|Top left|Arriba a la izquierda|Oben links|In alto a sinistra|Em cima à esquerda|左上|左上
+En haut au centre|Top centre|Arriba en el centro|Oben Mitte|In alto al centro|Em cima ao centro|顶部居中|上中央
+En bas à gauche|Bottom left|Abajo a la izquierda|Unten links|In basso a sinistra|Em baixo à esquerda|左下|左下
+En bas au centre|Bottom centre|Abajo en el centro|Unten Mitte|In basso al centro|Em baixo ao centro|底部居中|下中央
+Colonne à gauche|Column on the left|Columna a la izquierda|Spalte links|Colonna a sinistra|Coluna à esquerda|左侧竖栏|左の縦列
+Colonne à part|Separate column|Columna aparte|Eigene Spalte|Colonna separata|Coluna à parte|单独一栏|別の列
+Fenêtre flottante|Floating window|Ventana flotante|Schwebendes Fenster|Finestra mobile|Janela flutuante|浮动窗口|フローティング
+Disperser des éléments|Scatter elements|Dispersar elementos|Elemente verteilen|Spargi elementi|Dispersar elementos|散布元素|要素を散らす
+Place de nombreux éléments tous différents dans une zone, avec un espacement minimal. Même graine, même résultat.|Places many different elements in an area with a minimum spacing. Same seed, same result.|Coloca muchos elementos distintos en una zona con una separación mínima. Misma semilla, mismo resultado.|Verteilt viele verschiedene Elemente mit Mindestabstand. Gleicher Startwert, gleiches Ergebnis.|Posa molti elementi diversi in una zona con distanza minima. Stesso seme, stesso risultato.|Coloca muitos elementos diferentes numa zona com espaçamento mínimo. Mesma semente, mesmo resultado.|在区域内按最小间距放置许多各不相同的元素。种子相同则结果相同。|範囲内に最小間隔をあけて多様な要素を配置します。同じシードなら同じ結果です。
+Chercher une scène…|Search a scene…|Buscar una escena…|Szene suchen…|Cerca una scena…|Procurar uma cena…|搜索场景…|シーンを検索…
+Chercher une scène|Search a scene|Buscar una escena|Szene suchen|Cerca una scena|Procurar uma cena|搜索场景|シーンを検索
++ Nouvelle scène|+ New scene|+ Nueva escena|+ Neue Szene|+ Nuova scena|+ Nova cena|+ 新建场景|+ 新しいシーン
+Mes scènes|My scenes|Mis escenas|Meine Szenen|Le mie scene|As minhas cenas|我的场景|マイシーン
+Mes fonds|My backgrounds|Mis fondos|Meine Hintergründe|I miei sfondi|Os meus fundos|我的背景|自分の背景
+Aucune scène trouvée.|No scene found.|Ninguna escena encontrada.|Keine Szene gefunden.|Nessuna scena trovata.|Nenhuma cena encontrada.|未找到场景。|シーンが見つかりません。
+Importer une scène|Import a scene|Importar una escena|Szene importieren|Importa una scena|Importar uma cena|导入场景|シーンを読み込む
+Mes scènes : ouvrir, renommer, dupliquer, supprimer (Ctrl+O)|My scenes: open, rename, duplicate, delete (Ctrl+O)|Mis escenas: abrir, renombrar, duplicar, eliminar (Ctrl+O)|Meine Szenen: öffnen, umbenennen, duplizieren, löschen (Strg+O)|Le mie scene: apri, rinomina, duplica, elimina (Ctrl+O)|As minhas cenas: abrir, renomear, duplicar, eliminar (Ctrl+O)|我的场景：打开、重命名、复制、删除（Ctrl+O）|マイシーン：開く・名前変更・複製・削除（Ctrl+O）
+Créer une scène ou un objet|Create a scene or an object|Crear una escena o un objeto|Szene oder Objekt erstellen|Crea una scena o un oggetto|Criar uma cena ou um objeto|创建场景或物体|シーンや物を作成
+Masquer ce rappel|Hide this hint|Ocultar este recordatorio|Diesen Hinweis ausblenden|Nascondi questo promemoria|Ocultar este lembrete|隐藏此提示|このヒントを隠す

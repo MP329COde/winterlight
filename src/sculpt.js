@@ -11,23 +11,37 @@ export const blob = (c, r, color) => ({ c, r: Array.isArray(r) ? r : [r, r, r], 
 // Tache de couleur (ventre, museau…) : ne change pas la forme.
 export const patch = (c, r, color, soft = .35) => ({ ...blob(c, r, color), soft });
 
-function distance(part, x, y, z) {
+// Creux retiré de la peau (pli, cavité), bord adouci sur `soft`.
+export const carve = (part, soft = .003) => ({ ...part, soft });
+
+// Norme rapide (`fast`) : Math.hypot coûte plusieurs fois plus cher ; il reste la mesure par défaut, au bit près.
+const quick = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
+
+function distance(part, x, y, z, norm = Math.hypot) {
   if (part.a) {
     const [ax, ay, az] = part.a, dx = part.b[0] - ax, dy = part.b[1] - ay, dz = part.b[2] - az;
     const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)));
-    return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - (part.r1 + (part.r2 - part.r1) * t);
+    return norm(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - (part.r1 + (part.r2 - part.r1) * t);
   }
   const u = (x - part.c[0]) / part.r[0], v = (y - part.c[1]) / part.r[1], w = (z - part.c[2]) / part.r[2];
-  const k0 = Math.hypot(u, v, w), k1 = Math.hypot(u / part.r[0], v / part.r[1], w / part.r[2]);
+  const k0 = norm(u, v, w), k1 = norm(u / part.r[0], v / part.r[1], w / part.r[2]);
   return k1 ? k0 * (k0 - 1) / k1 : -Math.min(...part.r);
 }
 
-function field(parts, blend) {
+// Distance signée à l'ensemble des volumes fondus (négative dedans).
+export function field(parts, blend, cuts = [], fast = false) {
+  const norm = fast ? quick : Math.hypot;
+  // Un creux n'agit que près de la peau : inutile de le mesurer ailleurs.
+  const band = 2 * Math.max(0, ...cuts.map(cut => cut.soft + Math.max(...(cut.a ? [cut.r1, cut.r2] : cut.r))));
   return (x, y, z) => {
-    let d = distance(parts[0], x, y, z);
+    let d = distance(parts[0], x, y, z, norm);
     for (let i = 1; i < parts.length; i++) {
-      const e = distance(parts[i], x, y, z), h = Math.max(0, blend - Math.abs(d - e)) / blend;
+      const e = distance(parts[i], x, y, z, norm), h = Math.max(0, blend - Math.abs(d - e)) / blend;
       d = Math.min(d, e) - h * h * blend * .25;
+    }
+    if (Math.abs(d) < band) for (const cut of cuts) {
+      const e = -distance(cut, x, y, z, norm), h = Math.max(0, cut.soft - Math.abs(d - e)) / cut.soft;
+      d = Math.max(d, e) + h * h * cut.soft * .25;
     }
     return d;
   };
@@ -89,10 +103,12 @@ function polygonize(sdf, box, cell) {
 
 const cache = new Map();
 
-function sculptGeometry({ parts, patches = [], cell, blend, mottle }) {
-  const key = JSON.stringify([parts, patches, cell, blend, mottle]);
+// cuts : creux (carve) ; paint(x, y, z, couleur, normale) : robe calculée, après les taches (nommée par
+// `paint.key`, qui distingue les géométries gardées en mémoire).
+function sculptGeometry({ parts, patches = [], cell, blend, mottle, cuts = [], paint, fast = false }) {
+  const key = JSON.stringify([parts, patches, cell, blend, mottle, cuts, paint?.key, fast]);
   if (cache.has(key)) return cache.get(key).clone();
-  const sdf = field(parts, blend), { points, index } = polygonize(sdf, bounds(parts, blend + cell * 2), cell);
+  const sdf = field(parts, blend, cuts, fast), { points, index } = polygonize(sdf, bounds(parts, blend + cell * 2), cell);
   const normals = new Float32Array(points.length), colors = new Float32Array(points.length);
   const linear = parts.map(p => srgb(p.color)), painted = patches.map(p => srgb(p.color)), color = new THREE.Color(), n = new THREE.Vector3();
   const e = cell * .5, weights = new Float32Array(parts.length);
@@ -104,7 +120,7 @@ function sculptGeometry({ parts, patches = [], cell, blend, mottle }) {
     points[i] = x; points[i + 1] = y; points[i + 2] = z;
     n.toArray(normals, i);
     let nearest = Infinity, total = 0;
-    parts.forEach((p, k) => { weights[k] = distance(p, x, y, z); nearest = Math.min(nearest, weights[k]); });
+    parts.forEach((p, k) => { weights[k] = distance(p, x, y, z, fast ? quick : Math.hypot); nearest = Math.min(nearest, weights[k]); });
     color.setRGB(0, 0, 0);
     linear.forEach((c, k) => {
       const w = Math.exp(-(weights[k] - nearest) / (blend * .22));
@@ -116,6 +132,7 @@ function sculptGeometry({ parts, patches = [], cell, blend, mottle }) {
       const t = Math.min(1, Math.max(0, (1 + p.soft - u) / (p.soft * 2)));
       if (t) color.lerp(painted[k], t * t * (3 - 2 * t));
     });
+    paint?.(x, y, z, color, n);
     // Marbrure à deux échelles : aucune surface naturelle n'est unie.
     const grain = Math.sin(x * 61 + Math.sin(y * 47) * 2) * Math.sin(z * 53 + Math.sin(x * 39) * 2);
     color.multiplyScalar(1 + mottle * (.6 * grain + .4 * (bump(x * 91 + z * 17, y * 83) * 2 - 1)));
@@ -181,8 +198,8 @@ function groom(parent, geometry, { count, length, width = length * .1, flow = [-
 }
 
 // Peau modelée, ajoutée à `parent` ; `fur` la couvre de brins, `surface` règle sa matière.
-export function sculpt(parent, { parts, patches, cell = .012, blend = .05, mottle = .07, fur = null, surface = {} }) {
-  const geometry = sculptGeometry({ parts, patches, cell, blend, mottle });
+export function sculpt(parent, { parts, patches, cell = .012, blend = .05, mottle = .07, fur = null, surface = {}, cuts, paint, fast }) {
+  const geometry = sculptGeometry({ parts, patches, cell, blend, mottle, cuts, paint, fast });
   const Material = surface.clearcoat || surface.sheen ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const skin = mesh(parent, geometry, new Material({ vertexColors: true, roughness: .85, ...surface }));
   if (fur) groom(parent, geometry, fur);

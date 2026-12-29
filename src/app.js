@@ -42,6 +42,7 @@ import { embedScreens } from './screen-profiles.js';
 import { initLightStudio } from './light-studio.js';
 import { initDecorPage } from './decor-page.js';
 import { initFeaturesUi, PINNED_PAGES } from './features-ui.js';
+import { featureReleased } from './release-gate.js';
 import { applyDayCycle } from './day-cycle.js';
 import { fadeApply, sceneChanged } from './scene-fade.js';
 import { createMoments } from './moments.js';
@@ -1083,6 +1084,13 @@ function updateSection() {
 const pages = { accueil: ['accueil'], scenes: ['scenes'], bibliotheque: ['bibliotheque'], creer: ['accueil', 'creer'], bureau: ['machine', 'bureau'],
   personnalisation: ['personnalisation'], decor: ['decor'], eclairage: ['eclairage'], meteo: ['meteo'], rendu: ['rendu'], performances: ['performances'], audio: ['audio'],
   apparence: ['apparence', 'backup'], apropos: ['apropos'] };
+// Pages d'une version à venir (src/release-gate.js) : ni lien, ni section, ni adresse.
+for (const id of ['decor', 'eclairage']) {
+  if (featureReleased(id)) continue;
+  delete pages[id];
+  document.getElementById(id).hidden = true;
+  document.querySelector(`.sidebar nav a[href="#${id}"]`)?.remove();
+}
 let pageCustomize = null; // Personnalisation locale des pages (src/page-customize.js).
 const pageOf = id => {
   const owner = section => Object.keys(pages).find(page => pages[page].includes(section)) ?? null;

@@ -1,0 +1,70 @@
+Ajouter un élément…|Add an element…|Añadir un elemento…|Element hinzufügen…|Aggiungi un elemento…|Adicionar um elemento…|添加元素…|要素を追加…
+Tout sélectionner|Select all|Seleccionar todo|Alles auswählen|Seleziona tutto|Selecionar tudo|全选|すべて選択
+Utiliser la vue comme caméra|Use this view as camera|Usar la vista como cámara|Ansicht als Kamera verwenden|Usa la vista come camera|Usar a vista como câmara|将当前视图设为摄像机|現在の視点をカメラにする
+Place les objets d’après la photo|Places objects from the photo|Coloca los objetos según la foto|Platziert die Objekte nach dem Foto|Posiziona gli oggetti dalla foto|Coloca os objetos a partir da foto|根据照片摆放物体|写真をもとに物を配置
+Crée un objet|Creates an object|Crea un objeto|Erstellt ein Objekt|Crea un oggetto|Cria um objeto|创建物体|オブジェクトを作成
+Accroche une guirlande|Hangs a garland|Cuelga una guirnalda|Hängt eine Girlande auf|Appende una ghirlanda|Pendura uma grinalda|悬挂彩灯串|ガーランドを飾る
+Retouche un élément|Refines an element|Retoca un elemento|Überarbeitet ein Element|Ritocca un elemento|Retoca um elemento|微调元素|要素を手直し
+Décompose la photo|Breaks down the photo|Descompone la foto|Zerlegt das Foto|Scompone la foto|Decompõe a foto|分解照片|写真を分解
+Relève la photo et construit|Surveys the photo and builds|Analiza las medidas de la foto y construye|Vermisst das Foto und baut|Rileva la foto e costruisce|Faz o levantamento da foto e constrói|测绘照片并搭建|写真を測って構築
+Dessine le plan|Draws the floor plan|Dibuja el plano|Zeichnet den Plan|Disegna la pianta|Desenha a planta|绘制平面图|間取りを描く
+Construit l’étape|Builds the step|Construye la etapa|Baut den Schritt|Costruisce la fase|Constrói a etapa|搭建当前步骤|この段階を構築
+Juge l’étape|Reviews the step|Evalúa la etapa|Bewertet den Schritt|Valuta la fase|Avalia a etapa|检查当前步骤|この段階を確認
+Mesure la photo|Measures the photo|Mide la foto|Vermisst das Foto|Misura la foto|Mede a foto|测量照片|写真を計測
+Construit la maison|Builds the house|Construye la casa|Baut das Haus|Costruisce la casa|Constrói a casa|建造房屋|家を建てる
+Optimise la scène|Optimises the scene|Optimiza la escena|Optimiert die Szene|Ottimizza la scena|Otimiza a cena|优化场景|シーンを最適化
+Découpe une zone|Crops an area|Recorta una zona|Schneidet einen Bereich aus|Ritaglia una zona|Recorta uma zona|裁剪区域|範囲を切り出す
+Déplace la caméra|Moves the camera|Mueve la cámara|Bewegt die Kamera|Sposta la camera|Move a câmara|移动摄像机|カメラを移動
+Cale la caméra sur la photo|Matches the camera to the photo|Ajusta la cámara a la foto|Richtet die Kamera am Foto aus|Allinea la camera alla foto|Alinha a câmara com a foto|将摄像机对齐照片|カメラを写真に合わせる
+Modélise un objet|Models an object|Modela un objeto|Modelliert ein Objekt|Modella un oggetto|Modela um objeto|建模物体|オブジェクトをモデリング
+Compare élément par élément|Compares element by element|Compara elemento por elemento|Vergleicht Element für Element|Confronta elemento per elemento|Compara elemento a elemento|逐个比较元素|要素ごとに比較
+Zoome sur un détail|Zooms in on a detail|Amplía un detalle|Zoomt auf ein Detail|Ingrandisce un dettaglio|Amplia um detalhe|放大细节|細部を拡大
+Change l’ambiance|Changes the mood|Cambia el ambiente|Ändert die Stimmung|Cambia l’atmosfera|Muda o ambiente|改变氛围|雰囲気を変える
+Cadre la vue|Frames the view|Encuadra la vista|Richtet die Ansicht aus|Inquadra la vista|Enquadra a vista|调整视图取景|視点を調整
+Compose le décor|Composes the décor|Compone la decoración|Stellt die Dekoration zusammen|Compone la decorazione|Compõe a decoração|布置装饰|装飾を構成
+Disperse des éléments|Scatters elements|Dispersa elementos|Verteilt Elemente|Sparge elementi|Dispersa elementos|散布元素|要素を散らす
+Corrige les défauts|Fixes defects|Corrige los defectos|Behebt Mängel|Corregge i difetti|Corrige os defeitos|修复缺陷|不具合を修正
+Consulte le catalogue|Browses the catalogue|Consulta el catálogo|Durchsucht den Katalog|Consulta il catalogo|Consulta o catálogo|查看目录|カタログを参照
+Lit la scène|Reads the scene|Lee la escena|Liest die Szene|Legge la scena|Lê a cena|读取场景|シーンを読み取る
+Crée un fond|Creates a background|Crea un fondo|Erstellt einen Hintergrund|Crea uno sfondo|Cria um fundo|创建背景|背景を作成
+Ouvre une scène|Opens a scene|Abre una escena|Öffnet eine Szene|Apre una scena|Abre uma cena|打开场景|シーンを開く
+Ajoute des éléments|Adds elements|Añade elementos|Fügt Elemente hinzu|Aggiunge elementi|Adiciona elementos|添加元素|要素を追加
+Ajuste des éléments|Adjusts elements|Ajusta elementos|Passt Elemente an|Regola gli elementi|Ajusta elementos|调整元素|要素を調整
+Retire des éléments|Removes elements|Quita elementos|Entfernt Elemente|Rimuove elementi|Remove elementos|移除元素|要素を取り除く
+Place la caméra|Places the camera|Coloca la cámara|Platziert die Kamera|Posiziona la camera|Posiciona a câmara|放置摄像机|カメラを配置
+Règle l’ambiance|Sets the mood|Ajusta el ambiente|Stellt die Stimmung ein|Regola l’atmosfera|Ajusta o ambiente|设置氛围|雰囲気を設定
+Liste les objets|Lists the objects|Enumera los objetos|Listet die Objekte auf|Elenca gli oggetti|Lista os objetos|列出物体|オブジェクトを一覧表示
+Modifie le décor de base|Edits the base scenery|Modifica la decoración de base|Ändert die Grundkulisse|Modifica la scenografia di base|Altera o cenário base|修改基础布景|ベースの背景を変更
+Regarde le rendu|Looks at the render|Mira el resultado|Sieht sich das Bild an|Osserva il rendering|Observa a imagem|查看渲染效果|レンダリングを確認
+Prépare la liste des tâches|Prepares the task list|Prepara la lista de tareas|Erstellt die Aufgabenliste|Prepara l’elenco delle attività|Prepara a lista de tarefas|准备任务清单|タスク一覧を準備
+Meuble la pièce|Furnishes the room|Amuebla la habitación|Möbliert den Raum|Arreda la stanza|Mobila a divisão|布置房间|部屋に家具を置く
+Analyse la photo|Analyses the photo|Analiza la foto|Analysiert das Foto|Analizza la foto|Analisa a foto|分析照片|写真を分析
+Vous pose une question|Asks you a question|Te hace una pregunta|Stellt dir eine Frage|Ti fa una domanda|Faz-te uma pergunta|向你提问|質問しています
+Met à jour la liste|Updates the list|Actualiza la lista|Aktualisiert die Liste|Aggiorna l’elenco|Atualiza a lista|更新清单|一覧を更新
+Examine un élément|Examines an element|Examina un elemento|Untersucht ein Element|Esamina un elemento|Examina um elemento|检查元素|要素を調べる
+Visite la scène|Tours the scene|Recorre la escena|Erkundet die Szene|Visita la scena|Percorre a cena|巡览场景|シーンを見て回る
+Construit la pièce|Builds the room|Construye la habitación|Baut den Raum|Costruisce la stanza|Constrói a divisão|搭建房间|部屋を構築
+Cherche une texture|Looks for a texture|Busca una textura|Sucht eine Textur|Cerca una texture|Procura uma textura|查找纹理|テクスチャを検索
+Télécharge une texture|Downloads a texture|Descarga una textura|Lädt eine Textur herunter|Scarica una texture|Descarrega uma textura|下载纹理|テクスチャをダウンロード
+Fabrique une texture|Makes a texture|Fabrica una textura|Erzeugt eine Textur|Crea una texture|Cria uma textura|制作纹理|テクスチャを作成
+Charge la photo|Loads the photo|Carga la foto|Lädt das Foto|Carica la foto|Carrega a foto|加载照片|写真を読み込む
+Lit un objet|Reads an object|Lee un objeto|Liest ein Objekt|Legge un oggetto|Lê um objeto|读取物体|オブジェクトを読み取る
+Regarde l’objet|Looks at the object|Mira el objeto|Sieht sich das Objekt an|Osserva l’oggetto|Observa o objeto|查看物体|オブジェクトを確認
+Crée une bibliothèque|Creates a library|Crea una biblioteca|Erstellt eine Bibliothek|Crea una libreria|Cria uma biblioteca|创建素材库|ライブラリを作成
+Exporte une bibliothèque|Exports a library|Exporta una biblioteca|Exportiert eine Bibliothek|Esporta una libreria|Exporta uma biblioteca|导出素材库|ライブラリを書き出す
+Installe une bibliothèque|Installs a library|Instala una biblioteca|Installiert eine Bibliothek|Installa una libreria|Instala uma biblioteca|安装素材库|ライブラリをインストール
+Importe un modèle|Imports a model|Importa un modelo|Importiert ein Modell|Importa un modello|Importa um modelo|导入模型|モデルを読み込む
+Crée un sapin|Creates a fir tree|Crea un abeto|Erstellt eine Tanne|Crea un abete|Cria um abeto|创建圣诞树|もみの木を作成
+Crée un modèle de décor|Creates a décor model|Crea un modelo de decoración|Erstellt ein Dekorationsmodell|Crea un modello decorativo|Cria um modelo de decoração|创建装饰模型|装飾モデルを作成
+Reproduire une photo|Reproduce a photo|Reproducir una foto|Ein Foto nachbauen|Riproduci una foto|Reproduzir uma foto|重现照片|写真を再現
+Joignez une photo et décrivez ce qui compte.|Attach a photo and describe what matters.|Adjunta una foto y describe lo importante.|Füge ein Foto an und beschreibe, worauf es ankommt.|Allega una foto e descrivi cosa conta.|Anexa uma foto e descreve o que importa.|附上照片并说明重点。|写真を添付して、大事な点を書いてください。
+Embellir la scène|Embellish the scene|Embellecer la escena|Die Szene verschönern|Abbellisci la scena|Embelezar a cena|美化场景|シーンを華やかに
+Ajoute des détails de Noël crédibles.|Adds believable Christmas details.|Añade detalles navideños creíbles.|Fügt glaubwürdige Weihnachtsdetails hinzu.|Aggiunge dettagli natalizi credibili.|Adiciona detalhes de Natal credíveis.|添加自然的圣诞细节。|自然なクリスマスの小物を追加します。
+Ajoute quelques détails de Noël cohérents avec la scène, sans la surcharger.|Add a few Christmas details that fit the scene, without crowding it.|Añade algunos detalles navideños coherentes con la escena, sin recargarla.|Füge ein paar passende Weihnachtsdetails hinzu, ohne die Szene zu überladen.|Aggiungi qualche dettaglio natalizio coerente con la scena, senza sovraccaricarla.|Adiciona alguns detalhes de Natal coerentes com a cena, sem a sobrecarregar.|添加一些与场景协调的圣诞细节，但不要过多。|シーンに合うクリスマスの小物を、詰め込みすぎずに加えてください。
+Critiquer la composition|Critique the composition|Criticar la composición|Die Komposition bewerten|Valuta la composizione|Criticar a composição|点评构图|構図を講評
+Avis et corrections proposées.|Feedback and suggested fixes.|Opinión y correcciones propuestas.|Einschätzung und Korrekturvorschläge.|Parere e correzioni proposte.|Opinião e correções propostas.|给出意见和修改建议。|感想と修正案。
+Regarde le rendu et critique la composition (équilibre, lumière, profondeur). Propose des corrections sans les appliquer.|Look at the render and critique the composition (balance, light, depth). Suggest fixes without applying them.|Mira el resultado y critica la composición (equilibrio, luz, profundidad). Propón correcciones sin aplicarlas.|Sieh dir das Bild an und bewerte die Komposition (Balance, Licht, Tiefe). Schlage Korrekturen vor, ohne sie anzuwenden.|Guarda il rendering e valuta la composizione (equilibrio, luce, profondità). Proponi correzioni senza applicarle.|Observa a imagem e critica a composição (equilíbrio, luz, profundidade). Propõe correções sem as aplicar.|查看渲染效果并点评构图（平衡、光线、纵深）。只提出修改建议，不要应用。|レンダリングを見て構図（バランス、光、奥行き）を講評し、適用せずに修正案を出してください。
+Réchauffer l’ambiance|Warm up the mood|Ambiente más cálido|Stimmung wärmer machen|Scalda l’atmosfera|Aquecer o ambiente|让氛围更温暖|雰囲気を暖かく
+Lumière, ciel et étalonnage.|Light, sky and colour grading.|Luz, cielo y etalonaje.|Licht, Himmel und Farbkorrektur.|Luce, cielo e color grading.|Luz, céu e correção de cor.|光线、天空和调色。|光、空、色調。
+Rends l’ambiance plus chaleureuse (lumières, ciel, étalonnage).|Make the mood warmer (lights, sky, colour grading).|Haz el ambiente más cálido (luces, cielo, etalonaje).|Mach die Stimmung wärmer (Lichter, Himmel, Farbkorrektur).|Rendi l’atmosfera più calda (luci, cielo, color grading).|Torna o ambiente mais acolhedor (luzes, céu, correção de cor).|让氛围更温暖（灯光、天空、调色）。|雰囲気をもっと暖かくしてください（ライト、空、色調）。
+Que construisons-nous ?|What shall we build?|¿Qué construimos?|Was bauen wir?|Cosa costruiamo?|O que vamos construir?|我们要搭建什么？|何を作りましょうか？

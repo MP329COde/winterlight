@@ -1,6 +1,7 @@
 // Atelier 3D : objets en pièces (content/recipes/<id>.json + content/models/<id>.glb) et modèles
 // importés. createModelEditor(container, { api, onChange })
 //   → { element, save, revert, dirty, setActive, refresh, open }
+import { historyFor, keepOnExit, writeHistory } from './history-keep.js';
 import './tree-editor.css';
 import './component-editor.css';
 import './model-editor.css';
@@ -21,7 +22,10 @@ export function createModelEditor(container, { api, onChange } = {}) {
   const ui = buildModelLayout();
   container.append(ui.element);
   const state = { items: [], id: null, work: null, saved: null, selected: 0, query: '', active: false };
-  const history = new History();
+  let history = new History();
+  // Un historique par objet, retrouvé à sa réouverture.
+  const keep = () => { if (state.work && state.id) writeHistory(`objet.${state.id}`, history, snapshot()); };
+  keepOnExit(() => (state.work && state.id ? [[`objet.${state.id}`, history, snapshot()]] : []));
   const snapshot = () => JSON.stringify(state.work);
 
   const status = (text, tone = 'info') => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
@@ -129,13 +133,15 @@ export function createModelEditor(container, { api, onChange } = {}) {
   function select(index) { history.end(snapshot()); state.selected = index; refresh(); }
 
   async function open(id) {
-    history.reset();
+    keep();
+    history = new History();
     state.id = id; state.work = null; state.saved = null; state.selected = 0;
     const item = state.items.find(entry => entry.id === id);
     try {
       if (item?.kind === 'recipe') {
         state.work = await api.readRecipe(id);
         state.saved = snapshot();
+        history = historyFor(`objet.${id}`, state.saved);
         refresh(); viewport.frame(); status('');
       } else {
         refresh();
@@ -146,7 +152,8 @@ export function createModelEditor(container, { api, onChange } = {}) {
   }
 
   function draft(recipe) {
-    history.reset();
+    keep();
+    history = new History();
     state.work = recipe; state.saved = null; state.id = recipe.id; state.selected = 0;
     refresh(); viewport.frame();
     status(t('Nouvel objet : enregistrez-le pour pouvoir l’utiliser dans les scènes.'));
@@ -263,6 +270,9 @@ export function createModelEditor(container, { api, onChange } = {}) {
 
   return {
     element: ui.element, ready, save, revert, open,
+    create: () => actions.create(),
+    // Brouillon préparé ailleurs (formes choisies dans la scène).
+    async start(recipe) { await ready; if (await confirmDiscard()) draft(recipe); },
     refresh: reload,
     get dirty() { return dirty(); },
     setActive(active) {

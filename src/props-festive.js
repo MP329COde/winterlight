@@ -1,7 +1,7 @@
 // Objets de fête à placer dans les scènes : couronne, chaussette, casse-noisette, guirlande tendue.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bump, disposeTree, foliage, glowMaterial, instances, material, mesh, fabric, paintTexture } from './props-kit.js';
+import { bump, disposeTree, foliage, glowMaterial, instances, material, mesh } from './props-kit.js';
+import { layStocking, seedOf } from './stocking.js';
 import { layFoliage } from './garland-foliage.js';
 import { layDecor } from './garland-decor.js';
 import { beat, createParticles, fxUpdater, instancePoints, pivot, scatterPoints, twinkle } from './motion-fx.js';
@@ -63,46 +63,16 @@ export function buildWreath(spec) {
   });
 }
 
-// Chaussette de cheminée : silhouette extrudée et revers ; origine au point d'accroche.
-export function buildStocking(spec, { textures } = {}) {
+// Chaussette de cheminée tricotée (voir stocking.js) ; origine au point d'accroche.
+export function buildStocking(spec) {
   const p = spec.params, group = new THREE.Group(), h = p.height;
-  const boot = new THREE.Shape();
-  boot.moveTo(-.2 * h, 0); boot.lineTo(.2 * h, 0); boot.lineTo(.17 * h, -.55 * h);
-  boot.quadraticCurveTo(.2 * h, -.72 * h, .42 * h, -.76 * h);
-  boot.quadraticCurveTo(.6 * h, -.84 * h, .48 * h, -.97 * h);
-  boot.quadraticCurveTo(.2 * h, -1.04 * h, -.1 * h, -.94 * h);
-  boot.quadraticCurveTo(-.24 * h, -.86 * h, -.19 * h, -.6 * h);
-  boot.closePath();
-  // Légère lueur propre : sous le manteau, la chaussette est à contre-jour du feu.
-  // Jersey tricoté (relief des mailles) ; le revers est un tricot plus gros et plus épais.
-  // Mailles en V, visibles de loin : ombre au creux de chaque colonne et fil chiné.
-  const stitches = paintTexture(128, 128, (u, v) => {
-    const column = (u * 8) % 1, row = (v * 10 + Math.abs(column - .5) * 1.6) % 1;
-    const shade = 255 * (.72 + .28 * Math.sin(column * Math.PI) ** .5) * (.86 + .14 * Math.sin(row * Math.PI))
-      * (.94 + .12 * bump(u * 64 | 0, v * 64 | 0));
-    return [shade, shade, shade, 255].map(part => Math.round(Math.min(255, part)));
-  });
-  stitches.wrapS = stitches.wrapT = THREE.RepeatWrapping;
-  const knit = (hex, repeat, relief) => {
-    const wool = fabric(hex, 'knit', repeat, { roughness: 1, emissive: new THREE.Color(hex), emissiveIntensity: .1 });
-    wool.normalScale.set(relief, relief);
-    wool.map = stitches.clone(); wool.map.repeat.set(...repeat);
-    return wool;
-  };
-  const depth = .07 * h;
-  mesh(group, new THREE.ExtrudeGeometry(boot, { depth, bevelEnabled: true, bevelThickness: .045 * h, bevelSize: .035 * h, bevelSegments: 4, curveSegments: 24 })
-    .translate(0, 0, -depth / 2), knit(p.color, [11, 11], 1.4));
-  const cuff = knit(p.cuffColor, [4, 1.4], 2.2), front = depth / 2 + .046 * h;
-  mesh(group, new RoundedBoxGeometry(.5 * h, .18 * h, depth + .12 * h, 4, .045 * h), cuff, 0, -.08 * h, 0);
-  if (p.pattern === 'striped') for (const y of [-.28, -.42, -.56]) mesh(group, new THREE.BoxGeometry(.35 * h, .05 * h, .01), cuff, 0, y * h, front);
-  if (p.pattern === 'dotted') instances(group, new THREE.CircleGeometry(.025 * h, 12), cuff, 14, (i, o) => {
-    o.position.set(((i % 3) - 1) * .1 * h + (i % 2 ? .02 : -.02) * h, (-.24 - Math.floor(i / 3) * .12) * h, front + .001);
-  });
-  if (p.pattern === 'flake') instances(group, new THREE.BoxGeometry(.24 * h, .022 * h, .008), cuff, 4, (i, o) => { o.position.set(0, -.42 * h, front); o.rotation.z = i * Math.PI / 4; });
-  mesh(group, new THREE.TorusGeometry(.05 * h, .01 * h, 8, 20), material('#c9a24a', { metalness: .8, roughness: .3 }), -.18 * h, .05 * h, 0);
-  group.add(createParticles('glint', [[-.18 * h, .05 * h, .03 * h], [.1 * h, -.08 * h, front + .02], [.3 * h, -.88 * h, front + .02]],
-    { color: 0xfff0c0, boost: 2, size: .12 * h }));
+  layStocking(group, p, seedOf(spec.id));
+  mesh(group, new THREE.TorusGeometry(.05 * h, .0075 * h, 10, 32), material('#b08a3e', { metalness: .9, roughness: .34 }), -.18 * h, .05 * h, 0);
   const hanging = pivot(group, [-.18 * h, .05 * h, 0], [...group.children]);
+  // Clou de laiton planté dans le manteau : l'anneau y est réellement accroché.
+  const brass = material('#8f6d30', { metalness: .9, roughness: .4 });
+  mesh(group, new THREE.CylinderGeometry(.0055 * h, .0055 * h, .1 * h, 10).rotateX(Math.PI / 2), brass, -.18 * h, .087 * h, -.03 * h);
+  mesh(group, new THREE.SphereGeometry(.013 * h, 16, 10).scale(1, 1, .5), brass, -.18 * h, .087 * h, .021 * h);
   return done(group, time => {
     hanging.rotation.z = .025 * Math.sin(time * 1.3) + .09 * beat(time, 17, 2.5) * Math.sin(time * 5);
   });

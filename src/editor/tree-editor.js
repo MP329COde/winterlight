@@ -1,5 +1,8 @@
 // Atelier des modèles de sapins (content/trees/<id>.json) : liste, inspecteur, silhouette, aperçu 3D.
 // createTreeEditor(container, { api, onChange }) → { element, refresh, select, save, revert, setActive, dirty, destroy }
+import { followGestures } from './pointer.js';
+import { History } from './state.js';
+import { historyFor, keepOnExit, writeHistory } from './history-keep.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -142,6 +145,7 @@ function createPreview(host, { onBuilt }) {
   const camera = new THREE.PerspectiveCamera(32, 1, .05, 60);
   camera.position.set(2.6, TREE_HEIGHT * .62, TREE_HEIGHT * 2.3);
   const controls = new OrbitControls(camera, canvas);
+  followGestures(controls, camera, canvas);
   controls.target.set(0, TREE_HEIGHT * .46, 0);
   controls.enableDamping = true; controls.dampingFactor = .12;
   controls.minDistance = .6; controls.maxDistance = 14; controls.maxPolarAngle = Math.PI * .52;
@@ -543,7 +547,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   const state = {
     list: [], drafts: new Map(), id: null, work: null, saved: null, draft: false, entry: null,
     errors: {}, query: '', decorated: false, busy: false, pending: false,
-    reference: null, compare: false, active: false, fit: true, past: [], future: [], lastKey: null, lastTime: 0
+    reference: null, compare: false, active: false, fit: true, history: new History(200)
   };
   // list : liste à jour du serveur (GET /__editor/trees), pour la mise à jour à chaud des scènes.
   const emit = (type, detail = {}) => onChange?.({ type, list: state.list, ...detail });
@@ -687,8 +691,8 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     actions.restore.hidden = !builtin || state.draft;
     actions.restore.disabled = state.busy || !(builtin && custom);
     actions.create.disabled = state.busy;
-    undoButton.disabled = !state.past.length || state.busy;
-    redoButton.disabled = !state.future.length || state.busy;
+    undoButton.disabled = !state.history.canUndo || state.busy;
+    redoButton.disabled = !state.history.canRedo || state.busy;
     varyButton.disabled = !work || state.busy;
     compareButton.disabled = !work || !state.reference;
     compareButton.setAttribute('aria-pressed', String(state.compare));
@@ -819,25 +823,18 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   // Applique une modification au brouillon de travail ; l'aperçu suit après un court délai.
   // Historique : une entrée par geste ; les modifications successives d'une même clé (curseur glissé,
   // frappe dans un champ) sont regroupées tant qu'elles se suivent de près.
-  function remember(key) {
-    const now = performance.now();
-    if (key && key === state.lastKey && now - state.lastTime < 1200) { state.lastTime = now; return; }
-    state.past.push(JSON.stringify(state.work));
-    if (state.past.length > 200) state.past.shift();
-    state.future = [];
-    state.lastKey = key; state.lastTime = now;
-  }
-  function travel(from, to, label) {
-    if (!state.work || !from.length) return;
-    to.push(JSON.stringify(state.work));
-    state.work = JSON.parse(from.pop());
-    state.lastKey = null;
+  const remember = key => state.history.record(JSON.stringify(state.work), key);
+  const historyKey = () => (state.work && state.id ? `sapin.${state.id}` : null);
+  keepOnExit(() => (historyKey() ? [[historyKey(), state.history, JSON.stringify(state.work)]] : []));
+  function travel(step, label) {
+    if (!state.work || !state.history[step === 'undo' ? 'canUndo' : 'canRedo']) return;
+    state.work = JSON.parse(state.history[step](JSON.stringify(state.work)));
     if (state.draft) state.drafts.set(state.id, clone(state.work));
     validate(); renderInspector(); renderList(); silhouette.draw(); schedulePreview(true);
     setStatus(label);
   }
-  const undo = () => travel(state.past, state.future, state.past.length ? t('Modification annulée (Ctrl+Maj+Z pour rétablir).') : '');
-  const redo = () => travel(state.future, state.past, t('Modification rétablie.'));
+  const undo = () => travel('undo', state.history.canUndo ? t('Modification annulée (Ctrl+Maj+Z pour rétablir).') : '');
+  const redo = () => travel('redo', t('Modification rétablie.'));
 
   function update(mutate, { list: relist = false, key = null } = {}) {
     if (!state.work) return;
@@ -852,6 +849,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   }
 
   function load(item, { draft = false } = {}) {
+    if (historyKey()) writeHistory(historyKey(), state.history, JSON.stringify(state.work));
     state.id = item?.id ?? null;
     state.entry = item && !draft ? state.list.find(entry => entry.id === item.id) ?? null : null;
     state.draft = draft;
@@ -859,7 +857,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     state.saved = state.work && !draft ? snapshot(state.work) : null;
     if (state.work && !state.work.name) state.work.name = { fr: item.id };
     state.reference = state.work ? clone(state.work) : null;
-    state.past = []; state.future = []; state.lastKey = null; state.compare = false; state.fit = true;
+    state.history = historyKey() ? historyFor(historyKey(), JSON.stringify(state.work)) : new History(200); state.compare = false; state.fit = true;
     silhouette.reset();
     if (state.work) validate(); else state.errors = {};
     if (item?.error) {
@@ -951,7 +949,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
         return round(Math.min(1, Math.max(.002, r * scale * (1 + wave * Math.sin(phase + t * Math.PI * 2.2)))));
       });
     }, { list: true, key: 'vary' });
-    state.lastKey = null;
+    state.history.group = null;
     renderInspector();
     setStatus('Variante générée : Ctrl+Z pour revenir, « Varier » pour une autre.');
   }

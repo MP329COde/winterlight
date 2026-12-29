@@ -14,20 +14,21 @@ export const AI_DOCKS = { overlay: 'Par-dessus la colonne de droite', column: 'C
 
 export const DEFAULT_PREFS = Object.freeze({
   theme: 'midnight', accent: '', density: 'normal', textScale: 1,
+  pointer: 'auto',
   menuSize: 'normal', layout: 'classic', toolbarLabels: 'auto', viewbar: 'top-left', aiDock: 'overlay', animations: true,
   showLeft: true, showRight: true, showHelp: true,
-  grid: true, gridStep: .5, gridOpacity: .16, gizmoSize: .85, boxes: true, cameraHelper: true, guides: false, frame: 'off', fov: 0,
+  floorGrid: false, gridStep: .5, gridOpacity: .16, gizmoSize: .85, boxes: true, cameraHelper: true, guides: false, frame: 'off', fov: 0,
   snapMove: 0, snapRotate: 15, snapScale: .05
 });
 
 const CHOICES = {
   theme: Object.keys(THEMES), accent: Object.keys(ACCENTS), density: Object.keys(DENSITIES),
   menuSize: Object.keys(MENU_SIZES), layout: Object.keys(LAYOUTS), toolbarLabels: Object.keys(TOOLBAR_LABELS),
-  viewbar: Object.keys(VIEWBAR_PLACES), aiDock: Object.keys(AI_DOCKS),
+  viewbar: Object.keys(VIEWBAR_PLACES), pointer: ['auto', 'trackpad', 'mouse'], aiDock: Object.keys(AI_DOCKS),
   gridStep: [.1, .25, .5, 1], frame: ['off', '16:9', '16:10', '21:9', '9:16'],
   snapMove: [0, .01, .05, .1, .25, .5, 1], snapRotate: [1, 5, 15, 45, 90], snapScale: [.01, .05, .1, .25]
 };
-const BOOLS = ['showLeft', 'showRight', 'showHelp', 'grid', 'boxes', 'cameraHelper', 'guides', 'animations'];
+const BOOLS = ['showLeft', 'showRight', 'showHelp', 'floorGrid', 'boxes', 'cameraHelper', 'guides', 'animations'];
 // fov : 0 = celui de la scène ; sinon champ de vision de la vue libre.
 const NUMBERS = { textScale: [.85, 1.3], gridOpacity: [.05, .8], gizmoSize: [.5, 1.6], fov: [0, 90] };
 
@@ -74,7 +75,8 @@ export function applyPrefs(root, prefs) {
   root.dataset.layout = prefs.layout;
   root.dataset.labels = prefs.toolbarLabels;
   root.dataset.viewbar = prefs.viewbar;
-  root.dataset.aiDock = prefs.aiDock;
+  // Écran assez large : l'assistant prend sa propre colonne, l'inspecteur reste visible à côté.
+  root.dataset.aiDock = prefs.aiDock === 'overlay' && globalThis.innerWidth >= 1600 ? 'column' : prefs.aiDock;
   page.dataset.motion = prefs.animations ? 'full' : 'none';
   root.classList.toggle('hide-left', !prefs.showLeft);
   root.classList.toggle('hide-right', !prefs.showRight);

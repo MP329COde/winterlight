@@ -1,0 +1,19 @@
+.ed-steps { position: absolute; z-index: 4; right: 12px; bottom: 12px; width: min(270px, calc(100% - 24px)); padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-window) 92%, transparent); box-shadow: var(--shadow-md); font-size: 12px; }
+.ed-steps header { display: flex; justify-content: space-between; align-items: center; }
+.ed-steps header button { width: 24px; height: 24px; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.ed-steps ol { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ed-steps li { display: grid; grid-template-columns: 14px 1fr; gap: 0 8px; align-items: center; color: var(--text-secondary); }
+.ed-steps li i { width: 9px; height: 9px; margin-left: 2px; border: 1px solid var(--border-strong); border-radius: 50%; }
+.ed-steps li.next { color: var(--text-primary); font-weight: 600; }
+.ed-steps li.next i { border-color: var(--accent-primary); background: var(--accent-primary); }
+.ed-steps li.done { color: var(--success); }
+.ed-steps small { grid-column: 2; color: var(--text-muted); font-weight: 400; }
+.ed.previewing .ed-steps, .ed.splitting .ed-steps { display: none; }
+@media (max-height: 560px), (max-width: 700px) { .ed-steps { display: none; } }
+/* Ateliers des modèles et Tracé photo : la carte ne parle que de la scène. */
+.ed.trees-mode .ed-steps, .ed.trace-mode .ed-steps { display: none; }
+/* Au-dessus des outils Déplacer / Tourner / Taille, et petite : elle ne couvre pas la vue (H12). */
+.ed-steps { bottom: 12px; width: min(230px, calc(100% - 24px)); }
+.ed-steps li small { display: none; }
+.ed-steps li.next small { display: block; }

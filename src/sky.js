@@ -93,7 +93,7 @@ const fragmentShader = `
       vec3 sphere = vec3(uv, limb);
       vec3 surface = texture2D(moonMap, uv * .5 + .5).rgb;
       float maria = smoothstep(.5, .66, fbm(sphere * 2.3 + vec3(1.7, .3, 4.1)) + .18 * (uv.x - uv.y) * .5);
-      float albedo = mix(1.0, .55, maria) * (.9 + .2 * fbm(sphere * 9.0));
+      float albedo = mix(1.0, .42, maria) * (.9 + .2 * fbm(sphere * 9.0));
       // Cratères : cuvettes claires à rebord, quelques-uns à rayons (Tycho, Copernic) très atténués.
       vec3 cp = sphere * 7.0, ci = floor(cp);
       vec3 cc = ci + .5 + (vec3(hash(ci), hash(ci + 3.1), hash(ci + 6.7)) - .5) * .7;
@@ -102,13 +102,15 @@ const fragmentShader = `
       float rays = exp(-length(uv - vec2(-.25, -.55)) * 4.0) * (.5 + .5 * sin(atan(uv.y + .55, uv.x + .25) * 23.0));
       albedo += .12 * rays * (1.0 - maria);
       vec3 lunar = mix(vec3(1.0), surface / max(dot(surface, vec3(.333)), .05), .35) * albedo * (.86 + .14 * limb);
-      float edge = 1.0 - smoothstep(.975, 1.0, r);
+      // Lune gibbeuse : un bord fond dans l'ombre, l'autre reste franc ; le disque redevient une sphère.
+      float shade = mix(.05, 1.0, smoothstep(-.12, .5, dot(sphere, normalize(vec3(-.62, .22, .75))))) * (.72 + .28 * limb);
+      float edge = 1.0 - smoothstep(.95, 1.0, r);
       // En plein jour (luminosité nulle), la lune disparaît au lieu de laisser un disque noir.
-      color = mix(color, lunar * vec3(1.0, .96, .88) * moonBrightness * .11, edge * min(1.0, moonBrightness));
+      color = mix(color, lunar * shade * vec3(1.0, .97, .91) * moonBrightness * .16, edge * min(1.0, moonBrightness));
     }
     // Auréole (diffusion avant par les aérosols et la brume givrante) : cœur serré, large voile doux.
-    color += vec3(.62, .66, .74) * moonBrightness * .006 * exp(-angle * 28.0);
-    color += vec3(.5, .58, .72) * moonBrightness * .0035 * exp(-angle * 7.0);
+    color += vec3(.62, .66, .74) * moonBrightness * .021 * exp(-angle * 30.0);
+    color += vec3(.5, .58, .72) * moonBrightness * .0065 * exp(-angle * 8.0);
     color += vec3(.42, .5, .66) * moonBrightness * .0009 * exp(-angle * 1.8);
     // Halo de glace de 22° (cristaux hexagonaux) : anneau à peine perceptible, rougeâtre côté intérieur.
     float ring = angle - .384;

@@ -1,0 +1,24 @@
+/* Boîte « Nouveau fond » : galerie des points de départ. */
+.ns { width: min(900px, calc(100vw - 32px)); max-width: none; height: min(760px, calc(100dvh - 32px)); max-height: none; padding: 0; overflow: hidden;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-dialog); background: var(--bg-window); color: var(--text-primary); }
+.ns::backdrop { background: rgba(0, 0, 0, .55); }
+.ns form { display: flex; flex-direction: column; height: 100%; }
+.ns header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.ns h2 { margin: 0; font: var(--text-display-sm); }
+.ns h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.ns-groups { flex: 1; overflow: auto; padding: 0 18px 14px; }
+.ns-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ns-card { display: grid; gap: 4px; align-content: start; padding: 5px; font: inherit; font-size: 12px; color: inherit; text-align: left; cursor: pointer;
+  border: 1px solid var(--border-subtle); border-radius: 10px; background: transparent; }
+.ns-card[aria-pressed="true"] { border-color: #ffd36a; background: rgba(255, 211, 106, .16); }
+.ns-card small { color: var(--text-secondary); }
+.ns-thumb { aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: linear-gradient(#1b2b4d, #3a4f7a 65%, #cfdaee 66%); }
+.ns-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ns footer { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border-subtle); }
+.ns footer label { display: grid; gap: 3px; font-size: 12px; }
+.ns footer .ns-check { display: flex; align-items: center; gap: 6px; }
+.ns-check[hidden] { display: none !important; }
+.ns-picked { flex: 1; min-width: 160px; margin: 0; font-size: 12px; color: var(--text-secondary); }
+.ns-actions { display: flex; gap: 8px; }
+.ns-error { color: #ff8a80; }
+.ns-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}

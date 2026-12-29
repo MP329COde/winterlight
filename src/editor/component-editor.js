@@ -2,6 +2,9 @@
 // famille, liste, inspecteur généré depuis le schéma, aperçu temps réel avec le moteur de l'application.
 // createComponentEditor(container, { api, onChange })
 //   → { element, ready, refresh, select, setFamily, save, revert, dirty, current, setActive, destroy }
+import { followGestures } from './pointer.js';
+import { History } from './state.js';
+import { historyFor, keepOnExit, writeHistory } from './history-keep.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Box3, Vector3 } from 'three';
 import { Engine } from '../engine.js';
@@ -9,7 +12,7 @@ import { profiles, validateSettings, defaults } from '../settings.js';
 import { sceneDataFor } from '../scene-registry.js';
 import { ID_PATTERN } from '../scene-data.js';
 import {
-  COMPONENT_FAMILIES, READ_BY_BUILDERS, COMPONENT_ID_MAX, builtinBases, defaultParams, validateComponentModel
+  COMPONENT_FAMILIES, COMPONENT_ID_MAX, builtinBases, defaultParams, validateComponentModel
 } from '../component-models.js';
 import { el, field, arrowIcon } from './fields.js';
 import { t } from '../i18n.js';
@@ -27,7 +30,6 @@ const FAMILY_LABELS = {
 };
 const FAMILY_ORDER = Object.keys(FAMILY_LABELS).filter(family => family in COMPONENT_FAMILIES);
 const SCENE_LABELS = { fireplace: 'Salon', cabin: 'Chalet', tree: 'Sapin', forest: 'Forêt', night: 'Nuit d’hiver' };
-const PENDING_TEXT = 'Ces réglages seront appliqués au rendu prochainement.';
 const PREVIEW_DELAY = 200;
 // Familles du foyer : zone de la cheminée à cadrer (« Recadrer »).
 const HEARTH_ZONES = { hearthModel: { zoom: .75 }, candleModel: { zoom: .6, lift: .9 }, garlandModel: { zoom: .55, lift: .6 }, logModel: { zoom: .45, lift: -1.2 }, flameModel: { zoom: .45, lift: -1.2 } };
@@ -57,7 +59,6 @@ const fallbackApi = {
 const clone = value => structuredClone(value);
 const round = (value, digits = 4) => Math.round(value * 10 ** digits) / 10 ** digits;
 const schemaOf = family => COMPONENT_FAMILIES[family].params;
-const isPending = (family, key) => !(READ_BY_BUILDERS[family] ?? []).includes(key);
 const keyOf = (family, id) => `${family}/${id}`;
 
 // { id, name, base, params } : paramètres dans l'ordre du schéma, valeurs neutres omises.
@@ -139,6 +140,7 @@ function createPreview(stage, { onError, onBuilt }) {
     try { engine = new PreviewEngine(canvas, settings, message => onError(message)); }
     catch (error) { engine = null; onError(error.message); console.error(error); return false; }
     orbit = new OrbitControls(engine.camera, canvas);
+    followGestures(orbit, engine.camera, canvas);
     orbit.enableDamping = true; orbit.dampingFactor = .12;
     orbit.minDistance = .4; orbit.maxDistance = 40;
     orbit.addEventListener('change', () => { if (!engine.running) engine.render(); });
@@ -219,7 +221,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     data: null, family: FAMILY_ORDER.find(family => family === 'candleModel') ?? FAMILY_ORDER[0],
     drafts: new Map(), id: null, work: null, saved: null, draft: false, entry: null, locked: false,
     errors: {}, query: '', scene: null, busy: false, pending: false, active: false, reframe: true,
-    compare: false, past: [], future: [], lastKey: null, lastTime: 0
+    compare: false, history: new History(200)
   };
   // catalog : réponse à jour de GET /__editor/components, pour la mise à jour à chaud des scènes.
   const emit = (type, detail = {}) => onChange?.({ type, family: state.family, catalog: state.data, ...detail });
@@ -227,7 +229,6 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   // Colonne de gauche : famille, liste et commandes.
   const familySelect = el('select', { className: 'ce-family-select', ariaLabel: 'Famille de composants' });
   const familyHelp = el('p', { className: 'te-help ce-family-help' });
-  const familyPending = el('p', { className: 'ce-pending ce-family-pending', textContent: t('Le rendu ne lit pas encore les paramètres de cette famille : ') + t(PENDING_TEXT).toLowerCase() });
   const search = el('input', { type: 'search', className: 'te-search', placeholder: t('Rechercher un modèle…'), ariaLabel: t('Rechercher un modèle') });
   const count = el('small', { className: 'te-list-count' });
   const list = el('ul', { className: 'te-list', role: 'listbox', ariaLabel: t('Modèles de composants') });
@@ -242,7 +243,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   const side = el('aside', { className: 'te-side' },
     el('div', { className: 'te-side-head' }, el('p', { className: 'ed-eyebrow', textContent: 'MODÈLES DU DÉCOR' }), count),
     el('label', { className: 'ed-field ce-family' }, el('span', { className: 'ed-field-label', textContent: 'Famille' }), familySelect),
-    familyHelp, familyPending, search, list,
+    familyHelp, search, list,
     el('div', { className: 'te-side-actions' }, actions.create, actions.duplicate, actions.rename, actions.remove, actions.restore));
 
   // Centre : en-tête, aperçu, statut.
@@ -391,8 +392,8 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     actions.restore.disabled = state.busy || !(builtin && (custom || entry?.overrideError));
     actions.create.disabled = state.busy || !state.data;
     recenter.disabled = overview.disabled = !preview.ready;
-    undoButton.disabled = !state.past.length || state.busy;
-    redoButton.disabled = !state.future.length || state.busy;
+    undoButton.disabled = !state.history.canUndo || state.busy;
+    redoButton.disabled = !state.history.canRedo || state.busy;
     varyButton.disabled = !work || state.locked || state.busy;
     compareButton.disabled = !work || state.locked;
     compareButton.setAttribute('aria-pressed', String(state.compare));
@@ -435,7 +436,6 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     }));
     const spec = COMPONENT_FAMILIES[state.family];
     familyHelp.textContent = `${spec.description} ${t('Scènes')} : ${spec.scenes.map(scene => t(SCENE_LABELS[scene] ?? scene)).join(', ')}.`;
-    familyPending.hidden = (READ_BY_BUILDERS[state.family] ?? []).length > 0;
     sceneSelect.replaceChildren(...spec.scenes.map(scene => el('option', { value: scene, textContent: `${t('Aperçu')} : ${t(SCENE_LABELS[scene] ?? scene)}`, selected: scene === currentScene() })));
     sceneSelect.disabled = spec.scenes.length < 2;
   }
@@ -460,14 +460,12 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   }
 
   // ——— Inspecteur ———
-  function wrapField(key, control, { help, errorKey: errKey = key, pending = false } = {}) {
+  function wrapField(key, control, { help, errorKey: errKey = key } = {}) {
     const node = el('div', { className: 'te-field' }, control,
       help ? el('p', { className: 'te-help', textContent: help }) : null,
-      pending ? el('p', { className: 'ce-pending', textContent: t(PENDING_TEXT), title: t('Ce paramètre est enregistré et validé, mais le code de rendu ne le lit pas encore.') }) : null,
       el('p', { className: 'te-error', role: 'alert' }));
     node.lastChild.dataset.errorFor = errKey;
     node.dataset.key = key;
-    if (pending) node.classList.add('is-pending');
     return node;
   }
   const labelled = (text, control, extra = '') => el('label', { className: `ed-field ${extra}` }, el('span', { className: 'ed-field-label', textContent: text }), control);
@@ -511,7 +509,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     else if (rule.type === 'bool') control = field(key, { type: 'bool' }, value, { ...options, onInput: v => setParam(key, v) });
     else control = localizeOptions(field(key, { type: 'enum', values: rule.values }, value, { ...options, onInput: v => setParam(key, v) }), key);
     control.title = `Valeur neutre : ${neutral}`;
-    const node = wrapField(key, control, { help: rule.help, pending: isPending(state.family, key) });
+    const node = wrapField(key, control, { help: rule.help });
     node.classList.toggle('changed', value !== rule.default);
     return node;
   }
@@ -546,10 +544,9 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     const changed = params.filter(([key, rule]) => (work.params?.[key] ?? rule.default) !== rule.default).length;
     const resetAll = el('button', { type: 'button', className: 'ed-tool te-small ce-reset-all', textContent: t('Tout à neutre'), disabled: !changed,
       title: 'Les paramètres reprennent leur valeur neutre : le modèle se dessine alors exactement comme sa base' });
-    resetAll.addEventListener('click', () => { update(w => { delete w.params; }, { list: true, key: 'reset-all' }); state.lastKey = null; renderInspector(); setStatus('Tous les paramètres sont revenus à leur valeur neutre (Ctrl+Z pour annuler).'); });
-    const pendingCount = params.filter(([key]) => isPending(state.family, key)).length;
+    resetAll.addEventListener('click', () => { update(w => { delete w.params; }, { list: true, key: 'reset-all' }); state.history.group = null; renderInspector(); setStatus('Tous les paramètres sont revenus à leur valeur neutre (Ctrl+Z pour annuler).'); });
     const counter = el('small', { className: 'te-help ce-params-count' });
-    counter.dataset.template = `# sur ${params.length}${pendingCount ? ` · ${pendingCount} pas encore lu${pendingCount > 1 ? 's' : ''} par le rendu` : ''}`;
+    counter.dataset.template = `# sur ${params.length}`;
     counter.textContent = counter.dataset.template.replace('#', `${changed} modifié${changed > 1 ? 's' : ''}`);
 
     inspector.replaceChildren(
@@ -570,27 +567,20 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   // Applique une modification au brouillon de travail ; l'aperçu suit après un court délai.
   // Historique : une entrée par geste ; les modifications successives d'une même clé (curseur glissé,
   // frappe dans un champ) sont regroupées tant qu'elles se suivent de près.
-  function remember(key) {
-    const now = performance.now();
-    if (key && key === state.lastKey && now - state.lastTime < 1200) { state.lastTime = now; return; }
-    state.past.push(JSON.stringify(state.work));
-    if (state.past.length > 200) state.past.shift();
-    state.future = [];
-    state.lastKey = key; state.lastTime = now;
-  }
-  function travel(from, to, label) {
-    if (!state.work || state.locked || !from.length) return;
-    to.push(JSON.stringify(state.work));
+  const remember = key => state.history.record(JSON.stringify(state.work), key);
+  const historyKey = () => (state.work && state.id ? `decor.${state.family}.${state.id}` : null);
+  keepOnExit(() => (historyKey() ? [[historyKey(), state.history, JSON.stringify(state.work)]] : []));
+  function travel(step, label) {
+    if (!state.work || state.locked || !state.history[step === 'undo' ? 'canUndo' : 'canRedo']) return;
     const before = state.work.base;
-    state.work = JSON.parse(from.pop());
-    state.lastKey = null;
+    state.work = JSON.parse(state.history[step](JSON.stringify(state.work)));
     if (state.work.base !== before) state.reframe = true;
     if (state.draft) state.drafts.set(keyOf(state.family, state.id), clone(state.work));
     validate(); renderInspector(); renderList(); schedulePreview(true);
     setStatus(label);
   }
-  const undo = () => travel(state.past, state.future, t('Modification annulée (Ctrl+Maj+Z pour rétablir).'));
-  const redo = () => travel(state.future, state.past, t('Modification rétablie.'));
+  const undo = () => travel('undo', t('Modification annulée (Ctrl+Maj+Z pour rétablir).'));
+  const redo = () => travel('redo', t('Modification rétablie.'));
 
   // « Varier » : petits écarts plausibles sur les nombres et les teintes (une seule entrée d'historique).
   function vary() {
@@ -623,7 +613,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
       work.params = params;
       if (!Object.keys(params).length) delete work.params;
     }, { list: true, key: 'vary' });
-    state.lastKey = null;
+    state.history.group = null;
     renderInspector();
     setStatus(t('Variante générée : Ctrl+Z pour revenir, « Varier » pour une autre.'));
   }
@@ -640,6 +630,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
   }
 
   function load(item, { draft = false } = {}) {
+    if (historyKey()) writeHistory(historyKey(), state.history, JSON.stringify(state.work));
     state.id = item?.id ?? null;
     state.entry = item && !draft ? entries().find(entry => entry.id === item.id && !entry.draft) ?? null : null;
     state.draft = draft;
@@ -647,7 +638,7 @@ export function createComponentEditor(container, { api = {}, onChange } = {}) {
     state.locked = !!state.work && state.work.base === 'none';
     state.saved = state.work && !draft ? snapshot(state.family, state.work) : null;
     state.reframe = true;
-    state.past = []; state.future = []; state.lastKey = null; state.compare = false;
+    state.history = historyKey() ? historyFor(historyKey(), JSON.stringify(state.work)) : new History(200); state.compare = false;
     validate();
     if (item?.error) {
       inspector.replaceChildren(el('div', { className: 'te-broken' },

@@ -1,4 +1,6 @@
+import { mineral, pocks } from './material-recipes.js';
 import { tileNoise, fbm, buildPbr } from './textures.js';
+import { hash2 } from './texture-noise.js';
 
 // Générateurs PBR procéduraux pour les sols (second lot), sur le modèle de src/wall-textures.js.
 // Chaque motif est tuilable (périodique en u, v ∈ [0, 1[) et renvoie la même structure
@@ -6,12 +8,6 @@ import { tileNoise, fbm, buildPbr } from './textures.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-
-function hash2(x, y, seed) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
 
 export const floorGeneratorsB = {
   // Dallage en pierre calcaire de tailles variées (opus romain) : rangées de dalles à largeurs
@@ -38,9 +34,9 @@ export const floorGeneratorsB = {
       // Teinte par dalle (±8 %), faible variation douce, grain fin et rares fossiles sombres.
       const cloud = fbm(u * 6, v * 6, [6, 6], 4, seed + 1);
       const grain = fbm(u * 240, v * 240, [240, 240], 3, seed + 3);
-      const fleck = smooth(.8, .92, tileNoise(u * 150, v * 150, [150, 150], seed + 4));
+      const grit = mineral(u + id, v, seed + 4);
       const tint = 1 + .08 * (2 * id - 1);
-      const stone = tone.map((c, i) => c * tint * (.97 + .04 * cloud) * (.96 + .08 * grain) * (1 - .45 * fleck));
+      const stone = tone.map((c, i) => c * tint * (.97 + .04 * cloud) * (.96 + .08 * grain) * grit.shade);
       const jointColor = [.36, .35, .33].map(c => c * (.85 + .2 * grain));
       const c = stone.map((x, i) => mix(jointColor[i], x, joint));
       const height = joint * (.35 + .6 * bevel) + .03 * grain + .02 * cloud;
@@ -66,7 +62,10 @@ export const floorGeneratorsB = {
       const fine = .6 * (1 - smooth(0, .012, Math.abs(Math.sin(b))));
       // Intensité variable le long de la veine ; quelques veines légèrement dorées.
       const along = .35 + .65 * fbm(u * 3, v * 3, [3, 3], 3, seed + 4);
-      const veinAmt = Math.min(1, (main * 1.5 + fine) * along);
+      // Halo autour des grosses veines et voiles diffus, qui donnent sa profondeur à la pierre.
+      const halo = (1 - smooth(0, thick * 6, Math.abs(Math.sin(a)))) * fbm(u * 9, v * 9, [9, 9], 4, seed + 7);
+      const veil = smooth(.5, .78, fbm(u * 3 + warpB * 2, v * 3 + warpA * 2, [3, 3], 5, seed + 8));
+      const veinAmt = Math.min(1, (main * 1.5 + fine) * along + halo * .5 + veil * .28);
       const cloud = fbm(u * 4, v * 4, [4, 4], 4, seed + 1);
       const gold = smooth(.55, .8, fbm(u * 5, v * 5, [5, 5], 2, seed + 6));
       const grain = tileNoise(u * 200, v * 200, [200, 200], seed + 2);
@@ -88,12 +87,14 @@ export const floorGeneratorsB = {
       const mottle = fbm(u * 8, v * 8, [8, 8], 3, seed + 1);
       const grain = tileNoise(u * 240, v * 240, [240, 240], seed + 2);
       const trowel = fbm(u * 5, v * 2, [5, 2], 3, seed + 3);
-      const s = (.92 + .12 * (clouds - .5)) * (.97 + .04 * (mottle - .5)) * (.98 + .03 * grain);
+      // Bulles de coulage et retraits : quelques pores ronds et de rares fissures capillaires.
+      const grit = mineral(u, v, seed + 4), pore = pocks(u, v, 40, .22, seed + 5) * smooth(.4, .7, mottle);
+      const s = (.94 + .22 * (clouds - .5)) * (.97 + .09 * (mottle - .5)) * (.97 + .06 * grain) * (1 - .3 * pore) * (1 - .25 * grit.crack);
       const c = tone.map((x, i) => x * s * (1 + .02 * (i === 0 ? 1 : -1) * (trowel - .5)));
-      const height = .04 * clouds + .02 * mottle + .015 * grain + .01 * trowel;
+      const height = .04 * clouds + .02 * mottle + .015 * grain + .01 * trowel - .1 * pore - .05 * grit.crack;
       const roughness = .4 + .05 * (mottle - .5) + .03 * grain - .02 * trowel;
       return [...c, height, roughness];
-    }, { normalStrength: .5 });
+    }, { normalStrength: 1.2 });
   },
 
   // Moquette en laine : grain fin de boucles, légères variations de teinte, rugosité très élevée.

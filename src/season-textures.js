@@ -1,4 +1,5 @@
 import { tileNoise, fbm, buildPbr } from './textures.js';
+import { hash2 } from './texture-noise.js';
 
 // Revêtements de fête (sols et murs), sur le modèle de src/wall-textures.js : motifs raccordables,
 // calculés sans aucun fichier.
@@ -6,12 +7,6 @@ import { tileNoise, fbm, buildPbr } from './textures.js';
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const wrap = (n, m) => ((n % m) + m) % m;
-
-function hash2(x, y, seed) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
 
 // Lame de bois : `across` la traverse (0..1), `along` la parcourt ; renvoie couleur, hauteur, rugosité.
 function lath(u, v, across, along, id, tone, seed) {

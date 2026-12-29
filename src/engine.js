@@ -23,11 +23,14 @@ import { createFireplaceScene, candleBurnFraction } from './fireplace-scene.js';
 import { TextureLibrary, canPrefetchTextures, planTextures, prefetchTextures, releasePrefetched } from './textures.js';
 import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
-import { referenceFor, sceneKind, createReferenceElements } from './reference-scenes.js';
+import { referenceFor, referenceIndex, sceneKind, createReferenceElements } from './reference-scenes.js';
 import { firePulse } from './lighting.js';
 import { createLightRig } from './light-rig-runtime.js';
 import { advanceTravel, followWind, windAt, windUniforms } from './wind.js';
 import { hasOverlay, visualKey, withoutOverlay } from './photo-bake.js';
+import { applyPhotoLook } from './photo-look.js';
+import { PhotoLive } from './photo-live.js';
+import { liveSettings } from './photo-light.js';
 import { PhotoPlayer } from './photo-player.js';
 import { releaseSceneGpu } from './scene-gpu.js';
 import { createPersonalizer } from './personal.js';
@@ -38,7 +41,7 @@ import { customizedData } from './scene-custom.js';
 import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
 import { cocoaSteamStrength } from './life-common.js';
 import { setSnowDepth, snowDepthUniforms, snowRise, snowStyleLook } from './snow-accumulation.js';
-import { compactDisplay, liteRendering } from './settings.js';
+import { compactDisplay, liteRendering, photoLiveEnabled } from './settings.js';
 import { mergeStaticMeshes } from './static-merge.js';
 import startupManifest from './startup-textures.json' with { type: 'json' };
 
@@ -115,6 +118,7 @@ export class Engine {
     this.viewSpan = null;
     this.work = createWorkQueue();
     this.rig = createLightRig();
+    this.photoLive = new PhotoLive();
     try {
       this.buildSelectedScene(settings);
       this.apply(requested);
@@ -186,7 +190,7 @@ export class Engine {
     this.sceneKind = sceneKind(settings);
     this.needsWarmup = true;
     const options = { textures: this.textures, quality: settings.treeQuality, settings,
-      seed: settings.scene === 'photo' ? settings.photoIndex + 1 : 0,
+      seed: (referenceIndex(settings) ?? -1) + 1,
       // Sapins de base retirés par la scène (convertis ou supprimés dans l'éditeur).
       hiddenBase: (this.sceneDataOverride ?? sceneDataFor(settings))?.hiddenBase ?? [] };
     if (this.sceneKind === 'forest') {
@@ -253,7 +257,7 @@ export class Engine {
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
-      onLoad: () => { if (this.wet) setWetness(this.scene, this.wet); this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.renderStillSoon(); }
+      onLoad: () => { if (!this.editing) applyPhotoLook(this.scene, this.sceneKind); if (this.wet) setWetness(this.scene, this.wet, this.wetSpots); this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.photoLive.invalidate(); this.renderStillSoon(); }
     }) : null;
     this.shelterDirty = true;
   }
@@ -328,10 +332,11 @@ export class Engine {
   // Intérieurs exceptés : la pluie ne mouille que les scènes en plein air.
   setWet(level) {
     if (!this.scene) return;
-    const wet = INTERIOR.has(this.sceneKind) ? 0 : Math.round(Math.min(1, level || 0) * 10) / 10;
-    if (wet === (this.wet ?? 0)) return;
-    this.wet = wet;
-    setWetness(this.scene, wet);
+    const amount = this.settings?.wetAmount ?? 1, spots = this.settings?.wetSpots ?? 1;
+    const wet = INTERIOR.has(this.sceneKind) ? 0 : Math.round(Math.min(1, level || 0) * amount * 10) / 10;
+    if (wet === (this.wet ?? 0) && spots === this.wetSpots) return;
+    this.wet = wet; this.wetSpots = spots;
+    setWetness(this.scene, wet, spots);
   }
   updateStorm() {
     const level = lightningLevel(this.time, (this.weatherNow ?? this.settings).lightning);
@@ -352,7 +357,7 @@ export class Engine {
       this.envMood = key;
     }
     this.scene.environment = this.envTarget.texture;
-    this.scene.environmentIntensity = settings.envIntensity * (exterior ? .6 : .35);
+    this.scene.environmentIntensity = settings.envIntensity * (exterior ? .5 : .3);
   }
 
   // Neige animée sur le GPU : seules des graines fixes sont envoyées, à la création ou quand
@@ -503,11 +508,20 @@ export class Engine {
     this.personalizer ??= createPersonalizer();
     this.personalizer.apply(this.scene, settings, () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); });
     this.applyLite(settings);
+    if (!this.editing) applyPhotoLook(this.scene, this.sceneKind);
     // Studio de lumière : posé en dernier, il voit la scène complète.
     if (this.rigScene !== this.scene) { this.rig.attach(this.scene); this.rigScene = this.scene; }
     const relit = this.rig.set(settings.lightRig, settings);
     if (relit.shaders && this.settings) this.needsWarmup = true;
     if (relit.shadows) this.renderer.shadowMap.needsUpdate = true;
+    this.photoLive.invalidate();
+    // Changement de scène sur une machine déjà connue pour peiner : la version réduite d'emblée.
+    this.reducing = null;
+    const reduced = this.photoStrained();
+    if (previous && reduced !== !!this.photoReduced && photoLiveEnabled(settings)) this.needsWarmup = true;
+    this.photoReduced = reduced;
+    // Lumière photo mise ou retirée par le profil : les programmes changent, compilés sans bloquer.
+    if (previous && photoLiveEnabled(previous) !== photoLiveEnabled(settings)) this.needsWarmup = true;
     this.applyPost();
     // Ombres statiques : la géométrie ne bouge pas (hors sapins au vent), les cartes
     // d'ombre ne sont recalculées qu'après un changement de réglage.
@@ -602,11 +616,14 @@ export class Engine {
     let programs;
     try {
       renderer.setRenderTarget(this.post.composer?.renderTarget1 ?? null);
+      // Les lumières de l'image à venir : sinon les programmes seraient compilés pour un autre éclairage.
+      this.poseLight();
       programs = [...renderer.compile(this.scene, this.camera)]
         .map(material => renderer.properties.get(material).currentProgram).filter(Boolean);
     } catch {
       return;
     } finally {
+      this.photoLive.after();
       renderer.setRenderTarget(previous);
     }
     this.warming = true;
@@ -652,9 +669,39 @@ export class Engine {
   }
   // Post-traitement des réglages en cours, moins l'occlusion ambiante si l'adaptation l'a coupée.
   applyPost() {
-    const settings = this.settings;
+    let settings = this.settings;
+    // Profondeur de champ réservée aux salons : dehors et au chalet, elle noyait le paysage.
+    if (this.sceneKind !== 'fireplace' && this.sceneKind !== 'tree') settings = { ...settings, dof: false };
+    if (this.photoLight()) settings = liveSettings(settings, this.sceneKind);
     this.post.apply(this.scene, this.camera, this.adaptive?.ao === false && settings.adaptAo !== false ? { ...settings, ao: false } : settings);
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+  }
+  // Lumière photo du temps réel : jamais pendant un précalcul ou une photo fixe, où PhotoLight prend sa place.
+  photoLight() { return !this.baking && photoLiveEnabled(this.settings); }
+  poseLight(reduced = !!this.photoReduced) { if (this.photoLight()) this.photoLive.before(this, reduced); }
+  // L'adaptation automatique a baissé la définition ou la cadence : la lumière photo passe à sa version réduite.
+  // L'occlusion ambiante coupée seule n'y suffit pas (premier palier, déjà bien plus rentable).
+  photoStrained() { const a = this.adaptive, s = this.settings; return !!s.automatic && !!a && (a.scale < s.scale - .15 || a.fps < s.fps); }
+  // En cours de route, le nombre de lumières change : les programmes sont compilés en tâche de fond et l'image
+  // d'avant continue d'être dessinée jusqu'à ce qu'ils soient prêts. Sans retour avant un nouveau réglage : une
+  // machine à la limite ne passe pas son temps à compiler.
+  reducePhotoLight() {
+    if (this.photoReduced || this.reducing || !this.photoLight() || !this.photoStrained()) return;
+    const renderer = this.renderer, previous = renderer.getRenderTarget(), scene = this.scene;
+    let programs;
+    try {
+      renderer.setRenderTarget(this.post.composer?.renderTarget1 ?? null);
+      this.poseLight(true);
+      programs = [...renderer.compile(scene, this.camera)].map(material => renderer.properties.get(material).currentProgram).filter(Boolean);
+    } catch { programs = []; }
+    finally { this.photoLive.after(); renderer.setRenderTarget(previous); }
+    const started = performance.now(), token = this.reducing = {};
+    const poll = () => {
+      if (this.reducing !== token || this.disposed || this.scene !== scene) return;
+      if (!programs.every(program => program.isReady()) && performance.now() - started < 8000) { this.reduceTimer = setTimeout(poll, 50); return; }
+      this.reducing = null; this.photoReduced = true;
+    };
+    poll();
   }
   applyShadows(settings) {
     const size = shadowSizes[settings.shadowQuality];
@@ -778,6 +825,8 @@ export class Engine {
     if (this.baking) return;
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
+    // Poignée de colonne tirée dans l'éditeur : l'image s'étire, elle est refaite au relâchement.
+    if (!force && this.editing && document.body.classList.contains('ed-resizing')) return;
     // Plafond de pixels : borne la mémoire des cibles HDR du post-traitement
     // (un écran 5K à 150 % dépasserait sinon plusieurs centaines de Mio).
     // Écran compact (téléphone, démo) : densité plafonnée à 1,5, la définition se joue sur le réglage d'échelle.
@@ -798,7 +847,8 @@ export class Engine {
     }
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
     this.snow.material.uniforms.pixelRatio.value = ratio;
-    if (!this.running) this.renderStill();
+    // Redessiner dans la foulée : sinon l'image effacée reste noire jusqu'au tour suivant.
+    if (!this.running) this.renderStill(); else if (changed && !this.needsWarmup) this.render();
   }
   render() {
     if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {
@@ -857,9 +907,10 @@ export class Engine {
     // Un rendu vers une cible explicite (tests, captures) contourne le post-traitement.
     this.rig.before(this.time);
     try {
+      this.poseLight();
       if (this.renderer.getRenderTarget() !== null || !this.post.composer) this.renderer.render(this.scene, this.camera);
       else this.post.render(this.time);
-    } finally { this.rig.after(); }
+    } finally { this.photoLive.after(); this.rig.after(); }
     this.releaseRetained();
   }
   resizeSnow(count) {
@@ -929,6 +980,7 @@ export class Engine {
           // Chaîne reconstruite seulement si sa structure change (voir PostPipeline.apply).
           this.applyPost();
           this.resize();
+          this.reducePhotoLight();
         }
         // « 1 i/s » juste après l'ouverture ne disait rien de la fluidité réelle.
         this.measuredFps = this.blocked && fps < 10 ? null : fps;
@@ -1100,6 +1152,7 @@ export class Engine {
   }
   stop() { this.setRunning(false); }
   disposeScene() {
+    this.photoLive.dispose();
     this.extraClouds = null; // géométrie et matériau libérés avec la scène
     this.setWet(0); // les matériaux partagés d’une scène à l’autre repartent secs
     this.rain = null; this.bolt = null;
@@ -1363,13 +1416,17 @@ export class Engine {
   endBake(id) {
     if (id !== this.bakeId) return;
     this.baking = false;
-    if (!this.disposed) this.resize(true);
+    if (this.disposed) return;
+    // La lumière photo du temps réel reprend : son étalonnage et son ombre avec elle.
+    this.applyPost();
+    this.renderer.shadowMap.needsUpdate = true;
+    this.resize(true);
   }
   dispose() {
     this.disposed = true;
-    clearTimeout(this.warmTimer);
+    clearTimeout(this.warmTimer); clearTimeout(this.reduceTimer);
     clearTimeout(this.stillTimer);
-    this.rig.dispose();
+    this.rig.dispose(); this.photoLive.dispose();
     this.stopPhoto();
     this.running = false; this.cancelScheduled(); clearTimeout(this.stillTimer); this.resizeObserver?.disconnect();
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);

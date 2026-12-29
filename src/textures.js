@@ -1,3 +1,5 @@
+import { newGenerators } from './new-textures.js';
+import { mineral, pocks } from './material-recipes.js';
 import * as THREE from 'three';
 import { surfaceDetail, surfaceProfiles } from './surface-detail.js';
 import { wallGenerators } from './wall-textures.js';
@@ -5,54 +7,21 @@ import { textileGenerators } from './textile-textures.js';
 import { floorGeneratorsA } from './floor-textures-a.js';
 import { floorGeneratorsB } from './floor-textures-b.js';
 import { floorGeneratorsC, wallGeneratorsC } from './season-textures.js';
+import { fbm, hash2, mix, registry, smooth, tileNoise, voronoi } from './texture-noise.js';
 
-// Textures PBR procédurales : albédo, normales et rugosité générées à partir d'un champ
+export { fbm, tileNoise } from './texture-noise.js';
+
+// Textures PBR procédurales : albédo, normales, rugosité et occlusion générées à partir d'un champ
 // de hauteur raccordable. Aucune ressource externe n'est nécessaire et tout est libéré
 // avec la bibliothèque de la scène.
 
+const WET_KINDS = Object.fromEntries(Object.entries({
+  absorbent: 'fabric wool knit curlywool felt plaid velour velvet corduroy boucle carpet braid tartan',
+  leather: 'leather',
+  wood: 'planks panel wideplanks herringbone paintedboards versailles basketweave wicker shingles cork logwall shiplap beadboard woodpanel burntwood bark',
+  stone: 'stone firebrick flagstone slate pebble stonewall brickwall whitebrick masonry concrete concretewall hexagon terracotta roughcast'
+}).flatMap(([profile, kinds]) => kinds.split(' ').map(kind => [kind, profile])));
 export const textureSizes = { low: 256, medium: 512, high: 1024 };
-
-function hash2(x, y, seed) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
-
-// Bruit de valeur périodique (période en cellules) pour des textures sans couture.
-export function tileNoise(x, y, period, seed = 0) {
-  const xi = Math.floor(x), yi = Math.floor(y);
-  const xf = x - xi, yf = y - yi;
-  const u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
-  const px = period[0], py = period[1];
-  const x0 = ((xi % px) + px) % px, y0 = ((yi % py) + py) % py;
-  const x1 = (x0 + 1) % px, y1 = (y0 + 1) % py;
-  const a = hash2(x0, y0, seed), b = hash2(x1, y0, seed), c = hash2(x0, y1, seed), d = hash2(x1, y1, seed);
-  return a + (b-a)*u + (c-a)*v + (a-b-c+d)*u*v;
-}
-
-export function fbm(x, y, period, octaves = 5, seed = 0) {
-  let sum = 0, amp = .5, norm = 0, f = 1;
-  for (let o = 0; o < octaves; o++) {
-    sum += amp * tileNoise(x*f, y*f, [period[0]*f, period[1]*f], seed + o*17);
-    norm += amp; amp *= .5; f *= 2;
-  }
-  return sum / norm;
-}
-
-// Cellules de Voronoï périodiques : distance au bord (f2-f1) et identifiant de cellule.
-function voronoi(x, y, period, seed) {
-  const xi = Math.floor(x), yi = Math.floor(y);
-  let f1 = 9, f2 = 9, id = 0;
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const cx = xi + i, cy = yi + j;
-    const wx = ((cx % period[0]) + period[0]) % period[0], wy = ((cy % period[1]) + period[1]) % period[1];
-    const px = cx + .15 + .7*hash2(wx, wy, seed), py = cy + .15 + .7*hash2(wx, wy, seed + 9);
-    const d = Math.hypot(px - x, py - y);
-    if (d < f1) { f2 = f1; f1 = d; id = hash2(wx, wy, seed + 3); }
-    else if (d < f2) f2 = d;
-  }
-  return { edge: f2 - f1, id };
-}
 
 function makeTexture(data, size, srgb, repeat) {
   const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
@@ -77,7 +46,9 @@ function makeTexture(data, size, srgb, repeat) {
 // sample(u, v) -> [r, g, b, height, roughness, metalness?] avec u, v dans [0, 1[.
 // La métallicité facultative est rangée dans le canal bleu de la carte de rugosité (convention
 // de three.js : rugosité en G, métal en B) ; le même objet sert alors de metalnessMap.
-export function buildPbr(size, sample, { normalStrength = 2, repeat } = {}) {
+// occlusion : { radius (fraction de la tuile), strength } ; rangée dans le canal rouge, libre, de la carte de
+// rugosité (convention de three.js pour aoMap) : aucune texture de plus en mémoire.
+export function buildPbr(size, sample, { normalStrength = 2, repeat, occlusion } = {}) {
   const albedo = new Uint8Array(size*size*4);
   const rough = new Uint8Array(size*size*4);
   const normal = new Uint8Array(size*size*4);
@@ -105,15 +76,36 @@ export function buildPbr(size, sample, { normalStrength = 2, repeat } = {}) {
     normal[i+2] = (1/len*.5+.5)*255;
     normal[i+3] = 255;
   }
-  return { albedo, normal, rough, size, repeat };
+  if (occlusion) occlude(rough, height, size, occlusion);
+  return { albedo, normal, rough, size, repeat, ...(occlusion && { occlusion: true }) };
+}
+
+// Creux plus sombres à la lumière ambiante : écart entre la hauteur d'un point et la moyenne de son voisinage.
+function occlude(rough, height, size, { radius = .02, strength = 1 }) {
+  const r = Math.max(1, Math.round(size * radius));
+  // Moyenne glissante raccordable, en deux passes (lignes puis colonnes).
+  const blur = (source, step, line) => {
+    const out = new Float32Array(source.length);
+    for (let l = 0; l < size; l++) {
+      const at = i => source[l * line + ((i % size) + size) % size * step];
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += at(i);
+      for (let i = 0; i < size; i++) { out[l * line + i * step] = sum / (2*r + 1); sum += at(i + r + 1) - at(i - r); }
+    }
+    return out;
+  };
+  const mean = blur(blur(height, 1, size), size, 1);
+  for (let i = 0; i < height.length; i++) rough[i*4] = 255 * Math.max(.35, 1 - strength * Math.max(0, mean[i] - height[i]));
 }
 
 export function wrapPbr(data) {
-  return {
+  const set = {
     map: makeTexture(data.albedo, data.size, true, data.repeat),
     normalMap: makeTexture(data.normal, data.size, false, data.repeat),
     roughnessMap: makeTexture(data.rough, data.size, false, data.repeat)
   };
+  if (data.occlusion) set.aoMap = set.roughnessMap;
+  return set;
 }
 
 // Cache LRU des pixels générés : évite de recalculer les textures à chaque changement
@@ -243,13 +235,15 @@ export function planTextures(requests, fromSize, quality, exact = false) {
   return [...plan.values()];
 }
 
-const mix = (a, b, t) => a + (b - a)*t;
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
+// Calepinage du parquet : 14 lames de 11,4 cm sur 1,60 m, deux longueurs inégales par rang de 2,40 m.
+// Partagé avec photo-look.js, qui retrouve la lame affichée (teinte et inclinaison propres à chacune).
+export const PARQUET = {
+  rows: 14,
+  offset: [.03, .34, .15, .46, .24, .07, .39, .19, .5, .29, .11, .42, .21, .36],
+  split: [.52, .41, .6, .47, .56, .38, .5, .63, .44, .55, .4, .58, .46, .61]
+};
 
-export const generators = {
-  // Revêtements de sol et de mur (floorModel / wallModel) : src/floor-textures-*.js, src/wall-textures.js.
-  ...textileGenerators({ buildPbr, fbm, tileNoise }),
-  ...wallGenerators, ...floorGeneratorsA, ...floorGeneratorsB, ...floorGeneratorsC, ...wallGeneratorsC,
+const builtIn = {
   ornament(size, { seed = 73 } = {}) {
     return buildPbr(size, (u, v) => {
       const grain = tileNoise(u * 96, v * 96, [96, 96], seed);
@@ -268,24 +262,54 @@ export const generators = {
       return [.62*shade,.44*shade,.25*shade,h*.5+fibre*.04,.85];
     }, { normalStrength: 2 });
   },
-  // Parquet ou lambris : planches de largeur fixe, fil du bois, cernes et nœuds.
+  // Parquet ou pièce de bois : chaque lame est débitée dans un tronc fictif. Les cernes sont la distance
+  // au cœur de l'arbre : lignes droites sur les bords, flammes au centre, jamais deux lames pareilles.
+  // `planks: 8` (sols et plafonds, 1,60 m par motif) donne les lames de 11,4 cm de PARQUET ;
+  // `planks: 1` est une pièce entière (rondin, poutre, chambranle) : fil continu, sans joint d'about.
   planks(size, { tone = [.42, .27, .16], planks = 4, seed = 1 } = {}) {
+    const floor = planks === 8, single = planks === 1, rows = floor ? PARQUET.rows : planks;
+    const width = floor ? .114 : single ? .5 : .2, length = 2.4; // mètres
+    // Cernes de 9 mm, plus larges si la définition ne permet pas de les tracer proprement.
+    const spacing = Math.max(single ? .017 : .009, 5 * rows * width / size);
+    const relief = floor ? 1 : 2.4; // plancher poncé et vitrifié, presque plat ; bois brut plus marqué
+    const across = Math.min(512, size / 2), long = Math.min(140, size / 4), px = floor ? 1.6 / size : 0;
     return buildPbr(size, (u, v) => {
-      const row = Math.floor(v*planks);
-      const local = v*planks - row;
-      const offset = hash2(row, 0, seed);
-      const pu = (u + offset) % 1;
-      const plankId = hash2(row, Math.floor(pu*2), seed + 5);
-      const grain = fbm(pu*4, local*1.5 + row*7.3, [4, 64], 4, seed + row);
-      const rings = Math.sin((local*14 + grain*9 + plankId*20) * Math.PI)*.5 + .5;
-      const fine = tileNoise(pu*160, local*6 + row*13, [160, 6*64], seed + 2);
-      const knotDist = Math.hypot((pu*2 % 1) - .5 - (plankId-.5)*.6, (local - .5)*3);
-      const knot = smooth(.18, 0, knotDist) * (plankId > .55 ? 1 : 0);
-      const along = (pu*2) % 1;
-      const seam = smooth(0, .035, local) * smooth(1, .965, local) * smooth(0, .008, along) * smooth(1, .992, along);
-      const shade = (.72 + .32*plankId) * (.85 + .15*rings) * (.92 + .08*fine) * (1 - .45*knot);
-      const c = [tone[0]*shade, tone[1]*shade, tone[2]*shade].map(x => x * mix(.25, 1, seam));
-      return [...c, seam*.6 + rings*.05 + fine*.03 - knot*.1, .55 + .25*(1-rings)*.5 + (1-seam)*.3];
+      const row = Math.min(rows - 1, Math.floor(v * rows)), local = v * rows - row;
+      const pu = (u + (floor ? PARQUET.offset[row] : hash2(row, 0, seed))) % 1;
+      const split = floor ? PARQUET.split[row] : .5, second = !single && pu > split;
+      const at = k => hash2(row * 2 + (second ? 1 : 0), k, seed + 5);
+      // Écart aux joints, en mètres.
+      const along = second ? Math.min(pu - split, 1 - pu) : Math.min(pu, split - pu);
+      const edge = single ? 1 : Math.min(Math.min(local, 1 - local) * width, along * length);
+      // Pièce entière : profil symétrique en travers, raccordable autour d'un rondin.
+      const x = (single ? .5 - Math.abs(local - .5) : local) * width;
+      const wave = fbm(pu * 3, local + row * 7, [3, 64], 3, seed + row) - .5;
+      const drift = Math.sin((pu + at(1)) * Math.PI * 2);
+      // Un nœud sur quelques lames : les cernes le contournent.
+      const knotU = (second ? split : 0) + (.2 + .6 * at(2)) * (second ? 1 - split : single ? 1 : split);
+      const knotX = width * (.25 + .5 * at(3)) * (single ? .6 : 1), hasKnot = at(4) > (single ? .1 : .84), knotSize = .5 + .6 * at(11);
+      const du = (pu - knotU) * length, dx = x - knotX;
+      const near = hasKnot ? Math.exp(-((du / .07) ** 2 + (dx / .02) ** 2)) : 0;
+      const knot = hasKnot ? smooth(.0125, .004, Math.hypot(du * .55, dx) / knotSize + .012 * wave) : 0;
+      const heart = width * (1.5 * at(5) - .25), depth = .016 + .05 * at(6) + .012 * drift + .03 * wave;
+      const ring = (Math.hypot(x - heart + .012 * wave, depth) + .016 * near) / spacing + at(7) * 9, f = ring - Math.floor(ring);
+      const late = smooth(.25, .84, f) * (1 - smooth(.88, 1, f)) * (.55 + .45 * hash2(Math.floor(ring), row, seed + 8));
+      // Pores : traits d'un à deux centimètres dans le sens du fil, surtout dans le bois tendre.
+      const pore = smooth(.62, .9, tileNoise(pu * long, v * across, [long, across], seed + 1)) * (1 - .6 * late);
+      const fibre = tileNoise(pu * 22, v * across, [22, across], seed + 2) - .5;
+      const figure = fbm(pu * 5, local * 3 + row * 11, [5, 256], 3, seed + 3) - .5;
+      // Fentes de séchage longues et fines, sur les pièces entières seulement.
+      const check = single ? smooth(.0035, .0008, Math.abs(local - .3 - .4 * at(8) + .05 * wave + .004 * fibre) * width)
+        * smooth(.4, .6, fbm(pu * 2, 3, [2, 8], 2, seed + 9)) : 0;
+      const value = 1 + (single ? 0 : .3 * (at(9) - .5)), warm = single ? 0 : .09 * (at(10) - .5);
+      const shade = .86 * value * (1 - .2 * late - .13 * pore + .12 * fibre + .22 * figure) * (1 - .5 * knot - .1 * near) * (1 - .6 * check);
+      // Joint fin, léger chanfrein, vernis usé et encrassé sur l'arête.
+      const seam = single ? 1 : smooth(.0004, .0016 + px, edge), rim = single ? 0 : 1 - smooth(.001, .007, edge);
+      const c = [tone[0] * (1 + warm), tone[1], tone[2] * (1 - warm * 1.4)].map(t => t * shade * mix(floor ? .45 : .3, 1, seam) * (1 - .1 * rim));
+      // La rugosité vit sa propre vie : passages mats, vernis plein ailleurs, pores jamais remplis.
+      const worn = fbm(u * 5, v * 4, [5, 4], 4, seed + 12) - .5, scuff = tileNoise(u * 60, v * 200, [60, 200], seed + 13) - .5;
+      const height = (floor ? .07 : .1) * seam - .012 * rim + relief * (.006 * late - .008 * pore + .004 * fibre) - (floor ? .002 : .02) * knot - .07 * check;
+      return [...c, height, .58 + .34 * worn + .07 * scuff + .13 * pore - .07 * late + .16 * rim + .25 * (1 - seam)];
     }, { normalStrength: 3 });
   },
   // Coffrage de chêne à caissons : un motif = un panneau d'environ 1 m (v = sens du fil des montants).
@@ -298,12 +322,13 @@ export const generators = {
     // Fil du chêne : `across` en travers des lames, `along` dans le sens du fil (périodique sur 1).
     const oak = (across, along, id) => {
       const warp = fbm(across * 3 + id * 7, along * 2, [64, 2], 3, seed + 3) - .5;
-      const x = across * 70 + warp * 3.2 + id * 13;
-      const lines = Math.pow(Math.abs(Math.sin(x * Math.PI)), 3);
+      // Débit sur quartier : cernes droits, mais d'écart et de force inégaux.
+      const x = across * 46 + warp * 5 + id * 13 + 2.2 * fbm(across * 11 + id * 3, 1, [64, 8], 2, seed + 4), year = Math.floor(x), t = x - year;
+      const lines = smooth(.2, .8, t) * (1 - smooth(.86, 1, t)) * (.25 + 1.1 * hash2(year, 5, seed + 6));
       const band = fbm(across * 9 + id * 5, along * 3, [64, 3], 3, seed + 5);
       const fleck = smooth(.66, .82, tileNoise(across * 110 + id * 31, along * 14, [256, 14], seed + 7));
       const pore = smooth(.7, .9, tileNoise(across * 420 + id * 17, along * 22, [512, 22], seed + 9));
-      const shade = (.9 + .14 * (id - .5)) * (.9 + .12 * band) * (1 - .1 * lines) * (1 + .09 * fleck) * (1 - .14 * pore);
+      const shade = (.9 + .14 * (id - .5)) * (.86 + .2 * band) * (1 - .13 * lines) * (1 + .09 * fleck) * (1 - .14 * pore);
       return { shade, relief: -.012 * pore + .006 * fleck - .004 * lines, rough: .06 * pore - .05 * fleck };
     };
     const groove = (d, w = .004) => 1 - smooth(0, w, d);
@@ -340,12 +365,18 @@ export const generators = {
         }
       }
       const shade = wood.shade * (1 - .7 * joint);
-      return [tone[0] * shade, tone[1] * shade, tone[2] * shade, h + wood.relief - .25 * joint, .68 + wood.rough + .25 * joint];
+      // Vernis usé là où passent les mains et les chiffons : arêtes du cadre et du panneau éclaircies et
+      // mates ; ailleurs, l'épaisseur du film varie lentement.
+      const inner = Math.min(u - stile, 1 - stile - u, v - rail, 1 - rail - v), rub = fbm(u * 9, v * 9, [9, 9], 3, seed + 21);
+      const arris = Math.max(Math.exp(-(((inner + .004) / .005) ** 2)), .4 * Math.exp(-(((inner - moulding - bevel) / .004) ** 2))) * smooth(.4, .62, rub);
+      const film = fbm(u * 4, v * 4, [4, 4], 4, seed + 22) - .5, lit = shade * (1 + .16 * arris);
+      return [tone[0] * lit, tone[1] * lit, tone[2] * lit, h + wood.relief - .25 * joint, .66 + wood.rough + .25 * joint + .3 * film + .16 * arris];
     }, { normalStrength: 3 });
   },
   // Maçonnerie de moellons : pierres bombées aux arêtes adoucies, joints de mortier sableux en
   // retrait, teinte propre à chaque pierre (veines, oxydation), piqûres et éclats de surface.
-  stone(size, { seed = 3, cells = 6, rows = Math.round(cells * 1.4), bond = false, tone = [.52, .48, .43] } = {}) {
+  stone(size, { seed = 3, cells = 6, rows = Math.round(cells * 1.4), bond = false, cleft = false, tone = [.52, .48, .43] } = {}) {
+    if (cleft) return cleftPixels(size, seed, tone);
     return buildPbr(size, (u, v) => {
       const warp = fbm(u * 4, v * 4, [4, 4], 3, seed + 7) - .5;
       let cell;
@@ -358,7 +389,7 @@ export const generators = {
       } else cell = voronoi(u * cells + warp * .35, v * rows + warp * .25, [cells, rows], seed);
       const n = fbm(u * 8, v * 8, [8, 8], 5, seed + 1);
       const detail = fbm(u * 48, v * 48, [48, 48], 4, seed + 4);
-      const pits = smooth(.62, .78, tileNoise(u * 160, v * 160, [160, 160], seed + 5));
+      const grit = mineral(u, v, seed + 5);
       const edge = cell.edge;
       const mortar = smooth(.035, .1, edge);
       // Bombé : la pierre monte vite depuis le joint puis s'aplatit au centre.
@@ -368,12 +399,12 @@ export const generators = {
       const value = .62 + .55 * id + .12 * (n - .5);
       const veins = smooth(.48, .5, Math.abs(fbm(u * 6 + id * 5, v * 2, [6, 2], 4, seed + 13) - .5) + .48) * .18;
       const base = [tone[0] * (value + warmth * .14), tone[1] * value, tone[2] * (value - warmth * .14)];
-      const stoneColor = base.map(x => x * (.86 + .2 * detail) * (1 - .25 * pits) * (1 - veins));
+      const stoneColor = base.map(x => x * (.9 + .12 * detail) * grit.shade * (1 - veins));
       const sand = tileNoise(u * 220, v * 220, [220, 220], seed + 6);
       const mortarColor = [.36, .34, .3].map(x => x * (.78 + .3 * sand) * (.8 + .3 * n));
       const c = stoneColor.map((x, i) => mix(mortarColor[i], x, mortar));
-      const height = dome * .75 + detail * .1 - pits * .05 + (1 - mortar) * sand * .04;
-      const roughness = mix(.96, .62 + .25 * detail + .12 * pits, mortar);
+      const height = dome * .75 + detail * .05 + grit.relief * mortar + (1 - mortar) * sand * .04;
+      const roughness = mix(.96, .62 + .25 * detail + .12 * grit.pit, mortar);
       return [...c, height, roughness];
     }, { normalStrength: 3.2 });
   },
@@ -403,7 +434,7 @@ export const generators = {
       const bevel = smooth(joint, joint + .009, edge) * (1 - chip * .8);
       const n = fbm(u * 10, v * 10, [10, 10], 5, seed + 6);
       const grain = tileNoise(u * 300, v * 300, [300, 300], seed + 7);
-      const pores = smooth(.7, .86, tileNoise(u * 180, v * 180, [180, 180], seed + 8));
+      const pores = pocks(u, v, 130, .14, seed + 8);
       // Fissures fines : lignes de bruit ridgé, rares.
       const crackField = Math.abs(fbm(u * 14 + id * 3, v * 14, [14, 14], 4, seed + 9) - .5);
       const crack = (1 - smooth(.0, .012, crackField)) * smooth(.55, .8, id2) * brick;
@@ -440,17 +471,26 @@ export const generators = {
       const s = (stripe ? .955 : 1) * (.93 + .07 * n) * (.97 + .03 * fibre) * (1 - .18 * pin);
       const base = tone.map(c => c * s);
       // Impression discrète : l'encre se lit surtout par son léger satiné, pas par un contraste fort.
-      const c = base.map((x, i) => mix(x, ink[i] * (.9 + .1 * n), motif * .16));
+      const c = base.map((x, i) => mix(x, ink[i] * (.9 + .1 * n), motif * .55));
       return [...c, motif * .07 + fibre * .05 + n * .08 - pin * .06, .82 - motif * .2 + fibre * .05];
     }, { normalStrength: .8 });
   },
-  // Enduit chaulé légèrement irrégulier.
+  // Enduit chaulé lissé à la taloche : ondulation large, passes d'outil à peine lisibles, grain de sable
+  // fin et quelques manques. Aucun bord net : seule la lumière rasante révèle la matière.
   plaster(size, { tone = [.74, .69, .61], seed = 7 } = {}) {
+    const grit = Math.floor(Math.min(420, size / 2.4));
     return buildPbr(size, (u, v) => {
-      const n = fbm(u*6, v*6, [6, 6], 5, seed);
-      const trowel = fbm(u*3 + n, v*2, [3, 2], 3, seed + 2);
-      const s = .88 + .12*n - .05*trowel;
-      return [tone[0]*s, tone[1]*s, tone[2]*s, n*.3 + trowel*.2, .82 + .1*n];
+      const n = fbm(u * 5, v * 5, [5, 5], 5, seed);
+      const bend = (fbm(u * 2, v * 2, [2, 2], 2, seed + 1) - .5) * 1.6;
+      const trowel = fbm(u * 3 + bend, v * 11 + bend * 2, [3, 11], 4, seed + 2);
+      const other = fbm(u * 10 - bend * 2, v * 4 + bend, [10, 4], 3, seed + 5);
+      const stroke = mix(trowel, other, smooth(.42, .58, fbm(u * 3, v * 3, [3, 3], 2, seed + 4)));
+      const sand = tileNoise(u * grit, v * grit, [grit, grit], seed + 3);
+      const coarse = fbm(u * 60, v * 60, [60, 60], 2, seed + 6);
+      const pit = smooth(.8, .92, coarse) * smooth(.5, .7, n);
+      const s = .87 + .1 * n + .05 * (stroke - .5) + .035 * (sand - .5) + .04 * (coarse - .5) - .08 * pit;
+      return [tone[0] * s, tone[1] * s, tone[2] * s * (1 - .05 * (n - .5)),
+        n * .1 + stroke * .11 + sand * .012 + coarse * .035 - pit * .05, .84 + .1 * (sand - .5) - .12 * (stroke - .5) + .05 * n];
     }, { normalStrength: 1.4 });
   },
   // Écorce de résineux : crevasses verticales profondes entre des plaques qui s'écaillent,
@@ -490,11 +530,14 @@ export const generators = {
   },
   fabric(size, { tone = [.76, .72, .65], seed = 61, plaid = false } = {}) {
     return buildPbr(size, (u, v) => {
-      const frequency = Math.min(80, size / 6);
+      const frequency = Math.floor(Math.min(80, size / 6) / 2) * 2;
       const warp = .5 + .5 * Math.cos(u * Math.PI * 2 * frequency);
       const weft = .5 + .5 * Math.cos(v * Math.PI * 2 * frequency);
       const fibres = tileNoise(u * 120, v * 120, [120, 120], seed);
-      const yarn = .88 + .07 * warp + .05 * weft;
+      // Armure toile : chaîne et trame passent dessus dessous ; fils d'épaisseur inégale.
+      const over = (Math.floor(u * frequency + .5) + Math.floor(v * frequency + .5)) % 2 ? warp : weft;
+      const slub = tileNoise(u * frequency, v * 9, [frequency, 9], seed + 1) + tileNoise(u * 9, v * frequency, [9, frequency], seed + 2) - 1;
+      const yarn = .84 + .1 * over + .06 * warp * weft + .1 * slub;
       let color = tone;
       if (plaid) {
         const stripeU = (u * 5) % 1, stripeV = (v * 5) % 1;
@@ -503,7 +546,7 @@ export const generators = {
         color = gold ? [.56, .43, .25] : green ? [.055, .13, .085] : [.34, .045, .05];
       }
       const shade = yarn * (.94 + .06 * fibres);
-      return [...color.map(value => value * shade), .08 * (warp + weft) + fibres * .025, .88 + .1 * fibres];
+      return [...color.map(value => value * shade), .13 * over + .05 * slub + fibres * .035, .86 + .1 * fibres + .06 * (1 - over)];
     }, { normalStrength: .65 });
   },
   // Tapis noué main : velours de laine (touffes et poils couchés), motifs aux contours irréguliers
@@ -511,9 +554,10 @@ export const generators = {
   // des bains de laine en bandes), usure discrète au centre. Fréquences fixes : rien ne dépend de la
   // définition de la texture, donc aucun moiré entre profils.
   wool(size, { colors = [[.38, .07, .06], [.62, .48, .26], [.12, .17, .14]], seed = 31 } = {}) {
+    const knots = Math.min(512, size / 2); // un nœud de laine : moins d'un centimètre sur un tapis de 4 m
     return buildPbr(size, (u, v) => {
-      const wobbleU = (fbm(u * 6, v * 6, [6, 6], 3, seed + 2) - .5) * .012;
-      const wobbleV = (fbm(u * 6 + 3.1, v * 6, [6, 6], 3, seed + 3) - .5) * .012;
+      const wobbleU = (fbm(u * 6, v * 6, [6, 6], 3, seed + 2) - .5) * .005;
+      const wobbleV = (fbm(u * 6 + 3.1, v * 6, [6, 6], 3, seed + 3) - .5) * .005;
       const x = u + wobbleU, y = v + wobbleV;
       const ru = Math.abs(x - .5) * 2, rv = Math.abs(y - .5) * 2;
       const band = Math.max(ru, rv);
@@ -534,13 +578,13 @@ export const generators = {
       else if (diamond < .66) c = colors[1];
       else if (star < .14) c = border > .5 ? colors[1] : colors[2];
       // Velours : touffes rondes (poils dressés) et mèches couchées dans le sens du tissage.
-      const tuft = tileNoise(u * 180, v * 180, [180, 180], seed);
-      const strand = tileNoise(u * 60, v * 420, [60, 420], seed + 7);
-      const fibres = fbm(u * 64, v * 64, [64, 64], 3, seed);
+      const tuft = tileNoise(u * knots, v * knots, [knots, knots], seed);
+      const strand = tileNoise(u * knots * .5, v * knots, [knots * .5, knots], seed + 7);
+      const fibres = fbm(u * 90, v * 70, [90, 70], 3, seed);
       const abrash = .9 + .18 * fbm(u * 2, v * 10, [2, 10], 3, seed + 4);
       const wear = 1 - .14 * smooth(.55, .8, fbm(u * 3, v * 3, [3, 3], 4, seed + 9)) * (1 - band);
-      const s = (.74 + .16 * fibres + .1 * tuft + .05 * strand) * abrash * wear;
-      return [c[0] * s, c[1] * s, c[2] * s, tuft * .45 + strand * .2 + fibres * .25, .93 + .05 * tuft];
+      const s = (.71 + .12 * fibres + .18 * tuft + .07 * strand) * abrash * wear;
+      return [c[0] * s, c[1] * s, c[2] * s, tuft * .2 + strand * .1 + fibres * .16, .93 + .05 * tuft];
     }, { normalStrength: 1.1 });
   },
   // Tapis ovale tressé : tresses concentriques à chevrons, chaque rang d'une teinte de laine.
@@ -585,25 +629,32 @@ export const generators = {
         const row = Math.floor(v * 10), cx = ((u * 10 + (row % 2) * .5) % 1) - .5, cy = (v * 10) % 1 - .5;
         motif = smooth(.2, .17, Math.hypot(cx, cy));
       }
-      // Froissage : plis francs (bruit en crêtes) et rides fines.
-      const crease = Math.pow(1 - Math.abs(2 * fbm(u * 3, v * 3, [3, 3], 4, seed + 5) - 1), 6);
-      const wrinkle = fbm(u * 14, v * 14, [14, 14], 3, seed + 6);
-      const fibre = tileNoise(u * 300, v * 300, [300, 300], seed);
-      const shade = (.93 + .07 * fibre) * (1 - .06 * crease);
+      // Papier tendu sur une boîte : marques de pliage fines et droites, ondulation très douce, grain.
+      const mark = (t, k) => Math.exp(-((((t + hash2(k, 1, seed) + 1) % 1 - .5) / .0035) ** 2));
+      const bow = fbm(u * 2, v * 2, [2, 2], 3, seed + 5) - .5;
+      const crease = Math.max(mark(u + bow * .05, 3), mark(v + bow * .06, 4)) * smooth(.45, .65, fbm(u * 4, v * 4, [4, 4], 2, seed + 8));
+      const ridge = Math.pow(1 - Math.abs(2 * fbm(u * 5, v * 5, [5, 5], 3, seed + 9) - 1), 14) * smooth(.5, .7, fbm(u * 3, v * 3, [3, 3], 2, seed + 7));
+      const wrinkle = fbm(u * 12, v * 12, [12, 12], 3, seed + 6), fibre = tileNoise(u * 200, v * 200, [200, 200], seed);
+      const shade = (.95 + .05 * fibre) * (1 - .1 * crease - .05 * ridge);
       const c = color.map((x, i) => mix(x, accent[i], motif) * shade);
-      const roughness = mix(.5 + .1 * wrinkle, foil ? .3 : .45, motif);
-      return [...c, crease * .5 + wrinkle * .12 + fibre * .015 + motif * (foil ? .03 : 0), roughness, foil ? motif * .9 : 0];
+      const roughness = mix(.5 + .16 * (wrinkle - .5) + .05 * fibre, foil ? .34 : .44, motif) + .14 * crease + .1 * ridge;
+      return [...c, bow * .22 + crease * .045 + ridge * .05 + wrinkle * .035 + fibre * .004 + motif * (foil ? .008 : .002), roughness, foil ? motif * .85 : 0];
     }, { normalStrength: 1.3 });
   }
 };
+// Revêtements de sol et de mur (floorModel / wallModel) : src/floor-textures-*.js, src/wall-textures.js.
+export const generators = registry(textileGenerators({ buildPbr, fbm, tileNoise }),
+  wallGenerators, floorGeneratorsA, floorGeneratorsB, floorGeneratorsC, wallGeneratorsC, builtIn, newGenerators);
+
 
 // Branche de sapin vue de dessus, avec aiguilles : texture alpha pour les cartes de feuillage.
 // Moellons de granit assisés (une tuile = 0,9 m) : assises de hauteurs inégales (12 à 26 cm),
 // pierres de longueurs variées aux contours irréguliers et coins arrondis, teintes propres à chaque
 // pierre (gris, beige, rouille), grain de granit (mica sombre, feldspath clair), arêtes usées et
-// écornées ; joints de mortier de chaux clair, sableux, en retrait. Pixels mis en cache par taille (cache commun,
+// écornées ; joints de mortier sableux, plus sombres que la pierre, en retrait. Pixels mis en cache par taille (cache commun,
 // génération possible en worker).
-function masonryPixels(size, { seed = 91 } = {}) {
+function masonryPixels(size, { seed = 91, block = false } = {}) {
+  if (block) return blockPixels(size, seed);
   const tile = .9, hash = (a, b, c = 0) => {
     let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(seed + c, 2147483647);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -655,16 +706,54 @@ function masonryPixels(size, { seed = 91 } = {}) {
     const tilt = (lx * (id - .5) + ly * (id2 - .5)) * 1.2;
     const height = stone * (Math.pow(wear, .6) * .45 + tilt + detail * .2 - chip * .25) + (1 - stone) * (-.1 + sand * .05);
     // Teintes : gris froid, beige, brun rouille ; valeur propre à chaque pierre.
-    const hue = id2 < .4 ? [.55, .55, .55] : id2 < .65 ? [.58, .55, .5] : id2 < .88 ? [.47, .46, .46] : [.56, .47, .39];
+    const hue = id2 < .35 ? [.53, .54, .54] : id2 < .6 ? [.6, .56, .49] : id2 < .75 ? [.44, .45, .46] : id2 < .9 ? [.58, .5, .39] : [.5, .4, .33];
     const value = .62 + .6 * id + .18 * (n - .5);
     const flecks = grain < .22 ? .55 : grain > .82 ? 1.22 : 1;
     const worn = 1 + .12 * (1 - wear) + .1 * chip;
     const stoneColor = hue.map(k => k * value * (.88 + .18 * detail) * flecks * worn);
-    const mortarColor = [.74, .7, .62].map(k => k * (.8 + .3 * sand) * (.82 + .25 * n));
+    const mortarColor = [.33, .31, .28].map(k => k * (.7 + .5 * sand) * (.82 + .25 * n));
     const color = stoneColor.map((k, i) => mortarColor[i] + (k - mortarColor[i]) * stone);
     const rough = stone ? .62 + .2 * detail + .1 * (1 - wear) : .95;
     return [...color, height, stone * rough + (1 - stone) * .95];
   }, { normalStrength: 2.2 });
+}
+// Ardoise clivée : feuillets en terrasses aux bords ébréchés, grain fin et mat, rares veines de rouille.
+function cleftPixels(size, seed, tone) {
+  return buildPbr(size, (u, v) => {
+    const broad = fbm(u * 3, v * 3, [3, 3], 4, seed + 1), wander = (fbm(u * 6, v * 6, [6, 6], 4, seed + 2) - .5) * .3;
+    const sheet = fbm((u + wander) * 3, (v + wander) * 5, [3, 5], 5, seed + 3) * 6, level = Math.floor(sheet), f = sheet - level;
+    // Chaque feuillet monte d'un coup puis reste presque plat.
+    const worn = smooth(.42, .62, fbm(u * 7 + 5, v * 7, [7, 7], 3, seed + 7)), width = .1 + .5 * (1 - worn);
+    const rise = smooth(0, width, f), lip = rise * worn * (1 - smooth(.1, .3, f));
+    // Stries de clivage, dans le sens des feuillets.
+    const ridged = fbm((u + wander * .4) * 9, (v + wander) * 34, [9, 34], 4, seed + 8);
+    const grain = fbm(u * 90, v * 60, [90, 60], 3, seed + 4), fine = tileNoise(u * 400, v * 400, [400, 400], seed + 5);
+    const rust = smooth(.6, .72, fbm(u * 5 + 2, v * 5, [5, 5], 4, seed + 6)) * .5;
+    const shade = (.72 + .5 * broad) * (.86 + .28 * grain) * (.92 + .16 * fine) * (1 + .14 * lip) * (.93 + .14 * hash2(level, 2, seed));
+    const height = (level + rise) * .1 + ridged * .16 + grain * .12 + fine * .02 + broad * .2;
+    return [tone[0] * shade * (1 + rust * .35), tone[1] * shade, tone[2] * shade * (1 - rust * .4), height, Math.min(1, .8 + .16 * grain + .08 * rust - .06 * lip)];
+  }, { normalStrength: 2.4 });
+}
+// Face d'une seule pierre, sans joint (une tuile = 0,9 m) : teinte neutre que les moellons en relief
+// (hearth-stones.js) colorent un par un. Cristaux de tailles mêlées, salissures larges, ressauts
+// d'éclatement ; les zones lisses brillent un peu, les creux restent mats.
+function blockPixels(size, seed) {
+  return buildPbr(size, (u, v) => {
+    const broad = fbm(u * 5, v * 5, [5, 5], 4, seed + 1);
+    const warp = (fbm(u * 9, v * 9, [9, 9], 3, seed + 2) - .5) * .12;
+    const ridge = fbm((u + warp) * 14, (v + warp) * 22, [14, 22], 5, seed + 3);
+    const pit = fbm(u * 60, v * 60, [60, 60], 3, seed + 4);
+    const crystal = tileNoise(u * 330, v * 330, [330, 330], seed + 5), fine = tileNoise(u * 470, v * 470, [470, 470], seed + 6);
+    // Cassures : lignes de crête du bruit, marquées par endroits seulement.
+    const crack = (1 - smooth(0, .022, Math.abs(ridge - .5))) * smooth(.5, .62, broad);
+    const dark = 1 - .2 * (1 - smooth(.12, .38, crystal)), light = 1 + .1 * smooth(.7, .95, fine);
+    // Piqûres groupées : par plages, jamais semées régulièrement sur toute la face.
+    const hollow = (1 - smooth(.18, .4, pit)) * smooth(.46, .66, fbm(u * 8 + 6, v * 8, [8, 8], 3, seed + 8));
+    const value = .6 * (.68 + .64 * broad) * (.84 + .32 * ridge) * dark * light * (1 - .2 * hollow) * (1 - .22 * crack);
+    const warm = (fbm(u * 6 + 3, v * 6, [6, 6], 3, seed + 7) - .5) * .16;
+    const height = ridge * .8 + pit * .22 + fine * .035 - hollow * .1 - crack * .05;
+    return [value * (1 + warm), value, value * (1 - warm * 1.2), height, Math.min(1, .72 + .3 * hollow + .16 * (broad - .5) + .1 * (1 - fine))];
+  }, { normalStrength: 3 });
 }
 generators.masonry = masonryPixels;
 
@@ -998,6 +1087,9 @@ export class TextureLibrary {
     if (!this.building.size) setTimeout(() => this.building.clear(), 0);
     if (!this.building.has(key)) this.building.set(key, cached(key, () => generators[kind](size, neutral)));
     const set = wrapPbr(this.building.get(key));
+    if (this.quality === 'low') delete set.aoMap;
+    // Réaction à la pluie propre à la matière (wetness.js).
+    if (WET_KINDS[kind]) set.map.userData.wet = WET_KINDS[kind];
     for (const texture of Object.values(set)) { texture.repeat.set(repeat[0], repeat[1]); this.track(texture); }
     // Détail de surface (micro-relief, variation macro, anti-répétition) hors qualité basse :
     // ces crochets sont recopiés dans le matériau par `{ ...set }`.

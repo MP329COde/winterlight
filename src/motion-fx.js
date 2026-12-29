@@ -138,7 +138,7 @@ export function setEffectsDetail(group, lite) {
 // Poussière dorée d'une pièce, dans la boîte [min, max] ; `time` : uniforme partagé par la scène.
 export function createDustMotes(time, min, max, count = 130) {
   const points = scatterPoints(count, rand => [0, 1, 2].map(k => min[k] + rand(k + 1) * (max[k] - min[k])), 21);
-  const motes = createParticles('mote', points, { color: 0xffd9a0, size: .016, travel: .35, opacity: .4, name: 'dust-motes' });
+  const motes = createParticles('mote', points, { color: 0xffb765, size: .007, travel: .35, opacity: .22, name: 'dust-motes' });
   motes.material.uniforms.time = time;
   return motes;
 }

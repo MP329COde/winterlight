@@ -1,5 +1,6 @@
 // Atelier de travail autour de la vue 3D : barre d'outils de la vue, panneau « Rendu », préférences,
 // statistiques, guides, recherche dans la hiérarchie et palette de commandes.
+import { takesLetters } from './typing.js';
 import './modern.css';
 import { ELEMENT_TYPES } from '../scene-data.js';
 import { t } from '../i18n.js';
@@ -12,6 +13,7 @@ import { loadPrefs, savePrefs, applyPrefs } from './prefs.js';
 import { createPrefsDialog, labelled } from './studio-prefs.js';
 import { createRenderController } from './studio-render.js';
 import { FPS_CHOICES, PRESET_LABELS, VIEW_MODES, loadRender, maxRenderScale, saveRender, sanitizeRender, withOption, withPreset } from './render-options.js';
+import { budgetLevel, lighterPreset, machineSignals, recommendedPreset } from './performance-budget.js';
 
 const VIEWS = { front: 'Face', left: 'Gauche', right: 'Droite', top: 'Dessus', corner: 'Trois quarts' };
 const LEVELS = { low: 'Basse', medium: 'Moyenne', high: 'Haute' };
@@ -20,7 +22,21 @@ export function mountStudio(ui, ed) {
   let render = loadRender(localStorage), prefs = loadPrefs(localStorage);
   const view = ui.canvas.parentElement;
   const hud = el('pre', { className: 'ed-hud', hidden: !render.stats });
+  // Budget visible : i/s de l'aperçu animé, et « Soulager » quand la machine peine.
+  const budget = el('span', { className: 'ed-budget', role: 'status', hidden: true });
+  const relieve = el('button', { type: 'button', className: 'ed-tool ed-relieve', textContent: t('Soulager'), title: t('Passer au préréglage plus léger'), hidden: true });
+  let slowTicks = 0;
+  const recommended = recommendedPreset(machineSignals());
   const controller = createRenderController(() => render, stats => {
+    const still = stats.idle || stats.paused || !stats.fps;
+    budget.hidden = still;
+    if (!still) {
+      const level = budgetLevel(stats.fps, render.fps === 'max' ? stats.hz : render.fps);
+      budget.textContent = `${Math.round(stats.fps)} ${t('i/s')}`;
+      budget.dataset.level = level;
+      slowTicks = level === 'bad' ? slowTicks + 1 : 0;
+      relieve.hidden = slowTicks < 4 || !lighterPreset(render.preset);
+    }
     hud.textContent = [`${Math.round(stats.fps)} ${t('i/s')} / ${stats.hz} Hz · ${stats.ms.toFixed(1)} ms${stats.paused ? ` · ${t('pause')}` : stats.idle ? ` · ${t('repos')}` : ''}`,
       `${stats.width} × ${stats.height}`, `${stats.calls} ${t('appels de dessin')}`, `${Math.round(stats.triangles / 1000)} k ${t('triangles')}`,
       `${stats.geometries} ${t('géométries')} · ${stats.textures} ${t('textures')}`].join('\n');
@@ -51,7 +67,8 @@ export function mountStudio(ui, ed) {
   const settings = button('ed-prefs-button', '', t('Préférences'), () => dialog.show());
   const command = button('ed-command', '', t('Palette de commandes (Ctrl+K)'), () => palette.show());
   for (const [node, name] of [[pause, 'pause'], [shot, 'download'], [left, 'panelLeft'], [right, 'panelRight'], [settings, 'settings'], [command, 'command']]) setIcon(node, name);
-  const toolbar = el('div', { className: 'ed-viewbar' }, panelButton, viewSelect, angleSelect, pause, shot, left, right, settings, command);
+  const toolbar = el('div', { className: 'ed-viewbar' }, panelButton, budget, relieve, viewSelect, angleSelect, pause, shot, left, right, settings, command);
+  relieve.addEventListener('click', () => { slowTicks = 0; relieve.hidden = true; setRender(withPreset(render, lighterPreset(render.preset))); });
   const panel = el('div', { className: 'ed-render-panel', hidden: true, role: 'group', ariaLabel: t('Options de rendu') });
   const thirds = el('div', { className: 'ed-thirds', hidden: true });
   const frame = el('div', { className: 'ed-frame', hidden: true });
@@ -81,7 +98,11 @@ export function mountStudio(ui, ed) {
     // La reconstruction ne doit pas faire perdre le réglage en cours au clavier.
     const focused = panel.contains(document.activeElement) ? document.activeElement.closest('[data-field], [data-preset]') : null;
     const keep = focused && (focused.dataset.field ? `[data-field="${focused.dataset.field}"] :is(input, select)` : `[data-preset="${focused.dataset.preset}"]`);
-    panel.replaceChildren(presets,
+    const advice = el('div', { className: 'ed-advice' },
+      el('span', { textContent: t('Conseillé pour cette machine : {preset}', { preset: t(PRESET_LABELS[recommended]) }) }),
+      render.preset === recommended ? null : el('button', { type: 'button', className: 'ed-mini', textContent: t('Appliquer'), onclick: () => setRender(withPreset(render, recommended)) }),
+      lighterPreset(render.preset) ? el('button', { type: 'button', className: 'ed-mini', textContent: t('Soulager'), onclick: () => setRender(withPreset(render, lighterPreset(render.preset))) }) : null);
+    panel.replaceChildren(presets, advice,
       number('scale', 'Résolution', .25, maxScale, .05),
       list('fps', 'Images par seconde', rates),
       list('shadowQuality', 'Ombres', { off: t('Aucune'), ...levels }),
@@ -192,7 +213,7 @@ export function mountStudio(ui, ed) {
     add('Édition', t('Caméra du précalcul'), () => ui.preview.click(), 'P');
     add('Ajouter', t('Disperser…'), () => ed.scatter());
     if (ed.align) add('Édition', t('Aligner la sélection…'), () => ed.align());
-    for (const [type, spec] of Object.entries(ELEMENT_TYPES)) if (type !== 'model') add('Ajouter', t(spec.label), () => ed.addElement(type));
+    for (const [type, spec] of Object.entries(ELEMENT_TYPES)) if (type !== 'model' && !spec.hidden) add('Ajouter', t(spec.label), () => ed.addElement(type));
     for (const model of ed.models) add('Ajouter', model.name, () => ed.addElement('model', { model: model.path, name: model.name.replace(/\.(glb|gltf)$/i, '') }));
     for (const element of ed.doc.elements) add('Sélectionner', displayName(element, ed.doc.elements), () => { ed.select({ kind: 'element', id: element.id }); ed.viewport.focus(); });
     for (const object of ed.viewport.baseRoots()) {
@@ -208,7 +229,7 @@ export function mountStudio(ui, ed) {
   addEventListener('keydown', event => {
     const mod = event.ctrlKey || event.metaKey;
     if (mod && event.key.toLowerCase() === 'k' && !palette.open) { event.preventDefault(); palette.show(); return; }
-    if (mod || event.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
+    if (mod || event.altKey || takesLetters(document.activeElement) || document.querySelector('dialog[open]')) return;
     if (event.key === '[') left.click();
     else if (event.key === ']') right.click();
     else if (event.key === 'Escape' && !panel.hidden) { event.stopImmediatePropagation(); togglePanel(false); }
@@ -228,7 +249,6 @@ export function mountStudio(ui, ed) {
   addEventListener('error', event => { if (event.error) report(event.error); });
   addEventListener('unhandledrejection', event => report(event.reason));
 
-  ui.quality.remove(); // remplacé par le panneau « Rendu »
   applyPrefs(ui.root, prefs);
   controller.setPrefs(prefs);
   syncChrome();

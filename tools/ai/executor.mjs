@@ -11,6 +11,10 @@ import { BASE_LABELS, ELEMENT_TYPES, ID_PATTERN, createSceneData, isBaseId, uniq
 import { defaults, validateSettings } from '../../src/settings.js';
 import { COMPONENT_FAMILIES } from '../../src/component-models.js';
 import { MAX_MODEL_BYTES, listComponents, listModels, listScenes, listTrees, listRecipes, readRecipe, readScene, saveComponent, saveModel, saveRecipe, saveScene, saveTree } from '../scene-files.mjs';
+import { EXTRA } from './extra-tools.mjs';
+import { WEATHER_PRESETS } from '../../src/editor/weather-mix.js';
+import { recipeFromElements } from '../../src/editor/arrange.js';
+import { verifyElements } from '../../src/ai/verify.js';
 import { availableItems, exportPack, importPack, listLibraries, saveLibrary, MAX_PACK_BYTES, PACK_SUFFIX } from '../model-packs.mjs';
 import { recipeStats } from '../../src/model-parts.js';
 import { blenderStatus, buildModel, ensureBlender } from './blender.mjs';
@@ -33,6 +37,7 @@ import { runSurvey } from '../../src/ai/survey.js';
 import { perspectiveOverlay, rebuild, rebuildRoom } from './rebuild.mjs';
 import { withDistances } from './depth.mjs';
 import { calibrate } from '../../src/ai/calibrate.js';
+import { HOUSE_GUIDE, planFromArgs } from '../../src/house/ai-schema.js';
 import { meshesToGlb } from '../../src/ai/mesh-glb.js';
 import { waterOutline } from '../../src/props-lake.js';
 import { decompose } from '../../src/ai/decompose.js';
@@ -96,6 +101,7 @@ function describeRule(rule, fallback) {
 }
 
 async function catalog(section, dir, types) {
+  if (section === 'house') return HOUSE_GUIDE;
   if (section === 'elements') {
     const wanted = (Array.isArray(types) ? types : []).filter(type => ELEMENT_TYPES[type]);
     return Object.entries(ELEMENT_TYPES).filter(([type]) => !wanted.length || wanted.includes(type)).map(([type, spec]) =>
@@ -126,10 +132,13 @@ async function catalog(section, dir, types) {
     + '\nFormat (save_component) : {"id","name":{"fr"},"base","params":{}}';
 }
 
+// Réglages que seul set_weather compose.
+const WEATHER_KEYS = Object.keys(WEATHER_PRESETS.calm.values);
+
 function checkSettings(settings) {
   for (const [key, value] of Object.entries(settings ?? {})) {
     if (value === null) continue;
-    if (!AMBIENCE_KEYS.includes(key)) throw new Error(`Réglage « ${key} » inconnu (${AMBIENCE_KEYS.join(', ')}).`);
+    if (!AMBIENCE_KEYS.includes(key) && !WEATHER_KEYS.includes(key)) throw new Error(`Réglage « ${key} » inconnu (${AMBIENCE_KEYS.join(', ')}).`);
     if (validateSettings({ ...defaults, [key]: value })[key] !== value) throw new Error(`Valeur ${JSON.stringify(value)} invalide pour « ${key} » (voir get_catalog section settings).`);
   }
 }
@@ -369,7 +378,7 @@ export async function runTool(name, rawArgs, ctx) {
   if (ctx.state.staged && ['build_exterior', 'build'].includes(name) && !ctx.state.pipeline) throw new Error('Commence par draw : le plan de la scène dessiné sur la photo (measure d’abord).');
   if (ctx.state.pipeline) allow(ctx.state.pipeline, name);
   // Après un relevé fidèle, le modèle ne « retouche » plus de lui-même : ses retouches déplaçaient tout.
-  if (ctx.state.faithful && /^(draw|build|edit_element|update_elements|remove_elements|add_elements|create_object|sculpt|set_camera|adjust_camera|set_scene_settings|scatter|fix_scene|garland|optimize_scene|cut_zone)$/.test(name)) throw new Error('La reproduction est terminée et verrouillée : appelle save_scene, puis résume. L’utilisateur demandera les retouches.');
+  if (ctx.state.faithful && /^(draw|build|edit_element|update_elements|remove_elements|add_elements|create_object|sculpt|set_camera|adjust_camera|set_scene_settings|scatter|fix_scene|garland|optimize_scene|cut_zone|design_house)$/.test(name)) throw new Error('La reproduction est terminée et verrouillée : appelle save_scene, puis résume. L’utilisateur demandera les retouches.');
   if (ctx.state.pipeline && rawArgs?.scene) rawArgs = { ...rawArgs, scene: undefined };
   const at = ctx.state.pipeline?.index;
   const done = await execute(name, rawArgs, ctx);
@@ -415,12 +424,28 @@ async function execute(name, rawArgs, ctx) {
       const known = new Set((await listModels(ctx.dir)).map(model => model.path));
       for (const spec of opArgs.elements ?? opArgs.updates ?? []) if (spec.model && (!spec.type || spec.type === 'model') && !known.has(spec.model)) throw new Error(`Modèle « ${spec.model} » absent de content/models.`);
     }
-    if (editor) return (await editor.call('op', { scene: id, op, args: opArgs })).note;
+    // Contrôle après action : masqués, enterrés, flottants ou hors cadre.
+    if (editor) {
+      const watched = ['add_elements', 'update_elements'].includes(op);
+      const current = async () => (await editor.call('get', { scene: id }))?.doc?.elements ?? [];
+      const before = new Set(watched ? (await current()).map(element => element.id) : []);
+      const { note } = await editor.call('op', { scene: id, op, args: opArgs });
+      if (!watched) return note;
+      ctx.state.added = new Set();
+      // Les ajouts n'ont pas d'id dans la demande : ce sont ceux qui n'existaient pas.
+      const doc = (await editor.call('get', { scene: id }))?.doc;
+      const ids = (doc?.elements ?? []).map(element => element.id).filter(found => !before.has(found)).concat((opArgs.updates ?? []).map(change => change.id));
+      if (op === 'add_elements') ctx.state.added = new Set(ids);
+      const warning = ids.length ? verifyElements(doc, ids) : '';
+      return warning ? `${note}\n${warning}` : note;
+    }
     const doc = await diskScene(id);
     if (!doc) throw new Error(`Scène « ${id} » introuvable.`);
     const result = applyOperation(doc, op, opArgs);
     await saveScene(ctx.dir, result.doc, { id });
-    return `${result.note} (enregistré)`;
+    if (op === 'add_elements') ctx.state.added = new Set(result.touched);
+    const warning = result.touched?.length ? verifyElements(result.doc, result.touched) : '';
+    return `${result.note} (enregistré)${warning ? `\n${warning}` : ''}`;
   };
   // Reproduction d'une photo : l'architecture reste où build_room l'a posée, le sapin se règle par sa hauteur.
   const guard = opArgs => {
@@ -468,6 +493,8 @@ async function execute(name, rawArgs, ctx) {
     const id = await sceneId();
     const doc = editor ? (await editor.call('get', { scene: id })).doc : await diskScene(id);
     const turns = (doc?.elements ?? []).flatMap(element => {
+      // Seuls les sièges que l'appel vient d'ajouter : ceux déjà là restent comme ils sont.
+      if (!ctx.state.added?.has(element.id)) return [];
       const yaw = seatYaw(element, doc.elements);
       return yaw === null ? [] : [{ id: element.id, rotation: [element.rotation[0], yaw, element.rotation[2]] }];
     });
@@ -525,6 +552,18 @@ async function execute(name, rawArgs, ctx) {
     if (!plural && ids.length > 1) throw new Error(`Plusieurs éléments correspondent à « ${target} » : ${ids.join(', ')}. Précise l’id.`);
     return { doc, ids: [...new Set(ids)] };
   };
+  if (Object.hasOwn(EXTRA, name)) {
+    const readDoc = async id => (editor ? (await editor.call('get', { scene: id })).doc : await diskScene(id));
+    const replace = async (id, doc) => { if (editor) await editor.call('replace', { scene: id, doc }); else await saveScene(ctx.dir, doc, { id }); };
+    if (name === 'object_from_shapes') {
+      // L'objet est construit comme par build_model : recette et .glb.
+      const doc = await readDoc(await sceneId()), chosen = doc.elements.filter(element => args.ids.includes(element.id));
+      const recipe = recipeFromElements(chosen, { id: 'objet', name: String(args.name).slice(0, 80) });
+      if (!recipe) throw new Error('Aucune forme simple parmi ces ids.');
+      return execute('build_model', { name: recipe.name.fr, parts: recipe.parts }, ctx);
+    }
+    return { text: await EXTRA[name](args, { dir: ctx.dir, sceneId, readDoc, operate: (op, opArgs) => operate(op, opArgs), replace }) };
+  }
   switch (name) {
     case 'place_from_photo': {
       const bridge = needEditor();
@@ -1066,6 +1105,18 @@ async function execute(name, rawArgs, ctx) {
       doc = await readDoc();
       ctx.state.furniture = doc.elements.filter(element => !before.has(element.id)).map(element => element.id);
       return { text: `${ctx.state.furniture.length} élément(s) posés à l’intérieur. Zoome sur chaque baie, puis review_stage.` };
+    }
+    case 'design_house': {
+      const { scene: _scene, id, position, rotation, ...wanted } = args;
+      if (!id) {
+        const plan = planFromArgs(wanted);
+        if (!wanted.template && !wanted.blocks) throw new Error('Donne « template » ou « blocks » (get_catalog section house).');
+        return { text: await operate('add_elements', { elements: [{ type: 'customhouse', name: plan.name || 'Maison', position: position ?? [0, 0, 0], rotation, params: { plan } }] }) };
+      }
+      const element = (await readDoc()).elements.find(item => item.id === id);
+      if (element?.type !== 'customhouse') throw new Error(`« ${id} » n’est pas une maison sur mesure.`);
+      const plan = planFromArgs(wanted, structuredClone(element.params.plan));
+      return { text: await operate('update_elements', { updates: [{ id, position, rotation, params: { plan } }] }) };
     }
     case 'build_exterior': {
       // La couleur des murs est relevée sur la photo, pas devinée.

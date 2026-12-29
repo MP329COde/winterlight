@@ -4,7 +4,7 @@ import { SYSTEM_PROMPT, TOOLS } from '../../src/ai/tools.js';
 import { compactMessages, contextBreakdown, estimateTokens, SUMMARY_PROMPT } from '../../src/ai/context.js';
 import { limitBatch, noteProgress, orderError, repeatError } from '../../src/ai/steps.js';
 import { DRAWING_TOOLS, STAGES as PHOTO_STEPS, stageOf } from '../../src/ai/stages.js';
-import { asksRemoval, intentOf, isAddition, isCompact, promptFor, themeOf, toolsFor } from '../../src/ai/profiles.js';
+import { namedElements, asksRemoval, intentOf, isAddition, isCompact, promptFor, themeOf, toolsFor } from '../../src/ai/profiles.js';
 import { PHOTO_SKILL } from '../../src/ai/skills.js';
 import { commandChanges, parseCamera, parseCommand, scopeOf } from '../../src/ai/commands.js';
 import { activeProvider } from './config.mjs';
@@ -27,12 +27,12 @@ const NEW_SCENE = [
   /(созда\p{L}*|нов\p{L}+|сдела\p{L}*)[^.!?\n]{0,40}(сцен|фон|обои)/iu
 ];
 export const asksNewScene = text => NEW_SCENE.some(pattern => pattern.test(text));
-const MUTATIONS = new Set(['survey', 'draw', 'build', 'build_exterior', 'optimize_scene', 'cut_zone', 'adjust_camera', 'match_camera', 'sculpt', 'set_mood', 'frame_view', 'place_from_photo', 'create_object', 'garland', 'edit_element', 'compose_scene', 'scatter', 'fix_scene', 'build_room', 'furnish', 'place_element', 'arrange_copies', 'use_asset', 'build_model', 'build_models', 'add_elements', 'update_elements', 'remove_elements', 'set_camera', 'set_scene_settings', 'set_base_objects']);
+const MUTATIONS = new Set(['design_house', 'survey', 'draw', 'build', 'build_exterior', 'optimize_scene', 'cut_zone', 'adjust_camera', 'match_camera', 'sculpt', 'set_mood', 'frame_view', 'place_from_photo', 'create_object', 'garland', 'edit_element', 'compose_scene', 'scatter', 'fix_scene', 'build_room', 'furnish', 'place_element', 'arrange_copies', 'use_asset', 'build_model', 'build_models', 'add_elements', 'update_elements', 'remove_elements', 'set_camera', 'set_scene_settings', 'set_base_objects']);
 export const REALISM = `Style imposé : PHOTORÉALISTE (sauf si l’utilisateur demande explicitement un autre style). Préfère les modèles Poly Haven aux modèles stylisés. Objets créés : vraies proportions et dimensions, 15 à 60 pièces (cadres, épaisseurs, pieds, coutures, poignées), finish sur chaque pièce (wood, fabric, boucle, leather, stone, metal, ceramic, plaster), couleurs naturelles peu saturées, arêtes arrondies (bevel), jamais de forme unique en guise d’objet. Ambiance : lumière douce et chaude, exposition modérée.`;
 const MAX_FAILURES = 15;
 const STEP_COUNT = PHOTO_STEPS.length;
 // Étapes d'une reproduction : une comparaison à chaque changement d'étape, ou toutes les 6 modifications.
-const STAGES = { build_exterior: 'architecture extérieure', sculpt: 'objets modélisés', place_from_photo: 'objets placés d’après la photo', create_object: 'objets créés', garland: 'guirlandes', compose_scene: 'composition', scatter: 'décor et lumières', fix_scene: 'corrections', build_room: 'architecture', furnish: 'mobilier', build_model: 'objets modélisés', build_models: 'objets modélisés', use_asset: 'mobilier', arrange_copies: 'mobilier',
+const STAGES = { design_house: 'maison sur mesure', build_exterior: 'architecture extérieure', sculpt: 'objets modélisés', place_from_photo: 'objets placés d’après la photo', create_object: 'objets créés', garland: 'guirlandes', compose_scene: 'composition', scatter: 'décor et lumières', fix_scene: 'corrections', build_room: 'architecture', furnish: 'mobilier', build_model: 'objets modélisés', build_models: 'objets modélisés', use_asset: 'mobilier', arrange_copies: 'mobilier',
   place_element: 'placement', add_elements: 'décor et lumières', update_elements: 'ajustements', set_camera: 'cadrage', set_scene_settings: 'ambiance' };
 // Chaque ajout ou modification est comparé ; au-delà, seulement aux changements d'étape.
 const MAX_STAGE_CHECKS = 60, MAX_CLOSEUPS = 2;
@@ -57,10 +57,10 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
   let profile = { intent: 'general', compact: false }, tools = TOOLS;
 
   // Autorisation demandée à l'utilisateur dans le panneau (scripts Blender).
-  const approve = (title, detail) => new Promise(resolve => {
+  const approve = (title, detail, kind) => new Promise(resolve => {
     const id = `autorisation-${++approvals}`;
     pending.set(id, value => resolve(!!value));
-    emit({ type: 'approval', id, title, detail });
+    emit({ type: 'approval', id, title, detail, ...(kind ? { kind } : {}) });
   });
   // Question à l'utilisateur : sans réponse au bout de cinq minutes, l'IA décide seule.
   const ask = (question, options) => new Promise(resolve => {
@@ -113,7 +113,7 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
   }
 
   async function run(text, images, context) {
-    const config = await readConfig();
+    let config = await readConfig();
     const provider = activeProvider(config);
     emit({ type: 'status', text: `${provider.model || 'aucun modèle'} · ${provider.label}` });
     const full = context && config.sceneContext !== false ? `${text}\n\n[État actuel de l’éditeur]\n${context}` : text;
@@ -144,7 +144,10 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
     state.scope = scope ? new Set(scope) : null;
     if (scope) profile = { ...profile, intent: 'targeted' };
     else if (profile.intent === 'targeted') profile = { ...profile, intent: 'edit' };
-    tools = toolsFor(TOOLS, profile);
+    tools = toolsFor(TOOLS, { ...profile, request: text });
+    // Ce que la demande nomme est joint avec sa position.
+    const named = namedElements(text, present);
+    const cited = named.length ? `\nÉléments cités dans la demande (id type position) :\n${named.map(item => `${item.id} ${item.type} [${item.position.join(', ')}]`).join('\n')}` : '';
     const view = !images?.length && opened?.camera ? parseCamera(text) : null;
     if (view) {
       const id = `ordre-${Date.now()}`;
@@ -171,11 +174,13 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
       messages.push({ role: 'user', text: full }, { role: 'assistant', text: answer, calls: [] });
       return;
     }
-    const message = { role: 'user', text: full, ...(images?.length ? { images, pinned: true } : {}) };
+    const message = { role: 'user', text: full + cited, ...(images?.length ? { images, pinned: true } : {}) };
     // La nouvelle photo devient la référence ; les précédentes peuvent être retirées.
     if (images?.length) messages = messages.map(({ pinned, ...item }) => item);
     messages.push(message);
     const window = lastWindow = await model.window(provider, config);
+    // Petit contexte : une capture de contrôle n'y tient pas, la demande finirait sur une erreur.
+    if (window && window <= 16_000) config = { ...config, verify: false };
     const system = systemPrompt(config, profile);
     const temperature = provider.local ? Math.min(config.temperature, MAX_TOOL_TEMPERATURE) : config.temperature;
     let reloads = 0, failures = 0;
@@ -308,6 +313,7 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
         try {
           const confirmFirst = MUTATIONS.has(call.name) && (config.confirm === 'always' || (config.confirm === 'remove' && /^remove/.test(call.name)));
           if (confirmFirst && !(await approve(`Autoriser « ${call.name} » ?`, JSON.stringify(call.args, null, 1)))) throw new Error('L’utilisateur a refusé cette modification.');
+          if (call.name === 'save_scene' && !config.autoSave && !(await approve('Enregistrer la scène ?', 'La version actuelle reste dans l’historique.', 'save'))) throw new Error('L’utilisateur garde la version enregistrée : ne rappelle pas save_scene, conclus.');
           const look = call.name === 'screenshot' || call.name === 'compare';
           if (look && !state.reference && looks >= MAX_LOOKS) throw new Error('Vérifications épuisées : arrête de retoucher et conclus avec ce qui est en place.');
           const blocked = orderError(call.name, call.args, state.progress) ?? repeatError(call.name, call.args, state.repeats ??= {});

@@ -1,3 +1,4 @@
+import { PhotoLight, photoSettings } from './photo-light.js';
 import { BAKE_PRESETS, accumulate, bakeSize, jitterOffsets, loopBlend, rawFrameCount, resolve, shutterTimes } from './photo-bake.js';
 
 // Précalcul d'une boucle par le moteur de l'application. Utilisé uniquement par
@@ -50,8 +51,10 @@ async function decodePixels(surface, blob) {
 // image enchaîne sur la première sans doublon (raccord fondu, voir loopBlend).
 export async function bakeLoop(engine, presetName, { width: wanted, height: wantedHeight,
   onProgress = () => {}, onFrame = () => {}, signal, frameType = 'image/png', keepBlobs = false } = {}) {
-  const preset = BAKE_PRESETS[presetName];
-  if (!preset) throw new RangeError(`Préréglage de précalcul inconnu : ${presetName}`);
+  if (!BAKE_PRESETS[presetName]) throw new RangeError(`Préréglage de précalcul inconnu : ${presetName}`);
+  // La lumière « photo » est la moyenne des sous-images : il en faut assez pour que les rebonds soient lisses.
+  const preset = { ...BAKE_PRESETS[presetName] };
+  if (presetName !== 'draft') preset.samples = Math.max(preset.samples, 32);
   const { frames, overlap, total } = rawFrameCount(preset);
   const { width, height } = bakeSize(wanted, wantedHeight, preset.megapixels);
   const gl = engine.renderer.getContext();
@@ -72,7 +75,9 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
   check();
   // La durée de la boucle rend le feu périodique (voir loopPeriod dans fire-shader.js).
   const bakeId = engine.beginBake(width, height, frames / preset.fps);
+  let photo = null;
   try {
+    engine.post.apply(engine.scene, engine.camera, photoSettings(engine.settings, engine.sceneKind));
     // Premier rendu : compile les shaders et déclenche les chargements paresseux éventuels,
     // puis on attend de nouveau qu'ils soient terminés.
     engine.renderFrame();
@@ -82,6 +87,7 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
     // Mise en régime : le feu, la fumée et la neige sont établis avant la première image.
     for (let t = 0; t < WARMUP_SECONDS; t += 1 / preset.fps) engine.advance(1 / preset.fps);
     let simulated = 0;
+    photo = new PhotoLight(engine);
     for (let frame = 0; frame < total; frame++) {
       linear.fill(0);
       const times = shutterTimes(frame, preset.fps, preset.samples, preset.shutter);
@@ -91,11 +97,12 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
         engine.advance(Math.max(1e-4, target - simulated));
         simulated = target;
         const [jx, jy] = jitters[s];
-        engine.camera.setViewOffset(width, height, jx, jy, width, height);
+        // Mêmes tirages à chaque image : les ombres et les rebonds ne scintillent pas.
+        photo.sample(s, width, height, jx, jy);
         engine.renderFrame();
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         accumulate(linear, pixels);
-        engine.camera.clearViewOffset();
+        photo.release();
         // Progression à chaque sous-image : sur un rendu logiciel lent, elle reste visible (et
         // le chien de garde de tools/bake.mjs sait que le rendu avance).
         onProgress((frame + (s + 1) / preset.samples) / total);
@@ -128,7 +135,8 @@ export async function bakeLoop(engine, presetName, { width: wanted, height: want
       }
     }
   } finally {
-    engine.camera.clearViewOffset();
+    photo?.dispose();
+    engine.applyPost();
     engine.endBake(bakeId);
   }
   return { width, height, frames, fps: preset.fps, type, blobs, luma };

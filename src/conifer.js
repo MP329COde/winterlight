@@ -3,6 +3,8 @@ import { snowDepthUniforms } from './snow-accumulation.js';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { foliageShading } from './surface-detail.js';
+import { createForestTreeGeometry } from './forest-tree.js';
+import { createForestTreeMaterials } from './forest-tree-materials.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -485,6 +487,16 @@ function snowLoad(material) {
 
 export function createConiferForest({ textures, stands, throughWindow = false, viewerX = 0, viewerZ = 8, hidden = null }) {
   const speciesMaterials = new Map();
+  // En plein air, les arbres sont bâtis branche par branche (forest-tree.js) ; derrière une fenêtre, la
+  // couronne allégée suffit. Un seul jeu de matières pour toutes les essences : la planche les réunit.
+  let naturalMaterials = null;
+  function naturalSet() {
+    if (!naturalMaterials) {
+      naturalMaterials = createForestTreeMaterials(textures);
+      for (const material of Object.values(naturalMaterials)) snowLoad(material);
+    }
+    return naturalMaterials;
+  }
   function materialsFor(species) {
     if (!speciesMaterials.has(species)) {
       const materials = createConiferMaterials(textures, species);
@@ -605,9 +617,12 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
       batches.get(model).push(tree);
     });
     for (const [model, instances] of batches) {
-      const materials = materialsFor(model.species);
-      const mesh = new THREE.InstancedMesh(createConiferGeometry(model, quality, { crownOnly: throughWindow }),
-        [materials.needles, materials.bark, materials.snow, materials.crown], instances.length);
+      const materials = throughWindow ? materialsFor(model.species) : naturalSet();
+      const mesh = throughWindow
+        ? new THREE.InstancedMesh(createConiferGeometry(model, quality, { crownOnly: true }),
+          [materials.needles, materials.bark, materials.snow, materials.crown], instances.length)
+        : new THREE.InstancedMesh(createForestTreeGeometry(model, quality, forestCrown(model)),
+          [materials.needles, materials.bark, materials.snow], instances.length);
       mesh.name = `conifer:${model.id}`;
       mesh.userData.stand = standIndex;
       mesh.castShadow = foreground && !throughWindow;
@@ -673,6 +688,7 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
     meshes, animateTrees, setTreesVisible, snowObstacles,
     dispose() {
       meshes.forEach(mesh => { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); });
+      if (naturalMaterials) Object.values(naturalMaterials).forEach(material => material.dispose());
       speciesMaterials.forEach(materials => Object.values(materials).forEach(material => material.dispose()));
     }
   };
