@@ -1,0 +1,14 @@
+.ed-busy { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .7rem; padding: .8rem 1.2rem; border-radius: 12px; background: rgba(10, 28, 24, .92); border: 1px solid rgba(217, 180, 106, .45); pointer-events: none; white-space: nowrap; }
+.ed-busy[hidden] { display: none; }
+.ed-busy i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid rgba(217, 180, 106, .3); border-top-color: #d9b46a; animation: ed-busy-turn 1s linear infinite; }
+@keyframes ed-busy-turn { to { transform: rotate(360deg); } }
+
+/* Aperçu agrandi d'une carte du catalogue au survol. */
+.sh-peek { position: fixed; z-index: 60; width: 17rem; padding: .6rem; border-radius: 12px; background: #0f2a23; border: 1px solid rgba(217, 180, 106, .5); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); pointer-events: none; }
+.sh-peek img { width: 100%; border-radius: 8px; }
+.sh-peek strong { display: block; margin-top: .4rem; }
+.sh-peek small { display: block; opacity: .75; }
+
+/* Visite guidée : le bouton de l'étape en cours. */
+.ed-guide-target { outline: 3px solid #ffd27a !important; outline-offset: 2px; animation: ed-guide-pulse 1.4s ease-in-out infinite; }
+@keyframes ed-guide-pulse { 50% { outline-color: rgba(255, 210, 122, .25); } }

@@ -4,6 +4,7 @@ import { ELEMENT_TYPES } from '../scene-data.js';
 import { READY_CATEGORIES, readyModels, searchModels } from '../ready-models.js';
 import { TREE_MODELS } from '../tree-models.js';
 import { el } from './fields.js';
+import './busy.css';
 import { groupShapes, swatchOf } from './shapes.js';
 import { picture } from './thumbs.js';
 import { icon } from './icons.js';
@@ -28,6 +29,25 @@ const typeShape = type => ({ key: `type:${type}`, plain: true, label: ELEMENT_TY
   variants: [{ id: `type:${type}`, type, label: ELEMENT_TYPES[type].label, params: {} }] });
 const plainTypes = covered => Object.keys(ELEMENT_TYPES).filter(type => type !== 'model' && !ELEMENT_TYPES[type].hidden && !covered.has(type));
 
+// Survol prolongé : l'objet en grand avant de le poser.
+function peek(item, anchor, image, name) {
+  let timer, box;
+  const hide = () => { clearTimeout(timer); box?.remove(); box = null; };
+  anchor.addEventListener('pointerenter', () => {
+    hide();
+    timer = setTimeout(() => {
+      const source = image.tagName === 'IMG' ? image : image.querySelector?.('img');
+      if (!source?.src || !item.isConnected) return;
+      const rect = anchor.getBoundingClientRect();
+      box = el('div', { className: 'sh-peek' }, el('img', { src: source.src, alt: '' }), el('strong', { textContent: name }), el('small', { textContent: t('Cliquez pour le poser, ou glissez-le à l’endroit voulu.') }));
+      document.body.append(box);
+      box.style.left = `${rect.right + 12}px`;
+      box.style.top = `${Math.max(8, Math.min(rect.top, window.innerHeight - box.offsetHeight - 8))}px`;
+    }, 450);
+  });
+  for (const event of ['pointerleave', 'pointerdown', 'dragstart']) anchor.addEventListener(event, hide);
+}
+
 function card(ed, shape) {
   let model = shape.variants[0];
   // Une lumière seule n'a rien à photographier : son pictogramme.
@@ -50,6 +70,7 @@ function card(ed, shape) {
     event.dataTransfer.effectAllowed = 'copy';
   });
   const item = el('li', {}, add);
+  peek(item, add, image, name);
   if (shape.variants.length > 1) {
     const swatches = shape.variants.slice(0, 6).map((variant, i) => {
       const color = swatchOf(variant), label = variant.look ? t(variant.look) : String(i + 1);

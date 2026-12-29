@@ -295,7 +295,8 @@ export function presetGrid(params, choose) {
 export function segmentRows(ed, element) {
   const { points, segments } = element.params, labels = ELEMENT_TYPES.stringlights.valueLabels, rules = ELEMENT_TYPES.stringlights.params;
   const commit = change => ed.updateElement(element.id, item => { const list = item.params.segments; while (list.length < item.params.points.length - 1) list.push({}); change(item, list); }, 'element');
-  const set = (i, key, value) => commit((item, list) => { if (value === '') delete list[i][key]; else list[i][key] = value; });
+  // Le segment réglé reste ouvert, même si son ouverture n’a pas encore été notée (événement « toggle » différé).
+  const set = (i, key, value) => (ed.openSegments ??= new Set()).add(`${element.id}:${i}`) && commit((item, list) => { if (value === '') delete list[i][key]; else list[i][key] = value; });
   const line = (text, control) => el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t(text) }), control);
   const pick = (i, key, table) => { const node = el('select', { ariaLabel: t('Segment {n}', { n: i + 1 }) }, el('option', { value: '', textContent: t('Comme la guirlande') }), ...table.map(([value, text]) => el('option', { value, textContent: t(text) })));
     node.dataset.segment = `${i}:${key}`; node.value = segments[i]?.[key] ?? ''; node.addEventListener('change', () => set(i, key, node.value)); return node; };

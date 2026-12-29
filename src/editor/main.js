@@ -39,6 +39,10 @@ import { buildShell, setStatus, openDialog } from './shell.js';
 import { mountBakePanel } from './bake-panel.js';
 import { mountAiPanel } from './ai-panel.js';
 import { watchScene } from './sync.js';
+import { editInBlender } from './blender.js';
+import { startHanging } from './hang.js';
+import { mountBusy } from './busy.js';
+import './hang.css';
 import { mountTracePanel } from './trace-panel.js';
 import { featureReleased } from '../release-gate.js';
 import { mountModelCatalog } from './model-catalog.js';
@@ -100,10 +104,10 @@ const numbered = (label, elements) => {
 const OUTDOOR_BASES = new Set(['forest', 'night', 'empty']);
 
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
-const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled']);
+const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled', 'ornament', 'hearthcustom']);
 const PLURAL = new Set(['tracks']);
 const added = type => PLURAL.has(type) ? t('ajoutées') : FEMININE.has(type) ? t('ajoutée') : t('ajouté');
-export const SCATTER_TYPES = ['tree', 'gift', 'candle', 'light', 'primitive', 'model', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled', 'tracks'];
+export const SCATTER_TYPES = ['tree', 'gift', 'candle', 'light', 'primitive', 'model', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled', 'tracks', 'ornament', 'keepsake'];
 
 const BASE_ENTRIES = [
   ...['fireplace', 'forest', 'tree', 'night', 'cabin'].map(id => ({ id, label: BASE_LABELS[id], group: 'Scènes de l’application' })),
@@ -525,6 +529,9 @@ const ed = {
     this.viewport.overlay.apply(this.viewport.engine.settings);
     this.select({ kind: 'element', id: element.id });
   },
+
+  hang() { startHanging(this, { say: (text, level) => setStatus(ui, text, level) }); },
+  editInBlender() { return editInBlender(this, { say: (text, level) => setStatus(ui, text, level) }); },
 
   // « Remplacer… » : le prochain modèle posé prend la place et l'orientation de l'objet choisi.
   replace() {
@@ -1457,6 +1464,7 @@ ed.furniture = mountFurnitureBuilder(ed, ui);
 let openOnline = null;
 if (!isNative()) {
   if (featureReleased('assistant')) mountAiPanel(ed, ui);
+mountBusy(ui.canvas.parentElement, () => ed.viewport?.engine);
 watchScene(ed, { read: id => api.readScene(id), say: (text, level) => setStatus(ui, text, level) });
   mountSide(ui);
   openOnline = mountAssetBrowser(ed, ui);

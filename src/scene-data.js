@@ -326,6 +326,25 @@ const festive = (label, category, description, fields, valueLabels) => ({
 });
 
 Object.assign(ELEMENT_TYPES, {
+  ornament: festive('Décoration à accrocher', 'toys', 'Boule, étoile, cloche, nœud, pomme de pin ou stalactite de verre, à accrocher une à une.', {
+    item: [choice('bauble', 'star', 'bell', 'bow', 'pinecone', 'icicle'), 'bauble', 'Décoration', 'Forme de la décoration.'],
+    finish: [choice('glossy', 'matte', 'glitter'), 'glossy', 'Aspect', 'Brillant, mat ou pailleté.'],
+    color: [{ type: 'color' }, '#b3202a', 'Couleur', 'Teinte de la décoration.'],
+    size: [num(.04, .6, .01), .11, 'Taille (m)', 'Diamètre de la décoration.']
+  }, { item: { bauble: 'Boule', star: 'Étoile', bell: 'Cloche', bow: 'Nœud', pinecone: 'Pomme de pin', icicle: 'Stalactite de verre' }, finish: { glossy: 'Brillant', matte: 'Mat', glitter: 'Pailleté' } }),
+  terrain: festive('Relief', 'winter', 'Dénivelé : bosse, colline, montagne ou crête, enneigée, rocheuse ou herbeuse.', {
+    item: [choice('mound', 'hill', 'mountain', 'ridge'), 'hill', 'Forme', 'Profil du relief.'],
+    surface: [choice('snow', 'rock', 'grass'), 'snow', 'Surface', 'Matière dominante.'],
+    radius: [num(.5, 30, .5), 4, 'Rayon (m)', 'Étendue au sol.'],
+    height: [num(.1, 15, .1), 1.2, 'Hauteur (m)', 'Altitude du sommet.'],
+    roughness: [num(0, 1, .05), .35, 'Accidents', 'De lisse à tourmenté.'],
+    snowLine: [num(0, 1, .05), .6, 'Neige à partir de', 'Hauteur relative des neiges sur la roche ou l’herbe (1 : aucune).'],
+    seed: [int(1, 999), 1, 'Variante', 'Change le dessin des bosses.']
+  }, { item: { mound: 'Bosse', hill: 'Colline', mountain: 'Montagne', ridge: 'Crête' }, surface: { snow: 'Neige', rock: 'Roche', grass: 'Herbe' } }),
+  keepsake: festive('Objet d’hiver', 'yard', 'Skis, pile de boules de neige ou cageot de pommes.', {
+    item: [choice('skis', 'snowballs', 'crate'), 'skis', 'Objet', 'Choix de l’objet.'],
+    color: [{ type: 'color' }, '#9c2b25', 'Couleur', 'Skis ou pommes.']
+  }, { item: { skis: 'Skis et bâtons', snowballs: 'Boules de neige', crate: 'Cageot de pommes' } }),
   hearthcustom: festive('Cheminée sur mesure', 'fixtures', 'Cheminée composée de zéro : forme de la façade, forme du foyer, matière, dimensions, manteau, conduit et feu.', {
     front: [choice('straight', 'arched', 'pointed'), 'straight', 'Forme de la façade', 'Dessus droit, cintré ou en pignon.'],
     opening: [choice('arch', 'square', 'round', 'gothic'), 'arch', 'Forme du foyer', 'Ouverture dans laquelle brûle le feu.'],

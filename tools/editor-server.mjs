@@ -29,6 +29,7 @@ import { createLibraryMiddleware } from './library.mjs';
 import { createAiMiddleware } from './ai/routes.mjs';
 import { handleStudio } from './studio-routes.mjs';
 import { handleHouse } from './house-routes.mjs';
+import { handleBlender } from './blender-routes.mjs';
 import { createImportRoutes } from './import-routes.mjs';
 import { addVersion, latestVersions, listVersions } from './version-files.mjs';
 import { createReadStream, existsSync } from 'node:fs';
@@ -121,6 +122,7 @@ export function createEditorMiddleware({ dir = contentDir(projectRoot), bakeComm
       if (!trusted(req)) { send(res, 403, { error: 'Requête refusée.' }); return; }
       if (await handleStudio(req, res, url, { dir, readBody, send })) return;
       if (await handleHouse(req, res, url, { dir, readBody, send })) return;
+      if (await handleBlender(req, res, url, { dir, readBody, send })) return;
       if (await imports.handle(req, res, url, { readBody, send })) return;
       const [, , resource, id] = url.pathname.split('/');
       if (resource === 'scenes' && !id && req.method === 'GET') { send(res, 200, await listScenes(dir)); return; }

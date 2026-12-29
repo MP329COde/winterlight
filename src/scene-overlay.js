@@ -23,6 +23,7 @@ import { addSnowSurfaceDetail } from './snow-ground.js';
 import { heightBelow, indexable } from './height-index.js';
 import { mergeElement } from './element-merge.js';
 import { propBuilders } from './props.js';
+import { buildKeepsake, buildOrnament, buildTerrain } from './props-decor.js';
 import { buildFireplace } from './props-fireplace.js';
 import { modelParts, recolor, shadeOf } from './model-tint.js';
 import { flameGeometry } from './props-kit.js';
@@ -164,7 +165,7 @@ export const builders = {
     };
   },
   ...propBuilders,
-  hearthcustom: buildFireplace,
+  hearthcustom: buildFireplace, ornament: buildOrnament, terrain: buildTerrain, keepsake: buildKeepsake,
   wall: buildWall, roof: buildRoof, slab: buildSlab, stairs: buildStairs, railing: buildRailing,
   lightarch: buildLightArch, candycane: buildCandyCane, lightstar: buildLightStar, frontdoor: buildFrontDoor,
   mailbox: buildMailbox, bench: buildBench, brazier: buildBrazier, icicles: buildIcicles, marketstall: buildMarketStall,

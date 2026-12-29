@@ -11,6 +11,8 @@ import { freeSpot } from './free-spot.js';
 import { installHandles } from './handles.js';
 import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } from './camera-gizmo.js';
 
+const isHaze = material => !!material?.transparent && material.depthWrite === false && (material.blending === THREE.AdditiveBlending || material.opacity < .35);
+
 // Le moteur lit ces réglages pendant sa construction : getters propres à l'éditeur.
 const shared = { data: null, freeCamera: false };
 const SNOW_TYPES = new Set(['snowdrift', 'tracks']);
@@ -35,6 +37,7 @@ export class Viewport {
     this.orbit = new OrbitControls(this.camera, canvas);
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = .12;
+    this.seeFar();
     this.orbit.maxPolarAngle = Math.PI / 2 - .03;
     this.orbit.minDistance = .15;
     // Au-delà, le décor sort de la portée de la caméra et le vide apparaît autour.
@@ -515,6 +518,23 @@ export class Viewport {
     });
   }
 
+  // Recul : sans cela le brouillard, réglé pour quelques mètres, noyait tout le décor dans le noir. Sa densité
+  // diminue au-delà de 18 m de la cible (vue de l'éditeur seulement), et le lointain n'est plus coupé.
+  seeFar() {
+    const { scene, camera } = this.engine;
+    camera.far = 400; camera.updateProjectionMatrix();
+    let base = 0, set = null;
+    const previous = scene.onBeforeRender;
+    scene.onBeforeRender = (...args) => {
+      previous?.apply(scene, args);
+      const fog = scene.fog;
+      if (!fog?.isFogExp2 || args[2] !== camera) return;
+      if (fog.density !== set) base = fog.density;
+      set = base * Math.min(1, 18 / Math.max(1, camera.position.distanceTo(this.orbit.target)));
+      fog.density = set;
+    };
+  }
+
   // Ce qui se trouve sous le pointeur : la caméra du précalcul, un objet, ou rien.
   hitAt(event) {
     const pointer = new THREE.Vector2(), ray = new THREE.Raycaster(), rect = this.canvas.getBoundingClientRect();
@@ -584,7 +604,9 @@ export class Viewport {
     const hits = ray.intersectObjects(this.engine.scene.children, true)
       .filter(hit => !hit.object.isPoints && !hit.object.isSprite && !hit.object.isLine && visible(hit.object) && hit.object.material?.visible !== false
         // Les vitres claires se traversent : on clique ce qui est dans la maison. Alt+clic les atteint.
-        && (precise || !hit.object.userData.glass));
+        && (precise || !hit.object.userData.glass)
+        // Halos, fumées et rayons du décor ne volent pas le clic à l'objet qui est derrière.
+        && (precise || insideOverlay(hit.object) || !isHaze([hit.object.material].flat()[0])));
     const effect = object => { for (let o = object; o; o = o.parent) if (isEffectObject(o.name)) return true; return false; };
     const snow = precise ? null : this.snowCandidate(ray);
     for (const hit of hits) {

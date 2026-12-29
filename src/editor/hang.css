@@ -1,0 +1,6 @@
+/* Barre de l'accrochage à la main, en bas de la vue. */
+.ed-hang { position: absolute; z-index: 6; left: 50%; bottom: 3.2rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; max-width: calc(100% - 1.5rem); padding: .5rem .8rem; border-radius: 12px; background: rgba(10, 28, 24, .94); border: 1px solid rgba(217, 180, 106, .45); }
+.ed-hang input[type="range"] { width: 8rem; }
+.ed-hang label { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.ed-hang-color { width: 1.6rem; height: 1.6rem; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.ed-hang-color[aria-pressed="true"] { border-color: #fff; }

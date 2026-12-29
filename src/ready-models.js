@@ -1,6 +1,7 @@
 // Catalogue de modèles prêts à poser : chaque forme de l'application déclinée en finitions harmonisées.
 // Sans three ni DOM. readyModels(trees) → [{ id, category, type, label, look, params }]
 // label et look sont des clés françaises, traduites séparément à l'affichage.
+import { ALIKE } from './alike-variants.js';
 import { ELEMENT_TYPES } from './scene-data.js';
 import { MODEL_EFFECTS } from './model-effects.js';
 import { FIXTURES, TOYS, DOORS, FURNITURE, GARDEN, PRESENTS, TABLETOP, TIMBERS, WOOD_LABELS } from './element-collections.js';
@@ -40,7 +41,7 @@ export function readyModels(trees = []) {
     const useful = MODEL_EFFECTS[type]?.[params.item]?.split(' ');
     if (useful) for (const key of Object.keys(params)) if (key !== 'item' && !useful.includes(key)) delete params[key];
     const key = `${type}:${JSON.stringify(Object.entries(params).sort(([a], [b]) => a < b ? -1 : 1))}`;
-    if (seen.has(key)) return;
+    if (seen.has(key) || ALIKE.has(`${type}|${label}|${look}`)) return;
     seen.add(key);
     models.push({ id: slug([type, params.item, label, look].filter(Boolean).join(' ')), category, type, label, look, params });
   };
@@ -59,6 +60,15 @@ export function readyModels(trees = []) {
       add('decorated', 'tree', tree.label, { look, model: tree.id, palette, lightColor, ...(/givr|neige|poudr/i.test(tree.label) ? { snow: true } : {}) });
     }
   });
+
+  for (const [item, label] of [['bauble', 'Boule'], ['star', 'Étoile'], ['bell', 'Cloche'], ['bow', 'Nœud'], ['pinecone', 'Pomme de pin'], ['icicle', 'Stalactite de verre']])
+    for (const [look, color] of item === 'pinecone' ? [['Naturelle', '#5a3a22']] : item === 'icicle' ? [['Givre', '#cfe6f5']] : [['Rouge', '#b3202a'], ['Doré', '#c9a45c'], ['Bleu', '#28508f'], ['Vert', '#2f6b45']])
+      add('toys', 'ornament', `${label} à accrocher`, { item, look, color });
+  for (const [item, label] of [['mound', 'Bosse de neige'], ['hill', 'Colline'], ['mountain', 'Montagne'], ['ridge', 'Crête']])
+    for (const [surface, look] of [['snow', 'Enneigée'], ['rock', 'Rocheuse'], ['grass', 'Herbeuse']])
+      add('winter', 'terrain', label, { item, surface, look, ...(item === 'mountain' ? { radius: 12, height: 7 } : item === 'ridge' ? { radius: 6, height: 2.5 } : item === 'mound' ? { radius: 2, height: .5 } : {}) });
+  for (const [item, label] of [['skis', 'Skis et bâtons'], ['snowballs', 'Boules de neige'], ['crate', 'Cageot de pommes']])
+    add('yard', 'keepsake', label, { item });
 
   const PAPERS = [['stripes', 'red', 'satin', 'Rayures'], ['firs', 'green', 'sprig', 'Petits sapins'], ['stars', 'blue', 'rosette', 'Étoiles'], ['foil', 'white', 'satin', 'Papier métallisé'],
     ['dots', 'rose', 'pompom', 'Pois'], ['kraft', 'wine', 'twine', 'Kraft'], ['plaid', 'red', 'rosette', 'Tartan'], ['flakes', 'ice', 'satin', 'Flocons']];

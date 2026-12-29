@@ -6,7 +6,7 @@
 export const RELEASE = null;
 
 export const ELEMENT_RELEASES = {
-  '0.5': ['hearthcustom', 'decorcopy', 'tree', 'conifer', 'gift', 'candle', 'light', 'primitive', 'model', 'tracks', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled'],
+  '0.5': ['hearthcustom', 'ornament', 'terrain', 'keepsake', 'decorcopy', 'tree', 'conifer', 'gift', 'candle', 'light', 'primitive', 'model', 'tracks', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled'],
   '0.6': ['stocking', 'wreath', 'nutcracker', 'stringlights', 'lightstar', 'candycane', 'timber', 'fence', 'streetlamp', 'bench', 'mailbox', 'brazier', 'campfire'],
   '0.7': ['furniture', 'tabletop', 'present', 'toy', 'fixture', 'window', 'door', 'frontdoor'],
   '0.8': ['house', 'garden', 'yarddecor', 'lightdecor', 'reindeer', 'santasleigh', 'marketstall', 'deciduous', 'cobblepath', 'drystonewall', 'icicles'],

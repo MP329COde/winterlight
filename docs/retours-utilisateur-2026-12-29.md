@@ -111,3 +111,26 @@ Ce qui va mieux : se déplacer dans la scène (fluide, complet), une partie de l
 - [ ] Liste des modèles de l'atelier à refondre
 - [ ] Campagne de plusieurs dizaines de fonds, objet par objet
 - [ ] Chargement initial long (compilation des shaders)
+
+## Passe du 29/12 (« fais tout ce qui n'est pas encore fait »)
+
+Fait :
+- [x] « Modifier dans Blender » : l'objet s'ouvre dans Blender, chaque enregistrement le remplace dans la scène (export et script essayés ; le parcours complet avec la fenêtre Blender reste à essayer à la main)
+- [x] F7 (en partie) Accrocher boules, étoiles, cloches, nœuds, pommes de pin, stalactites une à une, au clic
+- [x] F1 (en partie) Relief : bosse, colline, montagne, crête (neige, roche, herbe) ; pas de sculpture libre du sol, traces de pas du décor non retirables
+- [x] Objets ajoutés : skis, boules de neige, cageot de pommes
+- [x] R2, R3 Dézoom : le brouillard s'allège avec le recul, le lointain n'est plus coupé (vérifié à 85 m sur « Chalet »)
+- [x] M2 (en partie) Les halos et rayons du décor ne volent plus le clic
+- [x] « Préparation de la scène… » pendant la compilation (le temps de chargement lui-même n'est pas réduit)
+- [x] O6 (en partie) Survol d'une carte : l'objet en grand ; pas de réglage avant insertion
+- [x] O4 (en partie) Visite guidée : « Montrez-moi » désigne le bouton de l'étape
+- [x] Finitions sans différence visible retirées du catalogue (`src/alike-variants.js`)
+- [x] F9 (en partie) Nouveautés traduites dans les 7 langues ; environ 340 textes (surtout des aides de réglages) restent en français
+
+Non fait :
+- R1, R5, R7 : fluidité et sapins vus de près, à mesurer sur l'écran concerné
+- M6, M8, M9, V2, V7 : refonte de la gestion des objets, atelier Maison, panneaux personnalisables, modes
+- O3, O5 : fusion « scène d'après une photo » / « tracé photo », style de tous les boutons
+- Q1 à Q9 : qualité et échelle des modèles et des scènes livrées, lune, vignettes des scènes
+- F2 à F6, F8 : ciel et neige des maisons, animations, photo vers lumière / caméra / éléments, objets créés par l'IA
+- V9, V19, V20 : annulation de chaque action à vérifier, précalcul élargi, campagne de dizaines de fonds
