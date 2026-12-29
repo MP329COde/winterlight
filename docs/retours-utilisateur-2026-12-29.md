@@ -134,3 +134,26 @@ Non fait :
 - Q1 à Q9 : qualité et échelle des modèles et des scènes livrées, lune, vignettes des scènes
 - F2 à F6, F8 : ciel et neige des maisons, animations, photo vers lumière / caméra / éléments, objets créés par l'IA
 - V9, V19, V20 : annulation de chaque action à vérifier, précalcul élargi, campagne de dizaines de fonds
+
+## Deuxième passe (« tout ce qui n'est pas fait, tu fais »)
+
+Fait :
+- [x] Q3, V16 : taille réelle à la pose dans les décors extérieurs, vides et autour d'une maison sur mesure (les scènes existantes ne changent pas)
+- [x] F3 : animation au choix sur tout objet
+- [x] Neige des maisons de village : épaisseur réglable
+- [x] F4 : « Ambiance d'après une photo » (exposition, teinte, lumières posées) ; « Comparer à une photo » existait déjà
+- [x] M6 : centrer, renommer, dupliquer, supprimer sur chaque ligne ; renommage par double-clic
+- [x] V9 : annulation vérifiée sur les actions courantes
+- [x] V20 : 35 fonds construits avec les 346 formes du catalogue, aucune erreur (copie d'essai, non ajoutés au contenu)
+- [x] Fluidité de près mesurée sur « Chalet » : 75 i/s près d'un sapin décoré, 55 en vue large
+- [x] F9 : plus aucun texte détecté sans traduction
+- [x] Q4 : oreillers du lit arrondis (chaises, tables et cheminées des scènes vérifiées : détaillées)
+
+Reste ouvert :
+- F5, F6 : photo vers caméra et vers éléments : seulement par « Tracé photo » (Expert), « Importer une photo » et l'assistant de l'atelier Maison, non revus
+- M8 : placement et plans en 3D dans l'atelier Maison ; M9 : panneaux librement réorganisables
+- O3 : fusion complète des deux parcours photo ; O6 : réglage avant insertion
+- F1 : sculpture libre du sol, traces de pas du décor
+- V19 : précalcul élargi ; chargement initial des grandes scènes
+- Q1, Q2, Q5 à Q9 : jugement visuel à faire avec vous, scène par scène
+- Site web non mis à jour
