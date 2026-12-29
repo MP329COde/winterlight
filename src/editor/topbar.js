@@ -24,6 +24,7 @@ export function mountTopbar(ed, ui) {
     const groups = [
       [{ label: t('Nouvelle scène'), icon: 'plus', hint: t('Vide, ambiance, décor 3D ou copie d’une scène'), run: () => ed.newScene() },
         web && { label: t('Scène d’après une photo'), icon: 'image', run: () => ui.importPhoto.click() },
+        scene && { label: t('Caméra d’après une photo'), icon: 'camera', run: () => ed.cameraFromPhoto() },
         { label: t('Importer une scène'), icon: 'download', hint: t('scene.json et ses modèles'), run: () => ui.importSceneFiles.click() },
         scene && full && { label: t('Exporter le JSON'), run: press(ui.exportJson) },
         scene && full && { label: t('Précalculer le fond'), disabled: ui.bake.disabled, run: press(ui.bake) }],

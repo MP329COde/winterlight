@@ -64,6 +64,7 @@ import { arrangeActions } from './arrange-actions.js';
 import { groupMembers, recipeFromElements } from './arrange.js';
 import { openCustomizer } from './customize.js';
 import { pickPhoto } from './photo-compare.js';
+import { cameraFromPhoto } from './photo-place.js';
 import { OBJECTS_ENTRY } from './workshop-index.js';
 import { isSeat } from './furniture-builder.js';
 import { mountOnboarding } from './onboarding.js';
@@ -445,6 +446,20 @@ const ed = {
     const recipe = recipeFromElements(this.selectedElements(), { id: uniqueId('objet', taken), name: t('Mon objet') });
     if (!recipe) { setStatus(ui, t('Choisissez une ou plusieurs formes simples pour en faire un objet.'), 'error'); return; }
     await this.newObject(recipe);
+  },
+  // La perspective d'une photo règle la caméra de la scène (la vue actuelle donne la direction).
+  cameraFromPhoto() {
+    if (this.frozen()) return;
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    input.addEventListener('change', async () => {
+      const camera = input.files[0] && await cameraFromPhoto(this, input.files[0]).catch(() => null);
+      if (!camera) { setStatus(ui, t('Perspective illisible : il faut des lignes droites nettes (maison, meubles, murs).'), 'error'); return; }
+      this.viewport.restoreView();
+      if (!this.mutate(doc => { doc.camera = camera; }, 'camera')) return;
+      this.viewport.viewFromSceneCamera();
+      setStatus(ui, t('Caméra réglée d’après la photo (« Annuler » revient en arrière).'), 'success');
+    });
+    input.click();
   },
   comparePhoto() { pickPhoto(this, ui, (text, level) => setStatus(ui, text, level)); },
   get selectedItems() { return this.selection ? [...this.extras, this.selection] : []; },

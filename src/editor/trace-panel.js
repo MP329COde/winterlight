@@ -15,6 +15,7 @@ import { autoTrace } from '../ai/auto-trace.js';
 import { compare as measureGap } from '../ai/compare.js';
 import { detectSegments } from '../ai/segments.js';
 import { solvePerspective } from '../ai/perspective.js';
+import { placeTrees } from './photo-place.js';
 import { decompose } from '../ai/decompose.js';
 
 const SCENE = 'atelier-trace';
@@ -312,6 +313,16 @@ export function mountTracePanel(ed, ui) {
     say(done.text.match(/(?:perspective lue|pièce reconstruite)[^;]*?(?=\.(?:\s|$)|;|$)/)?.[0] ?? 'Scène construite à plat : perspective illisible avec ce tracé.');
   });
 
+  // Seulement les sapins du tracé, dans la scène déjà ouverte : ni mur ni nouvelle scène.
+  function addTrees() {
+    ed.setTab('scene');
+    // La vue 3D doit avoir retrouvé sa place avant qu'on y vise.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const count = placeTrees(ed, canvas.state.shapes);
+      if (!count) { ed.setTab('trace'); say('Trace d’abord au moins un sapin (outil Sapin).', 'error'); }
+    }));
+  }
+
   const wandButton = button('Baguette', () => {
     canvas.state.wand = !canvas.state.wand;
     wandButton.setAttribute('aria-pressed', String(canvas.state.wand));
@@ -339,6 +350,7 @@ export function mountTracePanel(ed, ui) {
         button('Tracé auto', () => work('Lecture de la photo, sans IA…', async () => automatic()), 'Le logiciel trace seul, sans aucun modèle'), wandButton, button('Repères', () => work('Lecture de la photo…', async () => guides()), 'Lignes de fuite et vitres chaudes')),
       aiGroup,
       button('Construire', build, 'Bâtit la scène 3D à partir du tracé (calcul seul, sans IA)'),
+      button('Sapins seuls → ma scène', addTrees, 'Pose les sapins tracés dans la scène ouverte ; cadre la vue comme la photo'),
       noAi,
       el('span', { className: 'tr-views' }, ...views)),
     el('div', { className: 'tr-notices' }, warning, notice),
