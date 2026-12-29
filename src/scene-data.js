@@ -1013,6 +1013,11 @@ function validateElement(element, index, errors, ids) {
   else if (element.hidden) result.hidden = true;
   // Verrou et groupe : réglages de l'éditeur, sans effet sur le rendu.
   if (element.locked === true) result.locked = true;
+  // Animation ajoutée à un objet (mêmes mouvements que les formes et les modèles).
+  if (isObject(element.motion) && element.motion.kind !== 'none' && MOTION_PARAMS.motion.values.includes(element.motion.kind)) {
+    const bounded = (value, rule) => Number.isFinite(value) ? Math.min(rule.max, Math.max(rule.min, value)) : 1;
+    result.motion = { kind: element.motion.kind, speed: bounded(element.motion.speed, MOTION_PARAMS.motionSpeed), amount: bounded(element.motion.amount, MOTION_PARAMS.motionAmount) };
+  }
   if (typeof element.group === 'string' && ID_PATTERN.test(element.group)) result.group = element.group;
   // Maison dont ce meuble fait partie : il la suit.
   if (typeof element.home === 'string' && ID_PATTERN.test(element.home)) result.home = element.home;

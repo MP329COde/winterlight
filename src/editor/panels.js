@@ -418,6 +418,7 @@ export function renderInspector(ed, root) {
         element.type === 'light' ? el('p', { className: 'ed-hint', textContent: t('Chaque lumière ajoutée se règle une par une : intensité, couleur et portée.') }) : null),
       actions,
       ['customhouse', 'decorcopy', 'light'].includes(element.type) ? null : button(t('Personnaliser…'), () => ed.customize(element), 'primary'),
+      animationSection(ed, element),
       ['tree', 'conifer', 'ornament', 'wreath', 'deciduous'].includes(element.type) ? button(t('Accrocher des décorations…'), () => ed.hang()) : null,
       element.locked ? el('p', { className: 'ed-hint', textContent: t('Verrouillé : ni déplacé ni supprimé tant qu’il l’est.') }) : null,
       element.type === 'customhouse' ? el('button', { type: 'button', className: 'ed-button primary', textContent: `🏠 ${t('Modifier la maison…')}`, onclick: () => ed.openHouse(element.id) }) : null,
@@ -582,6 +583,24 @@ function renderMultiInspector(ed, root) {
       button(t('Désélectionner'), () => ed.select(null), 'secondary', 'Échap')),
     elements > 1 ? section(t('Aligner et répartir'), el('div', { className: 'ed-actions' }, ...ALIGN_ACTIONS.map(([label, axis, edge]) => button(t(label), () => runAlign(ed, axis, edge))))) : null);
 }
+
+// Animation au choix pour les objets qui n'en ont pas déjà dans leurs réglages.
+function animationSection(ed, element) {
+  if (ELEMENT_TYPES[element.type].params.motion) return null;
+  const motion = element.motion ?? { kind: 'none', speed: 1, amount: 1 };
+  const set = change => ed.updateElement(element.id, item => { item.motion = { ...motion, ...change }; if (item.motion.kind === 'none') delete item.motion; }, 'element');
+  const kind = el('select', { ariaLabel: t('Mouvement') }, ...MOTIONS.map(([value, label]) => el('option', { value, textContent: t(label) })));
+  kind.value = motion.kind;
+  kind.addEventListener('change', () => set({ kind: kind.value }));
+  const slide = (key, label, min, max) => {
+    const node = el('input', { type: 'range', min, max, step: .1, value: motion[key], ariaLabel: t(label) });
+    node.addEventListener('change', () => set({ [key]: Number(node.value) }));
+    return el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t(label) }), node);
+  };
+  return section(t('Animation'), el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Mouvement') }), kind),
+    motion.kind === 'none' ? null : slide('speed', 'Vitesse du mouvement', .1, 4), motion.kind === 'none' ? null : slide('amount', 'Amplitude du mouvement', .1, 5));
+}
+const MOTIONS = [['none', 'Immobile'], ['spin', 'Rotation'], ['float', 'Flottement'], ['sway', 'Balancement'], ['pulse', 'Pulsation'], ['swing', 'Pendule'], ['bounce', 'Rebond'], ['drift', 'Va-et-vient'], ['orbit', 'Orbite']];
 
 function button(text, onClick, variant = 'secondary', shortcut) {
   const node = el('button', { type: 'button', className: `ed-button ${variant}`, textContent: text, title: shortcut ? `${text} (${shortcut})` : text });

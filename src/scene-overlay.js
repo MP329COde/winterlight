@@ -569,7 +569,9 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     holder.name = `element:${spec.id}`;
     holder.userData.elementId = spec.id;
     holder.userData.elementType = spec.type;
-    holder.add(built.object);
+    // Animation choisie dans l'éditeur, valable pour tout objet : elle bouge un porteur, l'élément reste à sa place.
+    const mover = spec.motion ? new THREE.Group() : null;
+    if (mover) { mover.add(built.object); holder.add(mover); } else holder.add(built.object);
     applyTransform(holder, spec);
     if (editor && spec.type === 'light') {
       // Repère cliquable dans l'éditeur (une lumière n'a pas de surface).
@@ -579,7 +581,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     }
     holder.visible = !spec.hidden;
     root.add(holder);
-    const item = { spec, holder, built };
+    const item = { spec, holder, built, mover };
     items.set(spec.id, item);
     built.apply?.(current);
     applyEffects(item, current);
@@ -720,13 +722,13 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       if (!settled) { settled = true; items.forEach(place); }
     },
     animate(time, next = current) {
-      items.forEach(item => { item.built.animate?.(time, next); if (item.onSnow) lift(item); });
+      items.forEach(item => { item.built.animate?.(time, next); if (item.mover) moveObject(item.mover, { motion: item.spec.motion.kind, motionSpeed: item.spec.motion.speed, motionAmount: item.spec.motion.amount }, time); if (item.onSnow) lift(item); });
     },
     // Mise à jour d'un élément : simple transformation, ou reconstruction si ses paramètres changent.
     setElement(spec) {
       spec = structuredClone(spec);
       const item = items.get(spec.id);
-      if (item && item.spec.type === spec.type && item.spec.model === spec.model && JSON.stringify(item.spec.tints) === JSON.stringify(spec.tints) &&
+      if (item && item.spec.type === spec.type && item.spec.model === spec.model && JSON.stringify(item.spec.motion) === JSON.stringify(spec.motion) && JSON.stringify(item.spec.tints) === JSON.stringify(spec.tints) &&
           JSON.stringify(item.spec.params) === JSON.stringify(spec.params)) {
         const moved = JSON.stringify([item.spec.position, item.spec.rotation, item.spec.scale]) !== JSON.stringify([spec.position, spec.rotation, spec.scale]);
         item.spec = spec; applyTransform(item.holder, spec);

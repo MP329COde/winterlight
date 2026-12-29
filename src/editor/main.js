@@ -41,6 +41,7 @@ import { mountAiPanel } from './ai-panel.js';
 import { watchScene } from './sync.js';
 import { editInBlender } from './blender.js';
 import { startHanging } from './hang.js';
+import { insertScale } from '../real-scale.js';
 import { mountBusy } from './busy.js';
 import './hang.css';
 import { mountTracePanel } from './trace-panel.js';
@@ -564,6 +565,7 @@ const ed = {
     const id = uniqueId(extra.name || spec.label, this.doc.elements.map(item => item.id));
     // Nom lisible (« Sapin 3 ») si l'élément n'en a pas encore : l'identifiant technique reste inchangé.
     const element = { id, type, name: extra.name || (extra.label ? numbered(extra.label, this.doc.elements) : nextElementName(type, this.doc.elements)), position: extra.at ?? this.viewport.dropPoint({ avoid: true, wall: WALL_TYPES.has(type) }), rotation: extra.rotation ?? [0, 0, 0], scale: extra.scale ?? [1, 1, 1], params: { ...spec.defaults, ...structuredClone(extra.params ?? {}) } };
+    if (!extra.scale) element.scale = Array(3).fill(insertScale(this.doc, type, element.params));
     if (type === 'light') element.position[1] += 1.6;
     if (extra.model) element.model = extra.model;
     if (extra.tints) element.tints = structuredClone(extra.tints);
