@@ -333,14 +333,15 @@ Object.assign(ELEMENT_TYPES, {
     size: [num(.04, .6, .01), .11, 'Taille (m)', 'Diamètre de la décoration.']
   }, { item: { bauble: 'Boule', star: 'Étoile', bell: 'Cloche', bow: 'Nœud', pinecone: 'Pomme de pin', icicle: 'Stalactite de verre' }, finish: { glossy: 'Brillant', matte: 'Mat', glitter: 'Pailleté' } }),
   terrain: festive('Relief', 'winter', 'Dénivelé : bosse, colline, montagne ou crête, enneigée, rocheuse ou herbeuse.', {
-    item: [choice('mound', 'hill', 'mountain', 'ridge'), 'hill', 'Forme', 'Profil du relief.'],
+    item: [choice('mound', 'hill', 'mountain', 'ridge', 'sculpt'), 'hill', 'Forme', 'Profil du relief.'],
     surface: [choice('snow', 'rock', 'grass'), 'snow', 'Surface', 'Matière dominante.'],
     radius: [num(.5, 30, .5), 4, 'Rayon (m)', 'Étendue au sol.'],
     height: [num(.1, 15, .1), 1.2, 'Hauteur (m)', 'Altitude du sommet.'],
     roughness: [num(0, 1, .05), .35, 'Accidents', 'De lisse à tourmenté.'],
     snowLine: [num(0, 1, .05), .6, 'Neige à partir de', 'Hauteur relative des neiges sur la roche ou l’herbe (1 : aucune).'],
-    seed: [int(1, 999), 1, 'Variante', 'Change le dessin des bosses.']
-  }, { item: { mound: 'Bosse', hill: 'Colline', mountain: 'Montagne', ridge: 'Crête' }, surface: { snow: 'Neige', rock: 'Roche', grass: 'Herbe' } }),
+    seed: [int(1, 999), 1, 'Variante', 'Change le dessin des bosses.'],
+    points: [{ type: 'path' }, [], 'Points sculptés', 'Bosses posées au pinceau.']
+  }, { item: { mound: 'Bosse', hill: 'Colline', mountain: 'Montagne', ridge: 'Crête', sculpt: 'Sculpté' }, surface: { snow: 'Neige', rock: 'Roche', grass: 'Herbe' } }),
   keepsake: festive('Objet d’hiver', 'yard', 'Skis, pile de boules de neige ou cageot de pommes.', {
     item: [choice('skis', 'snowballs', 'crate'), 'skis', 'Objet', 'Choix de l’objet.'],
     color: [{ type: 'color' }, '#9c2b25', 'Couleur', 'Skis ou pommes.']

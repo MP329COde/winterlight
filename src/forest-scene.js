@@ -521,6 +521,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   return {
     followSnow, moonlight, aurora, auroraMaterial, stars, starMaterial, fog, sky, applySettings, valleyMist,
     snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees,
+    setFootprints(on) { if (snowMaterial.userData.snowSurface) snowMaterial.userData.snowSurface.tracks.value = on ? 1 : 0; },
     setTreesVisible(value) { forest.setTreesVisible(value); branchSnow.material.visible = value; }, hut,
     dispose: forest.dispose
   };

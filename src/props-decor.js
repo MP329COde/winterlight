@@ -52,8 +52,34 @@ export function buildOrnament(spec) {
 }
 
 // Relief : un dôme bosselé qui repose sur le sol ; les objets s'y posent comme sur le reste.
+// Relief sculpté : une grille dont la hauteur est la somme des bosses posées au pinceau.
+function buildSculpted(p) {
+  const colors = [], r = p.radius, points = p.points ?? [];
+  const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+  const minX = Math.min(0, ...xs) - r * 1.6, maxX = Math.max(0, ...xs) + r * 1.6, minZ = Math.min(0, ...zs) - r * 1.6, maxZ = Math.max(0, ...zs) + r * 1.6;
+  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, 96, 96).rotateX(-Math.PI / 2).translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+  const position = geometry.attributes.position, color = new THREE.Color();
+  const low = new THREE.Color({ snow: '#dfe6f1', rock: '#5d5a58', grass: '#3f4d33' }[p.surface]);
+  const high = new THREE.Color({ snow: '#f6f8fc', rock: '#a9a6a4', grass: '#69764a' }[p.surface]);
+  const top = Math.max(.1, ...points.map(point => point[2]));
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    let y = 0;
+    for (const [px, pz, height] of points) y = Math.max(y, height * Math.exp(-(((x - px) ** 2 + (z - pz) ** 2) / (r * r * .45))));
+    position.setY(i, y - .02);
+    color.lerpColors(low, high, THREE.MathUtils.clamp(y / top, 0, 1));
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const object = new THREE.Group();
+  mesh(object, geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 })).receiveShadow = true;
+  return { object, dispose: dispose(object) };
+}
+
 export function buildTerrain(spec) {
   const p = spec.params, rings = 40, around = 96;
+  if (p.item === 'sculpt') return buildSculpted(p);
   const stretch = p.item === 'ridge' ? 2.2 : 1;
   const noise = (x, z) => {
     const cell = (ix, iz) => bump(ix + p.seed * 17, iz);

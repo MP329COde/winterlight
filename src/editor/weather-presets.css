@@ -7,3 +7,4 @@
 .wp-wind { display: flex; gap: 4px; }
 .wp-wind button { flex: 1; }
 .wp-wind button[aria-pressed="true"] { outline: 2px solid var(--accent, #e7c27a); }
+.wp-check { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; }

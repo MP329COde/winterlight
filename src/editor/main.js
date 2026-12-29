@@ -41,6 +41,7 @@ import { mountAiPanel } from './ai-panel.js';
 import { watchScene } from './sync.js';
 import { editInBlender } from './blender.js';
 import { startHanging } from './hang.js';
+import { startSculpting } from './sculpt.js';
 import { insertScale } from '../real-scale.js';
 import { mountBusy } from './busy.js';
 import './hang.css';
@@ -531,6 +532,7 @@ const ed = {
     this.select({ kind: 'element', id: element.id });
   },
 
+  sculpt() { startSculpting(this, { say: (text, level) => setStatus(ui, text, level) }); },
   hang() { startHanging(this, { say: (text, level) => setStatus(ui, text, level) }); },
   editInBlender() { return editInBlender(this, { say: (text, level) => setStatus(ui, text, level) }); },
 

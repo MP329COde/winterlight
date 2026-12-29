@@ -475,6 +475,7 @@ export class Engine {
     } else if (this.forest) {
       this.forest.setTreesVisible(settings.landscapeTrees);
       this.forest.applySettings(settings);
+      this.forest.setFootprints?.(settings.footprints);
       this.forest.aurora.visible = settings.aurora;
       this.forest.stars.visible = settings.stars && settings.skyMood === 'night';
       if (this.forest.clouds) this.forest.clouds.visible = settings.clouds;
