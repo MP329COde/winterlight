@@ -26,7 +26,7 @@ import { propBuilders } from './props.js';
 import { buildKeepsake, buildOrnament, buildTerrain } from './props-decor.js';
 import { buildFireplace } from './props-fireplace.js';
 import { modelParts, recolor, shadeOf } from './model-tint.js';
-import { flameGeometry } from './props-kit.js';
+import { candleBody, candleFlame, glowingWax } from './candle-shape.js';
 import { buildGlazing, buildWindow } from './props-window.js';
 import { buildCustomHouse } from './house/build.js';
 import { buildNutcracker, buildStocking, buildStringLights, buildWreath } from './props-festive.js';
@@ -226,15 +226,17 @@ export const builders = {
   candle(spec) {
     const p = spec.params;
     const group = new THREE.Group();
-    const wax = new THREE.MeshPhysicalMaterial({ color: srgb(p.wax), roughness: .55, sheen: .4, sheenColor: 0xfff2dc });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(p.radius, p.radius * 1.02, p.height, 40), wax);
-    body.position.y = p.height / 2; body.castShadow = body.receiveShadow = true; group.add(body);
+    const wax = glowingWax(srgb(p.wax), p.height, p.lit), seed = spec.id.length * 1.7;
+    const shape = candleBody(p.radius, p.height, seed);
+    for (const geometry of [shape.geometry, ...shape.drips]) {
+      const part = new THREE.Mesh(geometry, wax);
+      part.castShadow = part.receiveShadow = true; group.add(part);
+    }
     const wick = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, .022, 6), new THREE.MeshStandardMaterial({ color: 0x1b1410, roughness: 1 }));
-    wick.position.y = p.height + .011; group.add(wick);
-    const flameMaterial = new THREE.MeshBasicMaterial({ color: tmpColor.setRGB(1, .62, .26).multiplyScalar(6).clone(), transparent: true,
-      opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flame = new THREE.Mesh(flameGeometry(.012, .064).translate(0, -.002, 0), flameMaterial);
-    flame.position.y = p.height + .008; group.add(flame);
+    wick.position.y = shape.pool + .011; group.add(wick);
+    const flame = candleFlame(.012, .064);
+    flame.geometry.translate(0, -.002, 0);
+    flame.position.y = shape.pool + .02; group.add(flame);
     const light = new THREE.PointLight(0xffa04a, .6 * p.flame, 3.5, 2);
     light.position.y = p.height + .06; group.add(light);
     flame.visible = light.visible = p.lit;
@@ -246,7 +248,7 @@ export const builders = {
       animate(time, s) {
         if (!p.lit) return;
         update(time);
-        const seed = spec.id.length * 1.7, flicker = flickerLevel(time, seed);
+        const flicker = flickerLevel(time, seed);
         flame.rotation.z = .05 * Math.sin(time * 2.1 + seed) - (s?.wind ?? 0) * .08;
         flame.scale.set(.92 + .08 * flicker, flicker, .92 + .08 * flicker);
         light.intensity = .6 * p.flame * flicker;
