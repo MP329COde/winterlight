@@ -4,6 +4,7 @@ import { el } from './fields.js';
 import { icon } from './icons.js';
 import { t } from '../i18n.js';
 import { ELEMENT_TYPES } from '../scene-data.js';
+import { ambienceFromPhoto } from './photo-ambience.js';
 import { objectLabel } from './panels.js';
 import { listBaseObjects, targetOf } from '../scene-overlay.js';
 
@@ -74,6 +75,21 @@ function addRow(ed) {
     el('p', { className: 'ed-hint', textContent: t('Aucun luminaire : seule la lumière est ajoutée.') }));
 }
 
+// La photo doit être cadrée comme la vue : les lumières sont posées sous les points clairs.
+function photoRow(ed) {
+  const input = el('input', { type: 'file', accept: 'image/*', hidden: true });
+  const hint = el('p', { className: 'ed-hint', textContent: t('Cadrez la vue comme la photo : ses points clairs deviennent des lumières.') });
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try { const count = await ambienceFromPhoto(ed, file); if (count !== null) hint.textContent = t('Ambiance appliquée, {count} lumières ajoutées.', { count }); }
+    catch { hint.textContent = t('Image illisible.'); }
+    input.value = '';
+  });
+  return el('div', {}, el('h3', { textContent: t('Ambiance d’après une photo') }),
+    el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Choisir une photo…'), onclick: () => input.click() }), input, hint);
+}
+
 export function lightSources(ed, label) {
   const elements = lightElements(ed);
   const change = (element, edit) => ed.updateElement(element.id, edit, 'element');
@@ -100,7 +116,7 @@ export function lightSources(ed, label) {
     }
     return el('li', {}, el('div', { className: 'ls-line' }, toggle, icon('light', 14), select, only), ...extras);
   });
-  return el('div', { className: 'ls' }, addRow(ed), el('h3', { textContent: t('Sources de la scène') }),
+  return el('div', { className: 'ls' }, addRow(ed), photoRow(ed), el('h3', { textContent: t('Sources de la scène') }),
     rows.length ? el('ul', {}, ...rows) : el('p', { className: 'ed-hint', textContent: t('Aucune lumière ajoutée.') }),
     decorRows(ed));
 }

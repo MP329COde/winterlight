@@ -272,6 +272,8 @@ export function buildHouse(spec, context = {}) {
       .flatMap(bulbs => instancePoints(bulbs, 1, [0, 0, .02]));
     if (awning.length) group.add(createParticles('halo', awning, { color: 0xffb060, size: .15, opacity: .25 }));
   }
+  const depth = p.snowDepth ?? 1;
+  if (depth !== 1) group.traverse(node => { if (node.isMesh && node.material === snow) node.scale.y *= depth; });
   if (p.snow) group.add(createParticles('glint', surfacePoints(group, 90, child => child.material === snow),
     { color: 0xdfeaff, boost: 1.8, size: .07 }));
   const lamps = twinkle(group), particles = fxUpdater(group);

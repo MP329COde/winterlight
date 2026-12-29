@@ -500,7 +500,8 @@ Object.assign(ELEMENT_TYPES, {
     detail: [bool, false, 'Intérieur détaillé', 'Vraies lampes dans les pièces et sapin décoré. Plus lent quand beaucoup de maisons l’ont.'],
     glassColor: [color, '#cfe2f2', 'Teinte des vitres', 'Couleur du verre.'],
     glassTint: [num(0, .85, .01), .1, 'Force de la teinte', 'De 0 (verre clair) à 0,85 (verre presque opaque).'],
-    snow: [bool, true, 'Neige', 'Toit enneigé et stalactites.']
+    snow: [bool, true, 'Neige', 'Toit enneigé et stalactites.'],
+    snowDepth: [num(.3, 2.5, .1), 1, 'Épaisseur de la neige', 'Couche sur le toit, les rebords et au pied de la maison.']
   }, { cottage: 'Cottage enduit', colombage: 'Maison à colombages', brick: 'Maison de brique', stone: 'Longère de pierre', chalet: 'Chalet à balcon', cabin: 'Cabane en rondins', manor: 'Manoir', shop: 'Boutique à auvent', chapel: 'Chapelle' }),
   reindeer: festive('Renne', 'outdoor', 'Renne décoratif à bois ramifiés, collier et grelot.', {
     height: [num(.3, 2.5, .05), 1.3, 'Hauteur (m)', 'Hauteur, bois compris.'],
