@@ -1,6 +1,7 @@
 // Atelier « Personnaliser » : tous les réglages d'un élément (forme, couleurs, matières, dimensions)
 // avec un aperçu tournant, sans toucher à la scène tant qu'on n'a pas appliqué.
 import { paramActs } from '../model-effects.js';
+import { insertScale } from '../real-scale.js';
 import { readyModels } from '../ready-models.js';
 import { ELEMENT_TYPES } from '../scene-data.js';
 import { t } from '../i18n.js';
@@ -21,11 +22,12 @@ export function randomParams(type, params, random = Math.random) {
   return next;
 }
 
-export function openCustomizer(ed, ui, element) {
+// « fresh » : l'objet n'est pas encore dans la scène ; on le règle, puis on le pose.
+export function openCustomizer(ed, ui, element, { fresh = false } = {}) {
   const type = ELEMENT_TYPES[element.type];
   let params = structuredClone(element.params), size = 1, dirty = false, shooting = false, reframe = true, viewer = null;
   const button = (text, kind = 'secondary') => el('button', { type: 'button', className: `ed-button ${kind}`, textContent: text });
-  const close = button(t('Fermer')), apply = button(t('Appliquer'), 'primary'), copy = button(t('Poser une copie'));
+  const close = button(t('Fermer')), apply = button(t(fresh ? 'Poser dans la scène' : 'Appliquer'), 'primary'), copy = button(t('Poser une copie'));
   const reset = button(t('Revenir aux réglages d’origine')), random = button(t('Variante au hasard'));
   const canvas = el('canvas', { className: 'fb-canvas', ariaLabel: t('Aperçu') });
   const stage = el('div', { className: 'fb-stage' }, canvas);
@@ -35,13 +37,14 @@ export function openCustomizer(ed, ui, element) {
     return view;
   }));
   const form = el('div', { className: 'fb-form' });
-  const title = `${t('Personnaliser')} · ${element.name ?? t(type.label)}`;
+  const title = `${t(fresh ? 'Régler avant de poser' : 'Personnaliser')} · ${element.name ?? t(type.label)}`;
   const dialog = el('dialog', { className: 'ab-dialog fb-dialog ed-customize', ariaLabel: title },
     el('header', { className: 'ab-head' }, el('h2', { textContent: title }), close),
     el('div', { className: 'fb-studio' },
       el('div', { className: 'fb-view' }, stage, views, el('p', { className: 'fb-hint', textContent: t('Glissez pour tourner, molette pour zoomer, clic droit pour déplacer.') })),
       el('div', { className: 'fb-side' }, form, el('div', { className: 'ed-actions' }, random, reset, copy, apply))));
   ui.root.append(dialog);
+  copy.hidden = fresh;
   random.hidden = !Object.entries(type.params).some(([key, rule]) => key === 'seed' || (rule.type === 'color' && key !== 'emissive'));
 
   // Une seule construction à la fois ; les changements arrivés entre-temps en redemandent une.
@@ -85,7 +88,14 @@ export function openCustomizer(ed, ui, element) {
   }
 
   const scaled = () => element.scale.map(value => round(value * size));
-  apply.addEventListener('click', () => { ed.updateElement(element.id, item => { item.params = structuredClone(params); item.scale = scaled(); }, 'element'); dialog.close(); });
+  apply.addEventListener('click', () => {
+    if (fresh) {
+      // Sans changement de taille, l'éditeur choisit comme pour un clic sur la carte.
+      const scale = size === 1 ? undefined : Array(3).fill(round(insertScale(ed.doc, element.type, params) * size));
+      ed.addElement(element.type, { params: structuredClone(params), label: element.name, scale });
+    } else ed.updateElement(element.id, item => { item.params = structuredClone(params); item.scale = scaled(); }, 'element');
+    dialog.close();
+  });
   copy.addEventListener('click', () => {
     ed.addElement(element.type, { params: structuredClone(params), model: element.model, tints: element.tints, scale: scaled(), rotation: [...element.rotation] });
     dialog.close();

@@ -70,6 +70,12 @@ function card(ed, shape) {
     event.dataTransfer.effectAllowed = 'copy';
   });
   const item = el('li', {}, add);
+  // La maison a son atelier, le cadeau à composer s'ouvre après la pose, la lumière n'a rien à montrer.
+  if (!unseen && !['customhouse', 'present'].includes(model.type)) {
+    const adjust = el('button', { type: 'button', className: 'sh-adjust', title: t('Régler avant de poser'), ariaLabel: `${t('Régler avant de poser')} : ${name}` }, icon('settings', 14));
+    adjust.addEventListener('click', () => ed.adjust(model, shape.plain ? undefined : name));
+    item.append(adjust);
+  }
   peek(item, add, image, name);
   if (shape.variants.length > 1) {
     const swatches = shape.variants.slice(0, 6).map((variant, i) => {

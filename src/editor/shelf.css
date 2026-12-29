@@ -4,6 +4,10 @@
 .sh-categories button[aria-pressed=true] { border-color: var(--accent-primary); background: var(--surface-selected); color: var(--text-primary); }
 .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sh-grid li { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.sh-grid li { position: relative; }
+.sh-adjust { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); color: var(--text-primary); cursor: pointer; opacity: 0; }
+.sh-grid li:hover .sh-adjust, .sh-adjust:focus-visible { opacity: 1; }
+@media (hover: none) { .sh-adjust { opacity: 1; } }
 .sh-card { display: grid; gap: 2px; width: 100%; padding: 4px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-2); color: var(--text-primary); font: 500 11px/1.25 var(--font-sans); cursor: grab; }
 .sh-card:hover, .sh-card:focus-visible { border-color: var(--accent-primary); background: var(--surface-3); }
 .sh-card img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 7px; background: radial-gradient(circle at 50% 35%, var(--surface-3), var(--bg-window)); }

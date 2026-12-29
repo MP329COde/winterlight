@@ -425,6 +425,12 @@ const ed = {
     else if (element.type === 'customhouse') this.openHouse(element.id);
     else openCustomizer(this, ui, element);
   },
+  // Réglages d'un objet du catalogue avant de le poser.
+  adjust(model, name) {
+    if (this.frozen()) return;
+    const spec = ELEMENT_TYPES[model.type];
+    openCustomizer(this, ui, { type: model.type, name, scale: [1, 1, 1], rotation: [0, 0, 0], params: { ...spec.defaults, ...structuredClone(model.params) } }, { fresh: true });
+  },
   // Atelier 3D : objet neuf, ou brouillon fait des formes simples choisies.
   async newObject(recipe) {
     this.modelKind = OBJECTS_ENTRY;
