@@ -53,7 +53,19 @@ export function createHousePreview(canvas) {
   }
   loop();
 
+  // Un clic sans glisser désigne un point de la maison (le rayon visé est transmis) : on pose et on choisit aussi dans la vue 3D.
+  const ray = new THREE.Raycaster();
+  let pressed = null, picked = () => {};
+  canvas.addEventListener('pointerdown', event => { pressed = event.button === 0 ? [event.clientX, event.clientY] : null; });
+  canvas.addEventListener('pointerup', event => {
+    if (!pressed || !built || Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > 5) return;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2), camera);
+    picked(ray.ray, event);
+  });
+
   return {
+    onPick(callback) { picked = callback; },
     show(next) {
       plan = next;
       if (built) { scene.remove(built.object); built.dispose(); }

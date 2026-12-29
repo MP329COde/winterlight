@@ -9,6 +9,7 @@ import { uniqueId } from '../scene-data.js';
 import { FACES, FACE_LABELS, FEATURE_LABELS, LIMITS, cleanPlan, faceWidth, freeId } from '../house/plan.js';
 import { DEFAULT_TEMPLATE, templatePlan } from '../house/templates.js';
 import { createHousePreview } from './house-preview.js';
+import { facadePoint } from './house-pick.js';
 import { createStage } from './house-stage.js';
 import { decorTab, materialsTab, modelsTab, randomVariant, volumesTab } from './house-tabs.js';
 import { WINDOW_MODELS, inspector } from './house-inspector.js';
@@ -255,7 +256,22 @@ export function openHouseBuilder({ plan: initial, editing = false, onPlace, onSc
   document.querySelector('.ed').append(dialog);
   dialog.showModal();
   preview = createHousePreview(view);
+  view.title = t('Cliquez la maison pour poser ou choisir ; glissez pour tourner.');
   stage = createStage(app, canvas);
+  preview.onPick((ray, event) => {
+    if (app.tool === 'garland') return say('La guirlande se trace sur la façade à plat, au-dessus.');
+    const at = facadePoint(app.plan, ray.origin, ray.direction);
+    if (!at) return;
+    app.blockId = at.block; app.face = at.face; app.selection = null;
+    app.refresh();
+    if (app.tool === 'select') {
+      const found = stage.found(at.x, at.y);
+      app.select(found ? { type: found.type, id: found.item.id } : null);
+    } else {
+      stage.place(app.tool, at.x, at.y);
+      if (!event.shiftKey) app.setTool('select');
+    }
+  });
   app.refresh();
   kept = work();
   addEventListener('beforeunload', warn);

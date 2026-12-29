@@ -268,6 +268,8 @@ export function createStage(app, canvas) {
 
   return {
     draw,
+    place,
+    found: hit,
     finishGarland,
     cancel() {
       if (!photo && !draft) return false;
