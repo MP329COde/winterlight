@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { t } from '../i18n.js';
-import * as api from './api.js';
+import { api } from './api.js';
 
 const PERIOD = 2000, PATIENCE = 2 * 60 * 60 * 1000;
 const slug = text => String(text).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'objet';
@@ -63,7 +63,7 @@ export async function editInBlender(ed, { say }) {
   try {
     say(t('Ouverture dans Blender…'));
     const bytes = await new GLTFExporter().parseAsync(exportable(object, position, element?.rotation ?? [0, 0, 0]), { binary: true, onlyVisible: true });
-    const response = await fetch(`/__editor/blender/${name}`, { method: 'POST', headers: { 'X-Winterlight-Editor': '1', 'Content-Type': 'application/octet-stream' }, body: bytes });
+    const response = await fetch(`/__editor/blender-edit/${name}`, { method: 'POST', headers: { 'X-Winterlight-Editor': '1', 'Content-Type': 'application/octet-stream' }, body: bytes });
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Erreur ${response.status}`);
   } catch (error) { say(error.message, 'error'); return; }
   say(t('Objet ouvert dans Blender. Modifiez-le puis faites Ctrl+S (Cmd+S) là-bas : la scène se met à jour.'), 'success');
@@ -78,11 +78,11 @@ function follow(ed, say, name, target, scene) {
     if (busy || document.hidden || ed.doc.id !== scene || ed.frozen()) return;
     busy = true;
     try {
-      const { saved } = await (await fetch(`/__editor/blender/${name}`, { headers: { 'X-Winterlight-Editor': '1' } })).json();
+      const { saved } = await (await fetch(`/__editor/blender-edit/${name}`, { headers: { 'X-Winterlight-Editor': '1' } })).json();
       if (!saved || saved === seen) return;
-      const file = await fetch(`/__editor/blender/${name}/file`, { headers: { 'X-Winterlight-Editor': '1' } });
+      const file = await fetch(`/__editor/blender-edit/${name}/file`, { headers: { 'X-Winterlight-Editor': '1' } });
       if (!file.ok) return;
-      const stored = await api.saveModel(`blender-${name}-${++version}.glb`, await file.blob());
+      const stored = await api.uploadModel(new File([await file.blob()], `blender-${name}-${++version}.glb`));
       seen = saved;
       if (!id) {
         ed.select(target);

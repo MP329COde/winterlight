@@ -1,7 +1,7 @@
 // Aller-retour avec Blender.
-//   POST /__editor/blender/:nom       (GLB de l'objet) : ouvre Blender dessus
-//   GET  /__editor/blender/:nom       { saved } : date du dernier enregistrement fait dans Blender (0 : aucun)
-//   GET  /__editor/blender/:nom/file  le GLB réexporté
+//   POST /__editor/blender-edit/:nom       (GLB de l'objet) : ouvre Blender dessus
+//   GET  /__editor/blender-edit/:nom       { saved } : date du dernier enregistrement fait dans Blender (0 : aucun)
+//   GET  /__editor/blender-edit/:nom/file  le GLB réexporté
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync } from 'node:fs';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -34,7 +34,7 @@ export function blenderCommand() {
 
 export async function handleBlender(req, res, url, { dir, readBody, send, launch = spawn }) {
   const [, , resource, name, part] = url.pathname.split('/');
-  if (resource !== 'blender') return false;
+  if (resource !== 'blender-edit') return false; // « blender » appartient à l'atelier 3D (studio-routes)
   if (!NAME.test(name ?? '')) { send(res, 400, { error: 'Nom d’objet invalide.' }); return true; }
   const folder = join(dirname(dir), '.winterlight', 'blender');
   const source = join(folder, `${name}-envoye.glb`), result = join(folder, `${name}.glb`);
