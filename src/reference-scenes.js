@@ -470,7 +470,8 @@ export function createReferenceElements(scene, textures, recipe, { quality = 'me
       box(root, 2.5, .09, 2.2, -.3, .89, .7, tartan, true);
       box(root, 2.55, 1.1, .18, -.3, 1.04, -1.5, wood, true);
       for (const x of [-.9, .35]) {
-        const pillow = box(root, 1.04, .25, .65, x, .98, -.95, cloth, true); pillow.rotation.x = -.16;
+        // Oreiller bombé, aux coins pincés (celui des canapés, couché et élargi).
+        const pillow = mesh(root, pillowGeometry, cloth, x, 1.01, -1.02); pillow.rotation.set(-Math.PI / 2 + .24, 0, x < 0 ? .03 : -.04); pillow.scale.set(2.2, 1.45, 1.7);
       }
       table(root, -2.3, -1, .7, .65, .65);
       lantern(root, -2.3, .73, -1);
