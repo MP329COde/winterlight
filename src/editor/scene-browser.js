@@ -24,9 +24,9 @@ export function mountSceneBrowser(ed, ui) {
   // Dernière version enregistrée, sinon la boucle précalculée, sinon le décor de base.
   const picture = entry => {
     const thumb = id => new URL(`./thumbs/${id}.jpg`, import.meta.url).href;
-    const sources = [versions.get(entry.id)?.thumb, entry.builtin ? thumb(entry.id) : `/baked/${entry.id}/poster.webp`, entry.base && entry.base !== 'empty' && thumb(entry.base)].filter(Boolean);
+    const sources = [versions.get(entry.id)?.thumb, localStorage.getItem(`winterlight.scene-preview.${entry.id}`), entry.builtin ? thumb(entry.id) : `/baked/${entry.id}/poster.webp`, entry.base && entry.base !== 'empty' && thumb(entry.base)].filter(Boolean);
     const image = el('img', { alt: '', loading: 'lazy' });
-    const next = () => { if (sources.length) image.src = sources.shift(); else image.remove(); };
+    const next = () => { if (sources.length) image.src = sources.shift(); else { image.remove(); box.dataset.empty = t('Ouvrez la scène pour créer son aperçu'); } };
     image.addEventListener('error', next);
     const box = el('span', { className: 'sb-thumb' }, image);
     next();

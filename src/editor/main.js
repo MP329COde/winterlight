@@ -337,6 +337,17 @@ const ed = {
     ui.sceneSelect.value = id;
     this.renderAll();
     setStatus(ui, t('Scène « {name} » prête.', { name: this.doc.label.fr || this.sceneName(id) }));
+    this.keepPreview(id);
+  },
+
+  // Aperçu pour « Mes scènes » : pris à la première ouverture, une fois la vue prête.
+  keepPreview(id, tries = 0) {
+    setTimeout(async () => {
+      if (this.doc.id !== id || this.dirty || tries > 10) return;
+      if (this.viewport?.engine?.warming) return this.keepPreview(id, tries + 1);
+      const image = await this.thumbnail();
+      if (image && this.doc.id === id) try { localStorage.setItem(`winterlight.scene-preview.${id}`, image); } catch { /* stockage plein */ }
+    }, 2500);
   },
 
   renderAll() {

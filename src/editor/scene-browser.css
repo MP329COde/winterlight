@@ -13,6 +13,7 @@ dialog.sb[open] { display: flex; flex-direction: column; }
 .sb-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .sb-card small { color: var(--text-muted); font-size: 11px; }
 .sb-thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: linear-gradient(#1b2b4d, #3a4f7a 65%, #cfdaee 66%); }
+.sb-thumb[data-empty]::after { content: attr(data-empty); display: grid; place-items: center; height: 100%; padding: 0 10px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; text-align: center; }
 .sb-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sb-card .mc-star { position: absolute; top: 10px; right: 10px; }
 .sb-more { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgb(5 9 11 / .6); color: #fff; cursor: pointer; }
