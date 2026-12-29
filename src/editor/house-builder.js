@@ -259,7 +259,7 @@ export function openHouseBuilder({ plan: initial, editing = false, onPlace, onSc
   view.title = t('Cliquez la maison pour poser ou choisir ; glissez pour tourner.');
   stage = createStage(app, canvas);
   preview.onPick((ray, event) => {
-    if (app.tool === 'garland') return say('La guirlande se trace sur la façade à plat, au-dessus.');
+    if (app.tool === 'garland') return say(t('La guirlande se trace sur la façade à plat, au-dessus.'));
     const at = facadePoint(app.plan, ray.origin, ray.direction);
     if (!at) return;
     app.blockId = at.block; app.face = at.face; app.selection = null;
