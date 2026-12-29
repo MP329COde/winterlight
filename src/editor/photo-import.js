@@ -52,6 +52,14 @@ function showError(box, message) {
   box.show(t('Import impossible'), el('p', { role: 'alert', textContent: t(message) }), actions(close));
 }
 
+// Même photo, sans calcul automatique : on trace les éléments soi-même.
+function byHand(ed, box, photo) {
+  if (!ed.trace) return null;
+  const hand = button(t('Tracer à la main'), 'secondary', { id: 'ed-photo-trace' });
+  hand.addEventListener('click', () => { box.dialog.close(); ed.setTab('trace'); ed.trace.load(photo); });
+  return hand;
+}
+
 function askOptions(ed, ui, photo) {
   const box = createDialog(ui);
   if (!['image/jpeg', 'image/png'].includes(photo.type)) { showError(box, 'Seules les photos JPEG ou PNG sont acceptées.'); return; }
@@ -72,7 +80,7 @@ function askOptions(ed, ui, photo) {
     el('label', { className: 'ed-field' }, el('span', { className: 'ed-field-label', textContent: t('Assistant IA') }), assistant),
     el('label', { className: 'ed-field' }, ask, el('span', { textContent: ` ${t('Me demander avant de corriger une erreur')}` })),
     ed.dirty ? el('p', { textContent: t('La scène de la photo remplacera la scène affichée : les modifications non enregistrées seront abandonnées.') }) : null,
-    actions(cancel, launch));
+    actions(cancel, byHand(ed, box, photo), launch));
   launch.focus();
 }
 

@@ -31,7 +31,7 @@ export function mountTopbar(ed, ui) {
         scene && full && { label: t('Comparer en deux moitiés'), run: press(ui.split) },
         scene && full && { label: ui.snap.getAttribute('aria-pressed') === 'true' ? t('Ne plus aimanter à la grille') : t('Aimanter à la grille'), run: press(ui.snap) },
         scene && full && { label: t('Labo'), run: press(ui.labButton) },
-        web && full && ed.trace && { label: t('Tracé photo'), icon: 'image', hint: t('Expérimental'), run: () => ed.setTab('trace') }],
+        !web && full && ed.trace && { label: t('Tracé photo'), icon: 'image', hint: t('Expérimental'), run: () => ed.setTab('trace') }],
       [web && ed.connectAi && { label: t('Connecter mon IA'), icon: 'sparkles', run: () => ed.connectAi() },
         report && { label: t('Signaler un défaut'), run: press(report) },
         { label: t('Aide'), keys: 'F1', run: press(ui.helpButton) }]
