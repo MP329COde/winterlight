@@ -156,7 +156,28 @@ export function objectLabel(object) {
   return kids.length === 1 ? t('Ensemble d’une pièce') : t('Ensemble de {count} pièces', { count: kids.length });
 }
 
+// Renommage sur place : Entrée valide, Échap annule.
+function renameRow(ed, row, element) {
+  const name = row?.querySelector('.ed-row-name');
+  if (!name) return;
+  const input = el('input', { type: 'text', value: displayName(element, ed.doc.elements), maxLength: 80, ariaLabel: t('Nom') });
+  let done = false;
+  const finish = keep => {
+    if (done) return;
+    done = true;
+    const value = input.value.trim();
+    if (keep && value && value !== name.textContent) ed.updateElement(element.id, item => { item.name = value; }, 'element');
+    else input.replaceWith(name);
+  };
+  input.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Enter') finish(true); else if (event.key === 'Escape') finish(false); });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('click', event => event.stopPropagation());
+  name.replaceWith(input);
+  input.select();
+}
+
 export function renderHierarchy(ed, root) {
+  ed.rowOf = id => root.querySelector(`.ed-row[data-element="${id}"]`);
   const { doc, viewport: vp } = ed;
   const additive = event => event.shiftKey || event.ctrlKey || event.metaKey;
   const choose = (event, item) => additive(event) ? ed.toggleSelect(item) : ed.select(item);
@@ -170,6 +191,15 @@ export function renderHierarchy(ed, root) {
       el('small', { textContent: `${element.locked ? '🔒 ' : ''}${element.group ? '⛓ ' : ''}${t(ELEMENT_TYPES[element.type].label)}` }));
     row.dataset.element = element.id;
     row.addEventListener('click', event => choose(event, item));
+    row.addEventListener('dblclick', event => { event.preventDefault(); renameRow(ed, row, element); });
+    // Actions au survol (et toujours sur la ligne choisie) : sans passer par le panneau de droite.
+    const act = (symbol, title, run) => {
+      const node = el('button', { type: 'button', className: 'ed-row-act', title: t(title), ariaLabel: t(title), textContent: symbol });
+      node.addEventListener('click', event => { event.stopPropagation(); ed.select(item); run(); });
+      return node;
+    };
+    row.append(el('span', { className: 'ed-row-acts' }, act('◎', 'Cadrer', () => ed.viewport.focus()), act('✎', 'Renommer', () => renameRow(ed, ed.rowOf(element.id), element)),
+      act('⧉', 'Dupliquer', () => ed.duplicate()), act('✕', 'Supprimer', () => ed.deleteSelection())));
     return row;
   });
 

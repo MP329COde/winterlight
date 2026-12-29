@@ -388,3 +388,11 @@ input[type=checkbox][role=switch]:checked::after { transform: translateX(16px); 
 .ed-budget[data-level="bad"] { color: #f08a7a; }
 .ed-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
 .ed-connect section { margin: 10px 0; display: grid; gap: 6px; justify-items: start; } .ed-connect { max-width: 520px; } .ed-connect code { white-space: pre-wrap; word-break: break-all; }
+
+/* Actions d'une ligne d'objet : au survol, au clavier, et sur la ligne choisie. */
+.ed-row[data-element] { position: relative; }
+.ed-row-acts { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: none; gap: 2px; background: var(--surface-3); border-radius: var(--radius-control); }
+.ed-row[data-element]:hover .ed-row-acts, .ed-row[data-element]:focus-within .ed-row-acts, .ed-row[data-element].selected .ed-row-acts { display: flex; }
+.ed-row-act { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: var(--radius-control); }
+.ed-row-act:hover { background: var(--surface-selected); }
+.ed-row .ed-row-name + small { overflow: hidden; }
