@@ -25,9 +25,11 @@ const BUILDERS = { furniture: buildFurniture, tabletop: buildTabletop, toy: buil
 export const floorLevel = (block, floor) => floor ? floor * block.height / block.floors : block.ground ?? .035;
 
 // Peinture intérieure : une lueur propre, pour que la pièce reste chaude vue de dehors, de nuit.
-function paint(color, light, lit, shine = .16) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: .92 });
-  if (lit) { mat.emissive.set(color).multiply(new THREE.Color(light)); mat.emissiveIntensity = shine; }
+// Murs : la matière photographiée (enduit, ou lambris) teintée à la couleur choisie, jamais un aplat.
+function paint(context, kind, color, light, lit, shine = .16) {
+  const mat = dyedMaterial(context, kind, color, { normal: 1.4 });
+  mat.roughness = .92;
+  if (lit) { mat.emissive.copy(mat.color).multiply(new THREE.Color(light)); mat.emissiveMap = mat.map; mat.emissiveIntensity = shine; }
   return mat;
 }
 
@@ -58,20 +60,21 @@ function flight(context, root, well, y0, y1, mat, pbr) {
 export const cells = (plan, block) => 1 + Math.min(plan.interior.partitions ?? 0, Math.max(0, Math.floor((block.width - WALL * 2) / 1.8) - 1));
 
 // Cloison percée d'un passage, près du devant de la maison.
-function partition(root, x, y0, y1, d, mat) {
+function partition(root, x, y0, y1, d, mat, lining) {
   const door = Math.min(.8, d), top = Math.min(y0 + 1.25, y1 - .12), at = d * .3;
   const hole = [[x, y0 + .01, at - door / 2], [x, y0 + .01, at + door / 2], [x, top, at + door / 2], [x, top, at - door / 2]];
-  slab(root, [[x, y0, -d], [x, y0, d], [x, y1, d], [x, y1, -d]], .05, [mat, mat], 'plaster', { holes: [hole] });
+  slab(root, [[x, y0, -d], [x, y0, d], [x, y1, d], [x, y1, -d]], .05, [mat, mat], lining, { holes: [hole] });
 }
 
 // faces : pour chaque façade, son repère, le contour intérieur du mur et les trous (ouvertures).
 export function buildRoom(context, plan, block, root, faces, openRoof) {
   const interior = plan.interior, lit = plan.lit;
-  const wall = paint(interior.wall, interior.light, lit, plan.shine);
+  const lining = interior.lining ?? 'plaster';
+  const wall = paint(context, lining, interior.wall, interior.light, lit, plan.shine);
   for (const { group, outline, holes } of faces) {
     const half = Math.max(...outline.map(([x]) => x)), side = Math.abs(group.rotation.y) === Math.PI / 2;
     const inner = side ? half : half - WALL, fit = x => Math.max(-inner, Math.min(inner, x));
-    slab(group, outline.map(([x, y]) => [fit(x), y, -WALL]), .012, [wall, wall], 'plaster', { holes });
+    slab(group, outline.map(([x, y]) => [fit(x), y, -WALL]), .012, [wall, wall], lining, { holes });
   }
   const finish = FLOOR_FINISHES[interior.floor];
   const floor = finish.dyed ? dyedMaterial(context, finish.pbr, finish.color) : photoMaterial(context, finish.pbr, { tint: finish.color });
@@ -83,16 +86,16 @@ export function buildRoom(context, plan, block, root, faces, openRoof) {
     // Plancher d'étage : ouvert au-dessus de l'escalier, et plâtré par-dessous.
     const hole = y0 => well && i ? [[[well.x0, y0, well.z0], [well.x0, y0, well.z1], [well.x1, y0, well.z1], [well.x1, y0, well.z0]]] : [];
     slab(root, [[-w, y, -d], [-w, y, d], [w, y, d], [w, y, -d]], .06, [floor, floor], finish.pbr, { faceUp: true, holes: hole(y) });
-    if (i) slab(root, [[-w, y - .07, -d], [-w, y - .07, d], [w, y - .07, d], [w, y - .07, -d]], .012, [wall, wall], 'plaster', { faceUp: true, holes: hole(y - .07) });
+    if (i) slab(root, [[-w, y - .07, -d], [-w, y - .07, d], [w, y - .07, d], [w, y - .07, -d]], .012, [wall, wall], lining, { faceUp: true, holes: hole(y - .07) });
     if (i < levels - 1 && well) flight(context, root, well, y, floorLevel(block, i + 1), floor, finish.pbr);
   }
   const count = interior.removed?.includes('partitions') ? 1 : cells(plan, block);
   for (let i = 1; i < count; i++) {
     const x = -w + (w * 2) * i / count;
-    for (let floor = 0; floor < block.floors; floor++) partition(root, x, floorLevel(block, floor), (floor + 1) * block.height / block.floors - .06, d, wall);
+    for (let floor = 0; floor < block.floors; floor++) partition(root, x, floorLevel(block, floor), (floor + 1) * block.height / block.floors - .06, d, wall, lining);
   }
   // Sans fenêtre dans les pignons, un plafond ferme les combles.
-  if (!(openRoof && block.height / block.floors < 2.2) && !interior.removed?.includes('floors') && !interior.removed?.includes('roof')) level(block.height - .01, .03, wall, 'plaster');
+  if (!(openRoof && block.height / block.floors < 2.2) && !interior.removed?.includes('floors') && !interior.removed?.includes('roof')) level(block.height - .01, .03, wall, lining);
 }
 
 // Lumière des pièces : quelques lampes sans ombre, les plus grandes pièces d'abord.

@@ -100,7 +100,7 @@ export function buildHouse(spec, context = {}) {
         }
       }
     }
-    const plan = { lit: p.lit, glow: 1, shine: .85, interior: { wall: '#efe0c4', light: '#ffbd73', floor: 'oak', items: p.furnished === false ? [] : villageFurniture(p, room) }, blocks: [room] };
+    const plan = { lit: p.lit, glow: 1, shine: .85, interior: { wall: p.architecture === 'chalet' ? '#b98a5c' : '#efe0c4', lining: p.architecture === 'chalet' ? 'planks' : 'plaster', light: '#ffbd73', floor: 'oak', items: p.furnished === false ? [] : villageFurniture(p, room) }, blocks: [room] };
     buildRoom(context, plan, room, group, rooms, true);
     return plan;
   };
