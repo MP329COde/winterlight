@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Démo pour téléviseur : seulement les boucles vidéo précalculées, aucun calcul 3D, donc fluide même sur une
+     petite télé. Écrit en JavaScript ancien pour les navigateurs de téléviseurs. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winterlight sur la télé</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#071713;color:#f4f3ea;font-family:system-ui,sans-serif}
+video{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#071713}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:3vh 4vw;background:linear-gradient(transparent,rgba(7,23,19,.92));transition:opacity .6s}
+#bar.hidden{opacity:0;pointer-events:none}
+#name{font-size:4vh;margin:0 0 2vh}
+button{font:inherit;font-size:2.6vh;margin-right:1vw;padding:1.4vh 1.8vw;border-radius:999px;border:2px solid #45675a;background:#10271f;color:inherit}
+button:focus{outline:none;border-color:#f4d58d;background:#1d4436}
+#help{font-size:2vh;opacity:.75;margin:2vh 0 0}
+</style>
+</head>
+<body>
+<video id="v" muted autoplay loop playsinline></video>
+<div id="bar">
+  <p id="name" role="status">…</p>
+  <button id="prev">◀ Précédente</button><button id="next">Suivante ▶</button><button id="pause">Pause</button>
+  <button id="auto">Défilement : non</button><button id="full">Plein écran</button><button id="app">Démo complète</button>
+  <p id="help">Flèches : changer de scène · OK : valider · Retour : masquer</p>
+</div>
+<script>
+(function () {
+  var video = document.getElementById('v'), bar = document.getElementById('bar'), name = document.getElementById('name');
+  var list = [], index = 0, timer = 0, rotation = 0;
+  var buttons = ['prev', 'next', 'pause', 'auto', 'full', 'app'].map(function (id) { return document.getElementById(id); });
+  function byId(id) { return document.getElementById(id); }
+  function show() {
+    bar.className = '';
+    clearTimeout(timer);
+    timer = setTimeout(function () { bar.className = 'hidden'; }, 5000);
+  }
+  function load(i) {
+    if (!list.length) return;
+    index = (i + list.length) % list.length;
+    var entry = list[index], base = 'baked/' + entry.dir + '/';
+    video.poster = base + entry.poster;
+    video.src = base + entry.video;
+    var playing = video.play();
+    if (playing && playing.catch) playing.catch(function () {});
+    name.textContent = entry.label + '  (' + (index + 1) + ' / ' + list.length + ')';
+    try { localStorage.setItem('winterlight.tv.scene', entry.id); } catch (e) {}
+  }
+  byId('prev').onclick = function () { load(index - 1); };
+  byId('next').onclick = function () { load(index + 1); };
+  byId('pause').onclick = function () {
+    if (video.paused) video.play(); else video.pause();
+    this.textContent = video.paused ? 'Reprendre' : 'Pause';
+  };
+  byId('auto').onclick = function () {
+    if (rotation) { clearInterval(rotation); rotation = 0; }
+    else rotation = setInterval(function () { load(index + 1); }, 60000);
+    this.textContent = 'Défilement : ' + (rotation ? 'oui' : 'non');
+  };
+  byId('full').onclick = function () {
+    var root = document.documentElement, request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (request) request.call(root);
+  };
+  byId('app').onclick = function () { location.href = './?app=1'; };
+  document.addEventListener('keydown', function (event) {
+    var key = event.keyCode, hidden = bar.className === 'hidden', focused = buttons.indexOf(document.activeElement);
+    show();
+    if (key === 37 || key === 39) {
+      event.preventDefault();
+      var step = key === 39 ? 1 : -1;
+      if (hidden || focused < 0) load(index + step);
+      else buttons[(focused + step + buttons.length) % buttons.length].focus();
+    } else if (key === 38 || key === 40) {
+      event.preventDefault();
+      load(index + (key === 40 ? 1 : -1));
+    } else if (key === 13 && (hidden || focused < 0)) {
+      event.preventDefault();
+      byId('next').focus();
+    } else if (key === 27 || key === 8 || key === 461 || key === 10009) {
+      event.preventDefault();
+      bar.className = 'hidden';
+    } else if (key === 415 || key === 19 || key === 10252) byId('pause').onclick.call(byId('pause'));
+  });
+  document.addEventListener('mousemove', show);
+  document.addEventListener('click', show);
+  var request = new XMLHttpRequest();
+  request.open('GET', 'baked/index.json');
+  request.onload = function () {
+    try { list = JSON.parse(request.responseText).entries || []; } catch (e) { list = []; }
+    if (!list.length) { name.textContent = 'Aucune vidéo disponible.'; return; }
+    var last = null;
+    try { last = localStorage.getItem('winterlight.tv.scene'); } catch (e) {}
+    var found = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].id === last) found = i;
+    load(found);
+    byId('next').focus();
+    show();
+  };
+  request.onerror = function () { name.textContent = 'Aucune vidéo disponible.'; };
+  request.send();
+})();
+</script>
+</body>
+</html>
