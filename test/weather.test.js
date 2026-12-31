@@ -40,7 +40,7 @@ test('une météo par défaut garde la clé des boucles précalculées', () => {
 });
 
 test('les intérieurs déclarent où la neige tombe, hors de la pièce', () => {
-  for (const id of ['chalet-verriere-lac', 'salon-panoramique-noel', 'chalet-de-noel-photo']) {
+  for (const id of ['chalet-verriere-lac', 'salon-panoramique-noel']) {
     const { snowArea, shelter } = sceneData(id).weather;
     assert.ok(snowArea.maxZ <= shelter.minZ || snowArea.maxX <= shelter.minX, id);
   }

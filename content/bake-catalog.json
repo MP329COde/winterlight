@@ -250,18 +250,6 @@
       "label": "Grand chalet de Noël"
     },
     {
-      "id": "chalet-de-noel-photo",
-      "scene": "chalet-de-noel-photo",
-      "settings": {},
-      "label": "Chalet de Noël photo"
-    },
-    {
-      "id": "chalet-de-noel-final",
-      "scene": "chalet-de-noel-final",
-      "settings": {},
-      "label": "Chalet de Noël final"
-    },
-    {
       "id": "facade-aux-fenetres",
       "scene": "facade-aux-fenetres",
       "settings": {},
@@ -536,30 +524,6 @@
       "scene": "nuit-du-reveillon",
       "settings": {},
       "label": "La nuit du réveillon"
-    },
-    {
-      "id": "verriere-matin-de-noel",
-      "scene": "verriere-matin-de-noel",
-      "settings": {},
-      "label": "La verrière, matin de Noël"
-    },
-    {
-      "id": "verriere-nuit-du-reveillon",
-      "scene": "verriere-nuit-du-reveillon",
-      "settings": {},
-      "label": "La verrière, nuit du réveillon"
-    },
-    {
-      "id": "verriere-poele-au-coin-du-feu",
-      "scene": "verriere-poele-au-coin-du-feu",
-      "settings": {},
-      "label": "La verrière, au coin du poêle"
-    },
-    {
-      "id": "verriere-face-au-lac",
-      "scene": "verriere-face-au-lac",
-      "settings": {},
-      "label": "La verrière face au lac gelé"
     },
     {
       "id": "verriere-table-de-fete",
