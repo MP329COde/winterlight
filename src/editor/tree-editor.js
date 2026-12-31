@@ -17,13 +17,17 @@ import {
   validateTreeModel, buildTreeModel
 } from '../tree-model-data.js';
 import { el, field, arrowIcon } from './fields.js';
+import { createDecorPanel } from './tree-decor-panel.js';
+import { pickAnchor } from '../tree-design-build.js';
+import { surfacePoint } from '../tree-garland-paths.js';
+import { treeSkeleton } from '../conifer.js';
 import { t } from '../i18n.js';
 import './tree-editor.css';
 
-const SPECIES_LABELS = { fir: 'Sapin', spruce: 'Épicéa', cedar: 'Cèdre', pine: 'Pin' };
+const SPECIES_LABELS = { fir: 'Sapin', spruce: 'Épicéa', cedar: 'Cèdre', pine: 'Pin', larch: 'Mélèze', juniper: 'Genévrier', white: 'Sapin blanc' };
 const BASE_LABELS = { wood: 'Rondin', pot: 'Pot', stand: 'Pied métallique', basket: 'Panier' };
 const KEY_ORDER = ['id', 'name', 'species', 'base', 'tiers', 'droop', 'shoot', 'irregularity', 'seed', 'frosted', 'outdoor',
-  'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'profile'];
+  'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'height', 'profile', 'decor'];
 const PREVIEW_DELAY = 150;
 const TREE_HEIGHT = 2.4;
 const PREVIEW_ID = '__atelier-apercu__';
@@ -115,7 +119,7 @@ const tintFromHex = hex => {
 };
 
 // ——— Aperçu 3D ———
-function createPreview(host, { onBuilt }) {
+export function createPreview(host, { onBuilt, onTap, paint }) {
   const canvas = el('canvas', { className: 'te-canvas' });
   host.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -154,7 +158,76 @@ function createPreview(host, { onBuilt }) {
 
   const textures = new TextureLibrary('medium', { onLoad: () => requestRender() });
   const bareMaterials = new Map();
-  let current = null, frame = 0, width = 0, height = 0;
+  let current = null, frame = 0, width = 0, height = 0, clock = 0;
+  const marks = new THREE.Group(); scene.add(marks);
+  const markGeometry = new THREE.SphereGeometry(1, 12, 8);
+  const markMaterial = new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, depthTest: false, transparent: true });
+
+  // Clic sans glisser : la suspension touchée, et la place visée sur les branches.
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  let down = null, painting = null;
+  const hitAt = event => {
+    const box = canvas.getBoundingClientRect();
+    pointer.set((event.clientX - box.left) / box.width * 2 - 1, -(event.clientY - box.top) / box.height * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    current.object.updateMatrixWorld(true);
+    const meshes = [];
+    current.object.traverseVisible(node => { if (node.isInstancedMesh && node.userData.items) meshes.push(node); });
+    const hit = raycaster.intersectObjects(meshes, false)[0];
+    const local = raycaster.ray.clone().applyMatrix4(current.object.matrixWorld.clone().invert());
+    local.direction.normalize();
+    return { ornament: hit ? hit.object.userData.items[hit.instanceId] : null,
+      anchor: pickAnchor(current.skeleton, local.origin, local.direction, TREE_HEIGHT) };
+  };
+  // En capture : la vue est figée avant que la rotation ne s'arme (Alt garde la rotation).
+  canvas.addEventListener('pointerdown', event => {
+    down = event.button === 0 ? [event.clientX, event.clientY] : null;
+    if (!down || event.altKey || current?.kind !== 'decorated' || !paint?.()) return;
+    painting = { x: event.clientX, y: event.clientY };
+    controls.enabled = false; down = null;
+    canvas.setPointerCapture(event.pointerId);
+    onTap?.({ ...hitAt(event), stroke: 'start' });
+  }, true);
+  canvas.addEventListener('pointermove', event => {
+    if (!painting || Math.hypot(event.clientX - painting.x, event.clientY - painting.y) < 14) return;
+    painting = { x: event.clientX, y: event.clientY };
+    onTap?.({ ...hitAt(event), stroke: 'move' });
+  });
+  const endStroke = () => { if (painting) { painting = null; controls.enabled = true; } };
+  canvas.addEventListener('pointercancel', endStroke);
+  canvas.addEventListener('pointerup', event => {
+    if (painting) { endStroke(); return; }
+    if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5 || current?.kind !== 'decorated') return;
+    down = null;
+    onTap?.(hitAt(event));
+  });
+
+  // Les guirlandes clignotent en direct dans l'aperçu, au rythme choisi.
+  const ticker = setInterval(() => {
+    if (current?.kind !== 'decorated' || !width || document.hidden || !canvas.isConnected) return;
+    clock += .05;
+    current.tree.animate(clock, 'steady', 1);
+    requestRender();
+  }, 50);
+
+  // Repères de la suspension choisie et des points du tracé, dans le repère du sapin.
+  function setMarks({ ornament = -1, points = [] }, model) {
+    marks.clear();
+    if (current?.kind !== 'decorated') return;
+    const scale = current.object.scale.x;
+    const add = (position, size) => {
+      const mark = new THREE.Mesh(markGeometry, markMaterial);
+      mark.position.copy(position).multiplyScalar(scale); mark.scale.setScalar(size); mark.renderOrder = 10; marks.add(mark);
+    };
+    current.object.traverse(node => {
+      const i = node.userData.items?.indexOf(ornament) ?? -1;
+      if (i < 0 || node.name.includes('accent')) return;
+      const matrix = new THREE.Matrix4(); node.getMatrixAt(i, matrix);
+      add(new THREE.Vector3().setFromMatrixPosition(matrix), Math.hypot(matrix.elements[0], matrix.elements[1], matrix.elements[2]) * scale * 1.5);
+    });
+    for (const [t, angle, reach] of points) add(surfacePoint(model, TREE_HEIGHT, t, angle, reach), .025);
+    requestRender();
+  }
 
   function materialsFor(species, frosted) {
     const key = `${species}:${frosted}`;
@@ -200,8 +273,16 @@ function createPreview(host, { onBuilt }) {
     current = null;
   }
 
+  const structureKey = ({ decor, ...rest }) => JSON.stringify(rest);
   function build(model, decorated) {
     const start = performance.now();
+    // Seule la décoration a changé : le feuillage reste en place.
+    if (decorated && current?.kind === 'decorated' && current.key === structureKey(model)) {
+      current.tree.setDecor(model.decor ?? 'origin');
+      current.tree.animate(clock, 'steady', 1);
+      requestRender(); onBuilt?.(performance.now() - start);
+      return;
+    }
     disposeCurrent();
     if (decorated) {
       // createDecoratedTree lit son modèle dans TREE_MODELS : on y inscrit l'aperçu le temps de la construction.
@@ -209,8 +290,8 @@ function createPreview(host, { onBuilt }) {
       let tree;
       try { tree = createDecoratedTree({ textures, quality: 'medium', modelName: PREVIEW_ID, height: TREE_HEIGHT, bulbs: 120 }); }
       finally { TREE_MODELS.splice(TREE_MODELS.findIndex(item => item.id === PREVIEW_ID), 1); }
-      tree.animate(1.3, 'steady', 1);
-      current = { kind: 'decorated', object: tree.root };
+      tree.animate(clock, 'steady', 1);
+      current = { kind: 'decorated', object: tree.root, tree, skeleton: treeSkeleton(model, TREE_HEIGHT), key: structureKey(model) };
     } else {
       const mesh = new THREE.InstancedMesh(createConiferGeometry(model, 'close'), materialsFor(model.species, model.frosted), 1);
       mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(TREE_HEIGHT, TREE_HEIGHT, TREE_HEIGHT));
@@ -245,7 +326,24 @@ function createPreview(host, { onBuilt }) {
   resize.observe(host);
 
   return {
-    build, requestRender,
+    build, requestRender, setMarks,
+    // Soir : la pièce s'éteint presque, les guirlandes portent l'image.
+    setNight(night) {
+      scene.background.set(night ? 0x070b12 : 0x26302c); scene.fog.color.copy(scene.background);
+      scene.environmentIntensity = night ? .12 : .55;
+      for (const light of scene.children) if (light.isHemisphereLight) light.intensity = night ? .18 : 1.1;
+      sun.intensity = night ? .25 : 2.4;
+      requestRender();
+    },
+    setSpin(spin) { controls.autoRotate = spin; controls.autoRotateSpeed = 2; requestRender(); },
+    view(name) {
+      const [position, target] = {
+        whole: [[2.6, .62, 2.3], .46], front: [[0, .52, 2.4], .46], close: [[.7, .62, .85], .55],
+        top: [[.02, 2.3, .5], .5], foot: [[.9, .3, 1.1], .16]
+      }[name];
+      camera.position.set(position[0] * (name === 'whole' ? 1 : TREE_HEIGHT / 2.4), position[1] * TREE_HEIGHT, position[2] * TREE_HEIGHT);
+      controls.target.set(0, target * TREE_HEIGHT, 0); controls.update(); requestRender();
+    },
     get visible() { return width > 0 && height > 0 && host.isConnected; },
     resetView() {
       camera.position.set(2.6, TREE_HEIGHT * .62, TREE_HEIGHT * 2.3);
@@ -266,6 +364,7 @@ function createPreview(host, { onBuilt }) {
       controls.update(); requestRender();
     },
     dispose() {
+      clearInterval(ticker); markGeometry.dispose(); markMaterial.dispose();
       cancelAnimationFrame(frame); resize.disconnect(); controls.dispose(); disposeCurrent();
       bareMaterials.forEach(list => list.forEach(material => material.dispose()));
       ground.geometry.dispose(); ground.material.dispose(); scene.environment.dispose(); pmrem.dispose();
@@ -292,7 +391,7 @@ const pointsOf = profile => profile.map((r, i) => [i / (profile.length - 1), r])
 
 function createSilhouette({ getProfile, getEffective, onInput }) {
   const canvas = el('canvas', { className: 'te-silhouette-canvas', tabIndex: 0,
-    title: 'Glisser un point : rayon · Double-clic : ajouter un point · Clic droit : retirer un point\nFlèches ↑↓ : choisir un point, ←→ : l’ajuster (Maj : ×5) · Suppr : retirer le point' });
+    title: `${t('Glisser un point : rayon · Double-clic : ajouter un point · Clic droit : retirer un point')}\n${t('Flèches ↑↓ : choisir un point, ←→ : l’ajuster (Maj : ×5) · Suppr : retirer le point')}` });
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', t('Silhouette du sapin : rayon de la couronne du pied à la pointe'));
   const toggle = (text, title, checked) => {
@@ -609,14 +708,48 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     silhouette.element, profileError);
   const inspector = el('div', { className: 'te-inspector-body' });
   const generalError = el('p', { className: 'te-error te-general', role: 'alert' });
-  const right = el('aside', { className: 'te-inspector' }, el('p', { className: 'ed-eyebrow', textContent: 'PARAMÈTRES' }), generalError, inspector);
+  const tabShape = el('button', { type: 'button', role: 'tab', className: 'ed-tool', textContent: t('Port') });
+  const tabDecor = el('button', { type: 'button', role: 'tab', className: 'ed-tool', textContent: t('Décoration') });
+  const decorPanel = createDecorPanel({
+    getDesign: () => state.work?.decor ?? null,
+    setDesign: (design, key) => update(work => { if (design) work.decor = design; else delete work.decor; }, { key: key ? `decor:${key}` : null, list: false }),
+    getSkeleton: () => { const model = builtModel(); return model ? treeSkeleton(model, TREE_HEIGHT) : []; },
+    onTool: () => showMarks()
+  });
+  const right = el('aside', { className: 'te-inspector' }, el('div', { className: 'te-tabs', role: 'tablist' }, tabShape, tabDecor),
+    generalError, inspector, decorPanel.element);
+  function builtModel() {
+    if (!state.work) return null;
+    try { return buildTreeModel(validateTreeModel(state.work)); } catch { return null; }
+  }
+  function showMarks() {
+    const model = builtModel(), tool = decorPanel.tool;
+    if (!model) return;
+    const open = state.tab === 'decor';
+    preview.setMarks({ ornament: open ? tool.selected : -1, points: open && tool.garland >= 0 ? state.work.decor?.garlands[tool.garland]?.points ?? [] : [] }, model);
+  }
+  function showTab(tab) {
+    state.tab = tab;
+    tabShape.setAttribute('aria-selected', String(tab === 'shape'));
+    tabDecor.setAttribute('aria-selected', String(tab === 'decor'));
+    inspector.hidden = tab !== 'shape'; decorPanel.element.hidden = tab !== 'decor';
+    if (tab === 'decor') { state.decorated = true; if (state.work) decorPanel.render(); refreshChrome(); schedulePreview(true); }
+    else showMarks();
+  }
+  tabShape.addEventListener('click', () => showTab('shape'));
+  tabDecor.addEventListener('click', () => showTab('decor'));
 
   const dialog = el('dialog', { className: 'ed-dialog te-dialog' });
   const element = el('div', { className: 'te' }, side, main, silhouettePanel, right, dialog);
   container.append(element);
 
   let buildCost = 20, lastBuild = 0;
-  const preview = createPreview(stage, { onBuilt: ms => { buildCost = ms; timing.textContent = `Aperçu : ${Math.round(ms)} ms`; } });
+  const preview = createPreview(stage, {
+    onBuilt: ms => { buildCost = ms; timing.textContent = `Aperçu : ${Math.round(ms)} ms`; showMarks(); },
+    onTap: hit => { if (state.tab === 'decor' && state.work) decorPanel.tap(hit); },
+    paint: () => state.tab === 'decor' && ['paint', 'erase'].includes(decorPanel.tool.mode)
+  });
+  showTab('shape');
   // Aperçu fluide : pendant un glissement, une reconstruction au plus toutes les 2 × (durée d'une
   // construction) ; la dernière valeur est toujours rendue (construction finale garantie).
   let previewTimer = 0;
@@ -817,6 +950,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
         ...['tiers', 'droop', 'shoot', 'irregularity'].map(numberField)),
       section('Volume', ...['crownWidth', 'branchDensity', 'needleLength', 'trunkHeight'].map(numberField)),
       section('Aspect', wrapField('tint', tint), switchField('frosted', false), switchField('outdoor', true), wrapField('seed', seedRow)));
+    decorPanel.render();
     showErrors();
   }
 
@@ -858,7 +992,7 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
     if (state.work && !state.work.name) state.work.name = { fr: item.id };
     state.reference = state.work ? clone(state.work) : null;
     state.history = historyKey() ? historyFor(historyKey(), JSON.stringify(state.work)) : new History(200); state.compare = false; state.fit = true;
-    silhouette.reset();
+    silhouette.reset(); decorPanel.reset();
     if (state.work) validate(); else state.errors = {};
     if (item?.error) {
       inspector.replaceChildren(el('div', { className: 'te-broken' },
@@ -1125,8 +1259,13 @@ export function createTreeEditor(container, { api = {}, onChange } = {}) {
   // Ctrl+Z / Ctrl+Maj+Z (ou Ctrl+Y) propres à l'atelier, actifs quand il est affiché ; les champs
   // texte gardent leur propre annulation.
   const onKey = event => {
-    if (!state.active || !element.isConnected || dialog.open || document.querySelector('dialog[open]')) return;
+    if (!state.active || !element.isConnected || dialog.open || [...document.querySelectorAll('dialog[open]')].some(node => !node.contains(element))) return;
     const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
+    if (!mod && (key === 'delete' || key === 'backspace') && state.tab === 'decor' && decorPanel.tool.selected >= 0
+      && !/^(INPUT|TEXTAREA|SELECT|CANVAS)$/.test(document.activeElement?.tagName === 'CANVAS' ? '' : document.activeElement?.tagName)) {
+      event.preventDefault(); event.stopPropagation(); decorPanel.remove();
+      return;
+    }
     if (!mod || (key !== 'z' && key !== 'y')) return;
     const target = document.activeElement;
     if (target?.tagName === 'TEXTAREA' || (target?.tagName === 'INPUT' && /^(text|search)$/.test(target.type))) return;

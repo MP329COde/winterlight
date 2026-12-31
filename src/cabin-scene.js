@@ -7,6 +7,7 @@ import { fbm } from './textures.js';
 import { addFiberDetail, contactShadow, createRug, tintColor, tintMaterial } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createHaze, moonlitHaze } from './window-view.js';
+import { addCasements } from './base-casements.js';
 import { createSillSnow } from './life-outdoor.js';
 import { buildCabinSofa } from './cabin-sofa.js';
 import { buildChinking } from './cabin-chinking.js';
@@ -289,6 +290,7 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
   for (const cx of [-4.175, 4.175]) {
     const w = 5.55, h = 4.05, cy = 3.675;
     windowSide = cx < 0 ? 'left' : 'right'; windowBar = 0;
+    const first = glazing.length;
     bar(w, .14, .22, cx, 1.68, -3.9); bar(w, .14, .22, cx, 5.66, -3.9);
     bar(.14, h, .22, cx - w/2, cy, -3.9); bar(.14, h, .22, cx + w/2, cy, -3.9);
     // Chambranle intérieur en saillie autour de la baie.
@@ -302,6 +304,13 @@ export function createCabinEnvironment(scene, { floor, textures, quality = 'medi
     glazing.push(pane);
     // Reflet réel de la pièce (carte cubique, voir life-glass.js), au-dessus du paysage.
     reflections?.addPane(pane, w, h);
+    // Clic : les trois tiers s'ouvrent ; meneaux, traverse et vitre d'origine leur cèdent la place.
+    const own = glazing.slice(first);
+    const inner = own.filter(m => m !== pane && (Math.abs(m.position.y - 4.3) < .01 || Math.abs(Math.abs(m.position.x - cx) - w / 6) < .01));
+    // Rangé avec la menuiserie : masqué avec elle dans les scènes de référence.
+    const casements = new THREE.Group(); casements.name = `window-${windowSide}-casements`; scene.add(casements); glazing.push(casements);
+    addCasements(scene, { holder: casements, parts: [pane, ...inner], targets: own, leaves: [{ from: cx - w / 2 + .07, to: cx - w / 6, hinge: 'left' }, { from: cx - w / 6, to: cx + w / 6, hinge: cx < 0 ? 'left' : 'right' }, { from: cx + w / 6, to: cx + w / 2 - .07, hinge: 'right' }],
+      bottom: 1.75, top: 5.59, z: -3.9, transom: 4.3, frame: trim, glass, reflections });
     // Neige accumulée sur l'appui extérieur, plus haute contre les montants.
     const drift = createSillSnow(w - .1, .2, .2, cx);
     drift.position.set(cx, 1.69, -4.14); scene.add(drift);

@@ -3,6 +3,7 @@ import './weather-panel.css';
 import { number, t } from './i18n.js';
 import { sceneData } from './scene-registry.js';
 import { overlayKey } from './scene-data.js';
+import { decorModels } from './decor-models.js';
 import { PROGRAM_MAX_STEPS, WEATHER_DEFAULTS, programDuration } from './weather.js';
 import { recordCanvas, recorderType } from './record.js';
 
@@ -86,6 +87,10 @@ export function initWeatherPanel({ section, getSettings, patch, canvas, getEngin
   const tint = element('select', { id: 'weather-snowColor' }, ...SNOW_TINTS.map(([value, textContent]) => element('option', { value, textContent })));
   tint.addEventListener('change', () => patch({ snowColor: tint.value }));
   controls.push({ key: 'snowColor', input: tint, choice: true });
+  const cloudModel = element('select', { id: 'weather-cloudModel' },
+    ...Object.entries(decorModels.cloudModel.choices).map(([value, textContent]) => element('option', { value, textContent })));
+  cloudModel.addEventListener('change', () => patch({ cloudModel: cloudModel.value }));
+  controls.push({ key: 'cloudModel', input: cloudModel, choice: true });
   const sample = button('Exemple : une tempête passe', () => patch({ weatherProgram: SAMPLE_PROGRAM.map(step => ({ ...step })) }));
   const clear = button('Effacer le programme', () => patch({ weatherProgram: [] }));
   let drawn = '';
@@ -136,7 +141,8 @@ export function initWeatherPanel({ section, getSettings, patch, canvas, getEngin
     element('p', { className: 'intro', textContent: 'Réglez la neige et les nuages, programmez leur évolution et filmez le résultat.' }),
     element('h3', { textContent: 'Neige' }), ...SNOW.map(slider), element('label', { className: 'field' }, 'Couleur des flocons', tint),
     element('h3', { textContent: 'Pluie et orage' }), ...RAIN.map(slider),
-    element('h3', { textContent: 'Nuages' }), check('cloudsEverywhere', 'Nuages aussi en forêt et sur les fonds extérieurs'), ...CLOUDS.map(slider),
+    element('h3', { textContent: 'Nuages' }), element('label', { className: 'field' }, 'Modèle de nuages', cloudModel),
+    check('cloudsEverywhere', 'Nuages aussi en forêt et sur les fonds extérieurs'), ...CLOUDS.map(slider),
     element('h3', { textContent: 'Programme' }), check('weatherLoop', 'Rejouer en boucle'), total, steps,
     element('div', { className: 'weather-actions' }, addStep, sample, storm, clear),
     element('h3', { textContent: 'Vidéo' }),

@@ -1,0 +1,15 @@
+.maisonp { display: grid; gap: 8px; margin: 8px 0; }
+.maisonp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.maisonp-row select { flex: 1; max-width: 62%; }
+.maisonp-step { display: flex; align-items: center; gap: 10px; }
+.maisonp-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.maisonp-chip { font: inherit; font-size: 12px; color: inherit; cursor: pointer; min-height: 28px; min-width: 32px; padding: 4px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: transparent; }
+.maisonp-chip[aria-pressed="true"] { border-color: #ffd36a; background: rgba(255, 211, 106, .16); }
+.maisonp-chip:disabled { opacity: .4; cursor: default; }
+.maisonp-more { display: grid; gap: 6px; }
+.maisonp-more > summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; padding: 5px 2px; }
+.maisonp-bar .maisonp-more { display: block; position: relative; }
+.maisonp-bar .maisonp-more[open] { display: flex; gap: 6px; align-items: center; }
+.maisonp-walls summary { cursor: pointer; font-size: 13px; margin-bottom: 6px; }
+.maisonp-bar { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100% - 24px); padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-window); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }

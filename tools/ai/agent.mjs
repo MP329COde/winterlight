@@ -28,7 +28,7 @@ const NEW_SCENE = [
 ];
 export const asksNewScene = text => NEW_SCENE.some(pattern => pattern.test(text));
 const MUTATIONS = new Set(['design_house', 'survey', 'draw', 'build', 'build_exterior', 'optimize_scene', 'cut_zone', 'adjust_camera', 'match_camera', 'sculpt', 'set_mood', 'frame_view', 'place_from_photo', 'create_object', 'garland', 'edit_element', 'compose_scene', 'scatter', 'fix_scene', 'build_room', 'furnish', 'place_element', 'arrange_copies', 'use_asset', 'build_model', 'build_models', 'add_elements', 'update_elements', 'remove_elements', 'set_camera', 'set_scene_settings', 'set_base_objects']);
-export const REALISM = `Style imposé : PHOTORÉALISTE (sauf si l’utilisateur demande explicitement un autre style). Préfère les modèles Poly Haven aux modèles stylisés. Objets créés : vraies proportions et dimensions, 15 à 60 pièces (cadres, épaisseurs, pieds, coutures, poignées), finish sur chaque pièce (wood, fabric, boucle, leather, stone, metal, ceramic, plaster), couleurs naturelles peu saturées, arêtes arrondies (bevel), jamais de forme unique en guise d’objet. Ambiance : lumière douce et chaude, exposition modérée.`;
+export const REALISM = `Style imposé : PHOTORÉALISTE (sauf si l’utilisateur demande explicitement un autre style). Préfère les modèles texturés aux modèles stylisés. Objets créés : vraies proportions et dimensions, 15 à 60 pièces (cadres, épaisseurs, pieds, coutures, poignées), finish sur chaque pièce (wood, fabric, boucle, leather, stone, metal, ceramic, plaster), couleurs naturelles peu saturées, arêtes arrondies (bevel), jamais de forme unique en guise d’objet. Ambiance : lumière douce et chaude, exposition modérée.`;
 const MAX_FAILURES = 15;
 const STEP_COUNT = PHOTO_STEPS.length;
 // Étapes d'une reproduction : une comparaison à chaque changement d'étape, ou toutes les 6 modifications.
@@ -192,7 +192,7 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
     state.autoFurnished = false;
     state.toured = false;
     state.compared = false;
-    let stage = null, since = 0, stageChecks = 0, nudges = 0;
+    let stage = null, since = 0, stageChecks = 0, nudges = 0, truncatedRetries = 0;
     // Une photo se reproduit à partir d'un décor vide.
     let retried = false, unchecked = false, reviews = 0, looks = 0, repaired = false;
     state.composed ??= [];
@@ -237,6 +237,13 @@ export function createAgent({ dir, readConfig, bridge, emit, deps = {} }) {
       emit({ type: 'usage', used: lastUsed, window });
       messages.push({ role: 'assistant', text: reply.text, calls: reply.calls, ...(reply.raw ? { raw: reply.raw } : {}) });
       if (!reply.calls.length) {
+        // Une fin de génération par limite de sortie n’est pas une réponse complète.
+        if (reply.truncated) {
+          if (truncatedRetries >= 2) throw new Error('La réponse reste tronquée après deux reprises. Réduisez la demande ou augmentez la limite de sortie du modèle.');
+          truncatedRetries++;
+          messages.push({ role: 'user', text: '[Réponse tronquée par la limite de sortie] Continue exactement où tu t’es arrêté. Ne répète pas le texte déjà écrit et termine la tâche avant de conclure.' });
+          continue;
+        }
         // Pièce construite mais jamais meublée (petits modèles) : le mobilier composé est posé d'office.
         if (profile.intent !== 'targeted' && state.reference && state.room && !state.furnished && !state.autoFurnished && !Object.keys(state.targets ?? {}).length) {
           state.autoFurnished = true;

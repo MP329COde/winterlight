@@ -1,0 +1,38 @@
+{
+  "id": "meleze-pleureur",
+  "name": {
+    "fr": "Mélèze pleureur",
+    "en": "Weeping larch"
+  },
+  "species": "larch",
+  "base": "pot",
+  "tiers": 16,
+  "droop": 0.7,
+  "shoot": 0.5,
+  "irregularity": 0.24,
+  "outdoor": true,
+  "tint": [
+    0.32,
+    0.4,
+    0.18
+  ],
+  "profile": [
+    0.06,
+    0.2867,
+    0.2732,
+    0.2594,
+    0.2453,
+    0.2308,
+    0.2159,
+    0.2005,
+    0.1847,
+    0.1682,
+    0.151,
+    0.1329,
+    0.1137,
+    0.0929,
+    0.07,
+    0.0431,
+    0.004
+  ]
+}

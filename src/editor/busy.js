@@ -1,17 +1,16 @@
-// « Préparation de la scène… » tant que la vue ne peut pas encore dessiner (construction et compilation).
+// Écran d'attente tant que la vue ne peut pas encore dessiner (compilation des matières).
 import './busy.css';
-import { el } from './fields.js';
-import { t } from '../i18n.js';
+import { holdLoading, mountLoading } from './loading.js';
 
 export function mountBusy(host, engine) {
-  const veil = el('div', { className: 'ed-busy', role: 'status' }, el('i'), el('span', { textContent: t('Préparation de la scène…') }));
-  host.append(veil);
-  let quiet = 0;
-  const timer = setInterval(() => {
-    const current = engine();
-    // Deux relevés calmes de suite : le premier rendu a eu le temps de passer.
-    quiet = current && !current.warming ? quiet + 1 : 0;
-    veil.hidden = quiet >= 2;
-  }, 200);
-  return () => { clearInterval(timer); veil.remove(); };
+  mountLoading(host, () => !engine()?.warming);
+  let since = 0, done = null, pending = false;
+  const timer = setInterval(async () => {
+    const warming = !!engine()?.warming;
+    since = warming ? since || performance.now() : 0;
+    // Une compilation brève (retouche d'un objet) ne masque pas la vue.
+    if (since && performance.now() - since > 300 && !done && !pending) { pending = true; done = await holdLoading(); pending = false; }
+    else if (!warming && done) { done(); done = null; }
+  }, 100);
+  return () => { clearInterval(timer); done?.(); };
 }

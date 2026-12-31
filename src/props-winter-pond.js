@@ -6,6 +6,9 @@ import { photoMaterial, worldUv } from './pbr-assets.js';
 import { freshSnow, pole, stoneGeometry } from './outdoor-kit.js';
 import { createParticles, fxUpdater } from './motion-fx.js';
 import { createReflectiveSurface } from './reflective-surface.js';
+import { WATER_KEYS } from './water-look.js';
+
+const LIVE = [...WATER_KEYS, 'color', 'reflection'];
 
 const TAU = Math.PI * 2;
 const SEGMENTS = 160;
@@ -28,8 +31,11 @@ export function buildIcePond(spec, context = {}) {
     const [x, z] = shorePoint(i / SEGMENTS * TAU, width, depth, s, .985);
     i ? shape.lineTo(x, -z) : shape.moveTo(x, -z);
   }
-  const ice = createReflectiveSurface(new THREE.ShapeGeometry(shape, 1), { kind: 'ice', color: 0x1c3a4e, reflection: .6,
-    dust: .3, scratches: scratches * .7, seed, resolution: 512 });
+  // Gelé ou dégelé : le même contour, en glace rayée ou en eau dormante.
+  const thawed = p.surface === 'water';
+  const ice = createReflectiveSurface(new THREE.ShapeGeometry(shape, 1), { kind: thawed ? 'water' : 'ice', color: p.color ?? '#1c3a4e',
+    reflection: p.reflection ?? .6, dust: .3, scratches: scratches * .7, ripple: p.ripple, shore: thawed ? 'circle' : 'none',
+    half: [width / 2, depth / 2], shoreIce: thawed ? .25 : 0, seed, resolution: 512, look: p });
   ice.mesh.rotation.x = -Math.PI / 2; ice.mesh.position.y = .015; ice.mesh.receiveShadow = true;
   group.add(ice.mesh);
   // Bourrelet de neige soufflée : de l'intérieur (y .01) monte vers .12–.2, redescend sous le sol à l'extérieur.
@@ -82,5 +88,5 @@ export function buildIcePond(spec, context = {}) {
     .concat([.02])).map(([x, z, y]) => new THREE.Vector3(x, y, z)), { color: 0xdfeaf6, boost: 1.2, size: .05 });
   group.add(glints);
   const update = fxUpdater(group);
-  return { object: group, animate(time) { ice.animate(time); update(time); reedAnim.forEach(f => f(time)); }, dispose() { ice.dispose(); disposeTree(group); } };
+  return { object: group, tunable: LIVE, tune(params) { ice.tune(Object.fromEntries(LIVE.map(key => [key, params[key]]))); }, animate(time) { ice.animate(time); update(time); reedAnim.forEach(f => f(time)); }, dispose() { ice.dispose(); disposeTree(group); } };
 }

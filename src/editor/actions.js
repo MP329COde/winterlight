@@ -1,4 +1,5 @@
 // Menu d'actions d'un objet (clic droit dans la vue ou la hiérarchie, touche Menu).
+import { keyName } from './keymap.js';
 import { openMenu } from './menu.js';
 import { t } from '../i18n.js';
 
@@ -9,6 +10,8 @@ export function openObjectMenu(ed, ui, x, y) {
       { label: t('Ajouter un élément…'), icon: 'plus', run: () => ed.showLibrary('add') },
       { label: t('Catalogue de modèles…'), icon: 'cube', run: () => ed.catalog.open() },
       { label: t('Dessiner une guirlande…'), icon: 'stringlights', run: () => ed.garland.start() },
+      { label: t('Dessiner une clôture…'), icon: 'wirefence', run: () => ed.fence.start() },
+      { label: t('Dessiner une rivière…'), icon: 'river', run: () => ed.river.start() },
       { label: t('Coller'), keys: 'Ctrl+V', icon: 'copy', run: () => ed.paste() },
       '-',
       { label: t('Comparer à une photo…'), icon: 'image', run: () => ed.comparePhoto() },
@@ -21,10 +24,10 @@ export function openObjectMenu(ed, ui, x, y) {
   const elements = ed.selectedElements();
   openMenu(ui.root, { x, y, label: t('Actions'), items: [
     element && { label: t('Personnaliser…'), icon: 'sliders', run: () => ed.customize(element) },
-    { label: t('Cadrer'), keys: 'F', icon: 'target', run: () => ed.viewport.focus() },
-    { label: t('Déplacer'), keys: 'G', icon: 'move', run: () => ed.setGizmo('translate') },
-    { label: t('Tourner'), keys: 'R', icon: 'rotate', run: () => ed.setGizmo('rotate') },
-    { label: t('Mettre à l’échelle'), keys: 'S', icon: 'scale', run: () => ed.setGizmo('scale') },
+    { label: t('Cadrer'), keys: keyName(ed.studio.prefs.keys, 'focus'), icon: 'target', run: () => ed.viewport.focus() },
+    { label: t('Déplacer'), keys: keyName(ed.studio.prefs.keys, 'translate'), icon: 'move', run: () => ed.setGizmo('translate') },
+    { label: t('Tourner'), keys: keyName(ed.studio.prefs.keys, 'rotate'), icon: 'rotate', run: () => ed.setGizmo('rotate') },
+    { label: t('Mettre à l’échelle'), keys: keyName(ed.studio.prefs.keys, 'scale'), icon: 'scale', run: () => ed.setGizmo('scale') },
     '-',
     element?.type === 'customhouse' && { label: t('Modifier la maison…'), icon: 'house', run: () => ed.openHouse(element.id) },
     element?.type === 'house' && { label: t('Changer la taille et la forme…'), icon: 'house', run: () => ed.shapeHouse(element.id) },
@@ -37,12 +40,12 @@ export function openObjectMenu(ed, ui, x, y) {
     '-',
     elements.length > 1 && { label: t('Grouper'), keys: 'Ctrl+G', run: () => ed.group() },
     elements.some(item => item.group) && { label: t('Dégrouper'), keys: 'Ctrl+Maj+G', run: () => ed.ungroup() },
-    elements.length && { label: elements.every(item => item.locked) ? t('Déverrouiller') : t('Verrouiller'), keys: 'L', run: () => ed.toggleLock() },
+    elements.length && { label: elements.every(item => item.locked) ? t('Déverrouiller') : t('Verrouiller'), keys: keyName(ed.studio.prefs.keys, 'lock'), run: () => ed.toggleLock() },
     elements.length && { label: t('Poser au sol'), icon: 'download', run: () => ed.dropToFloor() },
     elements.length > 1 && { label: t('Poser sur le dernier choisi'), run: () => ed.putOnTop() },
     elements.some(item => item.type === 'primitive') && { label: t('En faire un objet'), icon: 'cube', run: () => ed.objectFromSelection() },
     elements.length > 1 && { label: t('Aligner et répartir…'), icon: 'split', run: () => openAlignMenu(ed, ui, x, y) },
-    { label: t('Masquer / afficher'), keys: 'H', icon: 'eyeoff', run: () => ed.toggleHidden() },
+    { label: t('Masquer / afficher'), keys: keyName(ed.studio.prefs.keys, 'hide'), icon: 'eyeoff', run: () => ed.toggleHidden() },
     { label: t('Désélectionner'), keys: 'Échap', run: () => ed.select(null) },
     '-',
     { label: t('Supprimer'), keys: 'Suppr', icon: 'trash', danger: true, run: () => ed.deleteSelection() }

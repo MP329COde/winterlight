@@ -1,0 +1,40 @@
+{
+  "id": "sapin-a-etages-marques",
+  "name": {
+    "fr": "Sapin à grands étages",
+    "en": "Bold-tiered fir"
+  },
+  "species": "fir",
+  "base": "wood",
+  "tiers": 8,
+  "droop": 0.14,
+  "shoot": 0.5,
+  "irregularity": 0.1,
+  "outdoor": true,
+  "tint": [
+    0.22,
+    0.36,
+    0.2
+  ],
+  "branchDensity": 1.5,
+  "needleLength": 1.1,
+  "profile": [
+    0.08,
+    0.3165,
+    0.2407,
+    0.3081,
+    0.2376,
+    0.1748,
+    0.224,
+    0.1665,
+    0.2,
+    0.1477,
+    0.1032,
+    0.1185,
+    0.0792,
+    0.0477,
+    0.0448,
+    0.0185,
+    0.004
+  ]
+}

@@ -5,9 +5,9 @@ import { BOUGH_CELLS } from './forest-tree-texture.js';
 // chargé d'un coussin de neige en volume qui le fait ployer. Aucune symétrie : verticilles inégaux, trouées,
 // branches cassées ou trop longues, cime de travers. Géométrie unitaire (hauteur 1, pied à l'origine).
 const LEVELS = {
-  low: { boughs: 95, rows: 2, snowRows: 2, snowCols: 2, trunk: 5, curtain: false },
-  medium: { boughs: 180, rows: 3, snowRows: 4, snowCols: 3, trunk: 6, curtain: false },
-  high: { boughs: 340, rows: 4, snowRows: 7, snowCols: 4, trunk: 9, curtain: true }
+  low: { boughs: 95, rows: 2, clumps: 2, rings: 1, sides: 5, sprigs: 0, trunk: 5, curtain: false },
+  medium: { boughs: 180, rows: 3, clumps: 2, rings: 2, sides: 6, sprigs: 1, trunk: 6, curtain: false },
+  high: { boughs: 340, rows: 4, clumps: 4, rings: 2, sides: 8, sprigs: 2, trunk: 9, curtain: true }
 };
 // droop : retombée ; lift : redressement en haut ; wide : largeur du rameau ; bare : fût nu supplémentaire.
 const HABIT = {
@@ -54,7 +54,7 @@ export function forestBoughs(model, crown, count) {
     const inWhorl = Math.round(habit.whorl * (1.35 - .75 * f)) + Math.floor(random() * 3), start = random() * 6.283;
     // Verticilles inégaux : une année faste, une année maigre.
     const vigour = .84 + random() * .3;
-    for (let j = 0; j < inWhorl + 3; j++) {
+    for (let j = 0; j < inWhorl + 5; j++) {
       const inner = j >= inWhorl;
       const angle = start + j / inWhorl * 6.283 + (random() - .5) * .7, t = clamp(level + (random() - .5) * .03, base, .975);
       const side = 1 - poorness * smooth(Math.cos(angle - poor - twist * t), .1, 1);
@@ -64,7 +64,7 @@ export function forestBoughs(model, crown, count) {
         const near = Math.abs(Math.atan2(Math.sin(angle - gap.angle), Math.cos(angle - gap.angle))) < gap.wide;
         if (near && Math.abs(t - gap.at) < gap.tall) length *= .3;
       }
-      if (inner) length *= .4 + random() * .25;
+      if (inner) length *= .4 + random() * .3;
       const load = inner ? 0 : laden * clamp(.4 + .45 * t + (random() - .5) * 1.1, 0, 1);
       boughs.push({ t, angle, length, load, inner,
         // Une longue branche n'est pas plus large en proportion : elle s'effile.
@@ -74,6 +74,13 @@ export function forestBoughs(model, crown, count) {
         droop: habit.droop * (1.15 - .6 * t) * (.7 + random() * .6) + model.droop * .2 + load * .2,
         turn: (random() - .5) * .5, seed: random() * 1000 });
     }
+  }
+  // Cime : pousses serrées et redressées, sans elles le fût finissait en antenne au-dessus de la couronne.
+  for (let i = 0; i < 26; i++) {
+    const f = i / 25, t = .83 + .145 * f;
+    boughs.push({ t, angle: i * 2.39996 + random() * .5, length: (.012 + (1 - t) * .3) * (.8 + random() * .45), inner: false,
+      load: i % 3 ? 0 : laden * (.3 + random() * .4), wide: .5 + random() * .2, lift: .25 + .45 * f + .15 * random(),
+      droop: habit.droop * .35, turn: (random() - .5) * .4, seed: random() * 1000 });
   }
   return { boughs, base };
 }
@@ -113,27 +120,70 @@ function at({ t, length: L, lift, droop, turn }) {
   return s => [L * s * (1 - .12 * droop * s), t + L * (lift * s - droop * Math.pow(s, 1.7)), L * turn * s * s * .6];
 }
 
-// Coussin de neige : volume bombé, bosselé, aux bords irréguliers, posé sur le rameau et débordant vers la pointe.
-function snowBough(part, bough, level, random) {
-  const { t, angle, length: L, load } = bough, ca = Math.cos(angle), sa = Math.sin(angle), point = at(bough);
-  const rows = level.snowRows, cols = level.snowCols, start = part.count;
-  const from = .12 + random() * .3, to = Math.min(.98, from + .34 + load * .36 + random() * .15);
-  const half = L * bough.wide * (.34 + .3 * load), thick = Math.min(.019, L * .15) * (.6 + .8 * load);
-  const phase = random() * 50;
-  for (let r = 0; r <= rows; r++) {
-    const f = r / rows, s = from + (to - from) * f, [out, y, slide] = point(s);
-    // Effilé aux deux bouts, étranglé par endroits : des paquets qui se touchent, pas un boudin.
-    const lump = .66 + .34 * Math.sin(f * 9 + phase) + .2 * Math.sin(f * 21 + phase * 2.3);
-    const taper = Math.pow(Math.sin(Math.PI * clamp(.1 + f * .82, 0, 1)), .5) * lump;
-    for (let c = 0; c <= cols; c++) {
-      const k = c / cols * 2 - 1, ripple = 1 + .22 * Math.sin(f * 13 + k * 3 + phase * 1.7);
-      const x = slide + k * half * taper * ripple * (1.1 - .45 * f), drop = Math.abs(k) * half * taper * .5;
-      const height = thick * taper * Math.pow(1 - k * k, .6) * (.8 + .4 * Math.sin(k * 4 + phase * 3 + f * 6));
-      part.vertex(ca * out - sa * x, y - drop + height + .0015, sa * out + ca * x, Math.max(Math.abs(k), Math.abs(f * 2 - 1) ** 3), f,
-        .8 + .2 * smooth(s, .2, .7), ca * .2, .35, sa * .2);
+// Ramilles en travers, relevées ou pendantes : elles cassent le plan de la nappe, qui se lisait comme du carton.
+function sprigs(part, bough, cell, level) {
+  const { t, angle, length: L, inner } = bough, point = at(bough);
+  if (inner || L < .04) return;
+  for (let i = 0; i < level.sprigs; i++) {
+    const s = .38 + .3 * i + .12 * ((bough.seed * (i + 3)) % 1), [out, y, slide] = point(s), side = (i + Math.floor(bough.seed)) % 2 ? 1 : -1;
+    const turn = angle + side * (.75 + .3 * ((bough.seed * 7) % 1)), reach = L * (.34 - .08 * i), half = reach * .28;
+    const ca = Math.cos(angle), sa = Math.sin(angle), x = ca * out - sa * slide, z = sa * out + ca * slide;
+    const dx = Math.cos(turn), dz = Math.sin(turn), rise = reach * (((bough.seed * 13 + i) % 1) - .62), start = part.count;
+    const shade = (.35 + .5 * s) * (.72 + .28 * smooth(t, .05, .7));
+    for (let r = 0; r <= 1; r++) for (let c = -1; c <= 1; c += 2) {
+      part.vertex(x + dx * reach * r - dz * c * half, y + rise * r - Math.abs(c) * half * .35, z + dz * reach * r + dx * c * half,
+        (cell[0] + .5 + c * .34) / 2, (cell[1] + .05 + r * .9) / 2, shade, dx * .5, .5, dz * .5);
     }
+    part.sheet(start, 1, 1);
   }
-  part.sheet(start, rows, cols);
+}
+
+// Coussins de neige : plusieurs paquets ronds et inégaux posés le long du rameau, épais au milieu, des
+// aiguilles restant visibles entre eux (un ruban continu se lisait comme un trait de peinture).
+// uv.x : distance au cœur du paquet (0) vers son bord (1), effrité par la matière « forest-snow ».
+function snowClump(part, level, random, centre, along, across, thick, surface, shade) {
+  const { rings, sides } = level, start = part.count, phase = random() * 50;
+  const add = (r, a) => {
+    const edge = r / rings, wave = 1 + .24 * Math.sin(a * 2 + phase) + .16 * Math.sin(a * 3 + phase * 2.1);
+    const du = Math.cos(a) * along * edge * wave, dv = Math.sin(a) * across * edge * wave;
+    const [x, y, z, ca, sa] = surface(centre[0] + du, centre[1] + dv);
+    const height = thick * Math.pow(Math.max(0, 1 - edge * edge), .65) * (.82 + .3 * Math.sin(a * 4 + phase * 3) * edge);
+    part.vertex(x, y + height + .0012 - thick * .18 * edge, z, edge, 0, shade,
+      (ca * Math.cos(a) - sa * Math.sin(a)) * edge * .55, .45, (sa * Math.cos(a) + ca * Math.sin(a)) * edge * .55);
+  };
+  add(0, 0);
+  for (let r = 1; r <= rings; r++) for (let k = 0; k < sides; k++) add(r, k / sides * 6.28318);
+  const id = (r, k) => r ? start + 1 + (r - 1) * sides + k % sides : start;
+  for (let r = 0; r < rings; r++) for (let k = 0; k < sides; k++) {
+    if (r) part.index.push(id(r, k), id(r + 1, k), id(r, k + 1), id(r, k + 1), id(r + 1, k), id(r + 1, k + 1));
+    else part.index.push(start, id(1, k + 1), id(1, k));
+  }
+}
+
+// Paquet seul, rayon 1 et pointe vers +x : dépôts posés sur les rameaux d'un sapin décoré.
+export function createSnowClumpGeometry(quality = 'high') {
+  const part = new Part(), level = quality === 'low' ? { rings: 1, sides: 6 } : { rings: 2, sides: 9 };
+  snowClump(part, level, generator(311), [0, 0], 1, 1, .62, (u, v) => [u, 0, v, 1, 0], 1);
+  return assemble([part]);
+}
+
+function snowBough(part, bough, level, random) {
+  const { angle, length: L, load } = bough, ca = Math.cos(angle), sa = Math.sin(angle), point = at(bough);
+  const half = L * bough.wide;
+  // Repère du rameau : u en longueurs de branche (abscisse), v écart latéral ; la neige épouse la retombée des pans.
+  const surface = (u, v) => {
+    const [out, y, slide] = point(clamp(u / L, .04, 1.04)), x = slide + v;
+    return [ca * out - sa * x, y - Math.abs(v) * .36, sa * out + ca * x, ca, sa];
+  };
+  const count = Math.max(1, Math.round(level.clumps * (.35 + .65 * load)));
+  for (let i = 0; i < count; i++) {
+    // Du milieu vers la pointe ; le cœur de l'arbre reste nu (abrité par les branches du dessus).
+    const s = .24 + (i + .15 + random() * .7) / count * .72, swell = Math.sin(Math.PI * clamp(s * .9, .1, .9));
+    const along = L * (.27 / count + .04) * (.7 + random() * .7) * (.7 + .5 * load);
+    const across = half * (.28 + .34 * load) * (.6 + random() * .7) * (1.15 - .55 * s);
+    const thick = Math.min(.021, across * .75 + .003) * (.6 + .8 * load) * swell;
+    snowClump(part, level, random, [s * L, (random() - .5) * half * .55], along, Math.max(across, .004), thick, surface, .8 + .2 * smooth(s, .2, .7));
+  }
 }
 
 function trunkPart(part, base, level, random) {
@@ -143,7 +193,7 @@ function trunkPart(part, base, level, random) {
     for (let c = 0; c <= sides; c++) {
       const a = c / sides * 6.28318, foot = 1 + .2 * Math.max(0, 1 - y / .045) * Math.cos(a * 5 + buttress);
       // Sens de parcours inverse : les faces regardent vers l'extérieur.
-      part.vertex(Math.cos(a) * radius * foot, y, -Math.sin(a) * radius * foot, c / sides * 2, y * 14, y > base + .04 ? .3 : .85);
+      part.vertex(Math.cos(a) * radius * foot, y, -Math.sin(a) * radius * foot, c / sides * 2, y * 14, y > base + .04 ? .2 : .85);
     }
   });
   part.sheet(start, levels.length - 1, sides);
@@ -193,7 +243,9 @@ function build(model, quality, crown) {
   const { boughs, base } = forestBoughs(model, crown, level.boughs);
   for (const bough of boughs) {
     leafBough(leaves, bough, cell, level);
-    if (bough.load > .12) snowBough(snow, bough, level, random);
+    sprigs(leaves, bough, cell, level);
+    // Des branches délestées restent nues : une charge partout égale faisait des étages tous identiques.
+    if (bough.load > .12 && random() > .12) snowBough(snow, bough, level, random);
   }
   // Flèche : pousse terminale dressée, quelques aiguilles et un grumeau de neige qui la penche.
   for (let i = 0; i < 3; i++) leafBough(leaves, { t: .94 + i * .004, angle: i * 2.1, length: .011, wide: 1.1, inner: false, lift: 4.6, droop: 0, turn: 0, seed: i }, cell, { ...level, curtain: false });

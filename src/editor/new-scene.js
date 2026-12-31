@@ -1,4 +1,4 @@
-// « Nouvelle scène » : partir d'une ambiance, d'un décor 3D, d'un fond existant ou d'un fond de la bibliothèque en ligne.
+// « Nouvelle scène » : partir d'une ambiance, d'un décor 3D, ou d'un fond existant.
 import './new-scene.css';
 import { el } from './fields.js';
 import { t } from '../i18n.js';
@@ -25,7 +25,7 @@ export function copyScene(source, { id, label, base }) {
 
 export function openNewSceneDialog(ui, { custom, taken }) {
   const dialog = el('dialog', { className: 'ns' });
-  let chosen = { kind: 'base', id: 'empty', label: BASE_LABELS.empty }, online = null, result = null;
+  let chosen = { kind: 'base', id: 'empty', label: BASE_LABELS.empty }, result = null;
 
   const name = el('input', { type: 'text', value: t('Mon fond d’hiver'), maxLength: 80 });
   const file = el('input', { type: 'text', placeholder: 'mon-fond-d-hiver', pattern: '[a-z0-9-]*' });
@@ -43,7 +43,7 @@ export function openNewSceneDialog(ui, { custom, taken }) {
   const card = item => {
     const builtin = item.kind === 'base' || item.kind === 'decor';
     const image = el('img', { src: builtin ? new URL(`./thumbs/${item.id}.jpg`, import.meta.url).href : `/baked/${item.id}/poster.webp`, alt: '', loading: 'lazy', onerror: () => image.remove() });
-    const node = el('button', { type: 'button', className: 'ns-card' }, el('span', { className: 'ns-thumb' }, item.kind === 'online' ? null : item.kind === 'house' ? thumbnail(item.plan) : image), el('span', { textContent: item.label }),
+    const node = el('button', { type: 'button', className: 'ns-card' }, el('span', { className: 'ns-thumb' }, item.kind === 'house' ? thumbnail(item.plan) : image), el('span', { textContent: item.label }),
       item.detail ? el('small', { textContent: item.detail }) : null);
     node.setAttribute('aria-pressed', String(chosen.kind === item.kind && chosen.id === item.id));
     node.addEventListener('click', () => { chosen = item; draw(); });
@@ -56,41 +56,19 @@ export function openNewSceneDialog(ui, { custom, taken }) {
     return el('section', {}, el('h3', { textContent: title }), el('div', { className: 'ns-cards' }, ...found.map(card)), ...extra);
   };
 
-  async function loadOnline(event) {
-    const node = event.currentTarget;
-    node.disabled = true; node.textContent = t('Chargement de la bibliothèque…');
-    try {
-      const { items } = await api.libraryList();
-      online = { items: items.map(item => ({ kind: 'online', id: item.id, tag: item.tag, label: item.name || item.id, detail: item.author || item.publisher || '' })) };
-    } catch (error) { online = { items: [], error: error.message }; }
-    draw();
-  }
-
   function draw() {
-    const onlineExtra = !online ? el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Voir les fonds en ligne'), onclick: loadOnline })
-      : online.error ? el('p', { className: 'ns-error', textContent: online.error })
-        : !online.items.length ? el('p', { className: 'ed-hint', textContent: t('Aucun fond publié dans la bibliothèque.') }) : null;
     groups.replaceChildren(...[
       group(t('Ambiances de base'), NEW_SCENE_BASES.map(id => ({ kind: 'base', id, label: t(BASE_LABELS[id]) }))),
       group(t('Maisons'), houses),
       group(t('Décors 3D'), referenceScenes.map((recipe, i) => ({ kind: 'decor', id: `photo-${i}`, label: recipe.name }))),
-      group(t('Fonds existants sur cet ordinateur'), custom.map(item => ({ kind: 'local', id: item.id, label: item.label?.fr || item.id }))),
-      api.libraryList && group(t('Fonds en ligne'), online?.items ?? [], ...(onlineExtra ? [onlineExtra] : []))
+      group(t('Fonds existants sur cet ordinateur'), custom.map(item => ({ kind: 'local', id: item.id, label: item.label?.fr || item.id })))
     ].filter(Boolean));
     // La place reste réservée : les boutons ne bougent pas quand on change de point de départ.
     keepRow.style.visibility = chosen.id === 'empty' || chosen.kind === 'house' ? 'hidden' : '';
     picked.textContent = `${t('Point de départ')} : ${chosen.label}`;
   }
 
-  // Données de la source : la bibliothèque en ligne installe d'abord le fond sur l'ordinateur.
   async function sourceOf() {
-    if (chosen.kind === 'online') {
-      try { await api.libraryInstall(chosen.tag); }
-      catch (error) { if (error.status !== 409) throw error; }
-      const data = await api.readScene(chosen.id);
-      if (!data) throw new Error(t('Fond introuvable après installation.'));
-      return data;
-    }
     return chosen.id === 'empty' ? null : api.readScene(chosen.id);
   }
 
@@ -104,7 +82,7 @@ export function openNewSceneDialog(ui, { custom, taken }) {
     const label = name.value.trim(), id = file.value.trim() || uniqueId(label || 'fond', taken);
     create.disabled = true; picked.classList.remove('ns-error');
     try {
-      if (taken.includes(id) || (chosen.kind === 'online' && id === chosen.id)) throw new Error(t('L’identifiant « {id} » est déjà utilisé.', { id }));
+      if (taken.includes(id)) throw new Error(t('L’identifiant « {id} » est déjà utilisé.', { id }));
       if (chosen.kind === 'house') { result = sceneFromHouse(chosen.plan, { id, label: label || id }); dialog.close(); return; }
       const source = await sourceOf();
       const base = chosen.kind === 'decor' || (chosen.kind === 'base') ? chosen.id : source.base;

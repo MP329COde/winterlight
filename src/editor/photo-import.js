@@ -205,7 +205,7 @@ async function showReview(ed, ui, box, state, id, redo) {
     box.dialog.close();
     if (!picked.length) return;
     ed.select(picked.at(-1), picked.slice(0, -1));
-    ed.deleteSelection();
+    ed.deleteSelection({ confirmed: true });
   });
   box.show(t('Scène ouverte, à vérifier'),
     ...serious.map(problem => el('p', { textContent: `${problem.sujet} : ${problem.message}` })),

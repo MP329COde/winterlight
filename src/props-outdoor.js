@@ -2,6 +2,7 @@
 // banc, braséro, stalactites et étal de marché. Origine au sol, face vers +Z
 // (sauf les stalactites : origine sur le bord auquel elles pendent).
 import * as THREE from 'three';
+import { subsurface } from './subsurface.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bump, disposeTree, glowMaterial, instances, material, mesh, mix, paintTexture, smooth } from './props-kit.js';
 import { createParticles, flickerLevel, fxUpdater, instancePoints, pivot, scatterPoints, twinkle } from './motion-fx.js';
@@ -116,6 +117,7 @@ export function buildLightStar(spec) {
   const paper = new THREE.MeshStandardMaterial({ color: 0x6b5526, roughness: .5, vertexColors: true, emissive: glowHue, emissiveIntensity: p.glow });
   // L'émission suit la couleur par sommet : cœur vif, pointes plus sombres.
   paper.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;'); };
+  subsurface(paper, 'paper');
   const star = mesh(group, facets, paper, 0, lift), wire = material('#c9a24a', { metalness: .9, roughness: .3 });
   tips.forEach((tip, i) => { const next = tips[(i + 1) % tips.length]; pole(star, wire, tip, next, outer * .011, { sides: 8 }); for (const z of [apex, -apex]) pole(star, wire, tip, [0, 0, z], outer * .008, { sides: 6 }); });
   if (p.stake > 0) cyl(group, material('#2b2118'), .02, .025, p.stake + outer * .62, 0, (p.stake + outer * .62) / 2, 0, 10);
@@ -319,8 +321,8 @@ export function buildBrazier(spec, context = {}) {
 export function buildIcicles(spec) {
   const p = spec.params, group = new THREE.Group(), count = Math.max(2, Math.round(p.length * p.density));
   // Assez dense et bleutée pour se détacher d'un fond de neige ou d'un ciel pâle.
-  const ice = new THREE.MeshPhysicalMaterial({ color: 0xa9cdee, roughness: .04, metalness: .1, transparent: true, opacity: .74, clearcoat: 1,
-    clearcoatRoughness: .02, envMapIntensity: 2.2, ior: 1.31, emissive: 0x2a4260, emissiveIntensity: .2, depthWrite: false });
+  const ice = subsurface(new THREE.MeshPhysicalMaterial({ color: 0xa9cdee, roughness: .04, metalness: .1, transparent: true, opacity: .74, clearcoat: 1,
+    clearcoatRoughness: .02, envMapIntensity: 2.2, ior: 1.31, emissive: 0x2a4260, emissiveIntensity: .2, depthWrite: false }), 'ice');
   // Profil d'une stalactite : col épais, bourrelets de regel, pointe fine et ronde.
   const profile = new THREE.LatheGeometry([[0, -1], [.0028, -.985], [.005, -.9], [.0075, -.74], [.0068, -.66], [.0112, -.52], [.0105, -.43],
     [.0165, -.27], [.0155, -.2], [.022, -.07], [.028, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 10);

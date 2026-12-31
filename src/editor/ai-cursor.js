@@ -1,6 +1,6 @@
 // Curseur de l'assistant : montre où il agit (objet dans la vue, bouton de l'interface) et ce qu'il fait.
 // Purement visuel : il ne clique sur rien et laisse passer la souris de l'utilisateur.
-const ARROW = '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 2l16 9-7 2-3 8z" fill="#ffcf5c" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 2l16 9-7 2-3 8z" fill="var(--accent-primary)" stroke="var(--bg-window)" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
 export function createAiCursor() {
   const tag = document.createElement('span');

@@ -60,11 +60,12 @@ function checkMerge(type, params, label) {
   built.dispose?.();
 }
 
-const excluded = ['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy'];
+const excluded = ['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy', 'river', 'icelake'];
 const admissible = Object.keys(ELEMENT_TYPES).filter(type => {
   if (excluded.includes(type)) return false;
   const built = buildElement(type, ELEMENT_TYPES[type].defaults);
-  return !built.place && !built.apply && !built.ready;
+  // Le terrain n’a pas de géométrie propre : il déforme le sol de la scène.
+  return !built.place && !built.apply && !built.ready && !built.ground;
 });
 
 test('la liste des types fusionnables n’est pas vide', () => {

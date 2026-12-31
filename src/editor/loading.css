@@ -1,0 +1,18 @@
+/* Écran d'attente : nuit de sapin, neige, guirlande. Seuls transform et opacity sont animés. */
+.ed-loading { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; container-type: size;
+  background: radial-gradient(ellipse at 50% 120%, #1d4438 0%, #0b241e 45%, #071713 100%); color: #f4f3ea; animation: ed-loading-in .18s ease both; }
+.ed-loading[hidden] { display: none; }
+.ed-loading.leaving { opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.ed-loading-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 1rem; text-align: center; }
+.ed-loading-card img { animation: ed-loading-breathe 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(217, 182, 110, .35)); }
+.ed-loading-text { margin: 0; font-size: 1.05rem; letter-spacing: .02em; color: #e8ca8a; }
+.ed-garland-wait { display: flex; gap: .55rem; padding-top: .35rem; border-top: 1px solid rgba(217, 182, 110, .35); }
+.ed-garland-wait i { width: .55rem; height: .75rem; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: #ffd27a; box-shadow: 0 0 10px 2px rgba(255, 210, 122, .55); animation: ed-loading-blink 1.35s ease-in-out infinite; }
+.ed-garland-wait i:nth-child(3n+2) { background: #e26d5c; box-shadow: 0 0 10px 2px rgba(226, 109, 92, .55); animation-delay: .45s; }
+.ed-garland-wait i:nth-child(3n) { background: #8dbcc5; box-shadow: 0 0 10px 2px rgba(141, 188, 197, .55); animation-delay: .9s; }
+.ed-flake { position: absolute; top: 0; width: var(--size); height: var(--size); border-radius: 50%; background: #f4f3ea; animation: ed-loading-fall linear infinite; }
+@keyframes ed-loading-fall { from { transform: translate(0, -2cqh); } to { transform: translate(var(--drift), 102cqh); } }
+@keyframes ed-loading-breathe { 50% { transform: scale(1.06); } }
+@keyframes ed-loading-blink { 50% { opacity: .3; } }
+@keyframes ed-loading-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ed-flake { display: none; } .ed-loading-card img, .ed-garland-wait i { animation: none; } }

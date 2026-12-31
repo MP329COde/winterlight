@@ -1,5 +1,7 @@
 // Guirlande point par point : on clique les coins dans la vue, le fil se dessine aussitôt ; chaque
 // segment se règle ensuite à part (forme, couleurs, rythme). Voir src/garland-wire.js pour les tracés.
+import { openBlinkEditor } from './blink-editor.js';
+import { defaultProgram } from '../blink-program.js';
 import * as THREE from 'three';
 import { HELPER_LAYER } from '../scene-overlay.js';
 import { ELEMENT_TYPES, uniqueId } from '../scene-data.js';
@@ -223,6 +225,8 @@ export function createGarlandTool(ed, { say }) {
     // extend : id d'une guirlande à prolonger ; sinon, nouvelle guirlande.
     start(extend = null) {
       if (session) tool.cancel();
+      ed.fence?.cancel();
+      ed.river?.cancel();
       const element = extend && elementOf(extend), holder = element && ed.viewport.overlay.holder(extend);
       const points = holder ? (holder.updateWorldMatrix(true, false), element.params.points.map(p => holder.localToWorld(new THREE.Vector3(...p)))) : [];
       if (!extend) ed.select(null);
@@ -291,6 +295,17 @@ export function presetGrid(params, choose) {
   }));
 }
 
+// Bouton « programme de clignotement » : ouvre la grille et remet le programme validé à « apply ».
+export function programButton(program, active, apply) {
+  const node = el('button', { type: 'button', className: 'ed-button secondary', textContent: t(active && program ? 'Modifier mon programme' : 'Créer mon programme de clignotement') });
+  node.dataset.program = 'edit';
+  node.addEventListener('click', async () => {
+    const next = await openBlinkEditor(program ?? defaultProgram());
+    if (next) apply(next);
+  });
+  return node;
+}
+
 // Liste des segments dans l'inspecteur : une ligne par morceau, dépliable.
 export function segmentRows(ed, element) {
   const { points, segments } = element.params, labels = ELEMENT_TYPES.stringlights.valueLabels, rules = ELEMENT_TYPES.stringlights.params;
@@ -301,7 +316,7 @@ export function segmentRows(ed, element) {
   const pick = (i, key, table) => { const node = el('select', { ariaLabel: t('Segment {n}', { n: i + 1 }) }, el('option', { value: '', textContent: t('Comme la guirlande') }), ...table.map(([value, text]) => el('option', { value, textContent: t(text) })));
     node.dataset.segment = `${i}:${key}`; node.value = segments[i]?.[key] ?? ''; node.addEventListener('change', () => set(i, key, node.value)); return node; };
   const flag = (i, key) => { const node = el('input', { type: 'checkbox', checked: !!segmentStyle(element.params, i)[key] }); node.dataset.segment = `${i}:${key}`; node.addEventListener('change', () => commit((item, list) => { list[i][key] = node.checked; })); return node; };
-  const slide = (i, key, min, max, step, value) => { const node = el('input', { type: 'range', min, max, step }); node.value = value; node.dataset.segment = `${i}:${key}`; node.addEventListener('change', () => set(i, key, Number(node.value))); return node; };
+  const slide = (i, key, min, max, step, value) => { const node = el('input', { type: 'number', min, max, step, value, ariaLabel: t('Segment {n} — {key}', { n: i + 1, key }) }); node.dataset.segment = `${i}:${key}`; node.addEventListener('change', () => { const next = Number(node.value); if (Number.isFinite(next)) set(i, key, Math.max(min, Math.min(max, next))); }); return node; };
   const small = (name, title, run, disabled = false) => { const node = el('button', { type: 'button', className: 'ed-mini', title: t(title), ariaLabel: t(title), disabled }); node.append(typeof name === 'string' && name.length > 2 ? icon(name, 14) : name); node.addEventListener('click', run); return node; };
   ed.openSegments ??= new Set();
   const rows = points.slice(1).map((_, i) => {
@@ -317,7 +332,8 @@ export function segmentRows(ed, element) {
       line('Épaisseur du feuillage', slide(i, 'fullness', .2, 3, .05, style.fullness)), line('Givre', slide(i, 'frost', 0, 1, .05, style.frost)),
       line('Ampoules', flag(i, 'lit')), line('Taille des ampoules', slide(i, 'bulbSize', .3, 3, .05, style.bulbSize)), line('Amplitude (m)', slide(i, 'size', 0, 1.5, .01, style.size)),
       line('Couleurs', pick(i, 'colors', rules.colors.values.map(v => [v, labels[v]]))), line('Couleur libre', color),
-      line('Clignotement', pick(i, 'blink', rules.blink.values.map(v => [v, labels[v]]))), line('Vitesse', slide(i, 'speed', .2, 4, .1, style.speed)), line('Ampoules par mètre', slide(i, 'density', 2, 20, .5, style.density)),
+      line('Clignotement', pick(i, 'blink', rules.blink.values.map(v => [v, labels[v]]))),
+      programButton(style.program, style.blink === 'program', program => commit((item, list) => { list[i].blink = 'program'; list[i].program = program; })), line('Vitesse', slide(i, 'speed', .2, 4, .1, style.speed)), line('Ampoules par mètre', slide(i, 'density', 2, 20, .5, style.density)),
       el('div', { className: 'ed-actions' }, all,
         small('+', 'Couper ce segment en deux', () => commit((item, list) => { const a = item.params.points[i], b = item.params.points[i + 1]; item.params.points.splice(i + 1, 0, a.map((v, k) => round((v + b[k]) / 2))); item.params.segments = insertSegment(list, i + 1).slice(0, item.params.points.length - 1); }), points.length >= MAX_POINTS),
         small('−', 'Retirer la fin de ce segment', () => commit((item, list) => { item.params.points.splice(i + 1, 1); item.params.segments = removeSegment(list, i + 1); }), points.length < 3)));

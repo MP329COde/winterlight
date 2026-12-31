@@ -5,7 +5,7 @@ import { READY_CATEGORIES, readyModels, searchModels } from '../ready-models.js'
 import { TREE_MODELS } from '../tree-models.js';
 import { el } from './fields.js';
 import './busy.css';
-import { groupShapes, swatchOf } from './shapes.js';
+import { createMarks, groupShapes, swatchOf } from './shapes.js';
 import { picture } from './thumbs.js';
 import { icon } from './icons.js';
 import { t } from '../i18n.js';
@@ -30,11 +30,13 @@ const typeShape = type => ({ key: `type:${type}`, plain: true, label: ELEMENT_TY
 const plainTypes = covered => Object.keys(ELEMENT_TYPES).filter(type => type !== 'model' && !ELEMENT_TYPES[type].hidden && !covered.has(type));
 
 // Survol prolongé : l'objet en grand avant de le poser.
-function peek(item, anchor, image, name) {
+function peek(item, anchor, image, name, prefs) {
   let timer, box;
   const hide = () => { clearTimeout(timer); box?.remove(); box = null; };
   anchor.addEventListener('pointerenter', () => {
     hide();
+    const { peek: shown = true, peekDelay = 450 } = prefs() ?? {};
+    if (!shown) return;
     timer = setTimeout(() => {
       const source = image.tagName === 'IMG' ? image : image.querySelector?.('img');
       if (!source?.src || !item.isConnected) return;
@@ -43,7 +45,7 @@ function peek(item, anchor, image, name) {
       document.body.append(box);
       box.style.left = `${rect.right + 12}px`;
       box.style.top = `${Math.max(8, Math.min(rect.top, window.innerHeight - box.offsetHeight - 8))}px`;
-    }, 450);
+    }, peekDelay);
   });
   for (const event of ['pointerleave', 'pointerdown', 'dragstart']) anchor.addEventListener(event, hide);
 }
@@ -76,7 +78,12 @@ function card(ed, shape) {
     adjust.addEventListener('click', () => ed.adjust(model, shape.plain ? undefined : name));
     item.append(adjust);
   }
-  peek(item, add, image, name);
+  // Étoile : la même liste de favoris que le catalogue.
+  const favorites = createMarks(localStorage, 'favorites');
+  const star = el('button', { type: 'button', className: 'sh-star', textContent: '★', title: t('Favori'), ariaLabel: `${t('Favori')} : ${name}`, ariaPressed: String(favorites.has(shape.key)) });
+  star.addEventListener('click', () => { favorites.toggle(shape.key); star.setAttribute('aria-pressed', String(favorites.has(shape.key))); });
+  item.append(star);
+  peek(item, add, image, name, () => ed.studio?.prefs);
   if (shape.variants.length > 1) {
     const swatches = shape.variants.slice(0, 6).map((variant, i) => {
       const color = swatchOf(variant), label = variant.look ? t(variant.look) : String(i + 1);
@@ -113,15 +120,21 @@ export function shelf(ed, redraw, extra) {
   const { shapes, covered } = catalogue();
   const building = plainTypes(covered).filter(type => !ESSENTIALS.includes(type));
   // Six rayons visibles d'un coup ; les familles d'un rayon se suivent, chacune sous son titre.
-  const current = GROUPS.some(([id]) => id === ed.shelfCategory) ? ed.shelfCategory : 'essentials';
+  const favorites = createMarks(localStorage, 'favorites').list();
+  const groups = favorites.length ? [['favorites', 'Favoris'], ...GROUPS] : GROUPS;
+  const current = groups.some(([id]) => id === ed.shelfCategory) ? ed.shelfCategory : 'essentials';
   ed.shelfCategory = current;
-  const chips = el('div', { className: 'sh-categories', role: 'group', ariaLabel: t('Catégorie') }, ...GROUPS.map(([id, label]) => {
+  const chips = el('div', { className: 'sh-categories', role: 'group', ariaLabel: t('Catégorie') }, ...groups.map(([id, label]) => {
     const node = el('button', { type: 'button', textContent: t(label), ariaPressed: String(id === current) });
     node.dataset.shelf = id;
     node.addEventListener('click', () => { ed.shelfCategory = id; redraw(); });
     return node;
   }));
   if (current === 'files') return [chips, extra()];
+  if (current === 'favorites') {
+    const all = [...plainTypes(covered), ...ESSENTIALS].map(typeShape).concat(shapes);
+    return [chips, ...grid(ed, [...new Map(all.map(shape => [shape.key, shape])).values()].filter(shape => favorites.includes(shape.key)), PAGE)];
+  }
   if (current === 'essentials') return [chips, ...grid(ed, ESSENTIALS.map(typeShape), PAGE)];
   const families = GROUPS.find(([id]) => id === current)[2];
   return [chips, ...families.flatMap(family => {

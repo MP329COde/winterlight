@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 import { snowCoverUniforms } from './snow-accumulation.js';
+import { NOISE_GLSL } from './shader-noise.js';
+import { effectUniforms } from './render-effects.js';
 
 // Détail de surface injecté dans les shaders PBR de three.js : les textures procédurales
 // (1024 px au plus) restent nettes de près et ne se répètent plus visiblement de loin.
-//  - variation macro : teinte et rugosité modulées par un bruit basse fréquence en espace monde ;
+//  - variation macro : teinte modulée par un bruit de gradient en volume (espace monde), sans étirement sur les
+//    parois verticales ni motif de grille ;
+//  - rugosité : son propre bruit, indépendant de la teinte. Zones polies par l'usage, zones ternies, et un grain
+//    fin de près : un reflet n'est jamais uniforme sur une vraie matière ;
 //  - micro-relief : bruit haute fréquence en espace UV, atténué selon la taille du pixel
 //    (fwidth) pour ne jamais scintiller ni crénelé à distance ;
 //  - anti-répétition : deux lectures décalées mélangées selon un bruit (matières organiques).
@@ -11,7 +16,9 @@ import { snowCoverUniforms } from './snow-accumulation.js';
 
 const COMMON = /* glsl */`
 uniform vec4 wlDetail; // x: macro, y: micro-relief, z: fréquence du micro-relief, w: anti-répétition
+uniform float wlSurface; // réglage « Relief des matières » (render-effects.js)
 varying vec3 wlWorldPos;
+${NOISE_GLSL}
 float wlHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float wlNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
@@ -34,6 +41,7 @@ export function surfaceDetail({ macro = .1, micro = .3, frequency = 24, antiTile
   return {
     onBeforeCompile(shader) {
       shader.uniforms.wlDetail = detail;
+      shader.uniforms.wlSurface = effectUniforms.wlSurface;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 wlWorldPos;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -47,13 +55,23 @@ export function surfaceDetail({ macro = .1, micro = .3, frequency = 24, antiTile
       let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}`);
       fragment = fragment
         .replace('#include <map_fragment>', `${chunk('map_fragment')}
-          float wlMacro = wlFbm(wlWorldPos.xz * .45 + wlWorldPos.y * .31) - .5;
-          diffuseColor.rgb *= 1. + wlDetail.x * wlMacro * vec3(1.05, 1., .92);`)
+          vec2 wlPatinaAt = wlPatina(wlWorldPos * .8);
+          float wlMacro = .4 * wlPatinaAt.x + .22 * wlPatinaAt.y;
+          diffuseColor.rgb *= 1. + wlDetail.x * wlSurface * wlMacro * vec3(1.05, 1., .92);`)
         .replace('#include <roughnessmap_fragment>', `${chunk('roughnessmap_fragment')}
           #if defined( WL_STONE_ROUGHNESS ) && defined( USE_COLOR_ALPHA )
             roughnessFactor *= vColor.a; // moellons : une rugosité par pierre
           #endif
-          roughnessFactor = clamp(roughnessFactor * (1. + wlDetail.x * .6 * wlMacro), .04, 1.);`)
+          {
+            float wlWorn = smoothstep(-.3, .45, wlPatinaAt.y * .8 - wlPatinaAt.x * .35) - .5;
+            float wlGrain = 0.;
+            #ifdef USE_MAP
+              vec2 wlGrainUv = vMapUv * wlDetail.z * 3.;
+              float wlGrainFade = 1. - smoothstep(.25, .9, length(fwidth(wlGrainUv)));
+              if (wlGrainFade > 0.) wlGrain = (wlNoise(wlGrainUv) - .5) * wlGrainFade;
+            #endif
+            roughnessFactor = clamp(roughnessFactor * (1. + wlDetail.x * wlSurface * (1.1 * wlWorn + .9 * wlGrain)), .04, 1.);
+          }`)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
           #if defined( WL_STONE_ROUGHNESS ) && defined( USE_COLOR_ALPHA )
             // Joints profonds et suie : presque aucun reflet, même tout près des flammes.
@@ -68,7 +86,7 @@ export function surfaceDetail({ macro = .1, micro = .3, frequency = 24, antiTile
             float wlFade = 1. - smoothstep(.25, .9, length(fwidth(wlUv)));
             if (wlFade > 0.) {
               float h = wlFbm(wlUv);
-              vec2 dh = vec2(dFdx(h), dFdy(h)) * wlDetail.y * wlFade * .004; // relief de quelques millimètres
+              vec2 dh = vec2(dFdx(h), dFdy(h)) * wlDetail.y * wlSurface * wlFade * .004; // relief de quelques millimètres
               vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
               vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
               float det = dot(sx, r1);

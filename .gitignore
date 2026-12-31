@@ -24,3 +24,10 @@ dist-packs/
 
 # Scènes d’essai de l’assistant IA (conservées en local)
 essais-ia/
+
+# Essais locaux : modèles tirés de photos (licence inconnue), journaux, sauvegardes
+content/models/photo3d-*
+tests.log
+test-results-decor/
+.claude/backups/
+_essai-atelier.html

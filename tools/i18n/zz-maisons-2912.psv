@@ -1,0 +1,55 @@
+Un nouveau fond qui reprend la vue de l’aperçu 3D, dehors ou dans une pièce|A new background that keeps the 3D preview view, outside or in a room|Un fondo nuevo con la vista 3D, fuera o dentro de una habitación|Ein neuer Hintergrund mit der 3D-Ansicht, außen oder im Zimmer|Un nuovo sfondo con la vista 3D, fuori o in una stanza|Um novo fundo com a vista 3D, fora ou num cômodo|以当前三维视角（室外或室内）新建背景|3Dプレビューの視点（屋外または室内）で新しい背景を作成
+Faire un fond de cette vue|Make a background from this view|Crear un fondo con esta vista|Hintergrund aus dieser Ansicht|Crea uno sfondo da questa vista|Criar um fundo com esta vista|用此视角生成背景|この視点で背景を作る
+Poser à la main|Place by hand|Colocar a mano|Von Hand setzen|Posa a mano|Colocar à mão|手动放置|手で配置
+Cliquez un élément pour le régler, glissez-le pour le déplacer.|Click an item to adjust it, drag to move it.|Haga clic para ajustar, arrastre para mover.|Anklicken zum Einstellen, ziehen zum Verschieben.|Clicca per regolare, trascina per spostare.|Clique para ajustar, arraste para mover.|点击调整，拖动移动。|クリックで調整、ドラッグで移動。
+Cliquez les accroches sur la façade, puis Entrée.|Click the hooks on the façade, then Enter.|Marque los enganches en la fachada y pulse Intro.|Aufhängepunkte anklicken, dann Eingabetaste.|Clicca i punti sulla facciata, poi Invio.|Clique os pontos na fachada e depois Enter.|在立面上点击挂点，然后按回车。|正面の掛け位置をクリックし、Enter。
+Cliquez la façade ou la maison en 3D. Maj : en poser plusieurs.|Click the façade or the 3D house. Shift: place several.|Haga clic en la fachada o la casa 3D. Mayús: varios.|Fassade oder 3D-Haus anklicken. Umschalt: mehrere.|Clicca la facciata o la casa 3D. Maiusc: più elementi.|Clique na fachada ou na casa 3D. Shift: vários.|点击立面或三维房屋。按住 Shift 可连续放置。|正面か3Dの家をクリック。Shiftで連続配置。
+Modèle de fenêtre|Window style|Modelo de ventana|Fenstermodell|Modello di finestra|Modelo de janela|窗户样式|窓のタイプ
+Modèle de baie|Glazing style|Modelo de ventanal|Verglasungsart|Modello di vetrata|Modelo de vidraça|落地窗样式|ガラス窓のタイプ
+Habiller d’un coup|Fill in one click|Vestir de una vez|Mit einem Klick gestalten|Componi in un clic|Preencher de uma vez|一键布置|ワンクリックで配置
+Toutes les façades|All façades|Todas las fachadas|Alle Fassaden|Tutte le facciate|Todas as fachadas|所有立面|全ての面
+Sans la case cochée : seulement la façade affichée.|Unchecked: only the façade shown.|Sin marcar: solo la fachada visible.|Ohne Häkchen: nur die gezeigte Fassade.|Senza spunta: solo la facciata mostrata.|Desmarcado: apenas a fachada exibida.|未勾选时仅作用于当前立面。|未チェックなら表示中の面のみ。
+Nombre de fenêtres par étage :|Windows per floor:|Ventanas por planta:|Fenster pro Etage:|Finestre per piano:|Janelas por andar:|每层窗户数：|各階の窓の数：
+Retirer pour voir dedans|Remove to see inside|Quitar para ver dentro|Entfernen, um hineinzusehen|Rimuovi per vedere dentro|Remover para ver dentro|移除以便看到内部|外して中を見る
+Devant la caméra|In front of the camera|Delante de la cámara|Vor der Kamera|Davanti alla camera|Na frente da câmera|镜头前的墙|カメラ手前の壁
+Garder cette vue pour le fond|Keep this view for the background|Usar esta vista en el fondo|Diese Ansicht für den Hintergrund behalten|Usa questa vista per lo sfondo|Manter esta vista no fundo|将此视角设为背景|この視点を背景に使う
+Nouveau fond d’ici|New background from here|Nuevo fondo desde aquí|Neuer Hintergrund von hier|Nuovo sfondo da qui|Novo fundo daqui|从这里新建背景|ここから新しい背景
+Aucun pour l’instant.|None yet.|Ninguno por ahora.|Noch keine.|Ancora nessuno.|Nenhum por enquanto.|暂无。|まだありません。
+Bas|Bottom|Base|Unterkante|Base|Base|底部|下端
+Bow-window|Bow window|Mirador|Erker|Bow-window|Janela saliente|弓形窗|出窓
+Terrasse|Terrace|Terraza|Terrasse|Terrazza|Terraço|露台|テラス
+Fenêtres classiques|Classic windows|Ventanas clásicas|Klassische Fenster|Finestre classiche|Janelas clássicas|经典窗户|クラシック窓
+Fenêtres à volets|Windows with shutters|Ventanas con contraventanas|Fenster mit Läden|Finestre con persiane|Janelas com venezianas|百叶窗户|雨戸付き窓
+Grandes baies|Large glazing|Grandes ventanales|Große Fensterfronten|Grandi vetrate|Grandes vidraças|大落地窗|大きなガラス窓
+Tout vitré|Fully glazed|Todo acristalado|Vollverglast|Tutto vetrato|Todo envidraçado|全玻璃|全面ガラス
+Verrière|Atelier glazing|Cristalera|Atelierverglasung|Vetrata d’atelier|Vidraça de ateliê|工坊格窗|アトリエ窓
+Vitrine en bas|Shopfront below|Escaparate abajo|Schaufenster unten|Vetrina in basso|Montra em baixo|底层橱窗|1階ショーウィンドウ
+Coulissante|Sliding|Corredera|Schiebetür|Scorrevole|De correr|推拉门|引き戸
+Panoramique|Panoramic|Panorámico|Panorama|Panoramica|Panorâmica|全景窗|パノラマ
+Verrière d’atelier|Atelier window|Cristalera de taller|Atelierfenster|Vetrata industriale|Vidraça industrial|工业风格窗|アトリエ格子窓
+Portes-fenêtres|French doors|Puertas balconeras|Fenstertüren|Porte-finestre|Portas-janelas|法式门|フレンチドア
+Vitrine|Shopfront|Escaparate|Schaufenster|Vetrina|Montra|橱窗|ショーウィンドウ
+Bandeau|Ribbon window|Ventana corrida|Fensterband|Finestra a nastro|Janela em fita|横向长窗|横長窓
+Bâtiments|Buildings|Edificios|Gebäude|Edifici|Edifícios|建筑|建物
+Maison d’architecte vitrée|Glazed architect house|Casa de arquitecto acristalada|Verglastes Architektenhaus|Casa d’architetto vetrata|Casa de arquiteto envidraçada|玻璃建筑师住宅|ガラスの建築家住宅
+Maison à verrière|House with atelier window|Casa con cristalera|Haus mit Atelierfenster|Casa con vetrata|Casa com vidraça|工坊格窗住宅|アトリエ窓の家
+Villa à bow-windows|Bow-window villa|Villa con miradores|Villa mit Erkern|Villa con bow-window|Vila com janelas salientes|弓形窗别墅|出窓の邸宅
+Immeuble haussmannien|Haussmann building|Edificio haussmaniano|Haussmann-Haus|Palazzo haussmanniano|Prédio haussmanniano|奥斯曼式公寓楼|オスマン様式の建物
+Résidence vitrée|Glazed residence|Residencia acristalada|Verglaste Wohnanlage|Residence vetrata|Residencial envidraçado|玻璃公寓楼|ガラス張りの集合住宅
+Café-restaurant|Café restaurant|Café restaurante|Café-Restaurant|Caffè ristorante|Café-restaurante|咖啡餐厅|カフェレストラン
+Mairie à campanile|Town hall with bell tower|Ayuntamiento con campanario|Rathaus mit Turm|Municipio con campanile|Câmara com campanário|带钟楼的市政厅|鐘楼のある役場
+École|School|Escuela|Schule|Scuola|Escola|学校|学校
+Gare de village|Village station|Estación de pueblo|Dorfbahnhof|Stazione di paese|Estação de aldeia|乡村车站|村の駅
+Hôtel de montagne|Mountain hotel|Hotel de montaña|Berghotel|Hotel di montagna|Hotel de montanha|山区旅馆|山のホテル
+Pavillon à grandes baies|Pavilion with large glazing|Pabellón con grandes ventanales|Pavillon mit großen Fenstern|Padiglione con grandi vetrate|Pavilhão com grandes vidraças|大落地窗平房|大窓の平屋
+Façade et 3D|Façade and 3D|Fachada y 3D|Fassade und 3D|Facciata e 3D|Fachada e 3D|立面与三维|正面と3D
+3D seule|3D only|Solo 3D|Nur 3D|Solo 3D|Só 3D|仅三维|3Dのみ
+Façade seule|Façade only|Solo fachada|Nur Fassade|Solo facciata|Só fachada|仅立面|正面のみ
+Revêtement des murs|Wall covering|Revestimiento de paredes|Wandbelag|Rivestimento pareti|Revestimento das paredes|墙面材质|壁の仕上げ
+Peinture lisse|Smooth paint|Pintura lisa|Glatter Anstrich|Pittura liscia|Pintura lisa|光面涂料|なめらかな塗装
+Lambris de bois|Wood panelling|Friso de madera|Holzvertäfelung|Perlinato di legno|Lambril de madeira|木护墙板|木の腰板
+Brique|Brick|Ladrillo|Ziegel|Mattoni|Tijolo|砖|レンガ
+Plâtre ancien|Old plaster|Yeso antiguo|Alter Putz|Intonaco antico|Gesso antigo|旧灰泥|古い漆喰
+Murs et toit…|Walls and roof…|Muros y tejado…|Wände und Dach…|Muri e tetto…|Paredes e telhado…|墙和屋顶…|壁と屋根…
+Meubles à taille réelle|Life-size furniture|Muebles a tamaño real|Möbel in Originalgröße|Mobili a grandezza reale|Móveis em tamanho real|家具恢复实际尺寸|家具を実寸にする
+Glissez un meuble pour le déplacer, R pour le tourner.|Drag furniture to move it, R to rotate.|Arrastre un mueble para moverlo, R para girarlo.|Möbel ziehen zum Verschieben, R zum Drehen.|Trascina un mobile per spostarlo, R per ruotarlo.|Arraste um móvel para mover, R para girar.|拖动家具移动，按 R 旋转。|家具はドラッグで移動、Rで回転。

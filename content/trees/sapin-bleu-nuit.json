@@ -1,0 +1,39 @@
+{
+  "id": "sapin-bleu-nuit",
+  "name": {
+    "fr": "Sapin artificiel bleu nuit",
+    "en": "Midnight blue fir"
+  },
+  "species": "white",
+  "base": "stand",
+  "tiers": 22,
+  "droop": 0.1,
+  "shoot": 0.36,
+  "irregularity": 0.03,
+  "outdoor": false,
+  "tint": [
+    0.16,
+    0.26,
+    0.52
+  ],
+  "branchDensity": 1.2,
+  "profile": [
+    0.06,
+    0.2831,
+    0.266,
+    0.2489,
+    0.2316,
+    0.2141,
+    0.1965,
+    0.1787,
+    0.1608,
+    0.1426,
+    0.1241,
+    0.1053,
+    0.0862,
+    0.0665,
+    0.0462,
+    0.0247,
+    0.004
+  ]
+}

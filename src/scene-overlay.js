@@ -1,7 +1,9 @@
 // Application d'une scène décrite en données (content/scenes/<id>.json) à la scène 3D :
 // éléments ajoutés (sapins, cadeaux, bougies, lumières, formes, modèles glTF), objets de
 // base masqués ou déplacés, et studio vide pour les fonds créés de zéro.
+import { drift } from './outdoor-kit.js';
 import { buildIceLake } from './props-lake.js';
+import { buildRiver } from './props-river.js';
 import { buildHorizon } from './props-horizon.js';
 import { buildRailing, buildRoof, buildSlab, buildStairs, buildWall } from './props-building.js';
 import * as THREE from 'three';
@@ -20,10 +22,12 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { snowDepthUniforms, snowRise } from './snow-accumulation.js';
 import { enhanceMaterial } from './materials.js';
 import { addSnowSurfaceDetail } from './snow-ground.js';
+import { updateHouseCuts } from './house-cuts.js';
 import { heightBelow, indexable } from './height-index.js';
 import { mergeElement } from './element-merge.js';
 import { propBuilders } from './props.js';
 import { buildKeepsake, buildOrnament, buildTerrain } from './props-decor.js';
+import { buildGround } from './ground-mesh.js';
 import { buildFireplace } from './props-fireplace.js';
 import { modelParts, recolor, shadeOf } from './model-tint.js';
 import { candleBody, candleFlame, glowingWax } from './candle-shape.js';
@@ -35,8 +39,12 @@ import { buildHouse } from './props-houses.js';
 import { buildLightDecor } from './props-lights.js';
 import { buildYardDecor } from './props-yard-toys.js';
 import { buildSantaSleigh } from './props-winter-sleigh.js';
+import { buildSanta } from './props-santa.js';
 import { buildBandstand } from './props-winter-bandstand.js';
 import { buildWoodBridge } from './props-winter-bridge.js';
+import { buildBridge } from './props-bridges.js';
+import { buildWireFence } from './props-fences.js';
+import { buildGate } from './props-gates.js';
 import { buildIcePond } from './props-winter-pond.js';
 import { buildCobblePath } from './props-winter-path.js';
 import { buildDryStoneWall } from './props-winter-wall.js';
@@ -114,7 +122,7 @@ const isInterior = id => TREE_MODELS.some(model => model.id === id && model.inte
 
 // Fabriques : chacune renvoie { object, apply?(settings), animate?(time, settings), dispose() }.
 // Types jamais fusionnés : lumières, primitives, modèles importés, cadeaux, conifères et sapins (pièces nommées ou animées).
-const MERGE_EXCLUDED = new Set(['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy']);
+const MERGE_EXCLUDED = new Set(['light', 'primitive', 'model', 'gift', 'conifer', 'tree', 'decorcopy', 'ground', 'river', 'icelake']);
 
 export const builders = {
   // Copie d'un objet du décor : mêmes formes et matières, posée par son pied à l'origine de l'élément.
@@ -165,14 +173,15 @@ export const builders = {
     };
   },
   ...propBuilders,
-  hearthcustom: buildFireplace, ornament: buildOrnament, terrain: buildTerrain, keepsake: buildKeepsake,
+  hearthcustom: buildFireplace, ornament: buildOrnament, terrain: buildTerrain, ground: buildGround, keepsake: buildKeepsake,
   wall: buildWall, roof: buildRoof, slab: buildSlab, stairs: buildStairs, railing: buildRailing,
   lightarch: buildLightArch, candycane: buildCandyCane, lightstar: buildLightStar, frontdoor: buildFrontDoor,
   mailbox: buildMailbox, bench: buildBench, brazier: buildBrazier, icicles: buildIcicles, marketstall: buildMarketStall,
   customhouse: buildCustomHouse, window: buildWindow, glazing: buildGlazing, wreath: buildWreath, stocking: buildStocking, nutcracker: buildNutcracker, stringlights: buildStringLights,
-  santasleigh: buildSantaSleigh, bandstand: buildBandstand, woodbridge: buildWoodBridge, icepond: buildIcePond, cobblepath: buildCobblePath,
+  santa: buildSanta, santasleigh: buildSantaSleigh, bandstand: buildBandstand, woodbridge: buildWoodBridge, icepond: buildIcePond, cobblepath: buildCobblePath,
   deciduous: buildWinterTree, drystonewall: buildDryStoneWall, carousel: buildCarousel, icesculpture: buildIceSculpture, frozenfountain: buildFrozenFountain, campfire: buildCampfire,
-  horizon: buildHorizon, icelake: buildIceLake, house: buildHouse, lightdecor: buildLightDecor, yarddecor: buildYardDecor, reindeer: buildReindeer, streetlamp: buildStreetlamp, fence: buildFence,
+  horizon: buildHorizon, icelake: buildIceLake, river: buildRiver, house: buildHouse, lightdecor: buildLightDecor, yarddecor: buildYardDecor, reindeer: buildReindeer, streetlamp: buildStreetlamp, fence: buildFence,
+  bridge: buildBridge, wirefence: buildWireFence, gate: buildGate,
   timber: buildTimber, door: buildDoor, furniture: buildFurniture, present: buildPresent, tabletop: buildTabletop, fixture: buildFixture, toy: buildToy, garden: buildGarden,
   tree(spec, { textures, settings }) {
     const p = spec.params;
@@ -180,7 +189,7 @@ export const builders = {
     const tree = createDecoratedTree({ textures, quality: treeDetail(settings), modelName: model, height: p.height,
       palette: p.palette, lightColor: p.lightColor, bulbs: p.bulbs });
     const local = s => ({ ...s, treeModel: model, ornamentPalette: p.palette, lightColor: p.lightColor,
-      lights: p.lights && s.lights !== false, treeOrnaments: p.ornaments, treeSnow: p.snow });
+      lights: p.lights && s.lights !== false, treeOrnaments: p.ornaments, treeSnow: p.snow, treeDecor: p.decor ?? 'model', treeDesign: p.design ?? null });
     return {
       object: tree.root,
       apply: s => tree.apply(local(s)),
@@ -525,9 +534,11 @@ export function surfaceHeight(scene, x, z, fromY = 50, skip = null) {
 export function createEmptyBase(scene, { textures }) {
   const group = new THREE.Group(); group.name = 'studio';
   const snow = textures.pbr('snow', {}, [18, 18]);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 96).rotateX(-Math.PI / 2),
+  // Plan et non disque : le terrain sculpté redécoupe cette géométrie (ground-mesh.js).
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
     // Même neige que la forêt ; sol fixe (rise: false) : les chalets de la bibliothèque y sont posés à y = 0.
     addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({ ...snow, color: 0xe8eef6, roughness: .9 }), { glints: 1 }), { rise: false }));
+  ground.rotation.x = -Math.PI / 2;
   ground.name = 'studio-ground'; ground.receiveShadow = true; group.add(ground);
   const sky = new THREE.HemisphereLight(0x9fb4d8, 0x2a2e36, .55); sky.name = 'studio-sky'; group.add(sky);
   const key = new THREE.DirectionalLight(0xc7d6ff, 1.4);
@@ -551,7 +562,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   let settled = false;
   let current = settings;
   const context = {
-    textures, onLoad, onError,
+    scene, textures, onLoad, onError,
     decor: name => resolveTarget(scene, name),
     get settings() { return current; },
     loadModel(url) {
@@ -571,6 +582,8 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     holder.name = `element:${spec.id}`;
     holder.userData.elementId = spec.id;
     holder.userData.elementType = spec.type;
+    // Épouse le sol par lui-même (chemin, traces, congère) : le suivi du terrain n'y touche pas.
+    holder.userData.ownRelief = !!built.place;
     // Animation choisie dans l'éditeur, valable pour tout objet : elle bouge un porteur, l'élément reste à sa place.
     const mover = spec.motion ? new THREE.Group() : null;
     if (mover) { mover.add(built.object); holder.add(mover); } else holder.add(built.object);
@@ -588,8 +601,40 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     built.apply?.(current);
     applyEffects(item, current);
     place(item);
+    bank(item);
+    if (built.follow) reshape(item);
     return item;
   }
+  // Bourrelet de neige au pied de ce qui est posé sur la neige : sinon l'objet semble flotter dessus.
+  const BANKED = { snowman: .12, logpile: .11, sled: .06, lantern: .055 };
+  function bank(item) {
+    const height = BANKED[item.spec.type];
+    if (!height) return;
+    scene.updateMatrixWorld();
+    const { x, y, z } = item.holder.position, ground = surfaceHit(scene, x, z, y + .6, root);
+    if (!ground?.snow || Math.abs(ground.y - y) > .2) return;
+    const box = new THREE.Box3();
+    item.built.object.traverse(child => {
+      if (!child.isMesh) return;
+      child.geometry.computeBoundingBox();
+      box.union(child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld));
+    });
+    if (box.isEmpty()) return;
+    const size = box.getSize(new THREE.Vector3()), snow = textures.pbr('snow', {}, [1, 1]);
+    const material = addSnowSurfaceDetail(enhanceMaterial(new THREE.MeshStandardMaterial({ ...snow, color: 0xdfe8f2, roughness: .9 }), { glints: 1 }), { rise: false });
+    const scale = item.holder.scale;
+    const mesh = drift(item.holder, material, size.x / scale.x * .82 + .14, size.z / scale.z * .82 + .14, height, 0, 0, item.spec.id.length);
+    mesh.name = 'snow-foot'; mesh.position.y = (ground.y - y) / scale.y - .006; mesh.receiveShadow = true;
+  }
+  // Le sol change de forme : le terrain s'applique, puis ce qui épouse le sol se recale.
+  function reshape(item) {
+    item.built.follow(!item.spec.hidden);
+    items.forEach(place);
+  }
+  // Ce qui est posé sur le terrain sculpté se détache avant un changement, puis le reprend.
+  let batching = false;
+  const unground = () => { if (!batching) items.forEach(item => item.built.release?.()); };
+  const reground = () => { if (!batching) items.forEach(item => { if (item.built.follow) reshape(item); }); };
 
   // Rendu allégé (télé, téléphone) : effets réduits (voir setEffectsDetail), mouvements conservés.
   function applyEffects(item, next) {
@@ -603,24 +648,37 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     scene.updateMatrixWorld();
     let onSnow = false;
     item.built.place(item.holder, (x, z, fromY) => {
-      const hit = surfaceHit(scene, x, z, fromY, root);
+      // Sur un terrain sculpté, on vise d'au-dessus du relief : un pic ne doit pas passer sous le rayon.
+      const relief = groundHeight(x, z);
+      const hit = surfaceHit(scene, x, z, fromY === undefined || !relief ? fromY : fromY + Math.max(0, relief), root);
       onSnow ||= !!hit?.snow;
       return hit?.y ?? null;
     });
     item.onSnow = onSnow;
     lift(item);
   }
+  function groundHeight(x, z) {
+    for (const { built, holder } of items.values()) if (built.ground && holder.visible) return built.ground.heightAt(x, z);
+    return null;
+  }
   function lift(item) {
     item.built.object.position.y = item.onSnow ? snowRise(snowDepthUniforms.snowThickness.value) : 0;
   }
 
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function onlyTuned({ spec: before, built }, after) {
+    if (!['model', 'motion', 'tints', 'position', 'rotation', 'scale'].every(key => same(before[key], after[key]))) return false;
+    return Object.keys({ ...before.params, ...after.params }).every(key => built.tunable.includes(key) || same(before.params[key], after.params[key]));
+  }
   function remove(id) {
     const item = items.get(id);
     if (!item) return;
+    unground();
     root.remove(item.holder);
     item.built.dispose();
     item.holder.traverse(child => { if (child.userData.editorHelper) { child.geometry.dispose(); child.material.dispose(); } });
     items.delete(id);
+    reground();
   }
 
   // État d'origine d'un objet de base, relevé avant toute modification (surcharge ou poignée).
@@ -652,6 +710,8 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
   const named = new Set();
   function applyBase(next) {
     data = next ?? data;
+    // Le relief se retire avant de replacer le décor, puis revient dessus.
+    items.forEach(item => item.built.release?.());
     // Rétablit d'abord les objets modifiés auparavant, puis applique l'état demandé.
     for (const [object, original] of touched) restore(object, original);
     untint();
@@ -707,6 +767,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
         object.visible = false;
       }
     }
+    items.forEach(item => { if (item.built.follow) item.built.follow(!item.spec.hidden); });
   }
 
   (data?.elements ?? []).forEach(create);
@@ -724,6 +785,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       if (!settled) { settled = true; items.forEach(place); }
     },
     animate(time, next = current) {
+      updateHouseCuts(items.values());
       items.forEach(item => { item.built.animate?.(time, next); if (item.mover) moveObject(item.mover, { motion: item.spec.motion.kind, motionSpeed: item.spec.motion.speed, motionAmount: item.spec.motion.amount }, time); if (item.onSnow) lift(item); });
     },
     // Mise à jour d'un élément : simple transformation, ou reconstruction si ses paramètres changent.
@@ -733,17 +795,31 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       if (item && item.spec.type === spec.type && item.spec.model === spec.model && JSON.stringify(item.spec.motion) === JSON.stringify(spec.motion) && JSON.stringify(item.spec.tints) === JSON.stringify(spec.tints) &&
           JSON.stringify(item.spec.params) === JSON.stringify(spec.params)) {
         const moved = JSON.stringify([item.spec.position, item.spec.rotation, item.spec.scale]) !== JSON.stringify([spec.position, spec.rotation, spec.scale]);
+        const shown = item.holder.visible !== !spec.hidden;
+        if (moved || shown) unground();
         item.spec = spec; applyTransform(item.holder, spec);
         item.holder.visible = !spec.hidden;
         if (moved) place(item);
+        if (moved || shown) reground();
+        return item.holder;
+      }
+      // Réglages que l'élément sait appliquer à chaud (l'allure de l'eau) : il n'est pas reconstruit.
+      if (item?.built.tune && item.spec.type === spec.type && item.spec.hidden === spec.hidden && onlyTuned(item, spec)) {
+        item.spec = spec; applyTransform(item.holder, spec);
+        item.built.tune(spec.params);
         return item.holder;
       }
       remove(spec.id);
-      return create(spec).holder;
+      unground();
+      const made = create(spec);
+      reground();
+      return made.holder;
     },
     removeElement: remove,
+    // Plusieurs éléments changés d'un coup : le relief ne se réapplique qu'une fois.
+    batch(run) { unground(); batching = true; try { run(); } finally { batching = false; reground(); } },
     // Recale un élément sur le relief (après un déplacement à la poignée).
-    placeElement(id) { const item = items.get(id); if (item) place(item); },
+    placeElement(id) { const item = items.get(id); if (item) { unground(); place(item); reground(); } },
     setBase: applyBase,
     // Remplace les données (page « Décor ») : un élément inchangé n'est pas reconstruit.
     sync(next) {
@@ -757,6 +833,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
     // À appeler avant de déplacer un objet de base à la main : son état d'origine est conservé.
     captureBase: capture,
     holder: id => items.get(id)?.holder ?? null,
+    groundHeight,
     // Modèle 3D : ses parties une fois le fichier chargé ([] avant).
     parts: id => items.get(id)?.built.object.userData.parts ?? [],
     loaded: id => items.get(id)?.built.ready ?? Promise.resolve(),
@@ -768,6 +845,7 @@ export function createSceneOverlay(scene, { textures, settings, data, editor = f
       for (const [object, original] of touched) restore(object, original);
       touched.clear();
       scene.remove(root);
+      updateHouseCuts([]);
       for (const promise of models.values()) promise.then(gltf => disposeObject(gltf.scene)).catch(() => {});
       models.clear();
     }

@@ -3,9 +3,10 @@ import { keepOnExit, readHistory } from './history-keep.js';
 import '../compat.js';
 import './editor.css';
 import { createGarlandTool } from './garland-tool.js';
+import { createPathTool } from './fence-tool.js';
 import * as THREE from 'three';
 import { followHouses } from '../house/follow.js';
-import { ROOF_TYPES } from '../house/plan.js';
+import { LIMITS, ROOF_TYPES } from '../house/plan.js';
 import { furnish } from '../house/interior-plan.js';
 import { lifeFactor, lifesize } from '../house/lifesize.js';
 import { ELEMENT_TYPES, BASE_LABELS, createSceneData, isBaseId, uniqueId, validateSceneData } from '../scene-data.js';
@@ -17,7 +18,7 @@ import { createDiskVersionStore, createVersionStore } from './versions.js';
 import { openHistoryPanel } from './history-panel.js';
 import { addHidden, baseTreeKey, coniferElementFromInstance, removeHidden } from '../base-trees.js';
 import { profiles, validateSettings, defaults, loadSettings } from '../settings.js';
-import { t, ensureLanguage, resolveLanguage, setLanguage } from '../i18n.js';
+import { t, ensureLanguage, resolveLanguage, setLanguage, language } from '../i18n.js';
 import { referenceScenes } from '../reference-scenes.js';
 import { api } from './api.js';
 import { isNative } from '../studio/native.js';
@@ -26,11 +27,11 @@ import { adaptEditor } from '../studio/editor-native.js';
 import { History } from './state.js';
 import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from './compare.js';
 import { Viewport } from './viewport.js';
+import { warmTextures, rememberTextures } from './texture-warm.js';
 import { liftFor } from '../resting.js';
 import { el, VALUE_LABELS } from './fields.js';
 import { openScatterDialog } from './scatter.js';
 import { openAlignDialog } from './align.js';
-import { createWorkshop } from './workshop-view.js';
 import { interiorModels } from '../settings.js';
 import { TREE_MODELS, setCustomTrees } from '../tree-models.js';
 import { setCustomComponents } from '../decor-models.js';
@@ -41,20 +42,23 @@ import { mountAiPanel } from './ai-panel.js';
 import { watchScene } from './sync.js';
 import { editInBlender } from './blender.js';
 import { startHanging } from './hang.js';
+import { openTreeDecorator } from './tree-decorate.js';
+import { resolveDesign } from '../tree-design.js';
 import { startSculpting } from './sculpt.js';
 import { insertScale } from '../real-scale.js';
 import { mountBusy } from './busy.js';
+import { holdLoading, whileLoading } from './loading.js';
 import './hang.css';
 import { mountTracePanel } from './trace-panel.js';
 import { featureReleased } from '../release-gate.js';
 import { mountModelCatalog } from './model-catalog.js';
-import { mountFurnitureBuilder } from './furniture-builder.js';
-import { mountAssetBrowser } from './asset-browser.js';
 import { mountStudio } from './studio.js';
 import { applyRenderOptions } from './render-options.js';
-import { openShareDialog } from './share-dialog.js';
 import { openHouseBuilder } from './house-builder.js';
 import { planFromVillage, sceneFromHouse } from '../house/scene.js';
+import { houseContents } from '../house/follow.js';
+import { oversized, renderHouseBar } from './house-panel.js';
+import { lifeScale } from '../house/life-scale.js';
 import { openNewSceneDialog } from './new-scene.js';
 import { normalizeEditorMode, readEditorMode, writeEditorMode, EDITOR_MODE_HELP } from './modes.js';
 import './skin.css';
@@ -63,15 +67,20 @@ import { translateLive } from './translate.js';
 import { arrangeActions } from './arrange-actions.js';
 import { groupMembers, recipeFromElements } from './arrange.js';
 import { openCustomizer } from './customize.js';
+import { openDecorCustomizer } from './customize-decor.js';
+import { createStudios } from './studio-window.js';
 import { pickPhoto } from './photo-compare.js';
 import { cameraFromPhoto } from './photo-place.js';
-import { OBJECTS_ENTRY } from './workshop-index.js';
-import { isSeat } from './furniture-builder.js';
+import { isMountain, mountMountainEditor } from './mountain-editor.js';
 import { mountOnboarding } from './onboarding.js';
 import { mountTopbar } from './topbar.js';
 import { mountRail } from './rail.js';
+import { mountTerrain } from './terrain-panel.js';
+import { mountTasks } from './worksite-panel.js';
 import { mountSide } from './side.js';
 import { installPointer } from './pointer.js';
+import { actionOf } from './keymap.js';
+import { createMarks } from './shapes.js';
 import { contextSelect, openObjectMenu } from './actions.js';
 
 // Langue de l'éditeur : celle du réglage `language` de l'application (localStorage), comme dans app.js.
@@ -280,6 +289,10 @@ const ed = {
       if (this.doc) ui.sceneSelect.value = this.doc.id;
       return;
     }
+    const loaded = await holdLoading();
+    try {
+    await warmTextures(id, this.settingsFor(doc));
+    if (token !== this.loadToken) return;
     if (this.doc) this.histories.set(this.doc.id, { history: this.history, present: json(this.doc) });
     this.doc = doc;
     this.saved = json(this.doc);
@@ -310,10 +323,12 @@ const ed = {
           for (const item of group ?? []) if (item.kind === 'tree') this.convertTree(item);
         },
         onTransform: (selection, group) => this.syncTransform(selection, group),
-        // Barre posée sur l'objet choisi.
-        onAction: name => ({ drop: () => this.dropToFloor(), duplicate: () => this.duplicate(), delete: () => this.deleteSelection() })[name]?.(),
+        canTransform: () => this.tab === 'scene' && !ui.root.classList.contains('previewing') && !this.frozen(),
         onCameraChange: camera => this.mutate(d => { d.camera = camera; }, 'camera'),
         onTransformEnd: group => {
+          // La carte d’ombres est figée entre les gestes. Après un déplacement
+          // annulé, elle doit être recalculée à la position restaurée.
+          this.viewport.engine.renderer.shadowMap.needsUpdate = true;
           if (this.history.pending) this.syncLinked(followHouses(JSON.parse(this.history.pending), this.doc));
           // Un simple clic sur la poignée ne compte pas comme un déplacement.
           if (this.history.end(json(this.doc))) this.guide?.note('move');
@@ -330,14 +345,17 @@ const ed = {
       this.studio.attach(this.viewport);
       this.pointer = installPointer({ viewport: this.viewport, canvas: ui.canvas, mode: () => this.studio.prefs.pointer, onKind: () => this.updateHint() });
     } else this.viewport.apply(settings, this.doc, { rebuild: true, reframe: true });
+    rememberTextures(id, this.viewport.engine.textures);
     // Une scène choisie par l'utilisateur (pas celle du démarrage).
     if (this.opened) this.guide?.note('create');
     this.opened = true;
-    history.replaceState(null, '', `?scene=${id}${this.tab === 'trees' ? '&tab=trees' : ''}`);
+    history.replaceState(null, '', `?scene=${id}`);
+    try { localStorage.setItem('winterlight.editor.lastScene', id); } catch { /* stockage indisponible */ }
     ui.sceneSelect.value = id;
     this.renderAll();
-    setStatus(ui, t('Scène « {name} » prête.', { name: this.doc.label.fr || this.sceneName(id) }));
+    setStatus(ui, t('Scène « {name} » prête.', { name: this.doc.label[language()] || this.doc.label.fr || t(this.sceneName(id)) }));
     this.keepPreview(id);
+    } finally { loaded(); }
   },
 
   // Aperçu pour « Mes scènes » : pris à la première ouverture, une fois la vue prête.
@@ -357,12 +375,15 @@ const ed = {
     this.refreshChrome();
   },
   refreshChrome() {
+    // La maison visitée a pu être supprimée ou l'ajout annulé.
+    if (this.viewport?.inside && !this.doc.elements.some(item => item.id === this.viewport.inside)) this.viewport.leaveHouse();
+    renderHouseBar(this, ui);
     this.showSceneName();
     ui.save.classList.toggle('dirty', !!this.dirty);
     ui.dirty.hidden = !this.dirty;
     ui.undo.disabled = !this.history.canUndo;
     ui.redo.disabled = !this.history.canRedo;
-    document.title = `${this.dirty ? '• ' : ''}${this.doc.label.fr || this.sceneName(this.doc.id)} · ${t('Éditeur Winterlight')}`;
+    document.title = `${this.dirty ? '• ' : ''}${this.doc.label[language()] || this.doc.label.fr || t(this.sceneName(this.doc.id))} · ${t('Éditeur Winterlight')}`;
   },
 
   // Modification du document ; kind détermine la mise à jour de la vue.
@@ -418,24 +439,34 @@ const ed = {
     this.viewSelect();
     renderHierarchy(this, ui.hierarchy);
     renderInspector(this, ui.inspector);
+    renderHouseBar(this, ui);
     this.updateHint();
   },
   viewSelect() {
     this.viewport.isLocked = id => !!this.doc.elements.find(element => element.id === id)?.locked;
     this.viewport.select(this.selection ? { ...this.selection } : null, this.extras.map(item => ({ ...item })));
     this.garland?.handles(this.selection?.kind === 'element' && !this.extras.length ? this.selection.id : null);
+    this.fence?.handles(this.selection?.kind === 'element' && !this.extras.length ? this.selection.id : null);
+    this.river?.handles(this.selection?.kind === 'element' && !this.extras.length ? this.selection.id : null);
   },
   // Clic dans la vue : un élément groupé entraîne son groupe (la hiérarchie les prend un par un).
   selectGroup(selection) {
     if (selection?.kind !== 'element') { this.select(selection); return; }
+    // De dehors, un meuble vu par la vitre désigne sa maison ; à l'intérieur (ou murs retirés), le meuble.
+    const home = this.doc.elements.find(item => item.id === selection.id)?.home;
+    const house = home && this.viewport.inside !== home && this.doc.elements.find(item => item.id === home);
+    if (house && !house.params.plan?.interior.removed?.length) selection = { kind: 'element', id: house.id };
     this.select(selection, groupMembers(this.doc.elements, selection.id).filter(id => id !== selection.id).map(id => ({ kind: 'element', id })));
   },
   // « Personnaliser » : l'atelier qui convient à l'objet ; un sapin de base devient d'abord un élément.
   customize(element) {
     if (this.frozen()) return;
-    if (isSeat(element)) this.furniture.open(element);
+    if (isMountain(element)) this.mountains.open(element);
     else if (element.type === 'customhouse') this.openHouse(element.id);
     else openCustomizer(this, ui, element);
+  },
+  customizeDecor(family) {
+    if (!this.frozen()) openDecorCustomizer(this, ui, family, api);
   },
   // Réglages d'un objet du catalogue avant de le poser.
   adjust(model, name) {
@@ -443,12 +474,9 @@ const ed = {
     const spec = ELEMENT_TYPES[model.type];
     openCustomizer(this, ui, { type: model.type, name, scale: [1, 1, 1], rotation: [0, 0, 0], params: { ...spec.defaults, ...structuredClone(model.params) } }, { fresh: true });
   },
-  // Atelier 3D : objet neuf, ou brouillon fait des formes simples choisies.
+  // Assembler un objet : neuf, ou brouillon fait des formes simples choisies.
   async newObject(recipe) {
-    this.modelKind = OBJECTS_ENTRY;
-    this.setTab('trees');
-    await this.setModelKind(OBJECTS_ENTRY);
-    const view = this.workshop.objects;
+    const view = this.studios.open('objects');
     await view.ready;
     if (recipe) await view.start(recipe); else await view.create();
   },
@@ -499,12 +527,14 @@ const ed = {
     this.select(items.at(-1) ?? null, items.slice(0, -1));
   },
   setGizmo(mode) {
+    this.viewport.steps.flush();
     this.viewport.setMode(mode);
     ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+    this.placementUpdate?.();
   },
   // Rappel court des gestes, selon le pointeur et la sélection.
   updateHint() {
-    ui.helpText.textContent = this.selection ? t('Glisser l’objet : déplacer · anneau : tourner · boule : agrandir · Clic droit : actions · Suppr : supprimer')
+    ui.helpText.textContent = this.selection ? t('Tirer une flèche · G : déplacer · R : tourner · S : taille · Glisser ailleurs : tourner la vue')
       : this.pointer?.trackpad ? t('Deux doigts : tourner · Maj : déplacer · Pincer : zoomer · ? : raccourcis')
         : t('Glisser : tourner · Clic droit glissé : déplacer · Molette : zoom · ? : raccourcis');
   },
@@ -566,6 +596,49 @@ const ed = {
 
   sculpt() { startSculpting(this, { say: (text, level) => setStatus(ui, text, level) }); },
   hang() { startHanging(this, { say: (text, level) => setStatus(ui, text, level) }); },
+  // Page « Décorer le sapin » : un élément donné, sinon le sapin du décor, sinon le premier sapin posé.
+  decorateTree(id) {
+    if (this.frozen()) return;
+    const trees = this.doc.elements.filter(item => item.type === 'tree');
+    const base = this.viewport?.baseObject('decorated-tree')?.visible ?? false;
+    const element = id ? this.doc.elements.find(item => item.id === id) : base ? null : trees[0];
+    if (!element && !base) { setStatus(ui, t('Ajoutez d’abord un sapin à la scène.'), 'error'); return; }
+    const settings = { ...this.baseSettings, ...this.doc.settings };
+    const wanted = element ? element.params.model : settings.treeModel;
+    const model = TREE_MODELS.find(item => item.id === wanted && item.interior) ?? TREE_MODELS.find(item => item.id === 'nordmann');
+    const current = element ? element.params.design ?? resolveDesign(element.params.decor ?? 'model', model.decor) : settings.treeDesign ?? resolveDesign(settings.treeDecor ?? 'model', model.decor);
+    const dress = (item, design) => {
+      // Un conifère nu devient un sapin décoré, à la même place et à la même hauteur.
+      if (item.type === 'conifer') { item.params = { ...structuredClone(ELEMENT_TYPES.tree.defaults), model: model.id, height: item.params.height }; item.type = 'tree'; }
+      Object.assign(item.params, { design: structuredClone(design), ornaments: true });
+      if (!design) item.params.decor = 'origin';
+    };
+    const dressBase = (doc, design) => {
+      doc.settings.treeOrnaments = true;
+      if (design) doc.settings.treeDesign = structuredClone(design);
+      else { delete doc.settings.treeDesign; doc.settings.treeDecor = 'origin'; }
+    };
+    const rest = trees.filter(item => item !== element).map(item => item.id);
+    openTreeDecorator({
+      root: ui.root, model, design: current,
+      onApply: design => {
+        if (element) this.updateElement(element.id, item => dress(item, design), 'element');
+        else this.mutate(doc => dressBase(doc, design), 'settings');
+        setStatus(ui, t('Sapin décoré.'), 'success');
+      },
+      others: {
+        count: rest.length + (base && element ? 1 : 0),
+        apply: design => {
+          this.mutate(doc => {
+            for (const item of doc.elements) if (rest.includes(item.id)) dress(item, design);
+            if (base && element) dressBase(doc, design);
+          }, 'scene');
+          this.rebuildScene();
+          setStatus(ui, t('Tous les sapins portent la même décoration.'), 'success');
+        }
+      }
+    });
+  },
   editInBlender() { return editInBlender(this, { say: (text, level) => setStatus(ui, text, level) }); },
 
   // « Remplacer… » : le prochain modèle posé prend la place et l'orientation de l'objet choisi.
@@ -600,6 +673,8 @@ const ed = {
     // Nom lisible (« Sapin 3 ») si l'élément n'en a pas encore : l'identifiant technique reste inchangé.
     const element = { id, type, name: extra.name || (extra.label ? numbered(extra.label, this.doc.elements) : nextElementName(type, this.doc.elements)), position: extra.at ?? this.viewport.dropPoint({ avoid: true, wall: WALL_TYPES.has(type) }), rotation: extra.rotation ?? [0, 0, 0], scale: extra.scale ?? [1, 1, 1], params: { ...spec.defaults, ...structuredClone(extra.params ?? {}) } };
     if (!extra.scale) element.scale = Array(3).fill(insertScale(this.doc, type, element.params));
+    // Posé depuis l'intérieur d'une maison : l'objet lui appartient et la suit.
+    if (this.viewport.inside && type !== 'house' && type !== 'customhouse') element.home = this.viewport.inside;
     if (type === 'light') element.position[1] += 1.6;
     if (extra.model) element.model = extra.model;
     if (extra.tints) element.tints = structuredClone(extra.tints);
@@ -633,10 +708,26 @@ const ed = {
   // Atelier Maison : nouvelle maison, ou modification de celle d'un élément.
   openHouse(id) {
     const element = id ? this.doc.elements.find(item => item.id === id) : null;
-    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan: element?.params.plan, editing: !!element, onScene: plan => this.sceneFromPlan(plan), onPlace: plan => {
-      if (element) { this.updateElement(element.id, item => { item.params.plan = plan; }, 'element'); this.releaseFurniture(element.id); }
-      else this.addElement('customhouse', { name: plan.name || undefined, params: { plan } });
-    } });
+    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan: element?.params.plan, editing: !!element,
+      contents: element ? houseContents(this.doc, element) : [], onScene: (plan, view) => this.sceneFromPlan(plan, view), onPlace: plan => {
+        if (element) { this.updateElement(element.id, item => { item.params.plan = plan; }, 'element'); this.releaseFurniture(element.id); }
+        else this.placeHouse(plan);
+      } });
+  },
+
+  // Une maison neuve arrive devant la vue, façade vers soi, assez loin pour être vue en entier.
+  placeHouse(plan) {
+    this.viewport.leaveHouse();
+    const { camera } = this.viewport;
+    const size = Math.max(...plan.blocks.map(b => Math.max(b.width, b.depth, b.height)));
+    const ahead = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const spot = new THREE.Vector3(...this.viewport.dropPoint());
+    const near = size * 1.2 + 3, away = spot.clone().sub(camera.position).setY(0).dot(ahead);
+    if (away < near) spot.addScaledVector(ahead, near - away);
+    const turn = Math.round(THREE.MathUtils.radToDeg(Math.atan2(-ahead.x, -ahead.z)) / 15) * 15;
+    const round = v => Math.round(v * 100) / 100;
+    this.addElement('customhouse', { name: plan.name || undefined, params: { plan }, at: [round(spot.x), Math.max(0, round(spot.y)), round(spot.z)], rotation: [0, turn, 0] });
+    this.viewport.focus();
   },
 
   // Maison de village → maison sur mesure au même endroit : volumes, toits et ouvertures deviennent libres.
@@ -644,7 +735,7 @@ const ed = {
     const element = this.doc.elements.find(item => item.id === id);
     if (!element) return;
     const plan = lifesize(planFromVillage(element.params));
-    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan, editing: true, onScene: next => this.sceneFromPlan(next), onPlace: next => {
+    openHouseBuilder({ guide: host => ui.helpPanel.tour('house', host), plan, editing: true, onScene: (next, view) => this.sceneFromPlan(next, view), onPlace: next => {
       // Les meubles de l'ancienne maison cèdent la place à ceux de la nouvelle.
       const old = this.doc.elements.filter(item => item.home === id);
       for (const item of old) this.viewport.overlay.removeElement(item.id);
@@ -663,7 +754,8 @@ const ed = {
     const element = this.doc.elements.find(item => item.id === id);
     if (!element || (this.viewport.inside === id && floor === undefined)) this.viewport.leaveHouse();
     else this.viewport.enterHouse(id, element.type === 'house' ? planFromVillage(element.params) : element.params.plan, floor ?? 0);
-    this.select({ kind: 'element', id });
+    // Dedans, les poignées de la maison barreraient la pièce : on choisit les meubles, la barre du haut fait le reste.
+    this.select(this.viewport.inside === id ? null : { kind: 'element', id });
   },
 
   // Retire ou remet un mur, le toit, les plafonds ou les cloisons. « facing » : le mur que la caméra regarde.
@@ -696,11 +788,11 @@ const ed = {
     this.updateElement(id, item => {
       const plan = item.params.plan;
       if (what === 'roof') {
-        const type = ROOF_TYPES[(ROOF_TYPES.indexOf(plan.blocks[0].roof.type) + step) % ROOF_TYPES.length];
+        const type = ROOF_TYPES.includes(step) ? step : ROOF_TYPES[(ROOF_TYPES.indexOf(plan.blocks[0].roof.type) + step) % ROOF_TYPES.length];
         for (const block of plan.blocks) block.roof.type = type;
         return;
       }
-      const main = plan.blocks[0], floors = Math.max(1, Math.min(4, main.floors + step));
+      const main = plan.blocks[0], floors = Math.max(1, Math.min(LIMITS.floors, main.floors + step));
       if (floors === main.floors) return;
       const level = main.height / main.floors, top = main.floors * level;
       // Les fenêtres du dernier étage sont recopiées, ou retirées avec lui.
@@ -745,6 +837,20 @@ const ed = {
     this.select({ kind: 'element', id });
   },
 
+  // Ramène à leur taille réelle les meubles restés à l'échelle du catalogue (un seul « Annuler »).
+  fitFurniture(id) {
+    const house = this.doc.elements.find(item => item.id === id);
+    const keys = new Set(oversized(this.doc, house).map(item => item.id));
+    if (!keys.size) return;
+    const block = house.params.plan.blocks[0];
+    if (!this.mutate(doc => {
+      for (const item of doc.elements) if (keys.has(item.id)) { const k = lifeScale(block, item); item.scale = item.scale.map(v => Math.round(v * k * 1000) / 1000); }
+    }, 'element')) return;
+    for (const item of this.doc.elements) if (keys.has(item.id)) this.viewport.overlay.setElement(item);
+    this.viewport.overlay.apply(this.viewport.engine.settings);
+    this.select({ kind: 'element', id });
+  },
+
   // Les meubles de l'atelier deviennent des éléments de la scène : on les choisit, déplace et supprime à la souris.
   releaseFurniture(id) {
     const element = this.doc.elements.find(item => item.id === id);
@@ -777,16 +883,37 @@ const ed = {
     setStatus(ui, t('{count} meubles sont maintenant des éléments de la scène : cliquez-les pour les déplacer.', { count: added_.length }), 'success');
   },
 
-  sceneFromHouse(element) {
-    return this.sceneFromPlan(element.type === 'house' ? lifesize(planFromVillage(element.params)) : element.params.plan);
+  // La vue en cours, dans le repère d'une maison (ou de la scène sans maison donnée).
+  viewShot(holder) {
+    const { camera, orbit, inside } = this.viewport;
+    const at = camera.position.clone(), look = inside ? orbit.target.clone().sub(at).normalize().multiplyScalar(2.5).add(at) : orbit.target.clone();
+    if (holder) { holder.updateWorldMatrix(true, false); holder.worldToLocal(at); holder.worldToLocal(look); }
+    const round = v => v.toArray().map(n => Math.round(n * 100) / 100);
+    return { position: round(at), target: round(look), fov: Math.round(camera.fov) };
+  },
+  keepView() {
+    const view = this.viewShot();
+    if (this.mutate(doc => { doc.camera = view; }, 'camera')) setStatus(ui, t('Le fond sera vu d’ici : enregistrez pour le garder.'), 'success');
   },
 
-  async sceneFromPlan(plan) {
+  // Nouveau fond autour d'une maison de la scène : avec ses meubles, et la vue intérieure si on y est.
+  sceneFromHouse(element) {
+    if (element.type === 'house') return this.sceneFromPlan(lifesize(planFromVillage(element.params)));
+    const inside = this.viewport.inside === element.id;
+    return this.sceneFromPlan(element.params.plan, { contents: houseContents(this.doc, element), camera: inside ? this.viewShot(this.viewport.houseHolder(element.id)) : null });
+  },
+
+  async sceneFromPlan(plan, view = {}) {
     if (!(await this.confirmLeave())) return;
+    this.viewport.leaveHouse();
     const taken = [...BASE_ENTRIES.map(item => item.id), ...this.custom.map(item => item.id), 'photo', 'empty'];
     const label = plan.name || t('Ma maison');
-    await this.createAndLoad(sceneFromHouse(plan, { id: uniqueId(label, taken), label }));
-    if (this.doc.elements.some(item => item.id === 'maison')) this.select({ kind: 'element', id: 'maison' });
+    await this.createAndLoad(sceneFromHouse(plan, { ...view, id: uniqueId(label, taken), label }));
+    if (!this.doc.elements.some(item => item.id === 'maison')) return;
+    // Les meubles deviennent aussitôt des éléments : on les choisit et les déplace.
+    this.releaseFurniture('maison');
+    // Vue intérieure : rien de choisi, sinon les poignées de la maison barrent la pièce.
+    this.select(view.camera?.fov > 55 ? null : { kind: 'element', id: 'maison' });
   },
 
   async createAndLoad(data) {
@@ -812,11 +939,28 @@ const ed = {
   },
 
   updateElement(id, change, kind) {
+    const before = this.doc.elements.find(item => item.id === id);
+    const previous = before ? structuredClone(before) : null;
     this.mutate(doc => { const item = doc.elements.find(element => element.id === id); if (item) change(item); }, kind === 'list' ? 'meta' : kind);
     const element = this.doc.elements.find(item => item.id === id);
     if (element) {
       this.viewport.overlay.setElement(element);
-      if (kind === 'element') { this.viewport.overlay.apply(this.viewport.engine.settings); this.viewport.engine.renderer.shadowMap.needsUpdate = true; }
+      if (kind === 'element') {
+        this.viewport.overlay.apply(this.viewport.engine.settings);
+        // Une lampe sans ombre ne modifie pas les cartes d'ombre. Les invalider ici
+        // forçait le rendu suivant à recalculer toutes les ombres de la scène.
+        const harmlessLampEdit = previous?.type === 'light' && element.type === 'light'
+          && !previous.params.castShadow && !element.params.castShadow;
+        if (!harmlessLampEdit) this.viewport.engine.renderer.shadowMap.needsUpdate = true;
+
+        // Allumer ou éteindre une lampe change les variantes de shaders. Les compiler
+        // pendant que l'ancienne image reste affichée évite le blocage au rendu suivant.
+        const lampState = item => item && (item.hidden !== true && item.params.lit !== false && item.params.lights !== false);
+        if (previous?.type === 'light' && element.type === 'light' && lampState(previous) !== lampState(element)) {
+          this.viewport.engine.needsWarmup = true;
+          this.viewport.engine.warmup();
+        }
+      }
       this.viewport.select({ ...this.selection });
     }
   },
@@ -864,6 +1008,14 @@ const ed = {
     this.viewport.overlay.apply(this.viewport.engine.settings);
   },
 
+  // Alt+G / R / S : rotation nulle, échelle 1, objet reposé (un objet du décor retrouve sa place d'origine).
+  resetTransform(kind) {
+    const key = { translate: 'position', rotate: 'rotation', scale: 'scale' }[kind];
+    if (this.selection?.kind === 'base') { this.dropOverride(this.selection.name, [key]); return; }
+    if (kind === 'translate') { this.dropToFloor(); return; }
+    this.viewport.steps.edit(object => { if (kind === 'rotate') object.rotation.set(0, 0, 0); else object.scale.set(1, 1, 1); });
+  },
+
   // La poignée déplace l'objet : on recopie sa transformation dans le document.
   syncTransform(selection, group = [selection]) {
     for (const item of group?.length ? group : [selection]) this.syncOne(item);
@@ -892,6 +1044,7 @@ const ed = {
     }
   },
   updateTransformInputs() {
+    this.placementUpdate?.();
     const sel = this.selection, object = this.viewport.selection?.object;
     if (!sel || !object || !this.transformInputs) return;
     const [position, rotation, scale] = this.transformInputs;
@@ -959,9 +1112,14 @@ const ed = {
     setStatus(ui, copies.length > 1 ? t('{count} éléments dupliqués.', { count: copies.length }) : t('Élément « {id} » dupliqué.', { id: copies[0].id }));
   },
   // Suppr : supprime les éléments ; masque les objets de la scène (restaurables par l'œil).
-  deleteSelection() {
+  deleteSelection({ confirmed = false } = {}) {
     const items = this.selectedItems;
     if (!items.length) return;
+    if (!confirmed && this.studio?.prefs.confirmDelete) {
+      openDialog(ui, { title: t('Supprimer la sélection ?'), text: t('{count} objet(s) sélectionné(s).', { count: items.length }), confirm: 'Supprimer', danger: true })
+        .then(ok => { if (ok) this.deleteSelection({ confirmed: true }); });
+      return;
+    }
     const locked = new Set(this.doc.elements.filter(element => element.locked).map(element => element.id));
     const ids = new Set(items.filter(item => item.kind === 'element' && !locked.has(item.id)).map(item => item.id));
     if (!ids.size && items.every(item => item.kind === 'element')) { setStatus(ui, t('Verrouillé : déverrouillez (L) avant de supprimer.'), 'error'); return; }
@@ -1119,7 +1277,7 @@ const ed = {
   async refreshSceneList() {
     this.custom = (await api.listScenes()).filter(item => !item.overlay && !item.error);
     const groups = new Map();
-    for (const entry of [...BASE_ENTRIES, ...this.custom.map(item => ({ id: item.id, label: item.label?.fr || item.id, group: 'Fonds personnalisés' }))]) {
+    for (const entry of [...BASE_ENTRIES, ...this.custom.map(item => ({ id: item.id, label: item.label?.[language()] || item.label?.fr || item.id, group: 'Fonds personnalisés' }))]) {
       if (!groups.has(entry.group)) groups.set(entry.group, el('optgroup', { label: t(entry.group) }));
       groups.get(entry.group).append(el('option', { value: entry.id, textContent: entry.label }));
     }
@@ -1129,11 +1287,11 @@ const ed = {
   },
   showSceneName() {
     if (!this.doc) return;
-    ui.sceneName.textContent = this.sceneEntries().find(item => item.id === this.doc.id)?.label ?? (this.doc.label.fr || this.doc.id);
+    ui.sceneName.textContent = this.sceneEntries().find(item => item.id === this.doc.id)?.label ?? (this.doc.label[language()] || this.doc.label.fr || this.doc.id);
   },
 
   sceneEntries() {
-    return [...BASE_ENTRIES.map(item => ({ ...item, builtin: true })), ...this.custom.map(item => ({ id: item.id, label: item.label?.fr || item.id, group: 'Fonds personnalisés', builtin: false, base: item.base }))];
+    return [...BASE_ENTRIES.map(item => ({ ...item, builtin: true })), ...this.custom.map(item => ({ id: item.id, label: item.label?.[language()] || item.label?.fr || item.id, group: 'Fonds personnalisés', builtin: false, base: item.base }))];
   },
   async readOrCreate(id) {
     if (id === this.doc.id) return clone(this.doc);
@@ -1209,10 +1367,6 @@ const ed = {
     this.histories.delete(id);
   },
 
-  async share() {
-    if (!this.doc) return;
-    await openShareDialog(ui, { api, getScene: () => this.doc, beforeShare: async () => !this.dirty || this.save() });
-  },
   async bake() {
     bakePanel ??= mountBakePanel(ui.root, { api, getSceneId: () => this.doc?.id, beforeBake: async () => !this.dirty || this.save(),
       onCameraView: on => (on ? this.viewport.viewFromSceneCamera() : this.viewport.restoreView()) });
@@ -1230,17 +1384,13 @@ const ed = {
 
   setTab(tab) {
     this.tab = tab;
-    ui.root.classList.toggle('trees-mode', tab === 'trees');
     ui.root.classList.toggle('trace-mode', tab === 'trace');
-    ui.trees.hidden = tab !== 'trees';
+    if (tab !== 'scene') this.terrain?.leave();
+    else if (this.libraryTab === 'terrain') renderLibrary(this, ui.library);
     ui.tabs.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
     this.trace?.setActive(tab === 'trace');
-    this.studio?.applyPaused(tab !== 'trees'); // une seule scène 3D rendue à la fois
-    if (tab === 'trees') this.setModelKind(this.modelKind ?? 'trees');
-    else {
-      this.workshop?.setActive(false);
-      if (this.modelsStale) this.rebuildScene();
-    }
+    this.studio?.applyPaused(true);
+    if (this.modelsStale) this.rebuildScene();
   },
 
   // Un modèle (sapin ou décor) a été créé, enregistré, renommé ou supprimé : les tables de
@@ -1254,32 +1404,34 @@ const ed = {
         interiorModels.splice(0, interiorModels.length, ...TREE_MODELS.filter(model => model.interior));
       }
     } catch (error) { setStatus(ui, t('Mise à jour des modèles impossible : {message}', { message: error.message }), 'error'); return; }
-    this.modelsStale = true;
-    if (this.tab !== 'trees') this.rebuildScene();
+    this.rebuildScene();
   },
-  rebuildScene() {
+  async rebuildScene() {
     this.modelsStale = false;
     if (!this.viewport || !this.doc) return;
-    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: true });
-    renderHierarchy(this, ui.hierarchy);
-    renderInspector(this, ui.inspector);
+    await whileLoading(t('Mise à jour des modèles…'), () => {
+      this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: true });
+      renderHierarchy(this, ui.hierarchy);
+      renderInspector(this, ui.inspector);
+    });
   },
 
-  // Atelier des modèles : sapins (content/trees) ou une famille du décor (content/components), choisis dans la liste de gauche.
-  async setModelKind(kind) {
-    const notify = event => {
-      if (event.kind === 'model') { this.objectChanged(event); return; }
-      if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
-      const what = event.family ? `${event.family}/${event.id}` : event.id;
-      setStatus(ui, t('Modèle « {what} » : {action}, disponible dans les scènes.', { what, action: t({ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]) }), 'success');
-      this.modelsChanged(event);
-    };
-    if (!this.workshop) { ui.trees.classList.add('ed-workshop'); this.workshop = createWorkshop(ui.trees, { api, onChange: notify }); }
-    await this.workshop.show(kind);
-    this.modelKind = this.workshop.activeId;
-    this.trees = this.workshop.trees; this.components = this.workshop.components;
+  // Un modèle a changé dans un atelier : message, puis tables et scène mises à jour.
+  modelNotice(event) {
+    if (event.kind === 'model') { this.objectChanged(event); return; }
+    if (!['create', 'save', 'rename', 'delete', 'restore'].includes(event.type)) return;
+    const what = event.family ? `${event.family}/${event.id}` : event.id;
+    setStatus(ui, t('Modèle « {what} » : {action}, disponible dans les scènes.', { what, action: t({ create: 'créé', save: 'enregistré', rename: 'renommé', delete: 'supprimé', restore: 'rétabli' }[event.type]) }), 'success');
+    this.modelsChanged(event);
   },
-  get activeModels() { return this.tab !== 'trees' ? null : this.workshop?.current ?? null; },
+  async drawTree(model) {
+    if (this.frozen()) return;
+    const view = this.studios.open('trees');
+    await view.ready;
+    // Le sapin de la scène, s'il figure dans la liste.
+    if (model) await view.select(model).catch(error => console.warn('Sapin introuvable :', model, error));
+  },
+  openLibraries() { this.studios.open('libraries'); },
 
   // Atelier 3D et bibliothèques : la liste des modèles est relue ; « place » pose l'objet dans la scène.
   async objectChanged(event) {
@@ -1287,9 +1439,8 @@ const ed = {
       this.models = await api.listModels();
       renderLibrary(this, ui.library);
     } catch (error) { setStatus(ui, error.message, 'error'); return; }
-    this.modelsStale = true;
     if (event.type === 'place') { this.setTab('scene'); this.placeModels([event.model]); }
-    else if (this.tab !== 'trees') this.rebuildScene();
+    else this.rebuildScene();
   },
 
   // Avant / après : tant que B (ou le bouton) est maintenu, la vue montre l'état enregistré.
@@ -1297,7 +1448,7 @@ const ed = {
   setCompare(held) {
     const before = this.compare, after = setHeld(before, held);
     if (after === before) return;
-    if (held && (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc || isSplitOn(this.split) || this.splitBusy)) return;
+    if (held && (!this.saved || !this.viewport || !this.doc || isSplitOn(this.split) || this.splitBusy)) return;
     this.compare = after;
     const showing = isShowingBefore(after);
     // La sélection est mémorisée avant l'avant, puis reprise au relâchement (si l'élément existe encore).
@@ -1322,7 +1473,7 @@ const ed = {
   async setSplit(on) {
     if (this.splitBusy || isSplitOn(this.split) === !!on) return;
     if (!on) { this.split = setSplitOn(this.split, false); this.refreshSplit(); return; }
-    if (this.tab === 'trees' || !this.saved || !this.viewport || !this.doc || isShowingBefore(this.compare)) return;
+    if (!this.saved || !this.viewport || !this.doc || isShowingBefore(this.compare)) return;
     this.splitBusy = true;
     let image = null;
     this.keptSelection = this.selection ? { ...this.selection } : null;
@@ -1376,8 +1527,7 @@ ui.bind(ed);
 // Avant les raccourcis ci-dessous : la palette et les préférences doivent les précéder.
 ed.studio = mountStudio(ui, ed);
 ed.sceneBrowser = mountSceneBrowser(ed, ui);
-// L'atelier des modèles demande le niveau Avancé : le lien « Plus de modèles » y passe.
-ed.openWorkshop = () => ui.root.dataset.mode === 'simple' ? ui.moreModels.click() : ed.setTab('trees');
+ed.studios = createStudios(ui, { api, onChange: event => ed.modelNotice(event) });
 mountTopbar(ed, ui);
 mountRail(ed, ui);
 ed.guide = mountOnboarding(ui);
@@ -1389,7 +1539,6 @@ function applyEditorMode(mode) {
   ui.root.dataset.mode = mode;
   ui.modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.editorMode === mode)));
   ui.modeHelp.textContent = t(EDITOR_MODE_HELP[mode]);
-  if (mode === 'simple' && ed.tab === 'trees') ed.setTab('scene');
 }
 ui.modeButtons.forEach(button => button.addEventListener('click', () => {
   const mode = normalizeEditorMode(button.dataset.editorMode);
@@ -1397,18 +1546,20 @@ ui.modeButtons.forEach(button => button.addEventListener('click', () => {
   applyEditorMode(mode);
 }));
 ui.exportJson.addEventListener('click', () => ed.exportJson());
-ui.moreModels.addEventListener('click', () => {
-  ui.modeButtons.find(button => button.dataset.editorMode === 'advanced')?.click();
-  ed.setTab('trees');
-});
 applyEditorMode(editorMode);
 // Raccourcis de gestion des éléments (en plus de ceux de shell.js, écoutés avant eux) :
 Object.assign(ed, arrangeActions(ed, (text, level) => setStatus(ui, text, level)));
+ed.terrain = mountTerrain(ed, ui, (text, level) => setStatus(ui, text, level));
+ed.tasks = mountTasks(ed);
 ed.garland = createGarlandTool(ed, { say: (text, level) => setStatus(ui, text, level) });
+ed.fence = createPathTool(ed, { say: (text, level) => setStatus(ui, text, level) });
+ed.river = createPathTool(ed, { say: (text, level) => setStatus(ui, text, level) }, 'river');
 // G / R / S : déplacer, tourner, mettre à l'échelle (comme Blender ; W et E restent valables),
 // H : masquer ou afficher la sélection, Ctrl+A : sélectionner tous les éléments ajoutés.
 window.addEventListener('keydown', event => {
-  if (ed.garland.active || ed.tab === 'trees' || document.querySelector('dialog[open]')) return;
+  if (ed.garland.active || ed.fence.active || ed.river.active || document.querySelector('dialog[open]')) return;
+  // Les flèches ajustent la sélection pas à pas, selon la fonction choisie.
+  if (ed.tab === 'scene' && ed.selection && ed.viewport?.steps.key(event)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
   const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
   const handled = () => { event.preventDefault(); event.stopImmediatePropagation(); };
   if (mod ? isTextEntry(document.activeElement) : takesLetters(document.activeElement)) return;
@@ -1425,20 +1576,24 @@ window.addEventListener('keydown', event => {
     return;
   }
   if (event.key === 'Escape' && ed.cancelReplace()) { handled(); return; }
+  const keys = ed.studio.prefs.keys;
+  // Alt+G / R / S : remettre à zéro (touche physique : avec Alt, le Mac tape un autre caractère).
+  const reset = !mod && event.altKey && ['translate', 'rotate', 'scale'].find(name => event.code === `Key${keys[name].toUpperCase()}`);
+  if (reset && ed.selection) { handled(); ed.resetTransform(reset); return; }
+  if (!mod && !event.altKey && event.shiftKey && key === 'd' && ed.selection) { handled(); ed.duplicate(); return; }
   if (mod || event.altKey) return;
-  if (key === 'g') { handled(); ed.setGizmo('translate'); }
-  else if (key === 'r') { handled(); ed.setGizmo('rotate'); }
-  else if (key === 's') { handled(); ed.setGizmo('scale'); }
-  else if (key === 'h') { handled(); ed.toggleHidden(); }
-  else if (key === 'l') { handled(); ed.toggleLock(); }
+  const action = actionOf(keys, key);
+  if (['translate', 'rotate', 'scale'].includes(action)) { handled(); ed.setGizmo(action); }
+  else if (action === 'hide') { handled(); ed.toggleHidden(); }
+  else if (action === 'lock') { handled(); ed.toggleLock(); }
 }, { capture: true });
 // Avant / après : B maintenu ou bouton maintenu affichent l'état enregistré ; relâcher revient à l'après.
 window.addEventListener('keydown', event => {
-  if (event.key.toLowerCase() !== 'b' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (actionOf(ed.studio.prefs.keys, event.key) !== 'compare' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (takesLetters(document.activeElement) || document.querySelector('dialog[open]')) return;
   event.preventDefault(); ed.setCompare(true);
 });
-window.addEventListener('keyup', event => { if (event.key.toLowerCase() === 'b') ed.setCompare(false); });
+window.addEventListener('keyup', event => { if (actionOf(ed.studio.prefs.keys, event.key) === 'compare') ed.setCompare(false); });
 window.addEventListener('blur', () => ed.setCompare(false));
 ui.compare.addEventListener('pointerdown', event => { event.preventDefault(); ed.setCompare(true); });
 for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.addEventListener(type, () => ed.setCompare(false));
@@ -1466,7 +1621,19 @@ for (const type of ['pointerup', 'pointerleave', 'pointercancel']) ui.compare.ad
   });
   ui.split.addEventListener('click', () => ed.setSplit(!isSplitOn(ed.split)));
 }
-ui.modes.forEach((button, i) => { button.title = `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'GRS'[i]})`; });
+const titleModes = keys => ui.modes.forEach((button, i) => {
+  button.title = `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${keys[['translate', 'rotate', 'scale'][i]].toUpperCase()})`;
+});
+titleModes(ed.studio.prefs.keys);
+// Paramètres modifiés : bande, raccourcis et favoris suivent sans recharger la page.
+let knownFavorites = createMarks(localStorage, 'favorites').list().join();
+ed.onPrefs = prefs => {
+  ed.applyRail?.(prefs);
+  titleModes(prefs.keys);
+  const favorites = createMarks(localStorage, 'favorites').list().join();
+  if (favorites !== knownFavorites && ed.doc) renderLibrary(ed, ui.library);
+  knownFavorites = favorites;
+};
 ui.helpClose.addEventListener('click', () => ed.studio.setPrefs({ ...ed.studio.prefs, showHelp: false }));
 // Clic droit dans la hiérarchie : le même menu que dans la vue.
 ui.hierarchy.addEventListener('contextmenu', event => {
@@ -1492,25 +1659,33 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = '';
 });
 
-await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : 'fireplace');
-if (['modeles', 'trees'].includes(requestedTab) && editorMode !== 'simple') ed.setTab('trees');
+// Sans scène dans l'adresse : la cheminée, ou la dernière ouverte si elle existe encore.
+const startPrefs = ed.studio.prefs;
+let lastScene = null;
+try { lastScene = localStorage.getItem('winterlight.editor.lastScene'); } catch { /* stockage indisponible */ }
+const startId = startPrefs.startScene === 'last' && [...ui.sceneSelect.options].some(option => option.value === lastScene) ? lastScene : 'fireplace';
+await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : startId);
 // Assistant IA : monté une fois la scène chargée (tools/ai/, docs/assistant-ia.md).
 ed.catalog = mountModelCatalog(ed, ui);
-ed.furniture = mountFurnitureBuilder(ed, ui);
-let openOnline = null;
+ed.mountains = mountMountainEditor(ed, ui);
 if (!isNative()) {
   if (featureReleased('assistant')) mountAiPanel(ed, ui);
 mountBusy(ui.canvas.parentElement, () => ed.viewport?.engine);
 watchScene(ed, { read: id => api.readScene(id), say: (text, level) => setStatus(ui, text, level) });
   mountSide(ui);
-  openOnline = mountAssetBrowser(ed, ui);
   if (featureReleased('trace')) ed.trace = mountTracePanel(ed, ui);
 }
-else ui.tabs[2].hidden = true;
+else ui.tabs[1].hidden = true;
 // Une seule bibliothèque à l'usage : les mêmes onglets dans chacune de ses fenêtres.
-ed.libraries = { models: () => ed.catalog.open(), seats: () => ed.furniture.open(), online: openOnline,
+ed.libraries = { models: () => ed.catalog.open(),
   files: () => { ed.shelfCategory = 'files'; ed.showLibrary('add'); ui.library.querySelector('.ed-import')?.scrollIntoView({ block: 'center' }); } };
 if (requestedTab === 'trace' && ed.trace) ed.setTab('trace');
+// Choix de démarrage des paramètres.
+if (startPrefs.startRubric === 'none') ui.root.classList.add('rail-closed');
+else if (startPrefs.startRubric !== 'add' && !startPrefs.railHidden.includes(startPrefs.startRubric)) ed.showLibrary(startPrefs.startRubric);
+if (startPrefs.startTool !== 'translate') ed.setGizmo(startPrefs.startTool);
+if (startPrefs.startSnap) ui.snap.click();
+if (startPrefs.startAssistant) ui.root.querySelector('.ai-toggle')?.click();
 
 // « Annuler » est retrouvé après fermeture.
 keepOnExit(() => [...[...ed.histories].map(([id, kept]) => [`scene.${id}`, kept.history, kept.present]),

@@ -1,0 +1,39 @@
+{
+  "id": "pin-nuage",
+  "name": {
+    "fr": "Pin taillé en nuages",
+    "en": "Cloud-pruned pine"
+  },
+  "species": "pine",
+  "base": "pot",
+  "tiers": 6,
+  "droop": -0.1,
+  "shoot": 0.62,
+  "irregularity": 0.25,
+  "outdoor": true,
+  "tint": [
+    0.24,
+    0.38,
+    0.24
+  ],
+  "branchDensity": 1.6,
+  "profile": [
+    0.0543,
+    0.3701,
+    0.3172,
+    0.1257,
+    0.2291,
+    0.3079,
+    0.2621,
+    0.1065,
+    0.1868,
+    0.2456,
+    0.207,
+    0.0872,
+    0.1446,
+    0.1834,
+    0.152,
+    0.0679,
+    0.1024
+  ]
+}

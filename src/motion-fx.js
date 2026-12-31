@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { lightLevel } from './lighting.js';
 
-const KINDS = { glint: 0, halo: 1, spark: 2, drip: 3, spindrift: 4, flake: 5, mote: 6 };
+const KINDS = { glint: 0, halo: 1, spark: 2, drip: 3, spindrift: 4, flake: 5 };
 
 const vertex = `
   uniform float time, size, life, travel, viewportHeight;
@@ -47,12 +47,6 @@ const vertex = `
     p.x += sin(time * .9 + seed * 70. + age * 5.) * travel * .035;
     p += drift * age;
     alpha = smoothstep(0., .1, age) * (1. - smoothstep(.85, 1., age));
-  #elif KIND == 6
-    // Poussière en suspension : dérive lente, visible par instants quand elle prend la lumière.
-    p.x += sin(time * (.11 + .09 * h1(seed)) + seed * 40.) * travel;
-    p.y += sin(time * (.07 + .06 * h1(seed * 2.)) + seed * 17.) * travel * .7;
-    p.z += cos(time * (.09 + .05 * h1(seed * 3.)) + seed * 23.) * travel * .6;
-    alpha = .25 + .75 * pow(.5 + .5 * sin(time * (.5 + h1(seed * 6.)) + seed * 90.), 3.);
   #else
     float age = fract(time / (life * (.7 + .6 * h1(seed * 2.))) + seed);
     float gust = .55 + .45 * sin(time * .43 + position.x * 1.7);
@@ -124,7 +118,7 @@ export function createParticles(kind, points, { color = 0xffffff, boost = 1, siz
 }
 
 // Rendu allégé (télé, téléphone) : ce qui tombe ou jaillit reste, à demi-densité ; les halos,
-// reflets, poussières et fumées (surfaces transparentes coûteuses) sont masqués.
+// reflets et fumées (surfaces transparentes coûteuses) sont masqués.
 const LITE_KINDS = new Set([KINDS.spark, KINDS.drip, KINDS.spindrift, KINDS.flake]);
 export function setEffectsDetail(group, lite) {
   group.traverse(child => {
@@ -133,14 +127,6 @@ export function setEffectsDetail(group, lite) {
     child.visible = !lite || kept;
     if (kept) child.geometry.setDrawRange(0, lite ? Math.ceil(child.geometry.attributes.position.count / 2) : Infinity);
   });
-}
-
-// Poussière dorée d'une pièce, dans la boîte [min, max] ; `time` : uniforme partagé par la scène.
-export function createDustMotes(time, min, max, count = 130) {
-  const points = scatterPoints(count, rand => [0, 1, 2].map(k => min[k] + rand(k + 1) * (max[k] - min[k])), 21);
-  const motes = createParticles('mote', points, { color: 0xffb765, size: .007, travel: .35, opacity: .22, name: 'dust-motes' });
-  motes.material.uniforms.time = time;
-  return motes;
 }
 
 // Avance toutes les particules et panaches d'un groupe.

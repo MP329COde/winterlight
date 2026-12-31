@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createSnowClumpGeometry } from './forest-tree.js';
+import { createForestSnowMaterial } from './forest-tree-materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCardGeometry, createConiferMaterials, createNeedleShootGeometry, treeBranchMatrices, treeCardBudget, branchPoint } from './conifer.js';
 import { TREE_MODELS, crownRadius } from './tree-models.js';
@@ -10,6 +12,8 @@ import { foliageShading } from './surface-detail.js';
 import { createTreeStand, resolveTreeStand } from './tree-stands.js';
 import { decorBase, decorParams } from './decor-models.js';
 import { createTreeDecorations } from './tree-decorations.js';
+import { createDesignLayer } from './tree-design-build.js';
+import { resolveDesign } from './tree-design.js';
 
 // « ultra » est réservé au précalcul photographique (photoDetail) : trop lourd pour le temps réel.
 export const branchBudgets = { low: 480, medium: 1152, high: 2100, ultra: 3000 };
@@ -217,8 +221,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   // Tronc et rameaux sont au cœur de la ramure : la lumière qui les atteint est très atténuée.
   materials.bark.color.multiplyScalar(.5);
   const innerMaterial = new THREE.MeshStandardMaterial({ map: textures.needles({ species: 'fir', fir: true, seed: 9 }),
-    color: 0x68745a, alphaTest: .4, side: THREE.DoubleSide, roughness: .9, envMapIntensity: .35 });
+    color: 0xc4d2a8, emissive: 0x070d06, alphaTest: .4, side: THREE.DoubleSide, roughness: .92, envMapIntensity: .6 });
   const decor = createDecorMaterials(textures);
+  const snowMaterial = createForestSnowMaterial();
   const snowMaps = new Map([['fir', materials.snow.map]]);
   const innerMaps = new Map([['fir', innerMaterial.map]]);
   // En temps réel, les ombres portées viennent de cartes découpées (16 triangles) plutôt que des pousses
@@ -227,7 +232,9 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const cardGeometry = createCardGeometry(true);
   let shootGeometry = createNeedleShootGeometry('fir', quality), shootSpecies = 'fir', shootQuality = quality;
   const woodGeometry = new THREE.CylinderGeometry(.55, 1, 1, 6).translate(0, .5, 0);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(height * .002, height * .023, height, 16, 8), materials.bark);
+  // Écorce propre au fût : répétée en hauteur (sinon étirée en rayures claires) et assombrie au cœur de l'arbre.
+  const trunkMaterial = new THREE.MeshStandardMaterial({ ...textures.pbr('bark', {}, [1, 14]), color: 0x6e645a, roughness: 1, envMapIntensity: .25 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(height * .002, height * .017, height, 14, 8), trunkMaterial);
   trunk.name = 'tree-trunk'; trunk.position.y = height / 2; trunk.castShadow = trunk.receiveShadow = true; root.add(trunk);
   const bases = createBases(textures, decor.metal, height); root.add(bases.root);
   const snowBranches = new THREE.Group(); snowBranches.name = 'tree-snow'; root.add(snowBranches);
@@ -355,6 +362,10 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   const starAura = createParticles('halo', [[0, 0, .2]], { color: 0xffc766, size: .8, opacity: .18, name: 'tree-star-glow' });
   star.add(starAura);
   const sparkle = fxUpdater(ornaments);
+  // Décoration libre (tree-design.js) : remplace boules, rubans et ampoules d'origine quand elle existe.
+  const layer = createDesignLayer({ height, parent: ornaments, lightsParent: lights, haloMaterial, quality });
+  const legacy = [...balls, caps, hooks, cords, cones, bows, leader, bulbs, glassBulbs, sockets, halos, wire];
+  let design = null;
 
   function placeDecorations(model, skeleton) {
     ornamentData.length = 0;
@@ -399,7 +410,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       // Guirlande posée de rameau en rameau : elle s'enfonce un peu entre deux appuis et y fléchit.
       const rest = .5 + .5 * Math.cos(angle * 4 + model.seed);
       const t = .15 + .74 * fraction - .012 * Math.sin(angle * 3) - .006 * (1 - rest);
-      const radius = height * crownRadius(model, t) * (.9 + .09 * rest);
+      const radius = height * crownRadius(model, t) * (.86 + .09 * rest);
       const p = new THREE.Vector3(Math.cos(angle) * radius, t * height, Math.sin(angle) * radius);
       points.push(p);
       o.position.copy(p);
@@ -414,7 +425,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       at.setXYZ(i, centre.x * (1 + size / out), centre.y + size * .4, centre.z * (1 + size / out));
     });
     at.needsUpdate = true; glints.geometry.computeBoundingSphere();
-    wire.geometry.dispose(); wire.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), bulbCount * 2, height * .0007, 5, false);
+    wire.geometry.dispose(); wire.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), bulbCount * 2, height * .00045, 4, false);
     ribbon.geometry.dispose(); ribbon.geometry = drapedRibbon(model, height);
     for (const mesh of [...balls, caps, hooks, cords, cones, bows, bulbs, glassBulbs, sockets, halos]) {
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere();
@@ -434,14 +445,20 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     if (!snowMaps.has(model.species)) {
       const options = { species: model.species, fir: true, seed: 9 };
       snowMaps.set(model.species, textures.needles({ ...options, snow: true, snowOnly: true }));
-      innerMaps.set(model.species, textures.needles(options));
+      // Sapin blanc artificiel : le cœur reprend la découpe blanche, pas une ramure verte.
+      innerMaps.set(model.species, model.species === 'white' ? snowMaps.get(model.species) : textures.needles(options));
     }
-    materials.snow.map = snowMaps.get(model.species);
     innerMaterial.map = shadowMaterial.map = innerMaps.get(model.species);
     if (shootSpecies !== model.species || shootQuality !== next) {
       shootGeometry.dispose(); shootGeometry = createNeedleShootGeometry(model.species, next); shootSpecies = model.species; shootQuality = next;
     }
     const [r, g, b] = model.tint; materials.needles.color.setRGB(r / g, 1, b / g);
+    const white = model.species === 'white';
+    // Sapin artificiel (« white ») : la teinte du modèle est sa couleur, pas une correction autour du vert.
+    if (white) materials.needles.color.setRGB(r, g, b, THREE.SRGBColorSpace);
+    materials.needles.emissive.setRGB(r, g, b, THREE.SRGBColorSpace).multiplyScalar(white ? .07 : 0);
+    if (white) innerMaterial.color.setRGB(r, g, b, THREE.SRGBColorSpace); else innerMaterial.color.set(0xc4d2a8);
+    innerMaterial.emissive.set(0x070d06); if (white) innerMaterial.emissive.setRGB(r, g, b, THREE.SRGBColorSpace).multiplyScalar(.16);
     const count = treeCardBudget(model, branchBudgets[next]), { cards, depth, wood, skeleton } = treeBranchMatrices(model, height, count);
     if (currentModel !== model) placeDecorations(model, skeleton);
     currentSkeleton = skeleton;
@@ -451,7 +468,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     // cachent le tronc et les tiges nues, et s'assombrissent vers le cœur (occlusion de la masse).
     const newInner = new THREE.InstancedMesh(cardGeometry, innerMaterial, count);
     newInner.name = 'tree-inner-foliage';
-    const newSnow = new THREE.InstancedMesh(cardGeometry, materials.snow, count);
+    const newSnow = new THREE.InstancedMesh(createSnowClumpGeometry(next), snowMaterial, count);
     newSnow.name = 'tree-snow-deposits';
     const newWood = new THREE.InstancedMesh(woodGeometry, materials.bark, wood.length);
     newWood.name = 'tree-branches';
@@ -459,6 +476,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     newShadow.name = 'tree-shadow-proxy';
     wood.forEach((m, i) => newWood.setMatrixAt(i, m));
     const lift = new THREE.Matrix4(), interior = new THREE.Matrix4(); let snowIndex = 0, innerIndex = 0;
+    const along = new THREE.Vector3(), at = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), scale = new THREE.Vector3();
     cards.forEach((m, i) => {
       newBranches.setMatrixAt(i, m); newShadow.setMatrixAt(i, m);
       // Rameaux du cœur plus sombres (peu de lumière y parvient), bouts de branches plus clairs.
@@ -469,24 +487,30 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       interior.elements[12] *= reach; interior.elements[14] *= reach;
       for (const e of [0, 1, 2, 4, 5, 6]) interior.elements[e] *= grow;
       newInner.setMatrixAt(innerIndex, interior);
-      const shade = .45 + .6 * reach;
+      const shade = .62 + .45 * reach;
       newInner.setColorAt(innerIndex++, color.setRGB(shade, shade, shade));
       // La neige se pose sur les rameaux plats et tournés vers le ciel (normale verticale), par plaques
       // irrégulières (tirage pseudo-aléatoire, non régulier) et jamais sur les faces de côté.
       // Normale unitaire (la colonne est mise à l'échelle de la longueur de la carte) : 1 = carte à plat.
       const flat = Math.abs(m.elements[9]) / Math.hypot(m.elements[8], m.elements[9], m.elements[10]);
-      if (flat > .6 && depth[i] > .3 && snowIndex < newSnow.count && bump(i, 17) < (model.frosted ? .95 : .7)) {
-        // Dépôt décalé le long de la normale de la carte (pas vers le haut du monde) : il reste collé à
-        // son rameau, dessus visible au-dessus des aiguilles, sans flotter à côté.
-        const normalLength = Math.hypot(m.elements[8], m.elements[9], m.elements[10]), lifted = height * .012 * Math.sign(m.elements[9] || 1) / normalLength;
-        lift.makeTranslation(m.elements[8] * lifted, m.elements[9] * lifted, m.elements[10] * lifted);
-        newSnow.setMatrixAt(snowIndex++, lift.multiply(m));
+      if (flat > .5 && depth[i] > .42 && bump(i, 17) < (model.frosted ? .8 : .52)) {
+        // Paquet posé sur la partie haute du rameau, au-dessus de ses aiguilles (une carte à même le
+        // rameau y restait noyée) ; presque à plat, même sur une pousse dressée.
+        const length = along.set(m.elements[4], m.elements[5], m.elements[6]).length(), reach = .4 + .35 * bump(i, 19);
+        at.setFromMatrixPosition(m).addScaledVector(along, reach);
+        at.y += length * .085;
+        along.y *= .45; along.normalize();
+        side.crossVectors(along, up).normalize(); normal.crossVectors(side, along);
+        const size = length * (.23 + .15 * bump(i, 23));
+        lift.makeBasis(along, normal, side).scale(scale.set(size * 1.35, size * .8, size * .85)).setPosition(at);
+        newSnow.setMatrixAt(snowIndex++, lift);
       }
     });
     newSnow.count = snowIndex;
     for (const mesh of [newBranches, newInner, newSnow, newWood]) mesh.castShadow = mesh.receiveShadow = true;
     const exact = next === 'ultra';
     newBranches.castShadow = exact; newShadow.castShadow = newShadow.visible = !exact; newShadow.userData.noAO = true;
+    snowCaps?.geometry.dispose();
     for (const mesh of [branches, innerFoliage, snowCaps, woodMesh, shadowProxy]) { if (mesh) { mesh.removeFromParent(); mesh.dispose(); } }
     root.add(newBranches, newInner, newWood, newShadow); snowBranches.add(newSnow);
     branches = newBranches; innerFoliage = newInner; snowCaps = newSnow; woodMesh = newWood; shadowProxy = newShadow; quality_ = next; currentModel = model;
@@ -496,7 +520,7 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     const colors = ornamentPalettes[name] || ornamentPalettes.classic;
     ornamentData.forEach(({ f, index, colorSlot }) => {
       color.setHex(colors[colorSlot]);
-      if (f === 2) color.lerp(new THREE.Color(1, 1, 1), .75);
+      if (f === 2) color.lerp(new THREE.Color(1, 1, 1), .25);
       if (f === 3) color.lerp(new THREE.Color(.92, .92, .95), .55);
       balls[f].setColorAt(index, color);
     });
@@ -514,6 +538,11 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
     glowLights.forEach(light => light.color.copy(mean));
   }
   function animate(time, mode = 'twinkle', strength = 1) {
+    if (design) {
+      const glow = layer.animate(time, mode, strength);
+      glowLights.forEach(light => { if (glow) light.color.copy(glow.color); light.intensity = glow ? 2.4 * glow.level * strength : 0; });
+      return;
+    }
     let sum = 0;
     for (let i = 0; i < bulbCount; i++) {
       const level = lightLevel(time, mode, i);
@@ -525,6 +554,20 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   }
   // Suspensions, guirlande et cimier choisis ; le ruban et l'étoile d'origine s'effacent devant un autre choix.
   function setExtras(settings) {
+    design = resolveDesign(settings.treeDesign ?? settings.treeDecor ?? 'model', currentModel.decor);
+    for (const mesh of legacy) mesh.visible = !design;
+    leader.visible = true;
+    extras.root.visible = !design;
+    if (design) {
+      layer.set(design, currentModel, currentSkeleton);
+      ribbon.visible = false;
+      const topper = design.topper;
+      star.visible = topperSocket.visible = topperCoil.visible = topper.shape === 'star';
+      star.scale.setScalar(height / 5.2);
+      if (topper.shape === 'star') { starMaterial.color.set(topper.color); }
+      return;
+    }
+    layer.clear(); topperCoil.visible = true;
     const pick = family => [decorBase(family, settings[family]), decorParams(settings, family)];
     const [trim, trimParams] = pick('treeTrimModel'), [garland, garlandParams] = pick('treeGarlandModel'), [topper, topperParams] = pick('treeTopperModel');
     extras.setTrim(trim, trimParams, currentModel, currentSkeleton);
@@ -538,6 +581,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
   if (root.visible) setExtras({});
   return {
     root, lights, ornaments, snowBranches, star,
+    // Change seulement la décoration (atelier des sapins) : le feuillage n'est pas reconstruit.
+    setDecor(choice) { if (root.visible) setExtras({ treeDecor: choice }); },
     apply(settings) {
       setAppearance(treeDetail(settings), settings.treeModel);
       // Le cache d'ombre n'écrit ni couleur ni profondeur : sans ombres, le dessiner ne sert à rien.
@@ -548,7 +593,8 @@ export function createDecoratedTree({ textures, quality = 'medium', modelName = 
       if (!root.visible) return;
       setExtras(settings);
       setPalette(settings.ornamentPalette); setLightColor(settings.lightColor, settings.lightCustomColors);
-      glints.visible = starAura.visible = !liteRendering(settings);
+      glints.visible = !design && !liteRendering(settings);
+      starAura.visible = !liteRendering(settings);
       lights.visible = settings.lights && settings.treeLights !== false; ornaments.visible = settings.treeOrnaments; snowBranches.visible = settings.treeSnow;
     },
     animate(time, mode, strength) {

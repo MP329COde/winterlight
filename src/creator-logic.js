@@ -52,7 +52,7 @@ const humanize = key => key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^.
 export function describeParams(type, { paramLabels = {}, valueLabels = {}, treeModels = [] } = {}) {
   const spec = ELEMENT_TYPES[type];
   if (!spec) return [];
-  return Object.entries(spec.params).filter(([, rule]) => rule.type !== 'path').map(([key, rule]) => {
+  return Object.entries(spec.params).filter(([, rule]) => !['path', 'strokes'].includes(rule.type)).map(([key, rule]) => {
     const field = {
       key, type, kind: rule.type === 'treeModel' ? 'enum' : rule.type,
       label: spec.labels?.[key] ?? paramLabels[key] ?? humanize(key), help: spec.help?.[key] ?? '',

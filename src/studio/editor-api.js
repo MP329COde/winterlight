@@ -45,8 +45,8 @@ export function createStudioApi() {
     deleteModel: (name, force) => written(store.deleteModel(name, force)),
     // Bibliothèques .wlpack et Blender passent par le serveur de développement.
     listLibraries: async () => [], libraryItems: async () => ({ recipes: [], models: [], trees: [], components: [] }),
-    remoteLibraries: async () => ({ items: [] }), blender: async () => ({ available: false, installed: false, connected: false }),
-    ...Object.fromEntries(['saveLibrary', 'deleteLibrary', 'exportLibrary', 'checkPack', 'importPack', 'publishLibrary', 'installLibrary',
+    blender: async () => ({ available: false, installed: false, connected: false }),
+    ...Object.fromEntries(['saveLibrary', 'deleteLibrary', 'exportLibrary', 'checkPack', 'importPack',
       'blenderOpen', 'blenderInstall', 'blenderBuild', 'blenderPull'].map(name => [name, developerOnly])),
     saveTree: data => written(store.saveTree(data)),
     createTree: data => written(store.createTree(data)),

@@ -31,3 +31,14 @@ export function followHouses(before, doc) {
   if (removed.length) doc.elements = doc.elements.filter(e => !removed.includes(e.id));
   return { moved, removed };
 }
+
+// Tout ce que contient une maison, dans son repère : ses meubles, et les objets posés entre ses murs.
+export function houseContents(doc, house) {
+  const inverse = matrix(house).invert(), blocks = house.params.plan?.blocks ?? [];
+  return doc.elements.filter(e => e.id !== house.id && !HOUSES.includes(e.type)).flatMap(e => {
+    const local = new THREE.Vector3(...e.position).applyMatrix4(inverse);
+    const within = blocks.some(b => Math.abs(local.x - b.x) <= b.width / 2 && Math.abs(local.z - b.z) <= b.depth / 2 && local.y > -.2 && local.y < b.height);
+    if (e.home !== house.id && !within) return [];
+    return [{ ...structuredClone(e), position: local.toArray().map(round), rotation: e.rotation.map((v, i) => round(v - house.rotation[i])), scale: e.scale.map((v, i) => round(v / house.scale[i])) }];
+  });
+}

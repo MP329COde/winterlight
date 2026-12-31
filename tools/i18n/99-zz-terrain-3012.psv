@@ -1,0 +1,43 @@
+Terrain|Terrain|Terreno|Gelände|Terreno|Terreno|地形|地形
+Le terrain a atteint sa limite de gestes.|The terrain has reached its stroke limit.|El terreno ha alcanzado su límite de trazos.|Das Gelände hat die maximale Anzahl an Strichen erreicht.|Il terreno ha raggiunto il limite di tratti.|O terreno atingiu o limite de traços.|地形已达到笔画上限。|地形の操作回数が上限に達しました。
+Ce geste n’a pas pu être enregistré.|This stroke could not be saved.|No se pudo guardar este trazo.|Dieser Strich konnte nicht gespeichert werden.|Impossibile salvare questo tratto.|Não foi possível guardar este traço.|无法保存此笔画。|この操作を保存できませんでした。
+Nombre maximal de zones atteint.|Maximum number of areas reached.|Se alcanzó el número máximo de zonas.|Maximale Anzahl an Bereichen erreicht.|Numero massimo di aree raggiunto.|Número máximo de zonas atingido.|区域数量已达上限。|エリア数が上限に達しました。
+Une zone demande au moins trois points.|An area needs at least three points.|Una zona necesita al menos tres puntos.|Ein Bereich braucht mindestens drei Punkte.|Un’area richiede almeno tre punti.|Uma zona precisa de pelo menos três pontos.|区域至少需要三个点。|エリアには少なくとも3点が必要です。
+Zone|Area|Zona|Bereich|Area|Zona|区域|エリア
+Le modelage du sol s’applique à un fond parti du « Studio vide ».|Ground sculpting works on a background started from the “Empty studio”.|El modelado del suelo se aplica a un fondo creado desde el «Estudio vacío».|Die Bodenformung gilt für einen Hintergrund aus dem „Leeren Studio“.|La modellazione del suolo vale per uno sfondo nato dallo «Studio vuoto».|A modelação do solo aplica-se a um fundo criado a partir do «Estúdio vazio».|地面雕刻适用于从“空白影棚”创建的背景。|地面の造形は「空のスタジオ」から作った背景で使えます。
+Pinceaux|Brushes|Pinceles|Pinsel|Pennelli|Pincéis|画笔|ブラシ
+Glissez pour peindre, clic droit pour tourner la vue, Maj pour inverser monter et creuser. Échap pour finir.|Drag to paint, right-drag to rotate the view, Shift to swap raise and dig. Esc to finish.|Arrastre para pintar, clic derecho para girar la vista, Mayús para invertir subir y excavar. Esc para terminar.|Ziehen zum Malen, Rechtsklick zum Drehen der Ansicht, Umschalt tauscht Anheben und Graben. Esc zum Beenden.|Trascina per dipingere, clic destro per ruotare la vista, Maiusc per invertire alzare e scavare. Esc per terminare.|Arraste para pintar, botão direito para rodar a vista, Shift para inverter subir e escavar. Esc para terminar.|拖动绘制，右键旋转视图，Shift 切换抬高与挖低。按 Esc 结束。|ドラッグで描画、右ドラッグで視点回転、Shiftで盛る・掘るを反転。Escで終了。
+Choisissez un pinceau puis glissez sur le sol.|Pick a brush, then drag over the ground.|Elija un pincel y arrastre sobre el suelo.|Pinsel wählen und über den Boden ziehen.|Scegli un pennello e trascina sul suolo.|Escolha um pincel e arraste sobre o solo.|选择画笔，然后在地面上拖动。|ブラシを選んで地面をドラッグします。
+Nom de la zone|Area name|Nombre de la zona|Name des Bereichs|Nome dell’area|Nome da zona|区域名称|エリア名
+Choisir|Select|Elegir|Wählen|Scegli|Escolher|选择|選択
+Cliquez au sol pour poser les coins. Entrée ou clic sur le premier point pour fermer.|Click the ground to place corners. Press Enter or click the first point to close.|Haga clic en el suelo para poner las esquinas. Intro o clic en el primer punto para cerrar.|Auf den Boden klicken, um Ecken zu setzen. Eingabe oder Klick auf den ersten Punkt schließt.|Clicca sul suolo per posare gli angoli. Invio o clic sul primo punto per chiudere.|Clique no solo para colocar os cantos. Enter ou clique no primeiro ponto para fechar.|点击地面放置顶点。按回车或点击第一个点闭合。|地面をクリックして角を置きます。Enterか最初の点のクリックで閉じます。
+Fermer la zone|Close area|Cerrar zona|Bereich schließen|Chiudi area|Fechar zona|闭合区域|エリアを閉じる
+Tracer une zone|Draw an area|Trazar una zona|Bereich zeichnen|Traccia un’area|Traçar uma zona|绘制区域|エリアを描く
+Vue de dessus|Top view|Vista superior|Draufsicht|Vista dall’alto|Vista de cima|俯视图|上から表示
+Toute la zone « {name} » d’un coup (le pinceau reste dedans) :|The whole “{name}” area at once (the brush stays inside):|Toda la zona «{name}» de una vez (el pincel se queda dentro):|Den ganzen Bereich „{name}“ auf einmal (der Pinsel bleibt darin):|Tutta l’area «{name}» in una volta (il pennello resta dentro):|Toda a zona «{name}» de uma vez (o pincel fica dentro):|一次处理整个“{name}”区域（画笔限制在其内）：|「{name}」全体を一括で（ブラシはこの中に制限）：
+Talus (m)|Slope width (m)|Talud (m)|Böschung (m)|Scarpata (m)|Talude (m)|斜坡宽度（米）|斜面の幅（m）
+Tâche terminée|Task done|Tarea terminada|Aufgabe erledigt|Attività completata|Tarefa concluída|任务完成|タスク完了
+Tâche|Task|Tarea|Aufgabe|Attività|Tarefa|任务|タスク
+Zone de la tâche|Task area|Zona de la tarea|Bereich der Aufgabe|Area dell’attività|Zona da tarefa|任务区域|タスクのエリア
+Sans zone|No area|Sin zona|Ohne Bereich|Senza area|Sem zona|无区域|エリアなし
+Étape terminée|Step done|Paso terminado|Schritt erledigt|Passo completato|Passo concluído|步骤完成|手順完了
+Étape|Step|Paso|Schritt|Passo|Passo|步骤|手順
+Travailler|Work on it|Trabajar|Bearbeiten|Lavora|Trabalhar|开始处理|作業する
+Monter dans la liste|Move up|Subir en la lista|In der Liste nach oben|Sposta su|Subir na lista|在列表中上移|上へ移動
+Descendre dans la liste|Move down|Bajar en la lista|In der Liste nach unten|Sposta giù|Descer na lista|在列表中下移|下へ移動
+Ajouter une étape…|Add a step…|Añadir un paso…|Schritt hinzufügen…|Aggiungi un passo…|Adicionar um passo…|添加步骤…|手順を追加…
+Ajouter une tâche…|Add a task…|Añadir una tarea…|Aufgabe hinzufügen…|Aggiungi un’attività…|Adicionar uma tarefa…|添加任务…|タスクを追加…
+Zones de travail|Work areas|Zonas de trabajo|Arbeitsbereiche|Aree di lavoro|Zonas de trabalho|工作区域|作業エリア
+Liste des tâches|To-do list|Lista de tareas|Aufgabenliste|Elenco attività|Lista de tarefas|任务清单|タスクリスト
+Monter|Raise|Subir|Anheben|Alza|Subir|抬高|盛る
+Creuser|Dig|Excavar|Graben|Scava|Escavar|挖低|掘る
+Pic|Peak|Pico|Spitze|Picco|Pico|尖峰|峰
+Aplanir|Flatten|Aplanar|Ebnen|Spiana|Aplanar|压平|平らに
+Lisser|Smooth|Suavizar|Glätten|Liscia|Suavizar|平滑|なめらかに
+Surélever|Raise up|Elevar|Erhöhen|Solleva|Elevar|整体抬高|持ち上げる
+Enneiger|Add snow|Nevar|Beschneien|Innevare|Nevar|覆雪|雪を積もらせる
+Ouvrir la rubrique Terrain|Open the Terrain tab|Abrir la sección Terreno|Bereich Gelände öffnen|Apri la sezione Terreno|Abrir a secção Terreno|打开地形面板|地形パネルを開く
+Terrain sculpté|Sculpted terrain|Terreno esculpido|Geformtes Gelände|Terreno modellato|Terreno esculpido|雕刻地形|造形した地形
+Sol de la scène modelé à la main : collines, pics, creux, neige, herbe et roche.|Scene ground shaped by hand: hills, peaks, hollows, snow, grass and rock.|Suelo de la escena modelado a mano: colinas, picos, hondonadas, nieve, hierba y roca.|Von Hand geformter Szenenboden: Hügel, Spitzen, Senken, Schnee, Gras und Fels.|Suolo della scena modellato a mano: colline, picchi, conche, neve, erba e roccia.|Solo da cena modelado à mão: colinas, picos, cavidades, neve, erva e rocha.|手工塑造的场景地面：山丘、尖峰、洼地、积雪、草地和岩石。|手作業で造形した地面：丘、峰、くぼみ、雪、草、岩。
+Gestes|Strokes|Trazos|Striche|Tratti|Traços|笔画|操作
+Coups de pinceau et zones remplies, rejoués dans l’ordre.|Brush strokes and filled areas, replayed in order.|Pinceladas y zonas rellenas, reproducidas en orden.|Pinselstriche und gefüllte Bereiche, der Reihe nach wiedergegeben.|Pennellate e aree riempite, riprodotte in ordine.|Pinceladas e zonas preenchidas, repetidas por ordem.|笔画与填充区域，按顺序重放。|ブラシ操作と塗りつぶしを順に再生します。

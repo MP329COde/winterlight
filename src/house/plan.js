@@ -2,11 +2,15 @@
 // Module pur (ni DOM ni three) : lu par la validation des scènes, le rendu, l'atelier et les IA.
 // Repère de la maison : façade avant vers +z, x vers la droite, sol à y = 0.
 import { cleanInterior } from './interior-plan.js';
+import { CURVED_ROOFS, curveRise } from './roofs.js';
+import { EXTRA_FEATURES, EXTRA_KINDS, ROOF_MOUNTED } from './feature-catalog.js';
+import { WINDOW_SHAPES, WINDOW_SHAPE_LABELS, cleanWindowOptions } from '../window-catalog.js';
 
 export const FACES = ['front', 'right', 'back', 'left'];
 export const FACE_LABELS = { front: 'Avant', right: 'Droite', back: 'Arrière', left: 'Gauche' };
-export const ROOF_TYPES = ['gable', 'hip', 'gambrel', 'shed', 'flat'];
-export const ROOF_LABELS = { gable: 'Deux pans', hip: 'Quatre pans', gambrel: 'Brisé (grange)', shed: 'Appentis', flat: 'Toit plat' };
+export const ROOF_TYPES = ['gable', 'hip', 'gambrel', 'shed', 'flat', 'mansard', 'stepped', 'butterfly', 'pagoda', 'crenel', 'spire', 'dome', 'onion'];
+export const ROOF_LABELS = { gable: 'Deux pans', hip: 'Quatre pans', gambrel: 'Brisé (grange)', shed: 'Appentis', flat: 'Toit plat',
+  mansard: 'Mansarde', stepped: 'Pignons à redans', butterfly: 'Papillon', pagoda: 'Pagode', crenel: 'Créneaux', spire: 'Flèche', dome: 'Coupole', onion: 'Bulbe' };
 // Matière : [texture photographique, teinte par défaut, se teint-elle à la couleur exacte].
 export const WALL_FINISHES = {
   render: { label: 'Enduit', pbr: 'render', color: '#e8d3b0' },
@@ -31,22 +35,25 @@ export const ROOF_FINISHES = {
 };
 export const OPENING_KINDS = ['window', 'bay', 'door', 'garage'];
 export const OPENING_LABELS = { window: 'Fenêtre', bay: 'Baie vitrée', door: 'Porte', garage: 'Porte de garage' };
-export const WINDOW_SHAPES = ['classic', 'georgian', 'arched', 'gothic', 'round', 'french'];
-export const WINDOW_SHAPE_LABELS = { classic: 'Classique', georgian: 'Petits carreaux', arched: 'Plein cintre', gothic: 'Ogive', round: 'Œil-de-bœuf', french: 'Porte-fenêtre' };
+export { WINDOW_SHAPES, WINDOW_SHAPE_LABELS };
 export const WINDOW_DECOR = ['none', 'wreath', 'garland', 'lights', 'candles', 'flakes'];
 export const WINDOW_DECOR_LABELS = { none: 'Aucun', wreath: 'Couronne', garland: 'Guirlande de sapin', lights: 'Ampoules', candles: 'Bougies', flakes: 'Flocons' };
 export const GARLAND_COLORS = ['warm', 'multicolor', 'cold', 'candy'];
 export const GARLAND_COLOR_LABELS = { warm: 'Blanc chaud', multicolor: 'Multicolore', cold: 'Blanc froid', candy: 'Rouge et blanc' };
-export const FEATURE_KINDS = ['chimney', 'porch', 'balcony', 'dormer'];
-export const FEATURE_LABELS = { chimney: 'Cheminée', porch: 'Auvent', balcony: 'Balcon', dormer: 'Lucarne' };
+export const FEATURE_KINDS = ['chimney', 'porch', 'balcony', 'dormer', 'bow', 'terrace', ...EXTRA_KINDS];
+export const FEATURE_LABELS = { chimney: 'Cheminée', porch: 'Auvent', balcony: 'Balcon', dormer: 'Lucarne', bow: 'Bow-window', terrace: 'Terrasse',
+  ...Object.fromEntries(EXTRA_KINDS.map(kind => [kind, EXTRA_FEATURES[kind].label])) };
 
-export const LIMITS = { blocks: 6, openings: 90, garlands: 40, features: 24, points: 24 };
+// Assez grand pour un immeuble, un hôtel ou une gare, pas seulement pour une maison.
+export const LIMITS = { blocks: 10, openings: 320, garlands: 40, features: 40, points: 24, floors: 10, width: 40, depth: 30, height: 32 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ID = /^[a-z0-9-]{1,32}$/;
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 export const round = v => Math.round(v * 100) / 100 || 0;
 export const clamp = (v, min, max, fallback) => Number.isFinite(v) ? round(Math.max(min, Math.min(max, v))) : fallback;
+// Épaisseurs de menuiserie : au millimètre.
+const fine = (v, fallback) => Number.isFinite(v) ? Math.round(Math.max(.02, Math.min(.2, v)) * 1000) / 1000 : fallback;
 const pick = (v, list, fallback) => list.includes(v) ? v : fallback;
 const color = (v, fallback) => typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : fallback;
 const flag = (v, fallback) => typeof v === 'boolean' ? v : fallback;
@@ -72,17 +79,18 @@ function cleanBlock(input) {
   const b = plain(input) ? input : {};
   const wallFinish = pick(b.wall?.finish, Object.keys(WALL_FINISHES), 'render');
   const roofFinish = pick(b.roof?.finish, Object.keys(ROOF_FINISHES), 'slate');
-  const floors = Math.round(clamp(b.floors, 1, 4, 1));
+  const floors = Math.round(clamp(b.floors, 1, LIMITS.floors, 1));
   return {
     id: b.id,
-    x: clamp(b.x, -20, 20, 0), z: clamp(b.z, -20, 20, 0),
-    width: clamp(b.width, 1.5, 20, 5), depth: clamp(b.depth, 1.5, 14, 4),
-    floors, height: clamp(b.height, 1, 14, round(floors * 1.45 + .2)),
+    x: clamp(b.x, -40, 40, 0), z: clamp(b.z, -40, 40, 0),
+    width: clamp(b.width, 1.5, LIMITS.width, 5), depth: clamp(b.depth, 1.5, LIMITS.depth, 4),
+    floors, height: clamp(b.height, 1, LIMITS.height, round(floors * 1.45 + .2)),
     wall: { finish: wallFinish, color: color(b.wall?.color, WALL_FINISHES[wallFinish].color) },
     roof: {
       type: pick(b.roof?.type, ROOF_TYPES, 'gable'), axis: pick(b.roof?.axis, ['x', 'z'], 'x'),
       pitch: clamp(b.roof?.pitch, 8, 68, 38), overhang: clamp(b.roof?.overhang, 0, 1.2, .3),
-      finish: roofFinish, color: color(b.roof?.color, ROOF_FINISHES[roofFinish].color)
+      finish: roofFinish, color: color(b.roof?.color, ROOF_FINISHES[roofFinish].color),
+      snowCatch: clamp(b.roof?.snowCatch, 0, 1.5, 1), textureScale: clamp(b.roof?.textureScale, .5, 2.5, 1)
     }
   };
 }
@@ -95,16 +103,19 @@ function cleanOpening(input, blocks) {
   const size = { window: [.8, 1], bay: [2, 2], door: [1, 2.1], garage: [2.4, 2.1] }[kind];
   const out = {
     id: input.id, kind, block: block.id, face,
-    x: clamp(input.x, -10, 10, 0), y: clamp(input.y, 0, 16, kind === 'window' ? .8 : 0),
-    width: clamp(input.width, .3, 8, size[0]), height: clamp(input.height, .3, 8, size[1]),
+    x: clamp(input.x, -20, 20, 0), y: clamp(input.y, 0, LIMITS.height, kind === 'window' ? .8 : 0),
+    width: clamp(input.width, .3, LIMITS.width, size[0]), height: clamp(input.height, .3, 12, size[1]),
     frame: color(input.frame, '#f2ead8')
   };
   if (kind === 'window') Object.assign(out, {
     shape: pick(input.shape, WINDOW_SHAPES, 'classic'), decor: pick(input.decor, WINDOW_DECOR, 'none'),
     shutters: flag(input.shutters, false), shutterColor: color(input.shutterColor, '#2f5d46'),
-    curtains: flag(input.curtains, false), sill: flag(input.sill, true), lit: flag(input.lit, true)
+    curtains: flag(input.curtains, false), sill: flag(input.sill, true), lit: flag(input.lit, true),
+    ...cleanWindowOptions(input), frameWidth: fine(input.frameWidth, .055)
   });
-  if (kind === 'bay') Object.assign(out, { cols: Math.round(clamp(input.cols, 1, 10, 3)), rows: Math.round(clamp(input.rows, 1, 5, 1)), lit: flag(input.lit, true) });
+  if (kind === 'bay') Object.assign(out, { cols: Math.round(clamp(input.cols, 1, 40, 3)), rows: Math.round(clamp(input.rows, 1, 5, 1)), lit: flag(input.lit, true) });
+  if (kind === 'bay') Object.assign(out, (({ opening, open, direction, material, glassType, tintColor, frameDepth }) =>
+    ({ opening, open, direction, material, glassType, tintColor, frameDepth }))(cleanWindowOptions(input)), { frameWidth: fine(input.frameWidth, .065) });
   if (kind === 'door') Object.assign(out, { color: color(input.color, '#7d1f24'), wreath: flag(input.wreath, true), garland: flag(input.garland, false), open: flag(input.open, false) });
   if (kind === 'garage') out.color = color(input.color, '#4a3628');
   return out;
@@ -115,7 +126,7 @@ function cleanGarland(input, blocks) {
   if (!plain(input)) return null;
   const block = blocks.find(b => b.id === input.block) ?? blocks[0];
   const points = (Array.isArray(input.points) ? input.points : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
-    .slice(0, LIMITS.points).map(p => [clamp(p[0], -12, 12, 0), clamp(p[1], 0, 20, 0)]);
+    .slice(0, LIMITS.points).map(p => [clamp(p[0], -22, 22, 0), clamp(p[1], 0, LIMITS.height + 6, 0)]);
   if (points.length < 2) return null;
   return { id: input.id, block: block.id, face: pick(input.face, FACES, 'front'), points,
     colors: pick(input.colors, GARLAND_COLORS, 'warm'), sag: clamp(input.sag, 0, 1, .15), greenery: flag(input.greenery, true) };
@@ -125,14 +136,18 @@ function cleanFeature(input, blocks) {
   if (!plain(input) || !FEATURE_KINDS.includes(input.kind)) return null;
   const block = blocks.find(b => b.id === input.block) ?? blocks[0];
   const kind = input.kind;
-  const size = { chimney: [.45, .45, 1], porch: [2, 1, 2.35], balcony: [2.4, .8, 1.6], dormer: [.9, .8, .8] }[kind];
+  const extra = EXTRA_FEATURES[kind];
+  const size = extra?.size ?? { chimney: [.45, .45, 1], porch: [2, 1, 2.35], balcony: [2.4, .8, 1.6], dormer: [.9, .8, .8], bow: [2.2, .6, 1.8], terrace: [4, 2.2, .3] }[kind];
+  const onRoof = ROOF_MOUNTED.includes(kind);
   return {
+    ...(extra?.color ? { color: color(input.color, extra.color) } : {}),
+    ...(extra?.text !== undefined ? { text: typeof input.text === 'string' ? input.text.slice(0, 24) : extra.text } : {}),
     id: input.id, kind, block: block.id, face: pick(input.face, FACES, 'front'),
     // Cheminée : x et z sur le toit, en fraction des demi-côtés ; les autres : x le long de la façade, en mètres.
-    x: kind === 'chimney' ? clamp(input.x, -.9, .9, .5) : clamp(input.x, -10, 10, 0),
-    z: kind === 'chimney' ? clamp(input.z, -.9, .9, -.3) : 0,
-    y: clamp(input.y, 0, 14, kind === 'balcony' ? 1.6 : kind === 'porch' ? 2.35 : 0),
-    width: clamp(input.width, .3, 10, size[0]), depth: clamp(input.depth, .2, 3, size[1]), height: clamp(input.height, .3, 3, size[2])
+    x: onRoof ? clamp(input.x, -.9, .9, kind === 'chimney' ? .5 : 0) : clamp(input.x, -20, 20, 0),
+    z: onRoof ? clamp(input.z, -.9, .9, kind === 'chimney' ? -.3 : 0) : 0,
+    y: clamp(input.y, 0, LIMITS.height, extra?.y ?? (kind === 'balcony' ? 1.6 : kind === 'porch' ? 2.35 : kind === 'bow' ? .4 : 0)),
+    width: clamp(input.width, extra ? .15 : .3, LIMITS.width, size[0]), depth: clamp(input.depth, .2, kind === 'terrace' ? 8 : 3, size[1]), height: clamp(input.height, .1, kind === 'tower' ? 16 : kind === 'mill' ? 14 : extra ? 9 : 6, size[2])
   };
 }
 
@@ -161,7 +176,7 @@ export function cleanPlan(input) {
     features: list(source.features, LIMITS.features, cleanFeature, 'f'),
     decor: {
       ...Object.fromEntries(EDGES.map(key => [key, flag(decor[key], false)])),
-      icicles: flag(decor.icicles, false), drifts: flag(decor.drifts, true), smoke: flag(decor.smoke, true),
+      icicles: flag(decor.icicles, false), cornice: flag(decor.cornice, false), quoins: flag(decor.quoins, false), drifts: flag(decor.drifts, true), smoke: flag(decor.smoke, true),
       colors: pick(decor.colors, GARLAND_COLORS, 'warm')
     }
   };
@@ -172,10 +187,12 @@ export const faceWidth = (block, face) => face === 'front' || face === 'back' ? 
 // Montée du toit au-dessus des murs : portée = côté perpendiculaire au faîte.
 export function roofRise(block) {
   const { type, pitch, axis } = block.roof;
-  if (type === 'flat') return 0;
+  if (type === 'flat' || type === 'crenel') return 0;
+  if (CURVED_ROOFS.includes(type)) return round(curveRise(block));
   const span = axis === 'x' ? block.depth : block.width;
   const slope = Math.tan(pitch * Math.PI / 180);
-  return round(type === 'shed' ? span * slope * .5 : span / 2 * slope);
+  const share = { shed: 1, butterfly: .6, mansard: 1.25, pagoda: 1.2 }[type];
+  return round(share ? span * slope * .5 * share : span / 2 * slope);
 }
 
 // Haut d'une façade : points [x, y] de gauche à droite (vue de l'extérieur), au-dessus des coins.
@@ -186,6 +203,13 @@ export function facadeTop(block, face) {
   // Faîte selon x : les pignons sont à gauche et à droite ; selon z : à l'avant et à l'arrière.
   const gable = axis === 'x' ? face === 'left' || face === 'right' : face === 'front' || face === 'back';
   if (type === 'gable' && gable) return [[-w, h], [0, h + rise], [w, h]];
+  if (type === 'butterfly') return gable ? [[-w, h + rise], [0, h], [w, h + rise]] : [[-w, h + rise], [w, h + rise]];
+  // Redans : des marches qui dépassent les deux pans, jusqu'à un petit sommet plat.
+  if (type === 'stepped' && gable) {
+    const step = w / 4.5, left = [0, 1, 2, 3].flatMap(i => [[-w + i * step, h + rise * (i + 1) / 4 + .22], [-w + (i + 1) * step, h + rise * (i + 1) / 4 + .22]]);
+    const crest = [[-step / 2, h + rise + .5], [step / 2, h + rise + .5]];
+    return [...left, ...crest, ...[...left].reverse().map(([x, y]) => [-x, y])];
+  }
   if (type === 'gambrel' && gable) return [[-w, h], [-w * .62, h + rise * .68], [0, h + rise], [w * .62, h + rise * .68], [w, h]];
   if (type === 'shed') {
     // Le côté haut est à l'arrière (faîte selon x) ou à gauche (faîte selon z).
@@ -240,4 +264,46 @@ export function spreadWindows(block, face, floor, { count, width = .75, height =
   const middle = Math.floor(n / 2);
   out[middle] = { kind: 'door', block: block.id, face, x: n % 2 ? out[middle].x : 0, y: 0, width: round(Math.min(1, span - .3)), height: round(Math.min(2.1, level - .2)) };
   return n % 2 ? out : out.filter((item, i) => i === middle || Math.abs(item.x) > (out[middle].width + item.width) / 2);
+}
+
+// Modèles de baies vitrées : largeur en mètres, ou toute la façade (« full »).
+export const BAY_MODELS = {
+  sliding: { label: 'Coulissante', width: 2.8, height: 2.25, y: 0, cols: 3, rows: 1, frame: '#1d1f24', opening: 'sliding', material: 'aluminium', glassType: 'double' },
+  panorama: { label: 'Panoramique', width: 3.8, height: 2.1, y: .2, cols: 1, rows: 1, frame: '#1d1f24' },
+  atelier: { label: 'Verrière d’atelier', width: 3, height: 2.4, y: 0, cols: 5, rows: 3, frame: '#1d1f24' },
+  french: { label: 'Portes-fenêtres', width: 2.4, height: 2.3, y: 0, cols: 4, rows: 4, frame: '#f2ead8' },
+  folding: { label: 'Accordéon', width: 3.2, height: 2.25, y: 0, cols: 1, rows: 1, frame: '#1d1f24', opening: 'folding', material: 'aluminium', glassType: 'double' },
+  shopfront: { label: 'Vitrine', width: 3, height: 1.9, y: .45, cols: 3, rows: 1, frame: '#2f5d46' },
+  ribbon: { label: 'Bandeau', width: 5, height: .9, y: 1.1, cols: 6, rows: 1, frame: '#2a2e33' }
+};
+
+export const FACADE_STYLES = {
+  classic: 'Fenêtres classiques', shutters: 'Fenêtres à volets', bays: 'Grandes baies', glass: 'Tout vitré', atelier: 'Verrière', shop: 'Vitrine en bas'
+};
+
+// Ouvertures d'une façade entière dans un style donné, étage par étage. La porte d'entrée est gardée en façade.
+export function styleFacade(block, face, style, { door = face === 'front' } = {}) {
+  const level = block.height / block.floors, span = faceWidth(block, face), out = [];
+  for (let floor = 0; floor < block.floors; floor++) {
+    const base = floor * level, entry = door && !floor;
+    const windows = extra => spreadWindows(block, face, floor, { door: entry, width: Math.min(1.1, level * .38), height: Math.min(1.5, level * .5), ...extra });
+    if (style === 'classic') out.push(...windows({}));
+    else if (style === 'shutters') out.push(...windows({ shutters: true }));
+    else if (style === 'shop' && floor) out.push(...windows({}));
+    else {
+      const model = BAY_MODELS[style === 'atelier' ? 'atelier' : style === 'shop' ? 'shopfront' : 'sliding'];
+      const y = round(base + (style === 'glass' ? .08 : floor ? .1 : model.y));
+      const height = round(Math.min(style === 'glass' ? level - .18 : model.height, level - .2 - (style === 'shop' ? model.y : 0)));
+      const bay = (x, width) => ({ kind: 'bay', block: block.id, face, x: round(x), y, width: round(width), height,
+        cols: Math.max(1, Math.round(width / (style === 'atelier' ? .55 : style === 'glass' ? .9 : 1))), rows: style === 'atelier' ? 3 : 1,
+        frame: style === 'shop' ? model.frame : '#1d1f24' });
+      // La porte prend le milieu : deux baies de part et d'autre si la façade le permet.
+      const doorWidth = Math.min(1.1, span * .3), side = (span - doorWidth - .7) / 2;
+      if (!entry) out.push(bay(0, span - .45));
+      else if (side >= .8) out.push(bay(-(doorWidth / 2 + .15 + side / 2), side), bay(doorWidth / 2 + .15 + side / 2, side),
+        { kind: 'door', block: block.id, face, x: 0, y: 0, width: round(doorWidth), height: round(Math.min(2.2, level - .2)) });
+      else out.push({ kind: 'door', block: block.id, face, x: 0, y: 0, width: round(Math.min(1.1, span - .3)), height: round(Math.min(2.2, level - .2)) });
+    }
+  }
+  return out;
 }

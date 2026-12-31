@@ -156,7 +156,7 @@ export async function readPhoto(path) {
 const describeResult = item => `- ${item.id} — ${item.name} [${item.source}]${item.detail ? ` ${item.detail}` : ''}`;
 
 async function search(query, ctx) {
-  const found = await findAssets(ctx.dir, query, { online: ctx.config.onlineAssets === true, fetcher: ctx.fetch, signal: ctx.signal, libraries: ctx.config.assetLibraries, realistic: ctx.config.style === 'realistic' });
+  const found = await findAssets(ctx.dir, query, { realistic: ctx.config.style === 'realistic' });
   (ctx.state.searched ??= new Set()).add(searchKey(query));
   return found;
 }
@@ -574,7 +574,7 @@ async function execute(name, rawArgs, ctx) {
           const found = await search(item.query || item.name, ctx);
           const best = found.results.find(result => !result.stylized);
           if (!best || (!best.id.startsWith('local:') && ctx.config.onlineAssets !== true)) return null;
-          const asset = await useAsset(ctx.dir, best.id, { changes: { height }, fetcher: ctx.fetch, signal: ctx.signal, libraries: ctx.config.assetLibraries });
+          const asset = await useAsset(ctx.dir, best.id, { changes: { height }, fetcher: ctx.fetch, signal: ctx.signal });
           await editor?.call('refresh', { models: true });
           return asset.path;
         } });
@@ -1332,20 +1332,17 @@ async function execute(name, rawArgs, ctx) {
       return { text: await operate('add_elements', { elements: adds }) };
     }
     case 'find_asset': {
-      const { results, errors } = await search(args.query, ctx);
-      const notes = [...errors, ...(ctx.config.onlineAssets === true ? [] : ['Recherche en ligne désactivée.'])];
-      return { text: [results.length ? `${results.length} modèle(s), du plus proche au moins proche :\n${results.map(describeResult).join('\n')}` : 'Aucun modèle existant : crée-le avec build_model.', ...notes].join('\n') };
+      const { results } = await search(args.query, ctx);
+      return { text: results.length ? `${results.length} modèle(s), du plus proche au moins proche :\n${results.map(describeResult).join('\n')}` : 'Aucun modèle existant : crée-le avec build_model.' };
     }
     case 'use_asset': {
       // Un sapin de Noël est un élément « tree » décoré, pas un arbre de catalogue.
       if (/sapin|christmas ?tree|no[ëe]l.*tree/i.test(args.name ?? '')) throw new Error('Pour le sapin de Noël, utilise add_elements avec type « tree » (height, lights, ornaments) : il est décoré et illuminé.');
-      if (!String(args.id).startsWith('local:') && ctx.config.onlineAssets !== true) throw new Error('Le téléchargement de modèles est désactivé (réglages de l’assistant).');
       const { id, name, place: spot, ...changes } = args;
-      const asset = await useAsset(ctx.dir, id, { changes, name, fetcher: ctx.fetch, signal: ctx.signal, libraries: ctx.config.assetLibraries });
-      if (asset.downloaded || asset.adapted) await editor?.call('refresh', { models: true });
+      const asset = await useAsset(ctx.dir, id, { changes, name, fetcher: ctx.fetch, signal: ctx.signal });
+      if (asset.adapted) await editor?.call('refresh', { models: true });
       const info = asset.info ? ` Dimensions : ${asset.info.size.join(' × ')} m ; matériaux : ${asset.info.materials.join(', ')}.` : '';
-      const others = asset.others.length ? ` Aussi installés : ${asset.others.join(', ')}.` : '';
-      return { text: `${asset.downloaded ? 'Téléchargé' : 'Disponible'}${asset.adapted ? ' et adapté' : ''} : ${asset.path}.${info}${others}${await place(asset.path, name || asset.path.split('/').pop(), spot)}` };
+      return { text: `Disponible${asset.adapted ? ' et adapté' : ''} : ${asset.path}.${info}${await place(asset.path, name || asset.path.split('/').pop(), spot)}` };
     }
     case 'build_room': {
       // Une photo de grand séjour : les petits modèles sous-estiment toujours le volume, on impose un minimum.

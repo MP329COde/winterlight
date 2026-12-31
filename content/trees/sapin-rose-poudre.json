@@ -1,0 +1,39 @@
+{
+  "id": "sapin-rose-poudre",
+  "name": {
+    "fr": "Sapin artificiel rosé",
+    "en": "Blush artificial fir"
+  },
+  "species": "white",
+  "base": "basket",
+  "tiers": 20,
+  "droop": 0.1,
+  "shoot": 0.38,
+  "irregularity": 0.04,
+  "outdoor": false,
+  "tint": [
+    0.9,
+    0.66,
+    0.7
+  ],
+  "branchDensity": 1.15,
+  "profile": [
+    0.06,
+    0.2822,
+    0.2643,
+    0.2463,
+    0.2283,
+    0.2102,
+    0.192,
+    0.1737,
+    0.1553,
+    0.1368,
+    0.1182,
+    0.0994,
+    0.0804,
+    0.0612,
+    0.0416,
+    0.0215,
+    0.004
+  ]
+}

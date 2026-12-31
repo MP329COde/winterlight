@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { DRAG_TYPE } from './shelf.js';
 import { t } from '../i18n.js';
 
-const RAIL = [['add', 'Ajouter', 'plus'], ['garlands', 'Guirlandes', 'stringlights'], ['weather', 'Météo', 'snowdrift'],
+const RAIL = [['add', 'Ajouter', 'plus'], ['terrain', 'Terrain', 'terrain'], ['tasks', 'Tâches', 'tasks'], ['garlands', 'Guirlandes', 'stringlights'], ['weather', 'Météo', 'snowdrift'],
   ['light', 'Lumière', 'light'], ['objects', 'Objets', 'eye'], ['workshops', 'Ateliers', 'cube']];
 
 export function mountRail(ed, ui) {
@@ -23,6 +23,13 @@ export function mountRail(ed, ui) {
   nav.append(settings);
   left.prepend(nav, panels);
 
+  // Rang et visibilité des rubriques choisis dans les paramètres.
+  ed.applyRail = ({ railOrder, railHidden }) => {
+    for (const id of railOrder) { const node = buttons.find(item => item.dataset.rail === id); node.hidden = railHidden.includes(id); nav.insertBefore(node, settings); }
+    if (railHidden.includes(ui.root.dataset.rail) && ed.doc) ed.showLibrary('add');
+  };
+  ed.applyRail(ed.studio.prefs);
+
   const sync = () => {
     const open = !ui.root.classList.contains('rail-closed');
     for (const node of buttons) node.setAttribute('aria-pressed', String(open && node.dataset.rail === ui.root.dataset.rail));
@@ -30,6 +37,7 @@ export function mountRail(ed, ui) {
   for (const node of buttons) node.addEventListener('click', () => {
     const id = node.dataset.rail, closing = ui.root.dataset.rail === id && !ui.root.classList.contains('rail-closed');
     ui.root.classList.toggle('rail-closed', closing);
+    if (closing) ed.terrain?.leave();
     if (!closing) { ed.libraryQuery = ''; ed.showLibrary(id); }
     sync();
   });

@@ -36,6 +36,7 @@ export { el };
 export const arrowIcon = flip => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
 
 const decimals = step => Math.max(0, -Math.floor(Math.log10(step)));
+const COLOR_SWATCHES = ['#b87950', '#e2d5b9', '#586f64', '#71858e', '#96574c', '#d0cfc7', '#d7aa62'];
 
 // onInput : modification en cours (aperçu) ; onCommit : fin de saisie (historique).
 // Options facultatives : unit (suffixe affiché), defaultValue (+ onReset) : bouton de retour « revenir à cette valeur »,
@@ -76,11 +77,25 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
   if (rule.type === 'color') {
     const input = el('input', { type: 'color', value });
     const hex = el('code', { textContent: value });
-    input.addEventListener('input', () => { hex.textContent = input.value; emit(input.value, false); });
+    const swatches = el('div', { className: 'ed-color-swatches', role: 'group', ariaLabel: t(`${label} — couleurs rapides`) });
+    const update = (v, commit) => {
+      input.value = v; hex.textContent = v.toUpperCase();
+      for (const swatch of swatches.children) swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === v.toLowerCase()));
+      emit(v, commit);
+    };
+    input.addEventListener('input', () => update(input.value, false));
     input.addEventListener('change', () => onCommit?.(input.value));
-    apply = v => { input.value = v; hex.textContent = v; };
+    for (const color of COLOR_SWATCHES) {
+      const swatch = el('button', { type: 'button', className: 'ed-swatch', ariaLabel: t('Choisir {color}', { color }), title: color });
+      swatch.dataset.color = color; swatch.style.setProperty('--swatch', color);
+      swatch.setAttribute('aria-pressed', String(color.toLowerCase() === String(value).toLowerCase()));
+      swatch.addEventListener('click', event => { event.preventDefault(); update(color, true); });
+      swatches.append(swatch);
+    }
+    apply = v => { input.value = v; hex.textContent = v.toUpperCase(); for (const swatch of swatches.children) swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === String(v).toLowerCase())); };
     wrap.classList.add('ed-color');
-    wrap.append(caption, el('span', { className: 'ed-color-row' }, input, hex, ...(reset ? [reset] : [])));
+    wrap.append(reset ? el('span', { className: 'ed-field-head' }, caption, reset) : caption,
+      el('span', { className: 'ed-color-row' }, input, hex), swatches);
     sync();
     return wrap;
   }
@@ -128,36 +143,55 @@ export function field(key, rule, value, { onInput, onCommit, label = PARAM_LABEL
     sync();
     return wrap;
   }
-  // Nombre : curseur borné et saisie exacte synchronisés (Entrée valide, Échap annule la saisie).
+  // Mesure : saisie précise ou glissement vertical du libellé, sans curseur horizontal.
   const step = rule.step ?? .01, digits = decimals(step);
-  const range = el('input', { type: 'range', min: rule.min, max: rule.max, step, value });
   const number = el('input', { type: 'number', min: rule.min, max: rule.max, step, value: (+value).toFixed(digits),
-    title: `De ${rule.min} à ${rule.max}${unit ? ` (${unit})` : ''}` });
+    title: `${t('De {min} à {max}', { min: rule.min, max: rule.max })}${unit ? ` (${unit})` : ''}` });
   const read = raw => {
     const n = Number(String(raw).replace(',', '.'));
     if (raw === '' || !Number.isFinite(n)) return null;
     const bounded = Math.max(rule.min, Math.min(rule.max, n));
     return rule.integer ? Math.round(bounded) : bounded;
   };
-  apply = v => { range.value = v; if (document.activeElement !== number) number.value = (+v).toFixed(digits); };
-  range.addEventListener('input', () => { const v = read(range.value); number.value = v.toFixed(digits); emit(v, false); });
-  range.addEventListener('change', () => onCommit?.(read(range.value)));
-  range.addEventListener('dblclick', () => { if (reset && !same(current, defaultValue)) reset.click(); });
+  apply = v => { if (document.activeElement !== number) number.value = (+v).toFixed(digits); };
   number.addEventListener('change', () => {
     const v = read(number.value);
-    if (v === null) { number.value = (+range.value).toFixed(digits); return; }
+    if (v === null) { number.value = (+current).toFixed(digits); return; }
     const clamped = Number(number.value.replace(',', '.')) !== v;
-    range.value = v; number.value = v.toFixed(digits); emit(v);
+    number.value = v.toFixed(digits); emit(v);
     if (clamped) { number.animate?.([{ outline: '2px solid var(--warning, #d9a441)' }, { outline: '2px solid transparent' }], 900); number.title = `Valeur ramenée entre ${rule.min} et ${rule.max}`; }
   });
   number.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { number.value = (+range.value).toFixed(digits); number.blur(); event.stopPropagation(); }
+    if (event.key === 'Escape') { number.value = (+current).toFixed(digits); number.blur(); event.stopPropagation(); }
     else if (event.key === 'Enter') number.blur();
   });
+  let scrub = null;
+  caption.title = t('Glissez verticalement pour ajuster, ou saisissez une valeur exacte.');
+  caption.classList.add('ed-scrub-label');
+  caption.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    scrub = { y: event.clientY, start: current, moved: false };
+    caption.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  caption.addEventListener('pointermove', event => {
+    if (!scrub) return;
+    const delta = scrub.y - event.clientY;
+    if (Math.abs(delta) < 3 && !scrub.moved) return;
+    scrub.moved = true;
+    const multiplier = event.shiftKey ? 10 : event.altKey ? .1 : 1;
+    const raw = scrub.start + Math.round(delta / 5) * step * multiplier;
+    const next = read(raw);
+    if (next === null || same(next, current)) return;
+    number.value = next.toFixed(digits); emit(next, false);
+  });
+  const finishScrub = () => { if (!scrub) return; if (scrub.moved) onCommit?.(current); scrub = null; };
+  caption.addEventListener('pointerup', finishScrub);
+  caption.addEventListener('pointercancel', finishScrub);
   wrap.classList.add('ed-number');
   const unitTag = unit ? el('small', { className: 'ed-unit', textContent: unit }) : null;
   wrap.append(el('span', { className: 'ed-field-head' }, caption, ...(reset ? [reset] : []),
-    unitTag ? el('span', { className: 'ed-number-unit' }, number, unitTag) : number), range);
+    unitTag ? el('span', { className: 'ed-number-unit' }, number, unitTag) : number));
   sync();
   return wrap;
 }

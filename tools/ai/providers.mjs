@@ -95,13 +95,14 @@ async function openaiChat(provider, { system, messages, tools, temperature, reas
     // Réflexion courte : en « high », un modèle local réfléchit une minute avant chaque action.
     ...(provider.local ? { temperature, reasoning_effort: reasoning ?? 'low', ...(maxTokens ? { max_tokens: maxTokens } : {}) } : {})
   }, { signal, headers: provider.apiKey ? { Authorization: `Bearer ${provider.apiKey}` } : {} });
-  let text = '', usage = null, thought = 0, reported = 0, thinking = '';
+  let text = '', usage = null, thought = 0, reported = 0, thinking = '', finishReason = null;
   const calls = [];
   // Avancement pendant les longs silences, au plus toutes les 500 ms.
   const progress = (kind, size, name, tail) => { if (Date.now() - reported > 500) { reported = Date.now(); onProgress?.(kind, size, name, tail); } };
   for await (const event of sse(response)) {
     if (event.error) throw new Error(`${provider.label} : ${event.error.message ?? JSON.stringify(event.error)}`);
     if (event.usage) usage = { input: event.usage.prompt_tokens, output: event.usage.completion_tokens };
+    finishReason = event.choices?.[0]?.finish_reason ?? finishReason;
     const delta = event.choices?.[0]?.delta;
     if (delta?.content) { text += delta.content; onText?.(delta.content); }
     const reasoning = delta?.reasoning_content ?? delta?.reasoning;
@@ -114,7 +115,8 @@ async function openaiChat(provider, { system, messages, tools, temperature, reas
       progress('call', call.raw.length, call.name);
     }
   }
-  return { text, usage, reasoning: thinking, calls: calls.filter(Boolean).map((call, i) => ({ id: call.id || `appel-${Date.now()}-${i}`, name: call.name, args: parseArgs(call.raw) })) };
+  return { text, usage, reasoning: thinking, truncated: finishReason === 'length' || finishReason === 'max_tokens',
+    calls: calls.filter(Boolean).map((call, i) => ({ id: call.id || `appel-${Date.now()}-${i}`, name: call.name, args: parseArgs(call.raw) })) };
 }
 
 async function ollamaChat(provider, { system, messages, tools, temperature, contextTokens, maxTokens, signal, onText }) {
@@ -132,16 +134,19 @@ async function ollamaChat(provider, { system, messages, tools, temperature, cont
     ...(tools?.length ? { tools: tools.map(tool => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } })) } : {}),
     options: { num_ctx: contextTokens, temperature, ...(maxTokens ? { num_predict: maxTokens } : {}) }
   }, { signal });
-  let text = '', usage = null;
+  let text = '', usage = null, truncated = false;
   const calls = [];
   for await (const line of lines(response)) {
     const event = JSON.parse(line);
     if (event.error) throw new Error(`Ollama : ${event.error}`);
     if (event.message?.content) { text += event.message.content; onText?.(event.message.content); }
     for (const call of event.message?.tool_calls ?? []) calls.push({ id: `ollama-${Date.now()}-${calls.length}`, name: call.function.name, args: parseArgs(call.function.arguments) });
-    if (event.done) usage = { input: event.prompt_eval_count, output: event.eval_count };
+    if (event.done) {
+      usage = { input: event.prompt_eval_count, output: event.eval_count };
+      truncated = event.done_reason === 'length' || event.done_reason === 'max_tokens';
+    }
   }
-  return { text, usage, calls };
+  return { text, usage, calls, truncated };
 }
 
 function anthropicMessages(messages) {
@@ -195,7 +200,7 @@ async function anthropicChat(provider, { system, messages, tools, maxTokens, sig
   }
   if (stop === 'refusal') throw new Error('Le modèle a refusé de répondre à cette demande.');
   const raw = blocks.filter(Boolean).map(({ raw: json, ...block }) => (block.type === 'tool_use' ? { ...block, input: parseArgs(json) } : block));
-  return { text: raw.filter(b => b.type === 'text').map(b => b.text).join(''), usage, raw,
+  return { text: raw.filter(b => b.type === 'text').map(b => b.text).join(''), usage, raw, truncated: stop === 'max_tokens',
     calls: raw.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, name: b.name, args: b.input })) };
 }
 

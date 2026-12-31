@@ -4,20 +4,39 @@ import { fenestraMaterial } from './props-fenestra.js';
 import { roomMaterial } from './props-room.js';
 import * as THREE from 'three';
 import { bump, disposeTree, flameGeometry, foliage, glowMaterial, instances, material, mesh, mix, paintShared, smooth, srgb } from './props-kit.js';
+import { WINDOW_SHAPES, cleanWindowOptions, shapeHeight } from './window-catalog.js';
+import { bounds, contains, clipBox, cutSegment, inset as insetPoints, leavesFor } from './window-geometry.js';
+import { glassMaterial } from './window-glass.js';
+import { liveReflections } from './window-reflections.js';
+import { openable } from './openable.js';
+import { addHandle, addHinges, addShutters, addSurround, backdropMaterial, bar, flat, frameMaterial, ring } from './window-parts.js';
 import { createParticles, flickerLevel, fxUpdater, scatterPoints, twinkle } from './motion-fx.js';
 
-export const WINDOW_STYLES = ['classic', 'georgian', 'arched', 'gothic', 'round', 'french'];
+export { WINDOW_SHAPES as WINDOW_STYLES };
 
 // Contour intérieur ou extérieur : inset rentre le bord vers le centre.
 export function windowOutline(style, width, height, inset = 0) {
   const x = width / 2 - inset, bottom = inset, top = height - inset;
   const shape = new THREE.Shape();
-  if (style === 'round') {
+  if (style === 'round' || style === 'oval') {
     shape.absellipse(0, height / 2, x, height / 2 - inset, 0, Math.PI * 2);
     return shape;
   }
+  if (style === 'octagon' || style === 'hexagon' || style === 'triangle' || style === 'trapezoid') {
+    const w = x, h = top - bottom;
+    const points = style === 'octagon' ? [[-w * .42, 0], [w * .42, 0], [w, h * .29], [w, h * .71], [w * .42, h], [-w * .42, h], [-w, h * .71], [-w, h * .29]]
+      : style === 'hexagon' ? [[-w * .5, 0], [w * .5, 0], [w, h / 2], [w * .5, h], [-w * .5, h], [-w, h / 2]]
+        : style === 'triangle' ? [[-w, 0], [w, 0], [0, h]] : [[-w, 0], [w, 0], [w * .68, h], [-w * .68, h]];
+    points.forEach(([px, py], i) => shape[i ? 'lineTo' : 'moveTo'](px, bottom + py));
+    shape.closePath();
+    return shape;
+  }
   shape.moveTo(-x, bottom); shape.lineTo(x, bottom);
-  if (style === 'arched') {
+  if (style === 'segmental') {
+    const spring = top - Math.min(width * .18, (top - bottom) * .4);
+    shape.lineTo(x, spring);
+    shape.quadraticCurveTo(0, spring + (top - spring) * 2, -x, spring);
+  } else if (style === 'arched') {
     const spring = height - width / 2;
     shape.lineTo(x, spring); shape.absarc(0, spring, x, 0, Math.PI);
   } else if (style === 'gothic') {
@@ -124,35 +143,31 @@ function frostPixel(u, v, amount) {
   return [236, 244, 255, Math.round(alpha)];
 }
 
-// Vraie vitre : on voit la pièce construite derrière, à travers une teinte plus ou moins marquée.
-// userData.glass : le clic de l'éditeur et le point de pose la traversent.
-export function clearGlass(color, tint, lit = true) {
-  return new THREE.MeshStandardMaterial({ color: srgb(lit ? color : '#16202e'), roughness: .04, metalness: .1, envMapIntensity: .7,
-    transparent: true, opacity: lit ? .03 + tint : Math.max(.6, tint), depthWrite: false, side: THREE.DoubleSide });
+// Contour en points distincts, sens direct.
+export function outlinePoints(style, width, height) {
+  const points = [];
+  for (const { x, y } of windowOutline(style, width, height).getPoints(24)) {
+    const last = points.at(-1);
+    if (!last || Math.hypot(x - last[0], y - last[1]) > 1e-4) points.push([x, y]);
+  }
+  if (Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) < 1e-4) points.pop();
+  return points;
 }
 
-// ShapeGeometry donne des uv en mètres : ramenés à [0, 1] sur l'ouverture.
-function pane(outline, width, height) {
-  const geometry = new THREE.ShapeGeometry(outline, 40), position = geometry.attributes.position, uv = geometry.attributes.uv;
+// Surface vitrée : uv ramenés à [0, 1] sur l'ouverture entière.
+function pane(points, width, height) {
+  const geometry = flat(points), position = geometry.attributes.position, uv = geometry.attributes.uv;
   for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / width + .5, position.getY(i) / height);
   return geometry;
 }
 
-function frameGeometry(style, width, height, thickness, depth) {
-  const outer = windowOutline(style, width + thickness * 2, height + thickness * 2);
-  const inner = windowOutline(style, width, height);
-  const hole = new THREE.Path(inner.getPoints(48).map(p => new THREE.Vector2(p.x, p.y + thickness)));
-  outer.holes.push(hole);
-  return new THREE.ExtrudeGeometry(outer, { depth, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 48 })
-    .translate(0, -thickness, -depth / 2);
-}
-
-// Petits bois selon la forme : [x, y, longueur, angle].
+// Petits bois des formes d'origine : [x, y, longueur, angle].
 function muntins(style, width, height) {
   const bars = [], v = (x, from, to) => bars.push([x, (from + to) / 2, to - from, Math.PI / 2]);
   const h = (y, length = width) => bars.push([0, y, length, 0]);
-  if (style === 'round') { v(0, 0, height); h(height / 2); return bars; }
-  if (style === 'classic') { v(0, 0, height); h(height * .64); return bars; }
+  if (style === 'round' || style === 'oval' || style === 'octagon' || style === 'hexagon') { v(0, 0, height); h(height / 2); return bars; }
+  if (style === 'classic' || style === 'segmental' || style === 'trapezoid') { v(0, 0, height); h(height * .64); return bars; }
+  if (style === 'triangle') { v(0, 0, height); h(height * .4); return bars; }
   if (style === 'georgian') {
     for (const i of [-1, 1]) v(i * width / 6, 0, height);
     for (let i = 1; i < 4; i++) h(height * i / 4);
@@ -170,6 +185,44 @@ function muntins(style, width, height) {
     bars.push([Math.cos(angle) * length / 2, spring + Math.sin(angle) * length / 2, length, angle]);
   }
   return bars;
+}
+
+// Barres d'un carreau : petits bois découpés au contour de la vitre.
+function addDivisions(group, p, glass, frame, lead) {
+  if (glass.length < 3) return;
+  const box = bounds(glass);
+  const line = (x, y, dx, dy, thickness, mat) => {
+    const cut = cutSegment(glass, x, y, dx, dy);
+    if (cut) bar(group, cut[0], cut[1], thickness, thickness * 1.3, mat);
+  };
+  let division = p.division;
+  if (division === 'auto' && ['louver', 'folding', 'sliding'].includes(p.opening)) division = 'none';
+  if (division === 'auto') {
+    for (const [x, y, length, angle] of muntins(p.style, p.width, p.height)) {
+      const dx = Math.cos(angle), dy = Math.sin(angle), steps = 80;
+      let from = null, to = null;
+      for (let i = 0; i <= steps; i++) {
+        const s = (i / steps - .5) * length;
+        if (contains(glass, x + dx * s * .995, y + dy * s * .995)) { from ??= s; to = s; }
+      }
+      if (from !== null && to - from > .03) bar(group, [x + dx * from, y + dy * from], [x + dx * to, y + dy * to], .032, .045, frame);
+    }
+  } else if (division === 'cross' || division === 'grid') {
+    const cols = division === 'cross' ? 2 : p.gridCols, rows = division === 'cross' ? 2 : p.gridRows;
+    for (let i = 1; i < cols; i++) line(box.x0 + (box.x1 - box.x0) * i / cols, box.y0, 0, 1, .026, frame);
+    for (let i = 1; i < rows; i++) line(box.x0, box.y0 + (box.y1 - box.y0) * i / rows, 1, 0, .026, frame);
+  } else if (division === 'border') {
+    const gap = Math.min(.09, (box.x1 - box.x0) * .2);
+    line(box.x0 + gap, box.y0, 0, 1, .018, frame); line(box.x1 - gap, box.y0, 0, 1, .018, frame);
+    line(box.x0, box.y0 + gap, 1, 0, .018, frame); line(box.x0, box.y1 - gap, 1, 0, .018, frame);
+  } else if (division === 'diamonds') {
+    const step = .17, slope = 1.45, w = box.x1 - box.x0, h = box.y1 - box.y0;
+    for (let c = -Math.ceil(h / slope / step) - 1; c <= Math.ceil((w + h / slope) / step) + 1; c++) {
+      const x = box.x0 + c * step;
+      line(x, box.y0, 1 / Math.hypot(1, slope), slope / Math.hypot(1, slope), .007, lead);
+      line(x, box.y0, -1 / Math.hypot(1, slope), slope / Math.hypot(1, slope), .007, lead);
+    }
+  }
 }
 
 function addCurtains(group, p, textures) {
@@ -195,21 +248,6 @@ function addCurtains(group, p, textures) {
   const brass = material('#8a6a32', { metalness: .85, roughness: .35 });
   mesh(group, new THREE.CylinderGeometry(.018, .018, p.width + .55, 12).rotateZ(Math.PI / 2), brass, 0, height - .12, .14);
   for (const side of [-1, 1]) mesh(group, new THREE.SphereGeometry(.035, 16, 12), brass, side * (p.width / 2 + .29), height - .12, .14);
-}
-
-function addShutters(group, p) {
-  const paint = material(p.shutterColor, { roughness: .6 }), dark = material(p.shutterColor, { roughness: .8 });
-  dark.color.multiplyScalar(.7);
-  const width = p.width / 2, height = p.style === 'round' ? p.height : p.height * .86;
-  for (const side of [-1, 1]) {
-    const x = side * (p.width / 2 + p.frameWidth + width / 2 + .03);
-    for (const dx of [-1, 1]) mesh(group, new THREE.BoxGeometry(.055, height, .05), paint, x + dx * (width / 2 - .028), height / 2, -.02);
-    for (const y of [.035, height / 2, height - .035]) mesh(group, new THREE.BoxGeometry(width, .07, .05), paint, x, y, -.02);
-    const slats = Math.floor(height / .075);
-    instances(group, new THREE.BoxGeometry(width - .1, .055, .016), dark, slats, (i, o) => {
-      o.position.set(x, (i + .5) * height / slats, -.025); o.rotation.x = .55;
-    });
-  }
 }
 
 function addDecor(group, p) {
@@ -267,64 +305,116 @@ function addDecor(group, p) {
 }
 
 export function buildWindow(spec, { textures } = {}) {
-  const p = { ...spec.params };
-  if (p.style === 'round') p.height = p.width;
-  if (p.style === 'arched') p.height = Math.max(p.height, p.width * .75);
-  if (p.style === 'gothic') p.height = Math.max(p.height, p.width);
+  const p = { ...spec.params, ...cleanWindowOptions(spec.params) };
+  p.height = shapeHeight(p.style, p.width, p.height);
   const group = new THREE.Group();
-  const wood = material(p.frameColor, { roughness: .55 });
-  const inner = windowOutline(p.style, p.width, p.height);
-  const aspect = p.width / p.height;
+  const outline = outlinePoints(p.style, p.width, p.height), box = bounds(outline);
+  const frame = frameMaterial(p.material, p.frameColor), metal = frameMaterial(p.material === 'iron' ? 'iron' : 'brass');
+  const lead = material('#33363b', { metalness: .7, roughness: .5 });
+  const aspect = p.width / p.height, depth = p.frameDepth;
 
   // Définition suivant la taille réelle (≈ 240 px/m, plafonnée) : une fenêtre agrandie reste nette.
   const texels = size => Math.round(Math.min(768, Math.max(192, size * 240)));
   const clear = p.view === 'clear';
-  const glow = p.view === 'warm' ? p.glow : .6;
-  const glass = mesh(group, pane(inner, p.width, p.height), clear ? clearGlass(p.glass ?? '#cfe2f2', p.tint ?? .1, p.glassLit !== false)
-    : new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: .08, metalness: .4, emissive: 0xffffff,
-      emissiveMap: paintView(p.view, texels(p.width), texels(p.height), aspect, p.variant), emissiveIntensity: glow }), 0, 0, -.02);
-  glass.castShadow = false;
-  if (clear) {
-    glass.userData.glass = true;
-  }
-  // Vue sur la nuit : la neige tombe de l'autre côté de la vitre.
-  if (p.view !== 'warm' && p.view !== 'dark' && !clear) {
-    group.add(createParticles('flake', scatterPoints(Math.round(60 * p.width * p.height) + 12,
-      rand => [(rand(1) - .5) * p.width * .72, p.height * (.82 + .12 * rand(2)), -.012], 6),
-      { color: 0xdfeaff, size: .016, life: 6, travel: p.height * .8, opacity: .8 }));
-  }
-  if (p.frost > 0) {
-    const frost = paintShared(`givre:${p.frost}`, texels(p.width), texels(p.height), () => (u, v) => frostPixel(u, v, p.frost));
-    const layer = mesh(group, pane(inner, p.width, p.height),
-      new THREE.MeshStandardMaterial({ map: frost, transparent: true, depthWrite: false, roughness: .9 }), 0, 0, .005);
-    layer.castShadow = false;
-    if (clear) layer.userData.glass = true;
-  }
-  mesh(group, frameGeometry(p.style, p.width, p.height, p.frameWidth, .11), wood);
-  // Petits bois découpés au contour : les barres ne dépassent pas des cintres.
-  const edge = inner.getPoints(64);
-  const inside = (x, y) => {
-    let hit = false;
-    for (let i = 0, j = edge.length - 1; i < edge.length; j = i++) {
-      const a = edge[i], b = edge[j];
-      if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) hit = !hit;
+  const glow = p.view === 'warm' ? p.glow ?? 1.2 : .6;
+  // Sans pièce construite, la vue est peinte sur un fond en retrait, derrière les vitres.
+  let backdrop = null;
+  if (!clear) {
+    backdrop = mesh(group, pane(outline, p.width, p.height),
+      backdropMaterial(paintView(p.view, texels(p.width), texels(p.height), aspect, p.variant), glow), 0, 0, -depth / 2 + .006);
+    backdrop.castShadow = false; backdrop.userData.noAO = true;
+    // Vue sur la nuit : la neige tombe de l'autre côté de la vitre.
+    if (p.view !== 'warm' && p.view !== 'dark') {
+      group.add(createParticles('flake', scatterPoints(Math.round(60 * p.width * p.height) + 12,
+        rand => [(rand(1) - .5) * p.width * .72, p.height * (.82 + .12 * rand(2)), -depth / 2 + .014], 6),
+        { color: 0xdfeaff, size: .016, life: 6, travel: p.height * .8, opacity: .8 }));
     }
-    return hit;
+  }
+  const glassMat = glassMaterial({ type: p.glassType, colour: p.glass ?? '#cfe2f2', tint: p.tint ?? .08, tintColor: p.tintColor,
+    lit: clear ? p.glassLit !== false : p.view === 'warm', reflect: 1 });
+  const frost = p.frost > 0 && new THREE.MeshStandardMaterial({ map: paintShared(`givre:${p.frost}`, texels(p.width), texels(p.height), () => (u, v) => frostPixel(u, v, p.frost)),
+    transparent: true, depthWrite: false, roughness: .9 });
+  const glaze = (parent, points) => {
+    if (points.length < 3) return;
+    const sheet = mesh(parent, pane(points, p.width, p.height), glassMat);
+    sheet.castShadow = false; sheet.renderOrder = 2; sheet.userData.noAO = true; sheet.userData.glass = true;
+    liveReflections(sheet);
+    if (frost) {
+      const layer = mesh(parent, sheet.geometry, frost, 0, 0, .004);
+      layer.castShadow = false; layer.renderOrder = 3; layer.userData.glass = clear; layer.userData.noAO = true;
+    }
   };
-  for (const [x, y, length, angle] of muntins(p.style, p.width, p.height)) {
-    const dx = Math.cos(angle), dy = Math.sin(angle), steps = 80;
-    let from = null, to = null;
-    for (let i = 0; i <= steps; i++) {
-      const s = (i / steps - .5) * length;
-      if (inside(x + dx * s * .995, y + dy * s * .995)) { from ??= s; to = s; }
-    }
-    if (from === null) continue;
-    const middle = (from + to) / 2;
-    mesh(group, new THREE.BoxGeometry(to - from, .032, .045), wood, x + dx * middle, y + dy * middle, .01).rotation.z = angle;
+
+  // Dormant autour de l'ouverture.
+  const outer = insetPoints(outline, -p.frameWidth);
+  mesh(group, ring(outer, outline, depth, .01), frame);
+  if (p.surround !== 'none') addSurround(group, p.surround, outer, depth, frame);
+
+  // Imposte fixe au-dessus des ouvrants.
+  const top = p.transom > 0 ? box.y1 - (box.y1 - box.y0) * p.transom : null;
+  const sashWidth = Math.max(.028, p.frameWidth * .7), rail = Math.max(.035, p.frameWidth * .8);
+  if (top !== null) {
+    const above = clipBox(outline, box.x0, box.x1, top + rail / 2, box.y1);
+    glaze(group, above);
+    addDivisions(group, { ...p, opening: 'fixed' }, above, frame, lead);
+    const cut = cutSegment(outline, 0, top, 1, 0);
+    if (cut) bar(group, cut[0], cut[1], rail, depth * .9, frame);
   }
+
+  const inward = p.direction === 'in' ? -1 : 1;
+  const leaves = value => leavesFor({ opening: p.opening, open: value, hinge: p.hinge, direction: p.direction, outline, top: top === null ? undefined : top - rail / 2 });
+  const hinged = p.opening === 'casement' || p.opening === 'double' || p.opening === 'turntilt';
+  // Chaque vantail a son pivot : ses pièces sont construites une fois, puis placées selon l'ouverture.
+  const sashes = leaves(p.open).map(leaf => {
+    const pivot = new THREE.Group(), sash = new THREE.Group();
+    pivot.userData.moving = true;
+    pivot.add(sash); group.add(pivot);
+    if (leaf.points.length < 3) return { pivot, sash };
+    if (p.opening === 'fixed') {
+      glaze(sash, leaf.points);
+      addDivisions(sash, p, leaf.points, frame, lead);
+    } else if (leaf.slat) {
+      glaze(sash, insetPoints(leaf.points, -.004));
+      const slat = bounds(leaf.points);
+      for (const x of [slat.x0 + .012, slat.x1 - .012]) mesh(sash, new THREE.BoxGeometry(.024, slat.y1 - slat.y0, .014), frame, x, (slat.y0 + slat.y1) / 2, 0);
+    } else {
+      const glass = insetPoints(leaf.points, sashWidth);
+      if (glass.length >= 3) mesh(sash, ring(leaf.points, glass, Math.min(.055, depth * .6)), frame);
+      glaze(sash, glass);
+      addDivisions(sash, p, glass, frame, lead);
+      const handle = leaf.handle ?? leaves(1)[0]?.handle;
+      if (handle) addHandle(sash, handle, -.028, metal);
+    }
+    if (hinged) addHinges(group, leaf.pivot[0], box.y0, top ?? box.y1, inward * .03, metal);
+    return { pivot, sash };
+  });
+  const pose = value => leaves(value).forEach((leaf, i) => {
+    const item = sashes[i];
+    if (!item || leaf.points.length < 3) return;
+    let { rx, ry } = leaf;
+    const move = [...leaf.move];
+    // Façade sans pièce construite : un vantail qui rentrerait dans le mur s'ouvre vers la rue.
+    if (!clear && p.direction === 'in' && p.opening !== 'folding') { rx = -rx; ry = -ry; }
+    item.pivot.position.set(...leaf.pivot);
+    item.pivot.rotation.set(rx, ry, 0);
+    item.sash.position.set(-leaf.pivot[0], -leaf.pivot[1], -leaf.pivot[2]);
+    // Sans pièce derrière, rien ne doit passer à travers le mur : le vantail est avancé d'autant.
+    if (!clear) {
+      const lowest = Math.min(...leaf.points.map(([x, y]) => new THREE.Vector3(x - leaf.pivot[0], y - leaf.pivot[1], 0).applyEuler(item.pivot.rotation).z + leaf.pivot[2] + move[2]));
+      if (lowest < -depth / 2 + .035) move[2] += -depth / 2 + .035 - lowest;
+    }
+    item.pivot.position.x += move[0]; item.pivot.position.y += move[1]; item.pivot.position.z += move[2];
+  });
+  pose(p.open);
+  // Sans pièce derrière, les vantaux s'ouvrent vers la rue : ils ne traversent pas des volets fermés,
+  // chacun écarte donc l'autre.
+  let sashApi = null, shutterApi = null;
+  if (p.opening !== 'fixed') sashApi = openable(group, { value: p.open, opened: p.opening === 'turntilt' ? .7 : .85,
+    pose: value => { if (!clear && value > .001 && shutterApi && shutterApi.target < 1) shutterApi.set(1); pose(value); } });
+
   if (p.sill) {
-    const width = p.width + p.frameWidth * 2 + .14;
-    mesh(group, new THREE.BoxGeometry(width, .07, .24), wood, 0, -p.frameWidth - .02, .05);
+    const width = p.width + p.frameWidth * 2 + .14, front = Math.max(.05, depth / 2);
+    mesh(group, new THREE.BoxGeometry(width, .07, depth + .13), p.surround === 'stone' || p.surround === 'brick' ? material('#aaa394', { roughness: .9 }) : frame, 0, -p.frameWidth - .02, front);
     if (p.sillSnow) {
       const geometry = new THREE.CapsuleGeometry(.06, width - .2, 8, 20).rotateZ(Math.PI / 2), position = geometry.attributes.position;
       for (let i = 0; i < position.count; i++) {
@@ -332,10 +422,16 @@ export function buildWindow(spec, { textures } = {}) {
         position.setY(i, Math.max(-.012, position.getY(i) * .55 * lift));
       }
       geometry.computeVertexNormals();
-      mesh(group, geometry, material('#f3f7fc', { roughness: .92 }), 0, -p.frameWidth + .025, .09);
+      mesh(group, geometry, material('#f3f7fc', { roughness: .92 }), 0, -p.frameWidth + .025, front + .04);
     }
   }
-  if (p.shutters) addShutters(group, p);
+  if (p.shutters) {
+    const shutters = new THREE.Group();
+    group.add(shutters);
+    const swing = addShutters(shutters, p);
+    shutterApi = openable(shutters, { value: p.shutterOpen, closed: 1, opened: 0, kind: 'shutter',
+      pose: value => { if (!clear && value < .999 && sashApi && sashApi.target > 0) sashApi.set(0); swing(value); } });
+  }
   if (p.curtains !== 'none') {
     const hung = new THREE.Group();
     // Vraie vitre : les rideaux pendent dans la pièce, derrière le mur.
@@ -350,7 +446,7 @@ export function buildWindow(spec, { textures } = {}) {
     animate(time, settings) {
       lamps(time, settings); particles(time);
       // Foyer derrière la vitre : la lueur respire doucement ; les bougies du rebord vacillent.
-      if (p.view === 'warm') glass.material.emissiveIntensity = glow * (.93 + .05 * Math.sin(time * 2.7 + p.width * 9) + .03 * Math.sin(time * 7.9));
+      if (p.view === 'warm' && backdrop) backdrop.material.emissiveIntensity = glow * (.93 + .05 * Math.sin(time * 2.7 + p.width * 9) + .03 * Math.sin(time * 7.9));
       flames.forEach((flame, i) => flame.scale.set(.7, flickerLevel(time, i * 2), .7));
     },
     dispose: () => disposeTree(group)
@@ -366,8 +462,8 @@ export function buildGlazing(spec) {
   const [bl, tl, tr, br] = corners, group = new THREE.Group();
   const minX = Math.min(bl.x, tl.x), maxX = Math.max(br.x, tr.x), minY = Math.min(bl.y, br.y), maxY = Math.max(tl.y, tr.y);
   const width = Math.max(.1, maxX - minX), height = Math.max(.1, maxY - minY);
-  const frame = material(p.frameColor, { roughness: .5 });
-  const bar = (a, b, thick, z) => {
+  const frame = frameMaterial(cleanWindowOptions(p).material, p.frameColor);
+  const rail = (a, b, thick, z) => {
     const item = mesh(group, new THREE.BoxGeometry(a.distanceTo(b) + thick, thick, .07), frame, (a.x + b.x) / 2, (a.y + b.y) / 2, z);
     item.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
   };
@@ -382,14 +478,17 @@ export function buildGlazing(spec) {
       : mesh(group, geometry, roomMaterial(frameOf, p), 0, 0, 0);
     glass.castShadow = false;
     const at = (a, b, t) => a.clone().lerp(b, t);
-    for (let i = 1; i < p.cols; i++) bar(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
-    for (let i = 1; i < p.rows; i++) bar(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.cols; i++) rail(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.rows; i++) rail(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
   } else if (p.view === 'clear') {
-    const glass = mesh(group, geometry, clearGlass(p.glass ?? '#cfe2f2', p.tint ?? .1, p.glassLit !== false), 0, 0, 0);
-    glass.castShadow = false; glass.userData.glass = true;
+    const options = cleanWindowOptions(p);
+    const glass = mesh(group, geometry, glassMaterial({ type: options.glassType, colour: p.glass ?? '#cfe2f2', tint: p.tint ?? .08,
+      tintColor: options.tintColor, lit: p.glassLit !== false }), 0, 0, 0);
+    glass.castShadow = false; glass.renderOrder = 2; glass.userData.glass = true; glass.userData.noAO = true;
+    liveReflections(glass);
     const at = (a, b, t) => a.clone().lerp(b, t);
-    for (let i = 1; i < p.cols; i++) bar(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
-    for (let i = 1; i < p.rows; i++) bar(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.cols; i++) rail(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.rows; i++) rail(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
   } else {
     const texels = size => Math.round(Math.min(768, Math.max(192, size * 220)));
     const view = paintView(p.view, texels(width), texels(height), width / height, p.variant);
@@ -397,9 +496,9 @@ export function buildGlazing(spec) {
       emissive: 0xffffff, emissiveMap: view, emissiveIntensity: p.view === 'warm' ? p.glow : .6 }), 0, 0, 0);
     glass.castShadow = false;
     const at = (a, b, t) => a.clone().lerp(b, t);
-    for (let i = 1; i < p.cols; i++) bar(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
-    for (let i = 1; i < p.rows; i++) bar(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.cols; i++) rail(at(bl, br, i / p.cols), at(tl, tr, i / p.cols), p.frameWidth * .6, .03);
+    for (let i = 1; i < p.rows; i++) rail(at(bl, tl, i / p.rows), at(br, tr, i / p.rows), p.frameWidth * .6, .03);
   }
-  corners.forEach((corner, i) => bar(corner, corners[(i + 1) % 4], p.frameWidth, .04));
+  corners.forEach((corner, i) => rail(corner, corners[(i + 1) % 4], p.frameWidth, .04));
   return { object: group, dispose: () => disposeTree(group) };
 }

@@ -17,7 +17,7 @@ export function footprint(element) {
     fence: () => .15, stringlights: () => 0, light: () => 0, tracks: () => 0, snowdrift: () => (p.width ?? 2.4) * .3,
     bench: () => (p.width ?? 1.5) / 2, logpile: () => (p.width ?? 1.1) / 2, sled: () => .5, reindeer: () => .6, lantern: () => .2,
     lightdecor: () => .5 * (p.size ?? 1), yarddecor: () => .4 * (p.size ?? 1), brazier: () => .5, mailbox: () => .25, candycane: () => .2,
-    santasleigh: () => 1.3 * (p.size ?? 1), bandstand: () => (p.width ?? 3) * .6, woodbridge: () => (p.length ?? 3) / 2, icepond: () => Math.max(p.width ?? 5, p.depth ?? 3.5) / 2,
+    santasleigh: () => 1.3 * (p.size ?? 1), bandstand: () => (p.width ?? 3) * .6, woodbridge: () => (p.length ?? 3) / 2, bridge: () => (p.length ?? 4.5) / 2, wirefence: () => .15, gate: () => .2, icepond: () => Math.max(p.width ?? 5, p.depth ?? 3.5) / 2, river: () => (p.width ?? 3) / 2,
     cobblepath: () => 0, drystonewall: () => .3, carousel: () => 2.2 * (p.size ?? 1), icesculpture: () => .6 * (p.size ?? 1), frozenfountain: () => 1.15 * (p.size ?? 1), campfire: () => 1.9 * (p.size ?? 1)
   }[element.type];
   return (radius ? radius() : .5) * scale;

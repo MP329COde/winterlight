@@ -30,10 +30,10 @@
       "scale": [1, 1, 1],
       "params": {
         "item": "piano",
-        "color": "#a3131d",
+        "color": "#1a1512",
         "accent": "#f0dfb8",
         "ribbon": "#c9932e",
-        "wood": "walnut",
+        "wood": "dark",
         "size": 1.9
       },
       "name": "toy-1"
@@ -46,7 +46,7 @@
       "scale": [1, 1, 1],
       "params": {
         "item": "harp",
-        "color": "#a3131d",
+        "color": "#c9932e",
         "accent": "#f0dfb8",
         "ribbon": "#c9932e",
         "wood": "honey",
@@ -62,7 +62,7 @@
       "scale": [1, 1, 1],
       "params": {
         "item": "guitar",
-        "color": "#a3131d",
+        "color": "#b9864a",
         "accent": "#f0dfb8",
         "ribbon": "#c9932e",
         "wood": "honey",

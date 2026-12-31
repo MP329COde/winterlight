@@ -1,10 +1,10 @@
-// Fenêtres de l'atelier : rendu sur la machine, export et proposition à la bibliothèque, signalement.
+// Fenêtres de l'atelier : rendu sur la machine et export d'une création en fichier.
 // Autonomes (éléments <dialog> créés à la demande) pour servir dans l'application comme dans l'éditeur.
 import './studio.css';
 import { t } from '../i18n.js';
-import { RULES, LICENSES, checkProposal } from '../../tools/library-rules.mjs';
-import { ATTACHMENT_LIMIT, KINDS, REPORT_REASONS, collectFiles, creditKey, packageMeta, proposalIssue, readCredits, reportIssue } from './packaging.js';
-import { invoke, nativeFs, openLibraryIssue } from './native.js';
+import { LICENSES } from '../../tools/library-rules.mjs';
+import { KINDS, collectFiles, creditKey, packageMeta, readCredits } from './packaging.js';
+import { invoke, nativeFs } from './native.js';
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -62,72 +62,33 @@ export function openRenderDialog({ id, name, onDone }) {
   });
 }
 
-/** mode « export » (fichier à partager soi-même) ou « propose » (ticket examiné avant publication). */
-export function openShareDialog({ kind = 'scene', id, family, name, mode = 'propose' }) {
-  const propose = mode === 'propose';
-  return open(propose ? t('Proposer « {name} » à la bibliothèque', { name }) : t('Exporter « {name} »', { name }), ({ say, actions, busy }) => {
+/** Enregistre la création dans un fichier que la personne transmet elle-même. */
+export function openExportDialog({ kind = 'scene', id, family, name }) {
+  return open(t('Exporter « {name} »', { name }), ({ say, actions, busy }) => {
     const author = el('input', { type: 'text', maxLength: 60, value: localStorage.getItem('winterlight.author') ?? '' });
     const license = el('select', {}, ...Object.entries(LICENSES).map(([value, text]) => el('option', { value, textContent: `${value} — ${t(text)}` })));
-    const notes = el('textarea', { rows: 3, maxLength: 2000, placeholder: t('Quelques mots sur la création (sans lien ni coordonnées).') });
-    const checks = propose ? RULES.map(() => el('input', { type: 'checkbox' })) : [];
-    const go = el('button', { type: 'button', className: 'wl-primary', textContent: propose ? t('Préparer la proposition') : t('Exporter'), disabled: propose });
-    checks.forEach(box => box.addEventListener('change', () => { go.disabled = !checks.every(item => item.checked); }));
+    const notes = el('textarea', { rows: 3, maxLength: 2000, placeholder: t('Quelques mots sur la création.') });
+    const go = el('button', { type: 'button', className: 'wl-primary', textContent: t('Exporter') });
     go.addEventListener('click', async () => {
       go.disabled = true; busy(true); say(t('Préparation de l’archive…'));
       try {
         localStorage.setItem('winterlight.author', author.value.trim());
-        const { files, data, loop } = await collectFiles(nativeFs, { kind, id, family });
+        const { files, data } = await collectFiles(nativeFs, { kind, id, family });
         const credits = (await readCredits(nativeFs))[creditKey({ kind, id, family })] ?? null;
         const meta = packageMeta({ kind, id, family, data, author: author.value, license: license.value, notes: notes.value, credits });
-        if (propose) {
-          const verdict = checkProposal(meta, files.map(path => ({ path, bytes: 0 })));
-          if (!verdict.ok) throw new Error(verdict.errors.join(' '));
-        }
-        let result = await invoke('studio_export', { meta, files });
-        let trimmed = false;
-        if (propose && loop && result.bytes > ATTACHMENT_LIMIT) {
-          result = await invoke('studio_export', { meta, files: files.filter(path => !path.startsWith('baked/')) });
-          trimmed = true;
-        }
-        if (propose && result.bytes > ATTACHMENT_LIMIT) throw new Error(t('Archive de plus de 25 Mo : allégez les modèles 3D avant de proposer.'));
-        if (propose) {
-          const issue = proposalIssue(meta);
-          await openLibraryIssue(issue.title, issue.body);
-          say(`${t('Dernière étape dans votre navigateur : glissez {file} dans le ticket, puis envoyez-le. La publication n’a lieu qu’après validation.', { file: result.path })}${trimmed ? ` ${t('La boucle, trop lourde, sera rendue en ligne.')}` : ''}`);
-        } else say(t('Fichier créé : {file}', { file: result.path }));
+        const result = await invoke('studio_export', { meta, files });
+        say(t('Fichier créé : {file}', { file: result.path }));
         go.hidden = true;
       } catch (error) { say(String(error.message ?? error), true); go.disabled = false; }
       finally { busy(false); }
     });
     actions.append(go);
     return [
-      el('p', { textContent: propose
-        ? t('Votre création est examinée par une personne avant d’être publiée. Elle peut être refusée ou retirée à tout moment. Un compte GitHub est nécessaire.')
-        : t('Crée un fichier .winterlight.tar.gz que vous pouvez envoyer à qui vous voulez, et qui s’importe depuis la Bibliothèque.') }),
+      el('p', { textContent: t('Crée un fichier .winterlight.tar.gz que vous pouvez envoyer à qui vous voulez, et qui s’importe depuis la Bibliothèque.') }),
       el('p', { textContent: `${t(KINDS[kind])} · ${name}` }),
-      el('label', {}, t('Votre nom d’auteur (public)'), author),
+      el('label', {}, t('Votre nom d’auteur'), author),
       el('label', {}, t('Licence'), license),
-      el('label', {}, t('Notes (facultatif)'), notes),
-      ...checks.map((box, i) => el('label', { className: 'wl-check' }, box, el('span', { textContent: t(RULES[i]) })))
+      el('label', {}, t('Notes (facultatif)'), notes)
     ];
-  });
-}
-
-export function openReportDialog(item) {
-  return open(t('Signaler « {name} »', { name: item.name ?? item.id }), ({ say, actions }) => {
-    const reason = el('select', {}, ...REPORT_REASONS.map(value => el('option', { value, textContent: t(value) })));
-    const details = el('textarea', { rows: 4, maxLength: 2000 });
-    const send = el('button', { type: 'button', className: 'wl-primary', textContent: t('Ouvrir le signalement') });
-    send.addEventListener('click', async () => {
-      const issue = reportIssue(item, reason.value, details.value);
-      try {
-        await openLibraryIssue(issue.title, issue.body);
-        send.disabled = true;
-        say(t('Le signalement est prêt dans votre navigateur : relisez-le et envoyez-le.'));
-      } catch (error) { say(String(error), true); }
-    });
-    actions.append(send);
-    return [el('p', { textContent: t('Le signalement est examiné par la personne qui gère la bibliothèque. N’y indiquez aucune donnée personnelle.') }),
-      el('label', {}, t('Motif'), reason), el('label', {}, t('Précisions (facultatif)'), details)];
   });
 }

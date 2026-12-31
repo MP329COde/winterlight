@@ -8,11 +8,14 @@ import { createChimneySmoke } from '../life-common.js';
 import { drift, freshSnow } from '../outdoor-kit.js';
 import { mergeStaticMeshes } from '../static-merge.js';
 import { createParticles, fxUpdater, surfacePoints, twinkle } from '../motion-fx.js';
-import { ROOF_FINISHES, cleanPlan, faceWidth, fitOpening, roofRise, topAt } from './plan.js';
+import { ROOF_FINISHES, WALL_FINISHES, cleanPlan, faceWidth, fitOpening, roofRise, topAt } from './plan.js';
 import { roofHeightAt, roofMaterial, roofShape, rod, slab, wallMaterial } from './build-kit.js';
+import { ROOF_MOUNTED } from './feature-catalog.js';
 import { buildWalls, faceGroup } from './build-walls.js';
-import { buildWindow } from '../props-window.js';
+import { buildGlazing, buildWindow } from '../props-window.js';
 import { buildFurnishings } from './interior.js';
+import { CURVES, CURVED_ROOFS, NO_DORMER, curveRadius, curveRise } from './roofs.js';
+import { EXTRA_BUILDERS, buildOrnaments } from './build-features.js';
 
 // Réglages complets d'une guirlande : ceux d'un élément « Guirlande à tendre », sans les décors.
 const GARLAND = { length: 3, sag: .1, swags: 3, density: 10, colors: 'warm', bulbColor: '#ffd23a', blink: 'scene', speed: 1, points: [], segments: [],
@@ -42,18 +45,25 @@ function buildRoof(context, plan, block, root, children, snow) {
   const { finish, color, type } = block.roof;
   const pbr = ROOF_FINISHES[finish].pbr, roof = roofMaterial(context, finish, color);
   const trim = dyedMaterial(context, 'timber', plan.trim);
+  // La neige accroche davantage sur un toit peu pentu et rugueux ; le métal l'évacue plus vite.
+  const pitch = type === 'flat' ? 0 : block.roof.pitch;
+  const finishGrip = { metal: .48, tile: .92, slate: .82, planks: 1.08, thatch: 1.28 }[finish] ?? 1;
+  const snowLevel = Math.min(1.5, plan.snow * block.roof.snowCatch * finishGrip * (1 - .38 * Math.sin(pitch * Math.PI / 180)));
+  const uvScale = block.roof.textureScale;
   for (const panel of shape.panels) {
-    slab(group, panel, .1, [roof, roof], pbr, { faceUp: true });
-    if (plan.snow > .05) {
+    slab(group, panel, .1, [roof, roof], pbr, { faceUp: true, uvScale });
+    if (snowLevel > .05) {
       const centre = panel.reduce((sum, p) => sum.map((v, i) => v + p[i] / panel.length), [0, 0, 0]);
-      const depth = .05 + plan.snow * .1;
+      const depth = .035 + snowLevel * .12;
       const covered = panel.map(p => p.map((v, i) => i === 1 ? v + depth : v + (centre[i] - v) * Math.min(.2, .08 / (Math.abs(centre[i] - v) || 1))));
       slab(group, covered, depth, [snow, snow], 'snow', { faceUp: true });
     }
   }
   for (const [a, b] of [...shape.rakes, ...shape.eaves]) rod(group, [a[0], a[1] - .09, a[2]], [b[0], b[1] - .09, b[2]], .07, .13, trim);
-  if (plan.snow > .05) for (const [a, b] of shape.ridges) rod(group, [a[0], a[1] + plan.snow * .13, a[2]], [b[0], b[1] + plan.snow * .13, b[2]], .16, .09 + plan.snow * .06, snow);
-  if (type === 'flat') for (const [a, b] of shape.eaves) rod(group, [a[0], a[1] + .08, a[2]], [b[0], b[1] + .08, b[2]], .12, .18, trim);
+  if (snowLevel > .05) for (const [a, b] of shape.ridges) rod(group, [a[0], a[1] + snowLevel * .13, a[2]], [b[0], b[1] + snowLevel * .13, b[2]], .16, .06 + snowLevel * .07, snow);
+  if (type === 'flat' || CURVED_ROOFS.includes(type)) for (const [a, b] of shape.eaves) rod(group, [a[0], a[1] + .08, a[2]], [b[0], b[1] + .08, b[2]], .12, .18, trim);
+  if (type === 'crenel') buildMerlons(context, plan, block, group, shape, snow);
+  if (CURVED_ROOFS.includes(type)) buildCurved(context, plan, block, root, snow, snowLevel);
 
   const hanging = line => line.map(([x, y, z]) => [x, y - .17, z]);
   const colors = plan.decor.colors;
@@ -70,6 +80,47 @@ function buildRoof(context, plan, block, root, children, snow) {
       set.castShadow = false;
     }
   }
+}
+
+// Parapet crénelé sur les quatre côtés.
+function buildMerlons(context, plan, block, group, shape, snow) {
+  const wall = wallMaterial(context, block.wall.finish, block.wall.color), pbr = WALL_FINISHES[block.wall.finish].pbr;
+  for (const [a, b] of shape.eaves) {
+    const length = Math.hypot(b[0] - a[0], b[2] - a[2]), count = Math.max(2, Math.round(length / .9)), turn = Math.atan2(a[2] - b[2], b[0] - a[0]);
+    const piece = (width, height, t, y, mat, geometry = photoBox(pbr, width, height, .24)) => {
+      const item = mesh(group, geometry, mat, a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t);
+      item.rotation.y = turn;
+    };
+    piece(length, .32, .5, a[1] + .14, wall);
+    for (let i = 0; i < count; i++) {
+      const t = (i + .5) / count, width = length / count * .56;
+      piece(width, .42, t, a[1] + .5, wall);
+      if (plan.snow > .05) piece(width, .08, t, a[1] + .74, snow, snowSlab(width, .24, .08, i + 2));
+    }
+  }
+}
+
+// Flèche, coupole ou bulbe posé sur la terrasse haute du volume.
+function buildCurved(context, plan, block, root, snow, snowLevel = plan.snow) {
+  const { type, finish, color } = block.roof, radius = curveRadius(block), rise = curveRise(block);
+  const segments = type === 'spire' ? 8 : 40, base = block.height + .14;
+  const points = (from = 0, grow = 0) => CURVES[type].filter(([, y]) => y >= from).map(([r, y]) => new THREE.Vector2(r * radius + (r ? grow : 0), y * rise + grow));
+  const turn = type === 'spire' ? Math.PI / 8 : 0, wide = type === 'spire' ? 1 / Math.cos(Math.PI / 8) : 1;
+  const surface = (line, mat) => {
+    const geometry = new THREE.LatheGeometry(line, segments, turn), uv = geometry.attributes.uv, size = 1.2;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * radius * 6.3 / size * block.roof.textureScale, uv.getY(i) * (rise + radius) / size * block.roof.textureScale);
+    const item = mesh(root, type === 'spire' ? geometry.toNonIndexed() : geometry, mat, 0, base, 0);
+    if (type === 'spire') item.geometry.computeVertexNormals();
+    item.scale.set(wide, 1, wide);
+  };
+  surface(points(), roofMaterial(context, finish, color));
+  if (snowLevel > .05) {
+    const cap = points({ spire: 1 - snowLevel * .45, dome: 1 - snowLevel * .3, onion: 1 - snowLevel * .4 }[type], .02 + snowLevel * .04);
+    if (cap.length > 1) surface(cap, snow);
+  }
+  const gold = material('#c9a24a', { metalness: .85, roughness: .3 }), tip = base + rise * CURVES[type].at(-1)[1];
+  mesh(root, new THREE.SphereGeometry(Math.min(.22, radius * .11), 16, 12), gold, 0, tip + .06, 0);
+  mesh(root, new THREE.ConeGeometry(.04, Math.min(1, radius * .5), 8), gold, 0, tip + Math.min(.5, radius * .25) + .1, 0);
 }
 
 function buildChimney(context, plan, block, f, root, snow) {
@@ -108,7 +159,7 @@ function buildBalcony(context, plan, block, f, root, children, snow) {
 // Lucarne : petit pignon sorti du pan, au quart de sa montée.
 function buildDormer(context, plan, block, f, root, children, snow) {
   const rise = roofRise(block);
-  if (rise < .5) return;
+  if (rise < .5 || NO_DORMER.includes(block.roof.type)) return;
   const group = faceGroup(root, block, f.face);
   const span = f.face === 'front' || f.face === 'back' ? block.depth : block.width;
   const inset = span * .12, y = block.height + rise * .22, height = f.height, width = f.width, depth = span * .28;
@@ -128,6 +179,48 @@ function buildDormer(context, plan, block, f, root, children, snow) {
 function buildWindowAt(context, plan, width, height, block) {
   return buildWindow({ params: { style: 'classic', width, height, frameWidth: .045, frameColor: '#f2ead8', view: plan.lit ? 'warm' : 'dark', glow: 1.2 * plan.glow,
     frost: .4, curtains: 'none', curtainColor: '#8c1d26', shutters: false, shutterColor: '#2f5d46', sill: false, sillSnow: false, decor: 'none', variant: block.id.length * 5 } }, context);
+}
+
+// Bow-window : trois pans vitrés en saillie, entre un plancher et un petit toit.
+function buildBow(context, plan, block, f, root, children, snow) {
+  const group = faceGroup(root, block, f.face), trim = dyedMaterial(context, 'timber', plan.trim);
+  const height = Math.min(f.height, block.height - f.y - .1), half = Math.min(f.width, faceWidth(block, f.face) - .1) / 2;
+  const depth = f.depth, inner = Math.max(.2, half - depth * .8);
+  const outline = [[f.x - half, 0], [f.x - inner, depth], [f.x + inner, depth], [f.x + half, 0]];
+  for (let i = 1; i < outline.length; i++) {
+    const [ax, az] = outline[i - 1], [bx, bz] = outline[i], length = Math.hypot(bx - ax, bz - az);
+    const pane = buildGlazing({ params: { points: [[-length / 2, 0, 0], [-length / 2, height, 0], [length / 2, height, 0], [length / 2, 0, 0]],
+      cols: Math.max(1, Math.round(length / .8)), rows: 1, frameWidth: .07, frameColor: plan.openings.find(o => o.block === block.id && o.kind !== 'garage')?.frame ?? '#f2ead8',
+      view: plan.interior.open ? 'clear' : plan.lit ? 'warm' : 'dark', glow: 1.3 * plan.glow, glass: plan.interior.glass, tint: plan.interior.tint, glassLit: plan.lit,
+      variant: i * 7, door: false, doorColor: '#3a2a20' } }, context);
+    pane.object.position.set((ax + bx) / 2, f.y, (az + bz) / 2);
+    pane.object.rotation.y = Math.atan2(az - bz, bx - ax);
+    group.add(pane.object); children.push(pane);
+  }
+  const plate = (y, thickness, mat, pbr, grow) => slab(group, outline.map(([x, z]) => [x + Math.sign(x - f.x) * grow, y, z ? z + grow : -.02]).reverse(), thickness, [mat, mat], pbr, { faceUp: true });
+  plate(f.y + .02, .08, trim, 'timber', .04);
+  plate(f.y + height + .12, .12, roofMaterial(context, block.roof.finish, block.roof.color), ROOF_FINISHES[block.roof.finish].pbr, .08);
+  if (plan.snow > .05) plate(f.y + height + .2, .08, snow, 'snow', .03);
+  // Allège pleine sous le bow-window quand il ne descend pas jusqu'au sol.
+  if (f.y > .05) {
+    const wall = wallMaterial(context, block.wall.finish, block.wall.color);
+    for (let i = 1; i < outline.length; i++) {
+      const [ax, az] = outline[i - 1], [bx, bz] = outline[i];
+      slab(group, [[ax, 0, az], [bx, 0, bz], [bx, f.y, bz], [ax, f.y, az]], .08, [wall, wall], WALL_FINISHES[block.wall.finish].pbr);
+    }
+  }
+}
+
+// Terrasse en bois devant une façade, garde-corps ouvert au milieu.
+function buildTerrace(context, plan, block, f, root, children, snow) {
+  const group = faceGroup(root, block, f.face), wood = dyedMaterial(context, 'timber', plan.trim);
+  const half = f.width / 2, y = f.height, out = f.depth, gate = Math.min(.8, half * .5);
+  mesh(group, photoBox('planks', f.width, y, out), wood, f.x, y / 2, out / 2);
+  for (const [from, to] of [[[-half, 0], [-half, out]], [[-half, out], [-gate, out]], [[gate, out], [half, out]], [[half, out], [half, 0]]]) {
+    const rail = buildRailing({ params: { points: [from, to].map(([x, z]) => [f.x + x, y, z]), height: .9, spacing: .18, color: plan.trim, texture: 'none', textureRepeat: 1, snow: plan.snow > .05 ? .04 : 0 } }, context);
+    group.add(rail.object); children.push(rail);
+  }
+  if (plan.snow > .05) for (const s of [-1, 1]) mesh(group, snowSlab(half * .55, out * .5, .03 + plan.snow * .03, 3), snow, f.x + s * half * .66, y + .02, out * .68);
 }
 
 const FEATURES = { chimney: buildChimney, porch: buildPorch };
@@ -168,11 +261,15 @@ export function buildCustomHouse(spec, context = {}) {
     const { removed } = plan.interior, roofed = !removed.includes('roof');
     if (roofed) buildRoof(context, plan, block, volume, children, snow);
     frameGarlands(plan, block, volume, children);
+    buildOrnaments(context, plan, block, volume);
     for (const f of plan.features) {
       // Ce qui tient à un mur ou au toit retiré part avec lui.
-      if (f.block !== block.id || removed.includes(f.face) || (!roofed && (f.kind === 'chimney' || f.kind === 'dormer'))) continue;
+      if (f.block !== block.id || removed.includes(f.face) || (!roofed && (f.kind === 'dormer' || ROOF_MOUNTED.includes(f.kind)))) continue;
       if (f.kind === 'balcony') buildBalcony(context, plan, block, f, volume, children, snow);
       else if (f.kind === 'dormer') buildDormer(context, plan, block, f, volume, children, snow);
+      else if (f.kind === 'bow') buildBow(context, plan, block, f, volume, children, snow);
+      else if (f.kind === 'terrace') buildTerrace(context, plan, block, f, volume, children, snow);
+      else if (EXTRA_BUILDERS[f.kind]) EXTRA_BUILDERS[f.kind](context, plan, block, f, volume, children, snow);
       else FEATURES[f.kind](context, plan, block, f, volume, snow);
     }
     for (const g of plan.garlands) {

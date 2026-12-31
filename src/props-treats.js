@@ -1,5 +1,6 @@
 // Douceurs et petits décors de saison (élément « yarddecor »). Origine au sol, face vers +Z.
 import * as THREE from 'three';
+import { subsurface } from './subsurface.js';
 import { bump, fabric, flameGeometry, foliage, glowMaterial, instances, material, mesh } from './props-kit.js';
 import { beat, flickerLevel, pivot } from './motion-fx.js';
 import { createPlume } from './life-common.js';
@@ -74,7 +75,7 @@ function cocoa({ group, main }) {
   lathe(mug, glaze, [[0, 0], [.085, 0], [.095, .02], [.095, .17], [.088, .178], [.082, .17], [.082, .03], [0, .025]]);
   mesh(mug, new THREE.TorusGeometry(.05, .014, 10, 28, Math.PI * 1.3).rotateZ(-Math.PI * .65), glaze, .097, .09);
   cyl(mug, material('#4a2614', { roughness: .25 }), .082, .082, .004, 0, .155, 0, 40);
-  instances(mug, new THREE.CylinderGeometry(.018, .018, .024, 12), material('#fdf6ee', { roughness: .8 }), 7, (i, o) => {
+  instances(mug, new THREE.CylinderGeometry(.018, .018, .024, 12), subsurface(material('#fdf6ee', { roughness: .8 }), 'sugar'), 7, (i, o) => {
     const a = i * 2.39996, r = .045 * Math.sqrt(i / 7);
     o.position.set(Math.cos(a) * r, .163, Math.sin(a) * r); o.rotation.set(bump(i, 1) - .5, a, bump(i, 2) - .5);
   });

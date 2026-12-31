@@ -350,6 +350,31 @@
         "height": 4
       },
       "name": "conifer-4"
+    },
+    {
+      "id": "pere-noel-1",
+      "type": "santa",
+      "position": [
+        1.1,
+        0,
+        2.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "pose": "debout",
+        "height": 1.8,
+        "color": "#8c0f18"
+      },
+      "name": "Père Noël"
     }
   ]
 }

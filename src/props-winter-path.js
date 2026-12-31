@@ -114,8 +114,11 @@ export function buildCobblePath(spec, context = {}) {
   // Relief : décale les sommets des rubans et les instances depuis leurs valeurs d'origine.
   const place = (holder, surfaceAt) => {
     if (!surfaceAt) return;
-    group.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(group);
+    // Emprise dans le repère de l'élément, comme l'attend reliefSampler.
+    const box = new THREE.Box3(), vertex = new THREE.Vector3();
+    for (const [, geo, base] of origins) if (!geo.isInstancedMesh) {
+      for (let i = 0; i < base.length; i += 3) box.expandByPoint(vertex.fromArray(base, i));
+    }
     const heightAt = reliefSampler(holder, box, surfaceAt);
     for (const [, geo, base] of origins) {
       if (geo.isInstancedMesh) {

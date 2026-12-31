@@ -41,8 +41,13 @@ export function createForestTreeMaterials(textures) {
   });
   const bark = chain(new THREE.MeshStandardMaterial({ ...textures.pbr('bark', {}, [1, 1]), vertexColors: true, roughness: 1, envMapIntensity: .4 }),
     'forest-bark-2', shader => { shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', UNTINTED); });
+  return { needles, bark, snow: createForestSnowMaterial() };
+}
+
+// Neige en volume des rameaux : bord effrité, relief grumeleux, ombres bleutées.
+export function createForestSnowMaterial() {
   const snow = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .85, side: THREE.DoubleSide, envMapIntensity: .55 });
-  chain(snow, 'forest-snow', shader => {
+  return chain(snow, 'forest-snow', shader => {
     Object.assign(shader.uniforms, snowCoverUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 fsPos;\nvarying vec2 fsEdge;')
@@ -64,7 +69,9 @@ export function createForestTreeMaterials(textures) {
       .replace('#include <alphatest_fragment>', `
         // Bord déchiqueté : la neige s'effrite entre les aiguilles ; elle disparaît quand la couverture baisse.
         float fsL = fsLump(fsPos);
-        if (fsEdge.x > .22 + fsL * 1.15 - (1. - snowCoverage) * 1.1) discard;`)
+        // Au bord, les aiguilles percent le paquet : grain fin, éteint quand il devient plus petit que le pixel.
+        float fsFray = (fsNoise(fsPos * 120.) - .5) * .55 * (1. - smoothstep(.004, .016, length(fwidth(fsPos))));
+        if (fsEdge.x + fsFray * fsEdge.x > .42 + fsL * .95 - (1. - snowCoverage) * 1.1) discard;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // Relief grumeleux : pente du bruit en espace monde, fondue quand elle devient plus fine que le pixel.
@@ -80,5 +87,4 @@ export function createForestTreeMaterials(textures) {
         outgoingLight = outgoingLight * vec3(.86, .92, 1.) + diffuseColor.rgb * vec3(.10, .16, .27) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse);
         #include <opaque_fragment>`);
   });
-  return { needles, bark, snow };
 }

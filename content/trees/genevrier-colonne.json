@@ -1,0 +1,39 @@
+{
+  "id": "genevrier-colonne",
+  "name": {
+    "fr": "Genévrier en colonne",
+    "en": "Column juniper"
+  },
+  "species": "juniper",
+  "base": "pot",
+  "tiers": 34,
+  "droop": -0.16,
+  "shoot": 0.34,
+  "irregularity": 0.12,
+  "outdoor": true,
+  "tint": [
+    0.26,
+    0.36,
+    0.34
+  ],
+  "branchDensity": 1.4,
+  "profile": [
+    0.021,
+    0.105,
+    0.15,
+    0.1499,
+    0.1496,
+    0.1491,
+    0.1482,
+    0.1467,
+    0.1443,
+    0.1408,
+    0.1358,
+    0.1289,
+    0.1194,
+    0.1064,
+    0.0883,
+    0.0617,
+    0.004
+  ]
+}

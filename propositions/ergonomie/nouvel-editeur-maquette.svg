@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Maquette du nouvel éditeur Winterlight</title>
+  <desc id="desc">Éditeur sombre et chaleureux avec aperçu direct, panneaux de réglages visuels sans curseurs, palette de couleurs, matières et commandes adaptées aux petits écrans.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263d54"/><stop offset=".58" stop-color="#7c9aa8"/><stop offset="1" stop-color="#d7d4c2"/></linearGradient>
+    <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#e2e8e7"/><stop offset="1" stop-color="#9baeb0"/></linearGradient>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#b87b4d"/><stop offset="1" stop-color="#744c38"/></linearGradient>
+    <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#30413e"/><stop offset="1" stop-color="#172823"/></linearGradient>
+    <linearGradient id="pane" x2="1" y2="1"><stop stop-color="#9bc0c6"/><stop offset="1" stop-color="#e5c783"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".32"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="13"/></filter>
+    <style>
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#f4f0e7}.muted{fill:#aeb8b0}.soft{fill:#d7d8cf}.tiny{font-size:11px}.small{font-size:13px}.body{font-size:14px}.label{font-size:12px;letter-spacing:.07em;fill:#aeb8b0}.title{font-family:Georgia,serif;font-size:30px}.card{fill:#17221e;stroke:#35423b}.line{stroke:#34423b}.selected{stroke:#d9ad64;stroke-width:2}.pill{fill:#26342e;stroke:#435249}.active{fill:#d8aa62;fill-opacity:.16;stroke:#e2bb79}.ink{fill:#17211c}.accent{fill:#e2bb79}
+    </style>
+  </defs>
+  <rect width="1600" height="1040" fill="#0c1411"/>
+  <!-- Header -->
+  <rect x="0" y="0" width="1600" height="68" fill="#111a16"/>
+  <path d="M0 67.5H1600" stroke="#2b3831"/>
+  <g transform="translate(26 18)"><path d="M18 1 4 25h28L18 1Zm0 10L8 29h20L18 11Z" fill="#d5a65f"/><path d="M18 25v10m-7 0h14" stroke="#d5a65f" stroke-width="2"/></g>
+  <text x="70" y="31" font-size="16" font-weight="650">Winterlight</text><text x="70" y="49" class="tiny muted">Éditeur de scène</text>
+  <rect x="286" y="14" width="260" height="40" rx="12" fill="#1a2520" stroke="#35423b"/><text x="304" y="39" class="body">Mon chalet de Noël</text><path d="m519 30 6 6 6-6" fill="none" stroke="#aeb8b0" stroke-width="1.5"/>
+  <rect x="1183" y="15" width="101" height="38" rx="11" fill="#1b2821" stroke="#435249"/><text x="1202" y="39" class="small">↶  Annuler</text>
+  <rect x="1296" y="15" width="118" height="38" rx="11" fill="#1b2821" stroke="#435249"/><text x="1315" y="39" class="small">Aperçu ▾</text>
+  <rect x="1427" y="14" width="145" height="40" rx="12" fill="#e2bb79"/><text x="1459" y="39" font-size="13" font-weight="700" class="ink">Enregistrer</text>
+  <!-- Canvas -->
+  <rect x="20" y="86" width="1015" height="775" rx="20" fill="url(#sky)"/>
+  <circle cx="857" cy="197" r="37" fill="#f1d997" opacity=".8"/><circle cx="857" cy="197" r="60" fill="#f1d997" opacity=".22" filter="url(#glow)"/>
+  <!-- mountains -->
+  <path d="M20 464 165 335l91 74 105-147 111 125 89-92 103 105 93-153 118 159 84-59 76 90v199H20Z" fill="#586f77" opacity=".92"/>
+  <path d="m361 262 36 42-38-14-26 20Zm194 97 25-43 29 44-27-15Zm262-108 32 42-34-13-24 19Z" fill="#e1e9e6" opacity=".85"/>
+  <path d="M20 474q156-68 325-12t342-7q183-46 348 22v135H20Z" fill="url(#snow)"/>
+  <!-- fir tree -->
+  <g opacity=".96"><path d="m199 523 82-215 83 215Z" fill="#203c32"/><path d="m182 456 99-180 101 180Z" fill="#294d3d"/><path d="m166 393 115-157 117 157Z" fill="#35634a"/><path d="M273 534h20v42h-20Z" fill="#654736"/><path d="m190 381 91-124 93 124" fill="none" stroke="#dae2da" stroke-width="6" opacity=".65"/><circle cx="267" cy="340" r="4" fill="#e2bb79"/><circle cx="332" cy="396" r="4" fill="#e8d9ae"/><circle cx="247" cy="440" r="4" fill="#d78468"/><circle cx="355" cy="470" r="4" fill="#e2bb79"/></g>
+  <!-- house -->
+  <g filter="url(#shadow)"><path d="M424 471 601 302l180 169v202H424Z" fill="url(#wall)"/><path d="M397 476 601 278l208 198-20 18-188-176-185 176Z" fill="url(#roof)"/><path d="M601 289v411" stroke="#d2a16b" stroke-width="5" opacity=".36"/><rect x="462" y="504" width="58" height="95" rx="3" fill="url(#pane)" stroke="#e9d4a9" stroke-width="7"/><path d="M491 506v93m-27-47h54" stroke="#624c3a" stroke-width="5"/><rect x="682" y="504" width="58" height="95" rx="3" fill="url(#pane)" stroke="#e9d4a9" stroke-width="7"/><path d="M711 506v93m-27-47h54" stroke="#624c3a" stroke-width="5"/><rect x="565" y="571" width="74" height="102" rx="3" fill="#4f382b" stroke="#d0a474" stroke-width="5"/><circle cx="624" cy="624" r="3" fill="#e8c67f"/><rect x="480" y="620" width="49" height="7" rx="3" fill="#e2bb79"/><path d="M478 627h54" stroke="#e2bb79" stroke-width="2"/></g>
+  <!-- manipulation guides -->
+  <rect x="411" y="266" width="402" height="420" rx="7" fill="none" stroke="#e2bb79" stroke-width="1.5" stroke-dasharray="6 6" opacity=".88"/>
+  <circle cx="612" cy="478" r="22" fill="#132019" stroke="#e2bb79" stroke-width="2"/><path d="M612 462v32m-16-16h32" stroke="#f2d18f" stroke-width="2"/>
+  <circle cx="815" cy="475" r="17" fill="#132019" stroke="#e2bb79" stroke-width="2"/><path d="M815 465v20m-10-10h20" stroke="#f2d18f" stroke-width="1.7"/>
+  <rect x="43" y="104" width="205" height="34" rx="10" fill="#101915" fill-opacity=".87" stroke="#526258"/><circle cx="61" cy="121" r="4" fill="#dfb56c"/><text x="75" y="125" class="small">Chalet nordique  ·  sélectionné</text>
+  <rect x="41" y="803" width="509" height="40" rx="12" fill="#101915" fill-opacity=".88" stroke="#526258"/><text x="58" y="828" class="small">Glissez l’objet pour le placer</text><path d="M245 823h56" stroke="#80968b"/><text x="316" y="828" class="small muted">Poignées visibles : taille et rotation</text>
+  <rect x="899" y="803" width="113" height="40" rx="11" fill="#17231d" stroke="#526258"/><text x="918" y="828" class="small">Vue de côté</text>
+  <!-- right inspector -->
+  <rect x="1053" y="86" width="527" height="775" rx="20" fill="#111a16" stroke="#303d35"/>
+  <text x="1082" y="126" class="label">ÉLÉMENT SÉLECTIONNÉ</text>
+  <text x="1082" y="163" class="title">Chalet nordique</text>
+  <rect x="1489" y="112" width="58" height="36" rx="10" fill="#1c2821" stroke="#35423b"/><text x="1509" y="136" class="body">•••</text>
+  <text x="1082" y="194" class="small muted">Maison  ·  Modèle « Chalet à balcon »</text>
+  <path d="M1082 215H1550" class="line"/>
+  <!-- visual tabs -->
+  <rect x="1082" y="231" width="135" height="38" rx="12" class="active"/><text x="1108" y="255" class="small">Apparence</text>
+  <rect x="1225" y="231" width="137" height="38" rx="12" fill="#17221e"/><text x="1251" y="255" class="small muted">Structure</text>
+  <rect x="1370" y="231" width="180" height="38" rx="12" fill="#17221e"/><text x="1394" y="255" class="small muted">Lumière & neige</text>
+  <!-- style card -->
+  <text x="1082" y="304" class="body" font-weight="650">Style</text><text x="1510" y="304" class="tiny muted">Voir les styles</text>
+  <rect x="1082" y="319" width="142" height="95" rx="12" fill="#283d43" stroke="#d9ad64" stroke-width="2"/>
+  <path d="M1102 379 1153 337l51 42v19h-102Z" fill="#a96d48"/><path d="m1097 379 56-49 57 49-7 6-50-42-49 42Z" fill="#263a32"/><rect x="1144" y="375" width="17" height="24" fill="#d7bd85"/>
+  <text x="1096" y="404" class="tiny">Nordique</text>
+  <rect x="1234" y="319" width="142" height="95" rx="12" fill="#25312d" stroke="#35423b"/><path d="M1253 379 1305 337l52 42v19h-104Z" fill="#b2754f"/><path d="m1248 379 57-49 58 49-7 6-51-42-50 42Z" fill="#713f35"/><rect x="1296" y="375" width="17" height="24" fill="#d8c694"/><text x="1248" y="404" class="tiny muted">Chalet</text>
+  <rect x="1386" y="319" width="142" height="95" rx="12" fill="#25312d" stroke="#35423b"/><path d="M1405 379 1457 337l52 42v19h-104Z" fill="#c68c62"/><path d="m1400 379 57-49 58 49-7 6-51-42-50 42Z" fill="#4b5350"/><rect x="1448" y="375" width="17" height="24" fill="#d8c694"/><text x="1400" y="404" class="tiny muted">Contemporain</text>
+  <!-- colors -->
+  <text x="1082" y="450" class="body" font-weight="650">Couleurs</text><text x="1465" y="450" class="tiny muted">Personnaliser…</text>
+  <text x="1082" y="480" class="small muted">Façade</text>
+  <g transform="translate(1170 463)"><circle cx="14" cy="14" r="13" fill="#b87950" stroke="#f1e4ce" stroke-width="2"/><circle cx="49" cy="14" r="13" fill="#e2d5b9"/><circle cx="84" cy="14" r="13" fill="#586f64"/><circle cx="119" cy="14" r="13" fill="#71858e"/><circle cx="154" cy="14" r="13" fill="#96574c"/><circle cx="189" cy="14" r="13" fill="#d0cfc7"/><rect x="218" y="1" width="43" height="27" rx="8" fill="#1c2821" stroke="#46554b"/><text x="230" y="20" class="small">+</text><rect x="279" y="1" width="48" height="27" rx="8" fill="#1c2821" stroke="#46554b"/><text x="288" y="20" class="tiny">#B87950</text></g>
+  <text x="1082" y="527" class="small muted">Toit</text>
+  <g transform="translate(1170 510)"><circle cx="14" cy="14" r="13" fill="#233932" stroke="#f1e4ce" stroke-width="2"/><circle cx="49" cy="14" r="13" fill="#59463d"/><circle cx="84" cy="14" r="13" fill="#3e4d59"/><circle cx="119" cy="14" r="13" fill="#a7a395"/><circle cx="154" cy="14" r="13" fill="#8c5c53"/><rect x="185" y="1" width="48" height="27" rx="8" fill="#1c2821" stroke="#46554b"/><text x="194" y="20" class="tiny">#233932</text></g>
+  <path d="M1082 555H1550" class="line"/>
+  <!-- materials -->
+  <text x="1082" y="588" class="body" font-weight="650">Matière de la façade</text>
+  <rect x="1082" y="602" width="216" height="54" rx="12" class="selected" fill="#1d2a23"/><rect x="1096" y="614" width="31" height="30" rx="7" fill="#9c6845"/><path d="M1099 637q11-10 26-4M1100 620q12 11 24 2" fill="none" stroke="#c58b5e"/><text x="1138" y="625" class="small">Bois patiné</text><text x="1138" y="642" class="tiny muted">Chaleureux</text>
+  <rect x="1308" y="602" width="242" height="54" rx="12" class="card"/><rect x="1322" y="614" width="31" height="30" rx="7" fill="#c7beb0"/><path d="M1324 619h27m-27 7h27m-27 7h27" stroke="#a69f95"/><text x="1364" y="625" class="small">Enduit fin</text><text x="1364" y="642" class="tiny muted">Mat</text>
+  <!-- direct dimension -->
+  <text x="1082" y="694" class="body" font-weight="650">Taille</text><text x="1082" y="716" class="tiny muted">Modifiez directement dans la vue ou entrez une valeur.</text>
+  <rect x="1082" y="730" width="219" height="53" rx="12" class="card"/><text x="1100" y="751" class="tiny muted">LARGEUR</text><text x="1100" y="772" class="body">7,2 m</text><path d="M1270 745v23" stroke="#39483f"/><text x="1279" y="763" class="small muted">↕</text>
+  <rect x="1311" y="730" width="239" height="53" rx="12" class="card"/><text x="1329" y="751" class="tiny muted">ÉTAGES</text><text x="1329" y="772" class="body">1  ·  Rez-de-chaussée</text><path d="m1518 751 6 6 6-6" fill="none" stroke="#aeb8b0"/>
+  <text x="1082" y="823" class="tiny muted">Astuce : les dimensions se règlent aussi avec les poignées de l’objet.</text>
+  <!-- responsive callout / phone -->
+  <rect x="20" y="884" width="1560" height="128" rx="19" fill="#121b17" stroke="#2e3b33"/>
+  <text x="46" y="921" class="label">ADAPTÉ À CHAQUE ÉCRAN</text>
+  <text x="46" y="952" class="body">Grand écran : aperçu large + inspecteur fixe</text><text x="46" y="979" class="body">Tablette : panneau redimensionnable</text>
+  <text x="460" y="952" class="body">Téléphone : aperçu plein écran, réglages en panneau bas</text><text x="460" y="979" class="small muted">Les mêmes cartes, palettes et valeurs restent accessibles au toucher.</text>
+  <!-- mini mobile -->
+  <rect x="1272" y="895" width="99" height="106" rx="15" fill="#070d0a" stroke="#708075" stroke-width="2"/><rect x="1280" y="907" width="83" height="50" rx="8" fill="url(#sky)"/><path d="m1281 944 22-24 16 15 13-21 30 30v12h-81Z" fill="#53696f"/><path d="M1301 951h34v6h-34Zm4-10h26v10h-26Z" fill="#a76c47"/><rect x="1280" y="961" width="83" height="32" rx="8" fill="#17221e"/><rect x="1287" y="967" width="22" height="18" rx="5" fill="#d9ad64"/><rect x="1314" y="967" width="22" height="18" rx="5" fill="#2a3931"/><rect x="1341" y="967" width="15" height="18" rx="5" fill="#2a3931"/>
+  <text x="1385" y="929" class="small" font-weight="650">Même éditeur</text><text x="1385" y="951" class="tiny muted">La vue reste visible.</text><text x="1385" y="969" class="tiny muted">Les réglages s’ouvrent</text><text x="1385" y="987" class="tiny muted">en panneau inférieur.</text>
+</svg>

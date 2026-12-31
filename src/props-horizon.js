@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createSky } from './sky.js';
 import { createAlpineMaterial } from './alpine.js';
-import { mountainGeometry } from './forest-scene.js';
+import { createMountains, HORIZON_RANGES } from './mountains.js';
 
 // Heure bleue des photos d'hiver : zénith bleu soutenu, horizon bleu-violet à peine rosé.
 const TINTS = { twilight: { base: 'blueHour', zenith: [.02, .065, .2], horizon: [.13, .16, .34], glow: [.24, .13, .15] } };
@@ -23,25 +23,36 @@ export function buildHorizon(spec, context = {}) {
   // Le lointain se fond dans la couleur de l'horizon : sinon le sol vire au bleu nuit sous un ciel clair.
   let hazed = null; const original = new THREE.Color(), glow = tint?.glow ?? mood.glow ?? [0, 0, 0];
   const haze = new THREE.Color().setRGB(...light.map((value, i) => value + .6 * glow[i]));
+  if (context.scene) context.scene.userData.horizonHaze = haze;
   sky.mesh.onBeforeRender = (renderer, scene) => {
     if (!scene.fog || hazed) return;
     hazed = scene.fog; original.copy(hazed.color); hazed.color.copy(haze);
   };
   const owned = [sky.mesh.geometry, sky.material];
+  // Neige lointaine : le sol du studio s'arrête à 40 m et les massifs commencent au-delà ; sans elle,
+  // le ciel passe dessous et dessine une bande sombre, comme une mer. Hors sélection dans l'éditeur.
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshStandardMaterial({ ...context.textures.pbr('snow', {}, [40, 40]), color: 0xe8eef6, roughness: .9 }));
+  apron.name = 'horizon-snow'; apron.rotation.x = -Math.PI / 2; apron.position.y = -.12; apron.raycast = () => {};
+  group.add(apron);
+  owned.push(apron.geometry, apron.material);
   if (p.mountains) {
     const rock = createAlpineMaterial();
     rock.userData.setMood(tint?.base ?? p.mood, p.moon);
-    for (const [depth, peak, seed, z, y] of [[36, 9, 7, -62, -1.5], [30, 5, 19, -48, -1.2]]) {
-      const range = new THREE.Mesh(mountainGeometry(170, depth, peak, seed, 1.05, .6), rock);
-      range.position.set(0, y, z);
-      group.add(range);
-      owned.push(range.geometry);
-    }
+    // Pied des massifs dans la même brume que le sol lointain : la brume de la forêt, plus sombre que la
+    // neige, y dessinait une bande droite derrière les scènes à découvert.
+    rock.uniforms.hazeColor.value.copy(haze);
+    const ridge = createMountains(HORIZON_RANGES, rock, .6);
+    ridge.apply(p, p.relief);
+    group.add(ridge.group);
+    owned.push(ridge);
     owned.push(rock);
   }
   return {
     object: group,
     animate(time) { sky.material.uniforms.time.value = time; },
-    dispose() { hazed?.color.copy(original); owned.forEach(item => item.dispose()); }
+    dispose() {
+      if (context.scene?.userData.horizonHaze === haze) delete context.scene.userData.horizonHaze;
+      hazed?.color.copy(original); owned.forEach(item => item.dispose()); }
   };
 }

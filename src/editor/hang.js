@@ -39,8 +39,8 @@ export function startHanging(ed, { say }) {
   });
   const mix = el('input', { type: 'checkbox', checked: true });
   mix.addEventListener('change', () => { choice.mix = mix.checked; });
-  const size = el('input', { type: 'range', min: '0.05', max: '0.3', step: '0.01', value: String(choice.size), ariaLabel: t('Taille') });
-  size.addEventListener('input', () => { choice.size = Number(size.value); });
+  const size = el('input', { type: 'number', min: '0.05', max: '0.3', step: '0.01', value: String(choice.size), ariaLabel: t('Taille'), title: t('Taille de la décoration en mètres') });
+  size.addEventListener('change', () => { choice.size = Math.max(.05, Math.min(.3, Number(size.value) || choice.size)); size.value = String(choice.size); });
   const stop = () => { bar.remove(); window.removeEventListener('keydown', onKey, true); viewport.clickTool = null; viewport.canvas.style.cursor = ''; };
   const bar = el('div', { className: 'ed-hang', role: 'toolbar', ariaLabel: t('Accrocher des décorations') },
     el('strong', { textContent: t('Cliquez pour accrocher') }), select, ...swatches, el('label', {}, mix, t('Couleurs mêlées')), size,

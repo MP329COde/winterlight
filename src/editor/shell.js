@@ -1,4 +1,5 @@
 // Structure de la page de l'éditeur, raccourcis clavier, glisser-déposer et boîtes de dialogue.
+import { actionOf } from './keymap.js';
 import { isTextEntry, takesLetters } from './typing.js';
 import logoUrl from '../../Winterlight_design-systeme/assets/Logos/winterlight-mark.svg';
 import { el } from './fields.js';
@@ -41,7 +42,7 @@ export function buildShell(root) {
     el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Jeter les essais'), id: 'ed-lab-drop' }),
     el('button', { type: 'button', className: 'ed-button primary', textContent: t('Garder les essais'), id: 'ed-lab-keep' }));
   ui.modes = ['translate', 'rotate', 'scale'].map((mode, i) => {
-    const button = tool(t(['Déplacer', 'Tourner', 'Échelle'][i]), `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'WER'[i]})`, { className: 'ed-tool ed-mode' });
+    const button = tool(t(['Déplacer', 'Tourner', 'Taille'][i]), `${t(['Déplacer', 'Tourner', 'Mettre à l’échelle'][i])} (${'WER'[i]})`, { className: 'ed-tool ed-mode' });
     button.dataset.mode = mode;
     return button;
   });
@@ -65,12 +66,11 @@ export function buildShell(root) {
   ui.progress = el('div', { className: 'ed-progress', hidden: true }, el('div', { className: 'ed-progress-track' }, ui.progressBar), ui.progressText);
   ui.drop = el('div', { className: 'ed-drop', hidden: true }, el('strong', { textContent: t('Déposez vos modèles .glb / .gltf') }), el('span', { textContent: t('Ils seront copiés dans content/models/') }));
   ui.dialog = el('dialog', { className: 'ed-dialog' });
-  ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trees', 'Atelier des modèles', 'Atelier des modèles (touche M) : sapins, cheminée, bougies, sols, murs, plinthes… créés et modifiés sans code'], ['trace', 'Tracé photo', 'Reconstruire une scène d’après une photo : tracer les éléments, construire, comparer']].map(([tab, label, title]) => {
+  ui.tabs = [['scene', 'Scène', 'Éditer la scène : placer, déplacer et régler les éléments'], ['trace', 'Tracé photo', 'Reconstruire une scène d’après une photo : tracer les éléments, construire, comparer']].map(([tab, label, title]) => {
     const button = tool(t(label), t(title), { className: 'ed-tool ed-tab' });
     button.dataset.tab = tab;
     return button;
   });
-  ui.trees = el('section', { className: 'ed-trees', hidden: true });
   // Sélecteur de niveau (Simple / Avancé / Expert) et son aide courte ; le niveau des contrôles est en data-level.
   ui.modeButtons = EDITOR_MODES.map(mode => {
     const button = tool(t(EDITOR_MODE_LABELS[mode]), t(EDITOR_MODE_HELP[mode]), { className: 'ed-tool ed-level-mode' });
@@ -79,12 +79,8 @@ export function buildShell(root) {
   });
   ui.modeHelp = el('small', { className: 'ed-mode-help', id: 'ed-mode-help' });
   ui.exportJson = el('button', { type: 'button', className: 'ed-button secondary', id: 'ed-export', textContent: t('Exporter le JSON'), title: t('Télécharge le fichier JSON de la scène éditée') });
-  ui.tabs[1].dataset.level = 'advanced';
   // Expérimental : hors de l’affichage ordinaire.
-  ui.tabs[2].dataset.level = 'expert';
-  // En mode Simple, lien discret vers l’atelier (il passe en Avancé) ; masqué dès le mode Avancé.
-  ui.moreModels = el('button', { type: 'button', className: 'ed-link ed-more-models', textContent: t('Plus de modèles…'), title: t('Ouvrir l’atelier des modèles (passe en mode Avancé)') });
-  ui.moreModels.dataset.level = 'simple';
+  ui.tabs[1].dataset.level = 'expert';
   Object.assign(ui.importScene.dataset, { level: 'advanced' });
   Object.assign(ui.snap.dataset, { level: 'advanced' }); Object.assign(ui.preview.dataset, { level: 'advanced' });
   Object.assign(ui.bake.dataset, { level: 'advanced' });
@@ -107,8 +103,7 @@ export function buildShell(root) {
   decorate(ui.save, 'save', t('Enregistrer'));
   setIcon(ui.helpButton, 'help');
   decorate(ui.tabs[0], 'tree', ui.tabs[0].textContent);
-  decorate(ui.tabs[1], 'cube', ui.tabs[1].textContent);
-  decorate(ui.tabs[2], 'image', ui.tabs[2].textContent);
+  decorate(ui.tabs[1], 'image', ui.tabs[1].textContent);
   // Les portes d'entrée sont réunies dans « Créer » et « Mes scènes » : ces commandes restent pour les raccourcis.
   ui.sceneSelect.hidden = ui.newScene.hidden = ui.importScene.hidden = ui.importPhoto.hidden = true;
 
@@ -123,7 +118,7 @@ export function buildShell(root) {
   root.append(
     el('header', { className: 'ed-top' },
       el('div', { className: 'ed-brand' }, el('img', { src: logoUrl, alt: '' }), el('span', { className: 'ed-brand-text' }, el('strong', { textContent: 'Winterlight' }), ' ', el('em', { textContent: 'Éditeur' }))),
-      el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs), ui.moreModels,
+      el('div', { className: 'ed-group ed-segment ed-tabs' }, ...ui.tabs),
       ui.drawerLeft,
       el('div', { className: 'ed-group' }, ui.sceneSelect, ui.sceneButton, ui.createButton, ui.newScene, ui.importScene, ui.importSceneFiles, ui.importPhoto),
       el('div', { className: 'ed-group' }, ui.undo, ui.redo, ui.historyButton, ui.labButton),
@@ -137,20 +132,19 @@ export function buildShell(root) {
       el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: t('OBJETS DE LA SCÈNE') }), ui.hierarchy), leftSplit),
     el('main', { className: 'ed-view' }, ui.canvas, ui.drop, ui.dirty, ui.help, ui.progress, ui.labBar),
     el('aside', { className: 'ed-right' }, el('div', { className: 'ed-panel grow' }, el('p', { className: 'ed-eyebrow', textContent: t('INSPECTEUR') }), ui.inspector), rightSplit),
-    ui.trees,
     el('footer', { className: 'ed-foot' }, ui.status,
       el('div', { className: 'ed-mode-wrap' }, el('div', { className: 'ed-group ed-segment ed-level-modes', role: 'group', 'aria-label': t('Niveau d’affichage') }, ...ui.modeButtons), ui.modeHelp)),
     ui.dialog);
 
-  // Ateliers de l'onglet Modèles : séparateurs posés sur chaque grille .te dès qu'elle apparaît.
+  // Fenêtres d'outils : séparateurs posés sur chaque grille .te dès qu'elle apparaît.
   new MutationObserver(() => {
-    for (const grid of ui.trees.querySelectorAll('.te')) {
+    for (const grid of root.querySelectorAll('.ts-host > .te')) {
       if (grid.querySelector(':scope > .ed-split')) continue;
       grid.append(splitter('te-side', 'Largeur de la liste des modèles', 1, '.te-side'),
         splitter('te-insp', 'Largeur des paramètres', -1, '.te-inspector'));
       if (!grid.classList.contains('ce')) grid.append(splitter('te-shape', 'Largeur de la silhouette', -1, '.te-shape'));
     }
-  }).observe(ui.trees, { childList: true, subtree: true });
+  }).observe(root, { childList: true, subtree: true });
 
   ui.helpPanel = mountHelp(ui);
   ui.helpButton.addEventListener('click', () => ui.helpPanel.open());
@@ -177,11 +171,7 @@ export function buildShell(root) {
     ui.labBar.querySelector('#ed-lab-drop').addEventListener('click', () => ed.dropLab());
     ui.labBar.querySelector('#ed-lab-compare').addEventListener('click', () => ui.split.click());
     ui.redo.addEventListener('click', () => ed.redo());
-    const setMode = mode => {
-      ed.viewport.setMode(mode);
-      ui.modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    };
-    ui.modes.forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+    ui.modes.forEach(button => button.addEventListener('click', () => ed.setGizmo(button.dataset.mode)));
     ui.modes[0].setAttribute('aria-pressed', 'true');
     ui.snap.setAttribute('aria-pressed', 'false');
     ui.snap.addEventListener('click', () => {
@@ -201,8 +191,9 @@ export function buildShell(root) {
       const modal = !!document.querySelector('dialog[open]');
       const writing = modal || isTextEntry(document.activeElement), typing = modal || takesLetters(document.activeElement);
       const mod = event.ctrlKey || event.metaKey;
-      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); if (ed.tab === 'trees') ed.activeModels?.save(); else ed.save(); return; }
-      if (!mod && !typing && event.key.toLowerCase() === 'm') { event.preventDefault(); if (ui.root.dataset.mode === 'simple') ui.moreModels.click(); else ed.setTab(ed.tab === 'trees' ? 'scene' : 'trees'); return; }
+      if (mod && event.key.toLowerCase() === 's') { event.preventDefault(); ed.save(); return; }
+      const action = mod || !ed.studio ? null : actionOf(ed.studio.prefs.keys, event.key);
+      if (!typing && action === 'catalog') { event.preventDefault(); ed.catalog.open(); return; }
       if (mod && event.key.toLowerCase() === 'o' && !modal) { event.preventDefault(); ed.sceneBrowser.open(); return; }
       if (ed.tab !== 'scene') return;
       if (mod && writing) return;
@@ -211,13 +202,13 @@ export function buildShell(root) {
       if (mod && event.key.toLowerCase() === 'd') { event.preventDefault(); ed.duplicate(); return; }
       if (mod || typing) return;
       const key = event.key.toLowerCase();
-      // G / R / S (poignée) sont traités dans main.js.
-      if (key === 'f') ed.viewport.focus();
-      else if (key === 'p') togglePreview();
+      // Les touches de la poignée sont traitées dans main.js.
+      if (action === 'focus') ed.viewport.focus();
+      else if (action === 'preview') togglePreview();
       else if (key === 'escape') ed.select(null);
       else if (key === 'delete' || key === 'backspace') { event.preventDefault(); ed.deleteSelection(); }
     });
-    window.addEventListener('beforeunload', event => { if (ed.dirty || ed.trees?.dirty || ed.components?.dirty) { event.preventDefault(); event.returnValue = ''; } });
+    window.addEventListener('beforeunload', event => { if (ed.dirty || ed.studios?.dirty) { event.preventDefault(); event.returnValue = ''; } });
 
     // Glisser-déposer de modèles glTF sur la vue.
     const view = ui.canvas.parentElement;
@@ -248,6 +239,12 @@ function storeWidth(name, width) {
   if (width == null) { delete layout[name]; document.documentElement.style.removeProperty(`--${name}`); }
   else { layout[name] = Math.round(width); document.documentElement.style.setProperty(`--${name}`, `${layout[name]}px`); }
   try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* stockage indisponible : réglage non mémorisé */ }
+}
+
+// Toutes les colonnes reprennent leur largeur par défaut (bouton des paramètres).
+export function resetWidths() {
+  for (const name of Object.keys(SPLIT_MIN)) storeWidth(name, null);
+  dispatchEvent(new Event('ed-resized'));
 }
 
 function splitter(name, label, direction, panelSelector) {

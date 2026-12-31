@@ -27,7 +27,7 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 8. [Rendu](#rendu)
 9. [Précalcul des boucles](#précalcul-des-boucles)
 10. [Créer des scènes](#créer-des-scènes)
-11. [Bibliothèque partagée](#bibliothèque-partagée)
+11. [Partage par fichier](#partage-par-fichier)
 12. [Intégration au système](#intégration-au-système)
 13. [Performances et ressources](#performances-et-ressources)
 14. [Langues et accessibilité](#langues-et-accessibilité)
@@ -82,7 +82,7 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Personnalisation** : prénom écrit à la main sur l’étiquette d’un cadeau, photo dans le tableau au mur ou dans un cadre posé sur la cheminée. La photo est réduite à 1 280 px, se recadre (zoom et position : `framePhotoZoom`, `framePhotoX`, `framePhotoY`) et reste sur l’appareil.
 - **Studio de lumière** (page Éclairage) : dix ambiances en un clic, puis puissance, température, couleur et animation de chaque famille de lumières (ambiante, lune, feu, bougies, lampes, guirlandes, fenêtres), direction et hauteur de la lune, douceur et profondeur des ombres, halo. Jusqu’à six lampes personnelles par scène, posées d’un clic dans l’aperçu (`lightRig`, `src/light-rig.js`). Un éclairage modifié passe la scène en temps réel.
 - **Réglages fins** : chaque modèle du décor expose ses paramètres (couleur et joint des murs, taille des motifs, brillance, nombre, teintes) dans la page Personnalisation, en mode Avancé (`decorOverrides`).
-- **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul, atelier des modèles) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
+- **Éditeur en trois modes** : Simple (placer, déplacer, supprimer), Avancé (rotation précise, ambiance, caméra du précalcul) et Expert (paramètres bruts, export JSON). Chaque sapin de base de la forêt se sélectionne seul.
 - **Recommandations** : après une mise à jour, les modèles nouveaux proches de ceux que vous utilisez le plus sont proposés (`src/recommend.js`, données locales uniquement).
 - **Page « Créer »** (0.5.0) : composer une scène directement dans l’application, sans outil de développement. Palette de dix éléments, réglages générés pour chaque élément, ateliers de modèles enregistrés localement, annuler/rétablir, dispersion, réglages de scène (caméra, ciel, neige, vent, brume), aperçu en direct sur le fond et enregistrement dans la bibliothèque locale (application de bureau).
 - **Personnaliser chaque page** (0.5.0) : afficher ou masquer les blocs, les réordonner, densité, couleur d’accent, page de départ, réinitialisation, export et import JSON. Tout reste sur l’appareil (`winterlight.layout.v1`).
@@ -110,7 +110,7 @@ Variantes rendues par le moteur avec des réglages différents (`site/media/pers
 - **Réglages d’image** : ambiances prédéfinies (naturelle, cinéma, chaleureuse, givrée, pellicule ancienne), exposition, température de couleur, contraste, saturation, vignettage, grain, profondeur de champ.
 - **Pauses automatiques** : sur batterie, en plein écran, en cas de chaleur ou de forte charge du processeur, avec un budget mémoire.
 - **Ambiance sonore** facultative : feu, vent, forêt (sons synthétiques, jamais lancés sans action de votre part).
-- **Bibliothèque partagée** : installer en un clic les créations publiées par d’autres.
+- **Partage par fichier** : exporter une création et importer celles qu’on reçoit, sans compte.
 - **Mises à jour signées**, vérifiées au plus une fois par jour.
 
 ### Pour les créateurs et développeurs
@@ -181,7 +181,6 @@ Sans boucles précalculées, l’application reste en rendu temps réel : tout f
 | `npm run test:e2e` | Tests Playwright dans Chromium |
 | `npm run test:native` | Test de fumée de l’application native (macOS) |
 | `npm run release -- 0.4.0` | Publie une version (voir [Publier une version](#publier-une-version)) |
-| `node tools/library.mjs …` | Bibliothèque partagée : `auth`, `list`, `publish`, `install`, `propose` |
 | `node tools/build-site.mjs` / `deploy-site.mjs` | Construit / publie le site web |
 
 ## Architecture
@@ -211,7 +210,7 @@ flowchart LR
 | `tools/` | Précalcul, éditeur, bibliothèque, publication, site, traductions, visuels des installateurs |
 | `test/`, `e2e/` | Tests unitaires et Playwright |
 | `site/` | Site web (pages, styles, médias) |
-| `docs/` | Guides : [éditeur](docs/editeur.md), [bibliothèque](docs/bibliotheque.md), [règles](docs/regles-bibliotheque.md), [distribution](docs/distribution.md) |
+| `docs/` | Guides : [éditeur](docs/editeur.md), [partage par fichier](docs/bibliotheque.md), [distribution](docs/distribution.md) |
 | `Winterlight_design-systeme/` | Design system : tokens, polices, logo, composants de référence |
 
 ### Dépôts
@@ -220,7 +219,6 @@ flowchart LR
 | --- | --- |
 | [`MP329COde/winterlight`](https://github.com/MP329COde/winterlight) | Code, CI, Release `baked-loops` (boucles précalculées) |
 | [`MP329COde/winterlight-releases`](https://github.com/MP329COde/winterlight-releases) | Installateurs, `latest.json` des mises à jour, site (branche `gh-pages`) |
-| [`MP329COde/winterlight-library`](https://github.com/MP329COde/winterlight-library) | Créations partagées de la bibliothèque |
 
 ## Rendu
 
@@ -312,6 +310,7 @@ Une scène est un fichier `content/scenes/<id>.json` validé par [`src/scene-dat
 | `lightarch`, `candycane`, `lightstar`, `frontdoor` | Arche lumineuse, sucre d’orge géant, étoile lumineuse, porte d’entrée | dimensions, couleurs, ampoules, couronne, guirlande |
 | `mailbox`, `bench`, `brazier`, `icicles`, `marketstall` | Boîte aux lettres, banc, braséro, stalactites, étal de marché | dimensions, couleurs, neige, feu, lumières |
 | `santasleigh`, `carousel`, `bandstand`, `woodbridge`, `icepond` | Traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé | dimensions, couleurs, lumières, neige, chevaux, traces de patins |
+| `river`, `icelake` | Rivière (courant, rochers, cascade), lac gelé ou d’eau calme | tracé, largeur, courant, rochers, chute, glace de rive, neige à la dérive, reflet |
 | `cobblepath`, `drystonewall`, `icesculpture`, `frozenfountain`, `campfire` | Allée pavée, muret, sculpture de glace, fontaine gelée, feu de camp | dimensions, courbure, forme sculptée, éclairage, neige |
 
 Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque erreur en français. Les modèles de sapins (`content/trees/`) et de décors (`content/components/<famille>/`) suivent le même principe.
@@ -324,18 +323,9 @@ Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque
 
 Dans l’éditeur, le bouton **<img src="docs/icons/sparkle.svg" alt="étincelle" width="16" height="16"> Assistant** ouvre une discussion avec un modèle local (Ollama, LM Studio) ou une API : joignez une photo, l’IA compose le fond sous vos yeux, modélise au besoin avec Blender, et compare son rendu à la photo. Les mêmes outils sont offerts à Claude, Cursor et aux autres clients MCP (`npm run mcp`). Détails : [docs/assistant-ia.md](docs/assistant-ia.md).
 
-## Bibliothèque partagée
+## Partage par fichier
 
-Une création est une Release GitHub du dépôt [`winterlight-library`](https://github.com/MP329COde/winterlight-library) : une archive `<id>.winterlight.tar.gz` qui contient la scène, ses modèles, ses sapins et décors personnalisés, sa boucle précalculée et un inventaire `winterlight-item.json` (empreintes sha256 vérifiées à l’installation).
-
-```sh
-gh auth login                                  # une fois : GitHub CLI, aucun mot de passe stocké
-node tools/library.mjs propose mon-salon --license CC-BY-4.0 --accept-rules
-node tools/library.mjs list
-node tools/library.mjs install <tag>
-```
-
-Les propositions sont contrôlées automatiquement (types et tailles de fichiers, modèles sans ressource externe, textes sans lien ni donnée personnelle), puis examinées avant publication. Dans l’application, la section **Bibliothèque** parcourt et installe les créations sans ligne de commande. Voir [docs/bibliotheque.md](docs/bibliotheque.md) et [les règles](docs/regles-bibliotheque.md).
+Une création (scène, sapin ou décor) s’exporte dans un fichier `<nom>.winterlight.tar.gz` que l’on transmet comme on veut, et s’importe depuis la section **Bibliothèque** de l’application (empreintes sha256 vérifiées). Aucun compte, rien n’est mis en ligne. Voir [docs/bibliotheque.md](docs/bibliotheque.md).
 
 ## Intégration au système
 

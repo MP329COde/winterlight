@@ -7,15 +7,24 @@
 //    (« fireplace », « tree », « photo-3 »…) : éléments ajoutés, masqués ou déplacés ;
 //  - ou crée un nouveau fond (id libre) construit sur une base procédurale ou « empty ».
 
+import { MOUNTAIN_PARAMS } from './mountain-params.js';
+import { DIRECTIONS, DIRECTION_LABELS, DIVISION_LABELS, FRAME_MATERIALS, FRAME_MATERIAL_LABELS, GLASS_LABELS, GLASS_TYPES, HINGES, HINGE_LABELS,
+  SHUTTER_STYLES, SHUTTER_STYLE_LABELS, SURROUNDS, SURROUND_LABELS, WINDOW_DEFAULTS, WINDOW_DIVISIONS, WINDOW_OPENINGS, WINDOW_OPENING_LABELS,
+  WINDOW_SHAPES, WINDOW_SHAPE_LABELS } from './window-catalog.js';
 import { cleanShape } from './furniture-shape.js';
 import { applyReleaseGate, elementLocked } from './release-gate.js';
 import { baseTreeKey, cleanHiddenEntry } from './base-trees.js';
+import { TREE_PRESETS, TREE_PRESET_IDS, cleanDesign } from './tree-design.js';
+import { cleanProgram } from './blink-program.js';
 import { BLINKS, BULB_SHAPES, FOLIAGE_SPECIES, GARLAND_DECOR, WIRE_STYLES, cleanPalette, cleanSegments, cleanSet } from './garland-wire.js';
 import { LIGHT_MOTIONS } from './light-rig.js';
 import { FIXTURES, TOYS, GARDEN, DOORS, FURNITURE, PAPERS, PRESENTS, TABLETOP, TIMBERS, WOOD_LABELS } from './element-collections.js';
 import { sanitizeSceneWeather } from './weather.js';
 import { cleanPlan } from './house/plan.js';
+import { cleanStrokes } from './ground.js';
+import { cleanWorksite } from './worksite.js';
 import { templatePlan, DEFAULT_TEMPLATE } from './house/templates.js';
+import { waterFields } from './water-look.js';
 
 export const SCENE_FORMAT = 1;
 export const ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;
@@ -64,6 +73,12 @@ const int = (min, max) => ({ type: 'number', min, max, step: 1, integer: true })
 const bool = { type: 'bool' };
 const choice = (...values) => ({ type: 'enum', values });
 
+// Réglages des montagnes de « Ciel et lointains » : le schéma partagé, au format des éléments.
+const mountainFields = Object.fromEntries(Object.entries(MOUNTAIN_PARAMS).map(([key, rule]) => [key,
+  [rule.type === 'number' ? { type: 'number', min: rule.min, max: rule.max, step: rule.step, ...(rule.integer ? { integer: true } : {}) }
+    : rule.type === 'color' ? { type: 'color' } : { type: 'enum', values: Object.keys(rule.values) }, rule.default, rule.label, rule.help]]));
+const mountainValues = Object.assign({}, ...Object.values(MOUNTAIN_PARAMS).map(rule => rule.values ?? {}));
+
 // Paramètres typés de chaque type d'élément ; l'inspecteur de l'éditeur s'en sert
 // pour afficher les champs, la validation pour borner les valeurs.
 export const MATERIAL_PARAMS = {
@@ -108,9 +123,11 @@ export const ELEMENT_TYPES = {
     params: {
       model: { type: 'treeModel' }, height: num(.4, 8, .05), palette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
       lightColor: choice('warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage'), bulbs: int(20, 400),
-      lights: bool, ornaments: bool, snow: bool
+      lights: bool, ornaments: bool, snow: bool, decor: choice('model', 'origin', ...TREE_PRESET_IDS),
+      design: { type: 'path', of: 'design' }
     },
-    defaults: { model: 'nordmann', height: 2.4, palette: 'classic', lightColor: 'warm', bulbs: 140, lights: true, ornaments: true, snow: false },
+    defaults: { model: 'nordmann', height: 2.4, palette: 'classic', lightColor: 'warm', bulbs: 140, lights: true, ornaments: true, snow: false, decor: 'model', design: null },
+    valueLabels: { model: 'Comme le modèle', origin: 'Habillage d’origine', ...Object.fromEntries(TREE_PRESETS.map(preset => [preset.id, preset.label])) },
     help: {
       model: 'Modèle de conifère (content/trees) : silhouette, densité et port des branches.',
       height: 'Hauteur totale du sapin, pied compris, en mètres.',
@@ -119,7 +136,8 @@ export const ELEMENT_TYPES = {
       bulbs: 'Nombre d’ampoules de la guirlande (20 à 400) ; plus il y en a, plus le calcul est coûteux.',
       lights: 'Allume ou éteint la guirlande.',
       ornaments: 'Affiche ou masque les boules, nœuds et la cime.',
-      snow: 'Dépose de la neige sur les branches (sapin d’extérieur).'
+      snow: 'Dépose de la neige sur les branches (sapin d’extérieur).',
+      decor: 'Disposition des boules et des guirlandes ; « Comme le modèle » reprend celle enregistrée dans l’atelier des sapins.'
     }
   },
   conifer: {
@@ -334,14 +352,42 @@ Object.assign(ELEMENT_TYPES, {
   }, { item: { bauble: 'Boule', star: 'Étoile', bell: 'Cloche', bow: 'Nœud', pinecone: 'Pomme de pin', icicle: 'Stalactite de verre' }, finish: { glossy: 'Brillant', matte: 'Mat', glitter: 'Pailleté' } }),
   terrain: festive('Relief', 'winter', 'Dénivelé : bosse, colline, montagne ou crête, enneigée, rocheuse ou herbeuse.', {
     item: [choice('mound', 'hill', 'mountain', 'ridge', 'sculpt'), 'hill', 'Forme', 'Profil du relief.'],
-    surface: [choice('snow', 'rock', 'grass'), 'snow', 'Surface', 'Matière dominante.'],
+    surface: [choice('snow', 'rock', 'grass', 'soil'), 'snow', 'Surface', 'Couverture dominante : neige, roche, herbe ou terre.'],
     radius: [num(.5, 30, .5), 4, 'Rayon (m)', 'Étendue au sol.'],
+    width: [num(.5, 2, .05), 1, 'Largeur', 'Élargit ou resserre la montagne sans changer sa profondeur.'],
+    depth: [num(.5, 2, .05), 1, 'Profondeur', 'Épaissit ou amincit la montagne dans la profondeur.'],
     height: [num(.1, 15, .1), 1.2, 'Hauteur (m)', 'Altitude du sommet.'],
     roughness: [num(0, 1, .05), .35, 'Accidents', 'De lisse à tourmenté.'],
     snowLine: [num(0, 1, .05), .6, 'Neige à partir de', 'Hauteur relative des neiges sur la roche ou l’herbe (1 : aucune).'],
     seed: [int(1, 999), 1, 'Variante', 'Change le dessin des bosses.'],
+    peaks: [int(1, 9), 1, 'Nombre de pics', 'Cimes de la montagne ou de la crête.'],
+    peakHeight: [num(0, 3, .05), 1, 'Hauteur des pics', 'Fait ressortir les sommets secondaires au-dessus du relief.'],
+    peakWidth: [num(.4, 2.5, .05), 1, 'Largeur des pics', 'Pics élancés ou massifs.'],
+    sharpness: [num(.5, 2.5, .05), 1, 'Pointe des pics', 'Arrondis (moins) ou effilés (plus).'],
+    gullies: [num(0, 1, .05), 0, 'Arêtes et couloirs', 'Plis qui descendent de la cime.'],
+    rockFaces: [num(0, 1, .05), 0, 'Faces rocheuses', 'Roche à nu sur les pentes raides.'],
+    snowColor: [color, '#ffffff', 'Couleur de la neige', 'Couleur multipliée sur la neige.'],
+    rockColor: [color, '#ffffff', 'Couleur de la roche', 'Couleur multipliée sur la roche ou l’herbe.'],
+    soilColor: [color, '#806044', 'Couleur de la terre', 'Teinte de la terre visible dans les zones sans neige.'],
+    lake: [bool, false, 'Ajouter un lac au pied', 'Creuse une cuvette intégrée au relief et ajoute une surface d’eau ou de glace.'],
+    lakeSurface: [choice('water', 'ice'), 'water', 'Surface du lac', 'Eau avec rides ou glace avec givre et traces.'],
+    lakeWidth: [num(1, 16, .25), 5, 'Largeur du lac (m)', 'Largeur de la cuvette et de sa surface.'],
+    lakeDepth: [num(1, 16, .25), 3.5, 'Profondeur du lac (m)', 'Profondeur de la cuvette et de sa surface.'],
+    lakeLevel: [num(.05, 5, .05), .5, 'Niveau de l’eau (m)', 'Hauteur de l’eau au-dessus du pied de la montagne.'],
+    waterColor: [color, '#183a47', 'Couleur de l’eau', 'Teinte de l’eau ou de la glace.'],
+    waterReflection: [num(0, 1, .05), .75, 'Reflet du lac', 'De mat à miroir.'],
+    waterDust: [num(0, 1, .05), .2, 'Neige sur le lac', 'Plaques de neige soufflée sur l’eau gelée.'],
+    waterFrost: [num(0, 1, .05), .15, 'Givre', 'Adoucit les reflets de la glace.'],
+    waterScratches: [num(0, 1, .05), 0, 'Traces de patins', 'Rayures gravées dans la glace.'],
+    waterShoreIce: [num(0, 1, .05), .35, 'Glace de rive', 'Bande de glace le long du bord de l’eau.'],
+    waterFloats: [num(0, 1, .05), .15, 'Neige à la dérive', 'Petits paquets de neige et plaques de glace flottants.'],
+    ...waterFields(),
     points: [{ type: 'path' }, [], 'Points sculptés', 'Bosses posées au pinceau.']
-  }, { item: { mound: 'Bosse', hill: 'Colline', mountain: 'Montagne', ridge: 'Crête', sculpt: 'Sculpté' }, surface: { snow: 'Neige', rock: 'Roche', grass: 'Herbe' } }),
+  }, { item: { mound: 'Bosse', hill: 'Colline', mountain: 'Montagne', ridge: 'Crête', sculpt: 'Sculpté' }, surface: { snow: 'Neige', rock: 'Roche', grass: 'Herbe', soil: 'Terre' }, lakeSurface: { water: 'Eau', ice: 'Glace' } }),
+  // Interne : posé par la rubrique « Terrain » de l'éditeur, qui le modifie au pinceau.
+  ground: { ...festive('Terrain sculpté', 'winter', 'Sol de la scène modelé à la main : collines, pics, creux, neige, herbe et roche.', {
+    strokes: [{ type: 'strokes' }, [], 'Gestes', 'Coups de pinceau et zones remplies, rejoués dans l’ordre.']
+  }), hidden: true },
   keepsake: festive('Objet d’hiver', 'yard', 'Skis, pile de boules de neige ou cageot de pommes.', {
     item: [choice('skis', 'snowballs', 'crate'), 'skis', 'Objet', 'Choix de l’objet.'],
     color: [{ type: 'color' }, '#9c2b25', 'Couleur', 'Skis ou pommes.']
@@ -362,24 +408,39 @@ Object.assign(ELEMENT_TYPES, {
     lit: [bool, true, 'Allumée', 'Flammes, braises et lumière du feu.'],
     flame: [num(.3, 2, .05), 1, 'Force du feu', 'Hauteur des flammes et puissance de la lumière.']
   }, { straight: 'Droite', arched: 'Cintrée', pointed: 'En pignon', arch: 'Voûté', square: 'Carré', round: 'Rond', gothic: 'Ogive', stone: 'Pierre', veinedstone: 'Marbre veiné', plaster: 'Enduit', planks: 'Bois', none: 'Uni' }),
-  window: festive('Fenêtre', 'outdoor', 'Fenêtre de Noël à poser sur un mur ou une façade : forme, vitre éclairée, givre, rideaux, volets et décor.', {
-    style: [choice('classic', 'georgian', 'arched', 'gothic', 'round', 'french'), 'classic', 'Forme', 'Forme de la fenêtre et découpage des petits bois.'],
-    width: [num(.3, 3, .05), 1.1, 'Largeur (m)', 'Largeur de l’ouverture, en mètres.'],
-    height: [num(.3, 3.5, .05), 1.4, 'Hauteur (m)', 'Hauteur de l’ouverture, en mètres (égale à la largeur pour une fenêtre ronde).'],
+  window: festive('Fenêtre', 'outdoor', 'Fenêtre de Noël à poser sur un mur ou une façade : forme, ouverture, vitrage, menuiserie, givre, rideaux, volets et décor.', {
+    style: [choice(...WINDOW_SHAPES), 'classic', 'Forme', 'Forme de la fenêtre et découpage des petits bois.'],
+    width: [num(.2, 8, .01), 1.1, 'Largeur (m)', 'Largeur de l’ouverture, en mètres.'],
+    height: [num(.2, 6, .01), 1.4, 'Hauteur (m)', 'Hauteur de l’ouverture, en mètres (égale à la largeur pour une fenêtre ronde).'],
     frameWidth: [num(.02, .25, .01), .08, 'Épaisseur du cadre', 'Largeur du cadre autour de la vitre.'],
     frameColor: [color, '#f2ead8', 'Couleur du cadre', 'Peinture ou teinte du bois.'],
+    frameDepth: [num(.05, .3, .01), WINDOW_DEFAULTS.frameDepth, 'Profondeur du cadre', 'Épaisseur du dormant, du mur vers la rue.'],
+    material: [choice(...Object.keys(FRAME_MATERIALS)), 'paint', 'Matériau', 'Bois peint ou naturel, PVC, aluminium, acier ou métal.'],
+    surround: [choice(...SURROUNDS), 'none', 'Encadrement', 'Moulure, pierre, brique ou bois autour de la fenêtre.'],
+    opening: [choice(...WINDOW_OPENINGS), 'fixed', 'Ouverture', 'Façon dont la fenêtre s’ouvre.'],
+    open: [num(0, 1, .01), 0, 'Ouvert', '0 : fermée ; 1 : ouverte en grand.'],
+    hinge: [choice(...HINGES), 'left', 'Gonds', 'Côté des gonds d’un vantail unique.'],
+    direction: [choice(...DIRECTIONS), 'in', 'Sens', 'Les battants s’ouvrent vers la pièce ou vers la rue.'],
+    transom: [num(0, .45, .01), 0, 'Imposte', 'Part fixe au-dessus des vantaux.'],
+    glassType: [choice(...GLASS_TYPES), 'clear', 'Vitrage', 'Clair, isolant, ancien, martelé, cannelé, dépoli, teinté, vitrail ou miroir.'],
+    tintColor: [color, WINDOW_DEFAULTS.tintColor, 'Teinte du verre', 'Couleur du verre teinté.'],
+    division: [choice(...WINDOW_DIVISIONS), 'auto', 'Petits bois', 'Découpage de la vitre.'],
+    gridCols: [int(1, 12), 2, 'Carreaux en largeur', 'Pour le quadrillage, par vantail.'],
+    gridRows: [int(1, 12), 3, 'Carreaux en hauteur', 'Pour le quadrillage, par vantail.'],
     view: [choice('warm', 'night', 'dark'), 'warm', 'Vue', 'Ce que montre la vitre : pièce éclairée, ciel de nuit ou obscurité.'],
     glow: [num(0, 4, .05), 1.2, 'Éclat', 'Luminosité de la pièce vue par la vitre.'],
     frost: [num(0, 1, .05), .6, 'Givre', 'Quantité de givre dans les coins de la vitre.'],
     curtains: [choice('none', 'velvet', 'linen', 'sheer'), 'none', 'Rideaux', 'Rideaux retenus par des embrasses, devant la fenêtre.'],
     curtainColor: [color, '#8c1d26', 'Couleur des rideaux', 'Teinte du tissu.'],
-    shutters: [bool, false, 'Volets', 'Deux volets à persiennes ouverts de chaque côté.'],
+    shutters: [bool, false, 'Volets', 'Deux volets, ouverts ou fermés.'],
+    shutterStyle: [choice(...SHUTTER_STYLES), 'louvered', 'Type de volets', 'Persiennes, pleins ou planches.'],
+    shutterOpen: [num(0, 1, .01), 1, 'Volets ouverts', '1 : rabattus sur le mur ; 0 : fermés.'],
     shutterColor: [color, '#2f5d46', 'Couleur des volets', 'Peinture des volets.'],
     sill: [bool, true, 'Rebord', 'Appui de fenêtre sous le cadre.'],
     sillSnow: [bool, true, 'Neige sur le rebord', 'Bourrelet de neige sur l’appui.'],
     decor: [choice('none', 'wreath', 'garland', 'lights', 'candles', 'flakes'), 'none', 'Décor', 'Couronne, guirlande, ampoules, bougies ou flocons.']
-  }, { classic: 'Classique', georgian: 'Petits carreaux', arched: 'En plein cintre', gothic: 'Ogive', round: 'Œil-de-bœuf', french: 'Porte-fenêtre',
-    warm: 'Pièce éclairée', night: 'Nuit étoilée', dark: 'Éteinte', none: 'Aucun', velvet: 'Velours', linen: 'Lin', sheer: 'Voilage',
+  }, { ...WINDOW_SHAPE_LABELS, ...WINDOW_OPENING_LABELS, ...GLASS_LABELS, ...FRAME_MATERIAL_LABELS, ...DIVISION_LABELS, ...SURROUND_LABELS, ...HINGE_LABELS, ...DIRECTION_LABELS, ...SHUTTER_STYLE_LABELS,
+    warm: 'Pièce éclairée', night: 'Nuit étoilée', dark: 'Éteinte', none: 'Aucun', auto: 'Selon la forme', velvet: 'Velours', linen: 'Lin', sheer: 'Voilage',
     wreath: 'Couronne', garland: 'Guirlande de sapin', lights: 'Ampoules', candles: 'Bougies', flakes: 'Flocons' }),
   glazing: festive('Baie vitrée', 'outdoor', 'Baie ou porte à quatre coins libres, à poser sur une façade : carreaux, cadre et pièce éclairée ; le haut peut suivre la pente du toit.', {
     points: [{ type: 'path' }, [], 'Coins', 'Bas gauche, haut gauche, haut droit, bas droit, relatifs à la position ; vide : baie droite.'],
@@ -387,12 +448,14 @@ Object.assign(ELEMENT_TYPES, {
     rows: [int(1, 8), 1, 'Carreaux en hauteur', 'Nombre de rangées de vitres.'],
     frameWidth: [num(.02, .25, .01), .08, 'Épaisseur du cadre', 'Largeur du cadre et des meneaux.'],
     frameColor: [color, '#1d1f24', 'Couleur du cadre', 'Peinture ou métal du cadre.'],
+    material: [choice(...Object.keys(FRAME_MATERIALS)), 'paint', 'Matériau', 'Matière du cadre.'],
+    glassType: [choice(...GLASS_TYPES), 'clear', 'Vitrage', 'Vitrage, quand la pièce construite se voit à travers.'],
     view: [choice('warm', 'room', 'photo', 'outdoor', 'night', 'dark'), 'warm', 'Vue', 'Ce que montre la vitre.'],
     glow: [num(0, 4, .05), 1.3, 'Éclat', 'Luminosité de la pièce vue par la vitre.'],
     variant: [int(0, 40), 0, 'Intérieur', 'Choisit la pièce peinte derrière la vitre.'],
     door: [bool, false, 'Porte pleine', 'Panneau plein au lieu d’une vitre.'],
     doorColor: [color, '#3a2a20', 'Couleur de la porte', 'Teinte du panneau.']
-  }, { warm: 'Pièce éclairée', room: 'Pièce en profondeur', outdoor: 'Paysage enneigé', night: 'Nuit étoilée', dark: 'Éteinte' }),
+  }, { ...GLASS_LABELS, ...FRAME_MATERIAL_LABELS, warm: 'Pièce éclairée', room: 'Pièce en profondeur', outdoor: 'Paysage enneigé', night: 'Nuit étoilée', dark: 'Éteinte' }),
   wreath: festive('Couronne', 'outdoor', 'Couronne de Noël à accrocher à une porte, un mur ou une cheminée.', {
     style: [choice('fir', 'berries', 'eucalyptus', 'golden', 'spruce', 'pine', 'ivy', 'olive', 'laurel', 'magnolia', 'boxwood', 'mixed'), 'fir', 'Style', 'Feuillage et ornements de la couronne.'],
     fullness: [num(.3, 2.5, .05), 1, 'Épaisseur du feuillage', 'Densité des rameaux.'],
@@ -426,6 +489,7 @@ Object.assign(ELEMENT_TYPES, {
     blink: [choice(...BLINKS), 'scene', 'Clignotement', 'Rythme propre à cette guirlande.'],
     speed: [num(.2, 4, .1), 1, 'Vitesse', 'Vitesse du clignotement.'],
     points: [{ type: 'path' }, [], 'Tracé', 'Points d’accroche, relatifs à la position ; vide : guirlande droite.'],
+    program: [{ type: 'path', of: 'program' }, null, 'Mon programme', 'Programme de clignotement dessiné case par case.'],
     segments: [{ type: 'path', of: 'segments' }, [], 'Segments', 'Forme, couleur et clignotement propres à chaque morceau du tracé.'],
     bulb: [choice(...BULB_SHAPES), 'mini', 'Forme des ampoules', 'Petites ampoules, globes, étoiles, glaçons ou grosses ampoules rétro.'],
     greenery: [bool, false, 'Feuillage', 'Habille le fil de branches.'],
@@ -448,7 +512,7 @@ Object.assign(ELEMENT_TYPES, {
     wire: [choice(...WIRE_STYLES), 'single', 'Fil', 'Simple, torsadé, corde ou invisible.'],
     wireColor: [color, '#1c2a1e', 'Couleur du fil', 'Teinte du câble et des douilles.'],
     wireWidth: [num(.4, 3, .05), 1, 'Épaisseur du fil', 'Grosseur du câble.']
-  }, { warm: 'Blanc chaud', multicolor: 'Multicolore', cold: 'Blanc froid', candy: 'Rouge et blanc', custom: 'Couleur libre', scene: 'Comme la scène', blink: 'Tout clignote', alternate: 'Une sur deux', chase: 'Chenillard', wave: 'Vague', steady: 'Toujours allumée', jump: 'Lumière qui saute', sparkle: 'Scintillement', breathe: 'Respiration', flicker: 'Flamme vacillante', comet: 'Comète', ripple: 'Ondes', mini: 'Mini', globe: 'Globe', star: 'Étoile', icicle: 'Glaçon', retro: 'Rétro', ...GARLAND_LABELS }),
+  }, { warm: 'Blanc chaud', multicolor: 'Multicolore', cold: 'Blanc froid', candy: 'Rouge et blanc', custom: 'Couleur libre', scene: 'Comme la scène', blink: 'Tout clignote', alternate: 'Une sur deux', chase: 'Chenillard', wave: 'Vague', steady: 'Toujours allumée', jump: 'Lumière qui saute', sparkle: 'Scintillement', breathe: 'Respiration', flicker: 'Flamme vacillante', comet: 'Comète', ripple: 'Ondes', program: 'Mon programme', mini: 'Mini', globe: 'Globe', star: 'Étoile', icicle: 'Glaçon', retro: 'Rétro', ...GARLAND_LABELS }),
   lightdecor: festive('Décor lumineux', 'outdoor', 'Décors illuminés : sapins, renne, ange, flocon, rideaux, lanternes, balises et plus.', {
     item: [choice('conetree', 'polytree', 'bush', 'curtain', 'iciclelights', 'wiredeer', 'snowflake', 'wireangel', 'comet', 'globes', 'paperlanterns', 'luminaries', 'stakes', 'candles', 'fireflies', 'moon', 'lightgifts'), 'conetree', 'Modèle', 'Objet affiché.'],
     colors: [choice('warm', 'cold', 'gold', 'multicolor', 'candy', 'ice'), 'warm', 'Couleurs', 'Teinte des ampoules.'],
@@ -465,13 +529,15 @@ Object.assign(ELEMENT_TYPES, {
   horizon: festive('Ciel et lointains', 'outdoor', 'Vrai ciel (crépuscule, heure bleue, nuit, aube, jour) et massifs enneigés à l’horizon.', {
     mood: [choice('twilight', 'dusk', 'blueHour', 'night', 'dawn', 'day'), 'blueHour', 'Heure', 'Couleurs du ciel.'],
     mountains: [bool, true, 'Massifs', 'Montagnes enneigées au loin.'],
+    relief: [choice('alpine', 'foothills', 'needles'), 'alpine', 'Type de montagnes', 'Sommets alpins, collines ou aiguilles.'],
+    ...mountainFields,
     moon: [num(0, 2, .1), .8, 'Lune', 'Éclat de la lune.'],
     light: [num(0, 3, .1), 1.4, 'Lumière du ciel', 'Éclairage donné à la scène.'],
     custom: [bool, false, 'Couleurs libres', 'Remplace les couleurs de l’heure par les trois teintes ci-dessous.'],
     zenithColor: [color, '#27446f', 'Haut du ciel', 'Couleur au zénith (avec « Couleurs libres »).'],
     horizonColor: [color, '#66739c', 'Horizon', 'Couleur du bas du ciel.'],
     glowColor: [color, '#8a6a74', 'Lueur', 'Bande claire au ras de l’horizon.']
-  }, { twilight: 'Crépuscule violet', dusk: 'Crépuscule', blueHour: 'Heure bleue', night: 'Nuit', dawn: 'Aube', day: 'Jour' }),
+  }, { ...mountainValues, alpine: 'Sommets alpins', foothills: 'Collines ondulées', needles: 'Aiguilles rocheuses', twilight: 'Crépuscule violet', dusk: 'Crépuscule', blueHour: 'Heure bleue', night: 'Nuit', dawn: 'Aube', day: 'Jour' }),
   icelake: festive('Lac', 'outdoor', 'Étendue de glace ou d’eau calme qui reflète la scène : maison, arbres et lumières.', {
     surface: [choice('ice', 'water'), 'ice', 'Surface', 'Glace vive ou eau calme.'],
     shape: [choice('rectangle', 'oval'), 'rectangle', 'Contour', 'Forme de la rive.'],
@@ -484,8 +550,30 @@ Object.assign(ELEMENT_TYPES, {
     dust: [num(0, 1, .05), .25, 'Neige sur la glace', 'Plaques de neige soufflée (glace).'],
     frost: [num(0, 1, .05), 0, 'Givre', 'Trouble les reflets.'],
     scratches: [num(0, 1, .05), 0, 'Traces de patins', 'Rayures laissées par les patineurs (glace).'],
-    ripple: [num(0, 1, .05), .5, 'Rides', 'Force des rides, avec le vent (eau).']
+    ...waterFields(),
+    shoreIce: [num(0, 1, .05), .35, 'Glace de rive', 'Plaque mince le long des berges (eau).'],
+    floats: [num(0, 1, .05), .15, 'Neige à la dérive', 'Paquets de neige et plaques de glace qui flottent (eau).'],
+    rocks: [int(0, 40), 0, 'Rochers', 'Blocs coiffés de neige qui émergent de l’eau.']
   }, { ice: 'Glace', water: 'Eau', rectangle: 'Rectangle', oval: 'Ovale', front: 'Devant', right: 'Droite', left: 'Gauche', outline: 'Contour' }),
+  river: festive('Rivière', 'outdoor', 'Eau courante : elle contourne les rochers, passe sur les pierres et tombe en cascade, entre des berges de neige.', {
+    points: [{ type: 'path' }, [], 'Cours tracé', 'Points [x, 0, z] de l’amont vers l’aval, relatifs à la rivière ; vide : méandre selon la longueur.'],
+    length: [num(4, 60, .5), 14, 'Longueur (m)', 'Longueur du cours, sans tracé.'],
+    width: [num(.6, 12, .1), 3, 'Largeur (m)', 'Largeur moyenne du lit.'],
+    curve: [num(0, 1, .05), .5, 'Méandres', 'Sinuosité du cours, sans tracé.'],
+    speed: [num(0, 2.5, .05), .7, 'Courant (m/s)', '0 : eau dormante ; 2 : torrent.'],
+    rocks: [int(0, 40), 12, 'Rochers', 'Blocs émergés et pierres noyées.'],
+    rockSize: [num(.3, 2, .05), 1, 'Taille des rochers', 'Grosseur relative des blocs.'],
+    drop: [num(0, 2, .05), 0, 'Cascade (m)', 'Hauteur de la chute ; 0 : sans cascade.'],
+    dropAt: [num(.15, .85, .01), .45, 'Place de la cascade', 'De l’amont (0) à l’aval (1).'],
+    ice: [num(0, 1, .05), .4, 'Glace de rive', 'Plaque mince là où l’eau est lente.'],
+    floats: [num(0, 1, .05), .35, 'Neige à la dérive', 'Paquets de neige et plaques de glace emportés.'],
+    banks: [bool, true, 'Berges', 'Pierre mouillée et bourrelets de neige le long du cours.'],
+    snow: [bool, true, 'Neige sur les rochers', 'Calottes de neige.'],
+    color: [color, '#14262e', 'Teinte', 'Couleur de l’eau profonde.'],
+    reflection: [num(0, 1, .05), .4, 'Reflet', '0 : on voit le fond ; 1 : miroir.'],
+    seed: [int(1, 999), 7, 'Variante', 'Change le tracé et la place des rochers.'],
+    ...waterFields({ omit: ['windAngle', 'swell'], defaults: { glitter: .8 } })
+  }),
   house: festive('Maison de village', 'outdoor', 'Maison sous la neige : toit à deux pans, stalactites, porte à couronne et fenêtres éclairées.', {
     architecture: [choice('cottage', 'colombage', 'brick', 'stone', 'chalet', 'cabin', 'manor', 'shop', 'chapel'), 'cottage', 'Architecture', 'Style de la maison : matériaux, toiture et détails.'],
     tint: [color, '#ffffff', 'Teinte des matériaux', 'Teinte multipliée sur la brique, la pierre et le bois (blanc : couleurs d’origine).'],
@@ -644,7 +732,7 @@ Object.assign(ELEMENT_TYPES, {
     tag: [bool, true, 'Étiquette', 'Petite étiquette attachée au ruban.'],
     snow: [bool, false, 'Neige', 'Neige posée sur le paquet.']
   }, { ...PRESENTS, ...PAPERS, satin: 'Satin', rosette: 'Rosette', pompom: 'Pompon', twine: 'Ficelle', sprig: 'Brin de sapin', none: 'Sans nœud' }),
-  garden: festive('Jardin d’hiver', 'outdoor', 'Topiaires, crèche, igloo, balancelle et autres décors de jardin sous la neige.', {
+  garden: festive('Jardin d’hiver', 'outdoor', 'Topiaires, crèche, igloo, balancelle, feux d’artifice et autres décors de jardin sous la neige.', {
     item: [choice(...Object.keys(GARDEN)), 'topiaryball', 'Objet', 'Décor de jardin à poser.'],
     wood: [choice(...Object.keys(WOOD_LABELS)), 'oak', 'Bois', 'Essence ou peinture des parties en bois.'],
     color: [color, '#a3131d', 'Couleur', 'Couleur des peintures, étoffes et rubans.'],
@@ -853,7 +941,7 @@ export const BASE_OBJECT_LABELS = {
 // la hiérarchie les range dans un groupe « Effets » replié.
 export const EFFECT_OBJECTS = new Set(['contact-shadow', 'reflection-lamp', 'haze', 'valley-mist', 'tree-contact', 'tree-shadow-proxy', 'cabin-bounce',
   'glass-reflection', 'glass-reflection-probe', 'reflection-closure', 'falling-snow', 'fire-sparks', 'branch-snowfall',
-  'chimney-smoke', 'steam', 'plume', 'dust-motes', 'tree-glints', 'tree-star-glow', 'studio-sky', 'studio-key']);
+  'chimney-smoke', 'steam', 'plume', 'air-dust', 'tree-glints', 'tree-star-glow', 'studio-sky', 'studio-key']);
 export const isEffectObject = name => EFFECT_OBJECTS.has(name);
 
 // Repli lisible pour un nom technique inconnu : « chimney-smoke » → « Chimney smoke ».
@@ -927,10 +1015,13 @@ Object.assign(ELEMENT_TYPES, {
 
 // Borne un paramètre selon sa règle ; renvoie undefined si la valeur est inutilisable.
 function cleanParam(rule, value) {
+  if (rule.type === 'strokes') return cleanStrokes(value);
   if (rule.type === 'bool') return typeof value === 'boolean' ? value : undefined;
   if (rule.type === 'color') return typeof value === 'string' && HEX.test(value) ? value.toLowerCase() : undefined;
   if (rule.type === 'enum') return rule.values.includes(value) ? value : undefined;
   if (rule.of === 'segments') return cleanSegments(value);
+  if (rule.of === 'program') return value === null ? null : cleanProgram(value);
+  if (rule.of === 'design') return value === null ? null : cleanDesign(value);
   if (rule.of === 'target') return typeof value === 'string' && value.length <= 80 ? value : undefined;
   if (rule.of === 'houseplan') return isObject(value) ? cleanPlan(value) : undefined;
   if (rule.type === 'set') return cleanSet(value, rule.values);
@@ -1107,10 +1198,10 @@ export function validateSceneData(data, { expectedId } = {}) {
   }
   const camera = validateCamera(data.camera, errors);
   if (errors.length) throw new SceneDataError(errors);
-  const weather = sanitizeSceneWeather(data.weather);
+  const weather = sanitizeSceneWeather(data.weather), worksite = cleanWorksite(data.worksite);
   return {
     format: SCENE_FORMAT, id: data.id, base: data.base, label, ...(Object.keys(description).length ? { description } : {}),
-    camera, settings, elements, remove: [...new Set(data.remove || [])], overrides, hiddenBase, ...(weather ? { weather } : {})
+    camera, settings, elements, remove: [...new Set(data.remove || [])], overrides, hiddenBase, ...(weather ? { weather } : {}), ...(worksite ? { worksite } : {})
   };
 }
 
@@ -1142,6 +1233,7 @@ export function serializeSceneData(data) {
   if (clean.overrides.length) output.overrides = clean.overrides;
   if (clean.hiddenBase.length) output.hiddenBase = clean.hiddenBase;
   if (clean.weather) output.weather = clean.weather;
+  if (clean.worksite) output.worksite = clean.worksite;
   // Vecteurs sur une seule ligne : fichiers courts et diffs lisibles.
   return `${JSON.stringify(output, null, 2).replace(/\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]/g, (_, inner) => `[${inner.split(/,\s+/).join(', ')}]`)}\n`;
 }
@@ -1242,6 +1334,14 @@ Object.assign(ELEMENT_TYPES, {
   })
 });
 Object.assign(ELEMENT_TYPES, {
+  santa: {
+    label: 'Père Noël', category: 'outdoor', description: 'Père Noël grandeur nature : manteau de velours, fourrure, barbe blanche et bonnet à pompon.',
+    params: { pose: choice('debout', 'salue', 'hotte', 'assis'), height: num(1, 2.4, .05), color, glasses: bool },
+    defaults: { pose: 'debout', height: 1.8, color: '#8c0f18', glasses: true },
+    labels: { pose: 'Pose', height: 'Taille (m)', color: 'Manteau', glasses: 'Lunettes' },
+    valueLabels: { debout: 'Debout', salue: 'Qui salue', hotte: 'Avec sa hotte', assis: 'Assis' },
+    help: { pose: 'Attitude du personnage. Assis : à placer dans un fauteuil.', height: 'Taille du personnage, en mètres.', color: 'Couleur du manteau.', glasses: 'Petites lunettes rondes dorées.' }
+  },
   santasleigh: festive('Traîneau du Père Noël', 'outdoor', 'Traîneau ancien laqué, banquette de velours, patins dorés et hotte de cadeaux.', {
     size: [num(.5, 2, .05), 1, 'Taille', 'Échelle (1 : 2,4 m de long).'],
     color: [color, '#8e1520', 'Laque', 'Couleur de la caisse.'],
@@ -1270,8 +1370,12 @@ Object.assign(ELEMENT_TYPES, {
     depth: [num(1.5, 14, .1), 3.6, 'Profondeur (m)', 'Profondeur de l’étang.'],
     scratches: [num(0, 1, .05), .5, 'Traces de patins', 'Rayures laissées par les patineurs.'],
     reeds: [bool, true, 'Roseaux', 'Touffes de roseaux givrés sur la rive.'],
-    seed: [int(1, 99), 7, 'Variante', 'Change le tracé de la rive.']
-  }),
+    seed: [int(1, 99), 7, 'Variante', 'Change le tracé de la rive.'],
+    surface: [choice('ice', 'water'), 'ice', 'Surface', 'Glace vive ou eau calme.'],
+    color: [color, '#1c3a4e', 'Teinte', 'Couleur de la glace ou de l’eau.'],
+    reflection: [num(0, 1, .05), .6, 'Reflet', '0 : surface mate ; 1 : miroir.'],
+    ...waterFields({ defaults: { ripple: .35, swell: .4 } })
+  }, { ice: 'Glace', water: 'Eau' }),
   cobblepath: festive('Allée pavée', 'outdoor', 'Chemin de pavés déneigé entre deux bourrelets de neige ; épouse le relief.', {
     length: [num(1, 14, .1), 5, 'Longueur (m)', 'Longueur du chemin.'],
     width: [num(.5, 4, .05), 1.2, 'Largeur (m)', 'Largeur dégagée.'],
@@ -1320,6 +1424,58 @@ Object.assign(ELEMENT_TYPES, {
     kettle: [bool, true, 'Chaudron', 'Chaudron fumant sur son trépied.'],
     snow: [bool, true, 'Neige', 'Neige sur les bancs et les pierres.']
   })
+});
+
+// Ponts, clôtures à fils et portails (src/props-bridges.js, props-fences.js, props-gates.js).
+Object.assign(ELEMENT_TYPES, {
+  bridge: festive('Pont', 'outdoor', 'Pont personnalisable : pierre à arches, couvert, suspendu, fer forgé, japonais, rondins ou ponton.', {
+    style: [choice('stone', 'covered', 'suspension', 'iron', 'japanese', 'logs', 'ponton'), 'stone', 'Style', 'Construction du pont.'],
+    length: [num(2, 12, .1), 4.5, 'Longueur (m)', 'Portée du pont.'],
+    width: [num(.8, 3, .05), 1.5, 'Largeur (m)', 'Largeur du tablier.'],
+    arch: [num(0, 1.5, .05), .55, 'Cambrure (m)', 'Courbe du tablier ; flèche des cordes pour le pont suspendu.'],
+    arches: [int(1, 4), 1, 'Arches', 'Nombre d’arches du pont de pierre.'],
+    railing: [choice('auto', 'parapet', 'wood', 'cross', 'balusters', 'rope', 'wire', 'japanese', 'none'), 'auto', 'Garde-corps', 'Selon le style, ou au choix.'],
+    color: [color, '#7a5a3c', 'Bois', 'Teinte du bois.'],
+    paint: [color, '#6b4a30', 'Rambarde et peinture', 'Couleur des garde-corps, des parois ou de la ferronnerie.'],
+    stoneColor: [color, '#ffffff', 'Pierre', 'Teinte de la pierre (blanc : couleur d’origine).'],
+    roofColor: [color, '#8a3a2a', 'Toit', 'Teinte des bardeaux.'],
+    lights: [bool, true, 'Guirlandes', 'Ampoules le long du pont.'],
+    lanterns: [bool, true, 'Lanternes', 'Lanternes en fer aux entrées, ou sous le toit.'],
+    snow: [bool, true, 'Neige', 'Neige sur le pont et congères aux accès.']
+  }, { stone: 'Pierre à arches', covered: 'Couvert', suspension: 'Suspendu à cordes', iron: 'Fer forgé', japanese: 'Japonais', logs: 'Rondins', ponton: 'Ponton sur pieux',
+    auto: 'Selon le style', parapet: 'Parapet de pierre', wood: 'Bois simple', cross: 'Croisillons', balusters: 'Barreaux', rope: 'Cordes', wire: 'Câbles', none: 'Aucun' }),
+  wirefence: festive('Clôture à fils', 'outdoor', 'Fils tendus, barbelé, grillage, clôture électrique, ganivelle ou cordage ; suit le relief.', {
+    style: [choice('strands', 'barbed', 'diamond', 'welded', 'electric', 'chestnut', 'cord'), 'strands', 'Style', 'Ce qui est tendu entre les poteaux.'],
+    layout: [choice('line', 'curve', 'corner', 'enclosure'), 'line', 'Tracé', 'Ligne droite, courbe, angle ou enclos.'],
+    length: [num(1, 16, .1), 5, 'Longueur (m)', 'Longueur, ou largeur de l’enclos.'],
+    depth: [num(1, 12, .1), 3, 'Profondeur (m)', 'Second côté de l’angle ou de l’enclos.'],
+    curve: [num(-1, 1, .05), .5, 'Courbure', 'Arrondi du tracé.'],
+    points: [{ type: 'path' }, [], 'Tracé', 'Coins posés dans la vue, relatifs à la clôture ; vide : forme choisie ci-dessus.'],
+    opening: [num(0, 3, .05), 0, 'Ouverture (m)', 'Passage laissé libre au milieu de la façade ; 0 : fermée.'],
+    height: [num(.4, 2.2, .05), 1.05, 'Hauteur (m)', 'Hauteur des poteaux.'],
+    spacing: [num(.6, 3, .05), 1.6, 'Écartement (m)', 'Distance entre deux poteaux.'],
+    strands: [int(2, 7), 4, 'Fils', 'Nombre de fils.'],
+    sag: [num(0, 1, .05), .25, 'Fils détendus', 'Ventre des fils entre deux poteaux.'],
+    post: [choice('wood', 'metal', 'concrete'), 'wood', 'Poteaux', 'Matière des poteaux.'],
+    color: [color, '#6b4a30', 'Teinte des poteaux', 'Couleur du bois ou du métal.'],
+    wireColor: [color, '#8d949c', 'Fils', 'Couleur des fils ou de la corde.'],
+    lights: [bool, false, 'Guirlandes', 'Ampoules de poteau en poteau.'],
+    snow: [bool, true, 'Neige', 'Neige sur les poteaux et au pied.']
+  }, { strands: 'Fils tendus', barbed: 'Fil barbelé', diamond: 'Grillage losange', welded: 'Panneaux rigides', electric: 'Clôture électrique', chestnut: 'Ganivelle', cord: 'Potelets et cordage',
+    line: 'Droit', curve: 'Courbe', corner: 'En angle', enclosure: 'Enclos', wood: 'Bois', metal: 'Métal', concrete: 'Béton' }),
+  gate: festive('Portail', 'outdoor', 'Portail ou portillon à un ou deux vantaux, avec ses piliers.', {
+    style: [choice('planks', 'farm', 'iron', 'picket', 'wire'), 'planks', 'Style', 'Forme des vantaux.'],
+    leaves: [choice('single', 'double'), 'double', 'Vantaux', 'Un portillon ou deux battants.'],
+    width: [num(.7, 4, .05), 2.2, 'Largeur (m)', 'Passage entre les piliers.'],
+    height: [num(.6, 2.4, .05), 1.2, 'Hauteur (m)', 'Hauteur des vantaux.'],
+    open: [num(0, 110, 1), 20, 'Ouverture (°)', 'Angle des vantaux.'],
+    pillar: [choice('wood', 'stone', 'brick', 'none'), 'stone', 'Piliers', 'Matière des piliers ; aucun : deux poteaux de fer.'],
+    color: [color, '#5c3d28', 'Vantaux', 'Couleur du bois ou du métal.'],
+    pillarColor: [color, '#ffffff', 'Teinte des piliers', 'Blanc : couleur d’origine de la pierre ou de la brique.'],
+    wreath: [bool, true, 'Couronnes', 'Couronne de sapin sur les vantaux.'],
+    lanterns: [bool, true, 'Lanternes', 'Une lanterne sur chaque pilier.'],
+    snow: [bool, true, 'Neige', 'Neige sur les piliers et les lisses.']
+  }, { planks: 'Bois à écharpe', farm: 'Barrière de pré', iron: 'Fer forgé', picket: 'Piquets', wire: 'Grillage', single: 'Un vantail', double: 'Deux vantaux', wood: 'Bois', stone: 'Pierre', brick: 'Brique', none: 'Aucun' })
 });
 
 // Vagues de publication : ce qui n'est pas encore sorti disparaît de la table, donc de tous ses lecteurs.

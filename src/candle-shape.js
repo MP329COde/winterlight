@@ -2,6 +2,7 @@
 // cire sous la flamme ; flamme en dégradé (base bleue, cœur clair, pointe orange).
 import * as THREE from 'three';
 import { flameGeometry } from './props-kit.js';
+import { subsurface } from './subsurface.js';
 
 const noise = (angle, seed) => .55 * Math.sin(angle * 2 + seed) + .3 * Math.sin(angle * 5 + seed * 2.7) + .15 * Math.sin(angle * 9 + seed * 5.1);
 
@@ -40,7 +41,7 @@ export function glowingWax(color, height, lit) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat warm = clamp(vWax / waxHeight, 0.0, 1.0);\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, .5, .18) * (pow(warm, 6.0) * .5 + warm * warm * .08) * waxGlow;');
   };
   wax.customProgramCacheKey = () => 'candle-wax';
-  return wax;
+  return subsurface(wax, 'wax');
 }
 
 export function candleFlame(radius, height) {

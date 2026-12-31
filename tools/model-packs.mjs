@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 // Bibliothèques de modèles : un choix d'objets 3D, modèles importés, sapins et modèles de décor,
 // regroupés sous un nom (content/libraries/<id>.json), exportés en un seul fichier .wlpack
-// (chaque fichier vérifié par sha256 à l'import) et partageables en releases GitHub.
+// (chaque fichier vérifié par sha256 à l'import), à transmettre soi-même.
 //
 //   node tools/model-packs.mjs list | export <id> [fichier] | import <fichier> [--overwrite]
-//   node tools/model-packs.mjs publish <id> [--repo p/d] | remote | install <tag> [--overwrite]
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -17,14 +15,12 @@ import { COMPONENT_FAMILIES, isComponentFamily, validateComponentModel } from '.
 import { validateTreeModel } from '../src/tree-model-data.js';
 import { validateRecipe } from '../src/model-parts.js';
 import { LIMITS, gltfProblems, textProblems } from './library-rules.mjs';
-import { ensureRepo, resolveRepo, runGh } from './library.mjs';
 import { MAX_MODEL_BYTES, checkId, contentDir, listComponents, listModels, listRecipes, listTrees } from './scene-files.mjs';
 
 export const PACK_FORMAT = 'winterlight-pack';
 export const PACK_SUFFIX = '.wlpack';
 export const MAX_PACK_BYTES = 200 * 1024 * 1024;
 export const ITEM_TYPES = ['recipe', 'model', 'tree', 'component'];
-const MARKER = /<!--\s*winterlight-pack\s*([\s\S]*?)-->/;
 const fail = (message, status = 400, extra = {}) => Object.assign(new Error(message), { status, ...extra });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -216,58 +212,12 @@ export async function importPack(dir, pack, { overwrite = false } = {}) {
   return { id, name: library.name, written, kept };
 }
 
-// --- Partage GitHub -----------------------------------------------------------------
-
-export async function publishPack(dir, id, { repo, gh, root = projectRoot, date = new Date() } = {}) {
-  const pack = await exportPack(dir, id);
-  const target = await resolveRepo({ repo, root, gh });
-  await ensureRepo(gh, target);
-  const folder = await mkdtemp(join(tmpdir(), 'winterlight-pack-'));
-  try {
-    const archive = join(folder, `${id}${PACK_SUFFIX}`);
-    await writeFile(archive, JSON.stringify(pack));
-    const meta = { format: 1, id, name: pack.library.name, author: pack.library.author || null, date: date.toISOString(), items: pack.library.items.length };
-    const json = JSON.stringify(meta).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
-    const notes = `${pack.library.description ? `${pack.library.description}\n\n` : ''}Bibliothèque de modèles Winterlight.\n\n<!-- winterlight-pack\n${json}\n-->\n`;
-    const tag = `pack-${id}-${meta.date.slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}`;
-    const result = await runGh(gh, ['release', 'create', tag, archive, '--repo', target, '--title', `${meta.name} (modèles)`, '--notes', notes]);
-    return { repo: target, tag, url: result.stdout.trim().split('\n').pop() || null };
-  } finally { await rm(folder, { recursive: true, force: true }); }
-}
-
-export async function remotePacks({ repo, gh, root = projectRoot } = {}) {
-  const target = await resolveRepo({ repo, root, gh });
-  await ensureRepo(gh, target);
-  const releases = JSON.parse((await runGh(gh, ['release', 'list', '--repo', target, '--limit', '100', '--json', 'tagName,isDraft'])).stdout || '[]');
-  const items = await Promise.all(releases.filter(r => !r.isDraft && r.tagName.startsWith('pack-')).map(async release => {
-    const view = JSON.parse((await runGh(gh, ['release', 'view', release.tagName, '--repo', target, '--json', 'tagName,body,url'])).stdout);
-    try {
-      const meta = JSON.parse(MARKER.exec(view.body || '')[1]);
-      return { tag: view.tagName, url: view.url ?? null, id: meta.id, name: meta.name, author: meta.author, date: meta.date, items: meta.items };
-    } catch { return null; }
-  }));
-  return { repo: target, items: items.filter(Boolean) };
-}
-
-export async function installPack(dir, tag, { repo, gh, root = projectRoot, overwrite = false } = {}) {
-  if (!/^pack-[a-z0-9-]+$/.test(tag)) throw fail('Étiquette de bibliothèque invalide.');
-  const target = await resolveRepo({ repo, root, gh });
-  await ensureRepo(gh, target);
-  const folder = await mkdtemp(join(tmpdir(), 'winterlight-pack-'));
-  try {
-    await runGh(gh, ['release', 'download', tag, '--repo', target, '--pattern', `*${PACK_SUFFIX}`, '--dir', folder]);
-    const name = (await readdir(folder)).find(file => file.endsWith(PACK_SUFFIX));
-    if (!name) throw fail(`La publication « ${tag} » ne contient pas de bibliothèque.`, 404);
-    return await importPack(dir, JSON.parse(await readFile(join(folder, name), 'utf8')), { overwrite });
-  } finally { await rm(folder, { recursive: true, force: true }); }
-}
-
 // --- Ligne de commande ----------------------------------------------------------------
 
 async function main() {
-  const { values, positionals: [command, arg, out] } = parseArgs({ allowPositionals: true, options: { repo: { type: 'string' }, overwrite: { type: 'boolean' } } });
+  const { values, positionals: [command, arg, out] } = parseArgs({ allowPositionals: true, options: { overwrite: { type: 'boolean' } } });
   const dir = contentDir(projectRoot);
-  const options = { repo: values.repo, overwrite: values.overwrite };
+  const options = { overwrite: values.overwrite };
   if (command === 'list') for (const item of await listLibraries(dir)) console.log(`${item.id}\t${item.error ?? `${item.name} (${item.items.length} éléments)`}`);
   else if (command === 'export' && arg) {
     const file = resolve(out ?? `${arg}${PACK_SUFFIX}`);
@@ -276,12 +226,7 @@ async function main() {
   } else if (command === 'import' && arg) {
     const result = await importPack(dir, JSON.parse(await readFile(arg, 'utf8')), options);
     console.log(`« ${result.name} » importée : ${result.written.length} fichier(s) écrit(s), ${result.kept.length} conservé(s).`);
-  } else if (command === 'publish' && arg) console.log((await publishPack(dir, arg, options)).url);
-  else if (command === 'remote') for (const item of (await remotePacks(options)).items) console.log(`${item.tag}\t${item.name}\t${item.items} éléments`);
-  else if (command === 'install' && arg) {
-    const result = await installPack(dir, arg, options);
-    console.log(`« ${result.name} » installée : ${result.written.length} fichier(s), ${result.kept.length} conservé(s).`);
-  } else { console.error('Usage : model-packs.mjs list | export <id> | import <fichier> | publish <id> | remote | install <tag>'); process.exitCode = 1; }
+  } else { console.error('Usage : model-packs.mjs list | export <id> | import <fichier>'); process.exitCode = 1; }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(error => { console.error(error.message); process.exitCode = 1; });

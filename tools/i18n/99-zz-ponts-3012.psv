@@ -1,0 +1,119 @@
+Pont|Bridge|Puente|Brücke|Ponte|Ponte|桥|橋
+Pont personnalisable : pierre à arches, couvert, suspendu, fer forgé, japonais, rondins ou ponton.|Customizable bridge: stone arches, covered, suspension, wrought iron, Japanese, logs or jetty.|Puente personalizable: arcos de piedra, cubierto, colgante, hierro forjado, japonés, troncos o pasarela.|Anpassbare Brücke: Steinbögen, überdacht, Hängebrücke, Schmiedeeisen, japanisch, Rundholz oder Steg.|Ponte personalizzabile: archi in pietra, coperto, sospeso, ferro battuto, giapponese, tronchi o pontile.|Ponte personalizável: arcos de pedra, coberta, suspensa, ferro forjado, japonesa, troncos ou passadiço.|可自定义的桥：石拱桥、廊桥、吊桥、铁艺桥、日式桥、原木桥或栈桥。|石造アーチ、屋根付き、吊り橋、錬鉄、和風、丸太、桟橋から選べる橋。
+Arches|Arches|Arcos|Bögen|Archi|Arcos|拱数|アーチ数
+Rambarde et peinture|Railing and paint|Barandilla y pintura|Geländer und Anstrich|Parapetto e vernice|Guarda-corpo e pintura|栏杆与油漆|手すりと塗装
+Construction du pont.|How the bridge is built.|Construcción del puente.|Bauweise der Brücke.|Struttura del ponte.|Construção da ponte.|桥的结构。|橋の構造。
+Courbe du tablier ; flèche des cordes pour le pont suspendu.|Deck curve; rope sag for the suspension bridge.|Curva del tablero; flecha de las cuerdas en el puente colgante.|Wölbung der Fahrbahn; Seildurchhang bei der Hängebrücke.|Curva dell’impalcato; freccia delle funi per il ponte sospeso.|Curvatura do tabuleiro; flecha das cordas na ponte suspensa.|桥面弧度；吊桥则为绳索下垂量。|橋面の反り（吊り橋はロープのたるみ）。
+Nombre d’arches du pont de pierre.|Number of arches of the stone bridge.|Número de arcos del puente de piedra.|Anzahl der Bögen der Steinbrücke.|Numero di archi del ponte in pietra.|Número de arcos da ponte de pedra.|石桥的拱数。|石橋のアーチ数。
+Selon le style, ou au choix.|Matches the style, or pick one.|Según el estilo o a elección.|Passend zum Stil oder frei wählbar.|Secondo lo stile o a scelta.|Conforme o estilo ou à escolha.|随样式，或自行选择。|スタイルに合わせるか、自由に選択。
+Couleur des garde-corps, des parois ou de la ferronnerie.|Colour of the railings, walls or ironwork.|Color de las barandillas, paredes o herrajes.|Farbe von Geländern, Wänden oder Eisenwerk.|Colore di parapetti, pareti o ferramenta.|Cor dos guarda-corpos, paredes ou ferragens.|栏杆、侧墙或铁艺的颜色。|手すり・壁・金物の色。
+Teinte de la pierre (blanc : couleur d’origine).|Stone tint (white: original colour).|Tono de la piedra (blanco: color original).|Farbton des Steins (Weiß: Originalfarbe).|Tinta della pietra (bianco: colore originale).|Tom da pedra (branco: cor original).|石材色调（白色为原色）。|石の色味（白は元の色）。
+Teinte des bardeaux.|Shingle colour.|Color de las tejas de madera.|Farbe der Schindeln.|Colore delle scandole.|Cor das telhas de madeira.|木瓦颜色。|こけら板の色。
+Ampoules le long du pont.|Bulbs along the bridge.|Bombillas a lo largo del puente.|Glühbirnen entlang der Brücke.|Lampadine lungo il ponte.|Lâmpadas ao longo da ponte.|沿桥挂灯泡。|橋に沿った電球。
+Lanternes en fer aux entrées, ou sous le toit.|Iron lanterns at the ends, or under the roof.|Faroles de hierro en las entradas o bajo el techo.|Eisenlaternen an den Enden oder unter dem Dach.|Lanterne in ferro agli ingressi o sotto il tetto.|Lanternas de ferro nas entradas ou sob o telhado.|桥头或屋檐下的铁灯笼。|入口または屋根下の鉄製ランタン。
+Neige sur le pont et congères aux accès.|Snow on the bridge and drifts at the ends.|Nieve en el puente y montones en los accesos.|Schnee auf der Brücke und Verwehungen an den Zugängen.|Neve sul ponte e cumuli agli accessi.|Neve na ponte e montes nos acessos.|桥上积雪，桥头有雪堆。|橋の雪と入口の雪だまり。
+Pierre à arches|Stone arches|Arcos de piedra|Steinbögen|Archi in pietra|Arcos de pedra|石拱|石造アーチ
+Couvert|Covered|Cubierto|Überdacht|Coperto|Coberta|廊桥|屋根付き
+Suspendu à cordes|Rope suspension|Colgante de cuerdas|Seilhängebrücke|Sospeso a funi|Suspensa por cordas|绳索吊桥|ロープ吊り橋
+Japonais|Japanese|Japonés|Japanisch|Giapponese|Japonesa|日式|和風
+Ponton sur pieux|Pile jetty|Pasarela sobre pilotes|Pfahlsteg|Pontile su pali|Passadiço sobre estacas|木桩栈桥|杭の桟橋
+Selon le style|Match style|Según el estilo|Nach Stil|Secondo lo stile|Conforme o estilo|随样式|スタイルに合わせる
+Parapet de pierre|Stone parapet|Pretil de piedra|Steinbrüstung|Parapetto in pietra|Parapeito de pedra|石护墙|石の欄干
+Bois simple|Plain wood|Madera sencilla|Schlichtes Holz|Legno semplice|Madeira simples|简易木栏|シンプルな木
+Croisillons|Cross bracing|Cruces de madera|Andreaskreuze|Croci di Sant’Andrea|Cruzetas|交叉栏杆|筋交い
+Barreaux|Balusters|Barrotes|Stäbe|Sbarre|Balaústres|竖条栏杆|格子
+Cordes|Ropes|Cuerdas|Seile|Funi|Cordas|绳索|ロープ
+Câbles|Cables|Cables|Kabel|Cavi|Cabos|钢索|ケーブル
+Clôture à fils|Wire fence|Cerca de alambre|Drahtzaun|Recinzione a fili|Cerca de arame|铁丝围栏|ワイヤーフェンス
+Fils tendus, barbelé, grillage, clôture électrique, ganivelle ou cordage ; suit le relief.|Strained wire, barbed wire, mesh, electric fence, chestnut paling or rope; follows the terrain.|Alambre tensado, de espino, malla, cerca eléctrica, estacas o cuerda; sigue el relieve.|Spanndraht, Stacheldraht, Gitter, Elektrozaun, Staketen oder Seil; folgt dem Gelände.|Fili tesi, filo spinato, rete, recinto elettrico, paletti o corda; segue il terreno.|Arame esticado, farpado, rede, cerca elétrica, ripado ou corda; segue o relevo.|拉丝、刺丝、网栏、电围栏、木条栅栏或绳索；贴合地形。|張り線、有刺鉄線、金網、電気柵、木杭柵、ロープ。地形に沿います。
+Ouverture (m)|Opening (m)|Abertura (m)|Öffnung (m)|Apertura (m)|Abertura (m)|开口（米）|開口部（m）
+Fils|Wires|Hilos|Drähte|Fili|Fios|丝数|本数
+Fils détendus|Wire slack|Hilos flojos|Durchhang|Fili allentati|Fios frouxos|松弛度|たるみ
+Poteaux|Posts|Postes|Pfosten|Pali|Postes|立柱|支柱
+Teinte des poteaux|Post colour|Color de los postes|Pfostenfarbe|Colore dei pali|Cor dos postes|立柱颜色|支柱の色
+Ce qui est tendu entre les poteaux.|What runs between the posts.|Lo que va entre los postes.|Was zwischen den Pfosten gespannt ist.|Ciò che è teso tra i pali.|O que fica entre os postes.|立柱之间的材料。|支柱の間に張るもの。
+Ligne droite, courbe, angle ou enclos.|Straight, curved, corner or enclosure.|Recta, curva, esquina o cercado.|Gerade, Bogen, Ecke oder Gehege.|Retta, curva, angolo o recinto.|Reta, curva, canto ou recinto.|直线、曲线、转角或围场。|直線・曲線・角・囲い。
+Longueur, ou largeur de l’enclos.|Length, or width of the enclosure.|Longitud o anchura del cercado.|Länge oder Breite des Geheges.|Lunghezza o larghezza del recinto.|Comprimento ou largura do recinto.|长度，或围场宽度。|長さ（囲いの場合は幅）。
+Second côté de l’angle ou de l’enclos.|Second side of the corner or enclosure.|Segundo lado de la esquina o del cercado.|Zweite Seite der Ecke oder des Geheges.|Secondo lato dell’angolo o del recinto.|Segundo lado do canto ou do recinto.|转角或围场的另一边。|角・囲いのもう一辺。
+Passage laissé libre au milieu de la façade ; 0 : fermée.|Gap left in the middle of the front; 0: closed.|Paso libre en el centro del frente; 0: cerrado.|Durchgang in der Mitte der Front; 0: geschlossen.|Passaggio al centro del lato anteriore; 0: chiuso.|Passagem no meio da frente; 0: fechada.|正面中间留出的通道；0 为封闭。|正面中央の通路。0は閉じる。
+Hauteur des poteaux.|Post height.|Altura de los postes.|Pfostenhöhe.|Altezza dei pali.|Altura dos postes.|立柱高度。|支柱の高さ。
+Distance entre deux poteaux.|Distance between posts.|Distancia entre postes.|Abstand zwischen Pfosten.|Distanza tra i pali.|Distância entre postes.|立柱间距。|支柱の間隔。
+Nombre de fils.|Number of wires.|Número de hilos.|Anzahl der Drähte.|Numero di fili.|Número de fios.|丝的根数。|線の本数。
+Ventre des fils entre deux poteaux.|Sag between two posts.|Comba entre dos postes.|Durchhang zwischen zwei Pfosten.|Pancia dei fili tra due pali.|Barriga dos fios entre dois postes.|两柱之间的下垂。|支柱間のたるみ。
+Matière des poteaux.|Post material.|Material de los postes.|Material der Pfosten.|Materiale dei pali.|Material dos postes.|立柱材质。|支柱の素材。
+Couleur des fils ou de la corde.|Wire or rope colour.|Color del alambre o la cuerda.|Farbe von Draht oder Seil.|Colore dei fili o della corda.|Cor do arame ou da corda.|铁丝或绳索颜色。|線やロープの色。
+Ampoules de poteau en poteau.|Bulbs from post to post.|Bombillas de poste en poste.|Glühbirnen von Pfosten zu Pfosten.|Lampadine da un palo all’altro.|Lâmpadas de poste em poste.|立柱间挂灯泡。|支柱間の電球。
+Neige sur les poteaux et au pied.|Snow on the posts and at their base.|Nieve en los postes y al pie.|Schnee auf und unter den Pfosten.|Neve sui pali e alla base.|Neve nos postes e na base.|柱顶和柱脚积雪。|支柱の上と足元の雪。
+Fils tendus|Strained wire|Alambre tensado|Spanndraht|Fili tesi|Arame esticado|拉丝|張り線
+Fil barbelé|Barbed wire|Alambre de espino|Stacheldraht|Filo spinato|Arame farpado|刺丝|有刺鉄線
+Grillage losange|Chain-link|Malla de simple torsión|Maschendraht|Rete a rombi|Rede de losangos|菱形网|ひし形金網
+Panneaux rigides|Rigid panels|Paneles rígidos|Doppelstabmatten|Pannelli rigidi|Painéis rígidos|硬质网片|メッシュパネル
+Clôture électrique|Electric fence|Cerca eléctrica|Elektrozaun|Recinto elettrico|Cerca elétrica|电围栏|電気柵
+Ganivelle|Chestnut paling|Valla de estacas|Staketenzaun|Steccato di castagno|Ripado de castanho|栗木栅栏|栗の木柵
+Potelets et cordage|Rope barrier|Postes y cuerda|Pfosten und Seil|Paletti e corda|Pinos e corda|绳索护栏|ロープ柵
+Droit|Straight|Recto|Gerade|Dritto|Reto|直线|直線
+Courbe|Curved|Curvo|Gebogen|Curvo|Curvo|曲线|曲線
+En angle|Corner|En esquina|Über Eck|Ad angolo|Em canto|转角|角
+Enclos|Enclosure|Cercado|Gehege|Recinto|Recinto|围场|囲い
+Béton|Concrete|Hormigón|Beton|Cemento|Betão|混凝土|コンクリート
+Portail|Gate|Portón|Tor|Cancello|Portão|大门|門
+Portail ou portillon à un ou deux vantaux, avec ses piliers.|Single or double gate with its pillars.|Portón o portillo de una o dos hojas, con sus pilares.|Ein- oder zweiflügeliges Tor mit Pfeilern.|Cancello a una o due ante, con i pilastri.|Portão de uma ou duas folhas, com pilares.|单扇或双扇门，带门柱。|片開き・両開きの門と門柱。
+Vantaux|Leaves|Hojas|Flügel|Ante|Folhas|门扇|扉
+Piliers|Pillars|Pilares|Pfeiler|Pilastri|Pilares|门柱|門柱
+Teinte des piliers|Pillar tint|Color de los pilares|Pfeilerfarbe|Tinta dei pilastri|Cor dos pilares|门柱色调|門柱の色
+Couronnes|Wreaths|Coronas|Kränze|Ghirlande tonde|Coroas|花环|リース
+Forme des vantaux.|Shape of the leaves.|Forma de las hojas.|Form der Flügel.|Forma delle ante.|Forma das folhas.|门扇样式。|扉の形。
+Un portillon ou deux battants.|A wicket or two leaves.|Un portillo o dos hojas.|Pforte oder zwei Flügel.|Cancelletto o due ante.|Portinhola ou duas folhas.|单开小门或双开门。|片開きか両開き。
+Passage entre les piliers.|Clearance between pillars.|Paso entre los pilares.|Durchgang zwischen den Pfeilern.|Passaggio tra i pilastri.|Passagem entre os pilares.|门柱间通道宽度。|門柱の間の幅。
+Hauteur des vantaux.|Height of the leaves.|Altura de las hojas.|Höhe der Flügel.|Altezza delle ante.|Altura das folhas.|门扇高度。|扉の高さ。
+Angle des vantaux.|Angle of the leaves.|Ángulo de las hojas.|Winkel der Flügel.|Angolo delle ante.|Ângulo das folhas.|门扇角度。|扉の角度。
+Matière des piliers ; aucun : deux poteaux de fer.|Pillar material; none: two iron posts.|Material de los pilares; ninguno: dos postes de hierro.|Material der Pfeiler; keine: zwei Eisenpfosten.|Materiale dei pilastri; nessuno: due pali di ferro.|Material dos pilares; nenhum: dois postes de ferro.|门柱材质；无：两根铁柱。|門柱の素材。なしは鉄の支柱2本。
+Blanc : couleur d’origine de la pierre ou de la brique.|White: original stone or brick colour.|Blanco: color original de la piedra o el ladrillo.|Weiß: Originalfarbe von Stein oder Ziegel.|Bianco: colore originale di pietra o mattone.|Branco: cor original da pedra ou do tijolo.|白色：石或砖的原色。|白は石やレンガの元の色。
+Couronne de sapin sur les vantaux.|Fir wreath on the leaves.|Corona de abeto en las hojas.|Tannenkranz an den Flügeln.|Ghirlanda d’abete sulle ante.|Coroa de abeto nas folhas.|门扇上的冷杉花环。|扉のモミのリース。
+Une lanterne sur chaque pilier.|A lantern on each pillar.|Un farol en cada pilar.|Eine Laterne auf jedem Pfeiler.|Una lanterna su ogni pilastro.|Uma lanterna em cada pilar.|每根门柱一盏灯笼。|各門柱にランタン。
+Neige sur les piliers et les lisses.|Snow on pillars and rails.|Nieve en pilares y travesaños.|Schnee auf Pfeilern und Riegeln.|Neve su pilastri e traverse.|Neve nos pilares e travessas.|门柱和横木上的积雪。|門柱と横木の雪。
+Bois à écharpe|Braced wood|Madera con riostra|Holz mit Strebe|Legno con saetta|Madeira com travessa|斜撑木门|筋交い付き木製
+Barrière de pré|Field gate|Cancela de campo|Weidetor|Cancello da pascolo|Cancela de pasto|牧场栅门|牧場ゲート
+Grillage|Mesh|Malla|Gitter|Rete|Rede|网格|金網
+Un vantail|Single leaf|Una hoja|Ein Flügel|Un’anta|Uma folha|单扇|片開き
+Deux vantaux|Double leaf|Dos hojas|Zwei Flügel|Due ante|Duas folhas|双扇|両開き
+Une arche|One arch|Un arco|Ein Bogen|Un arco|Um arco|单拱|1連アーチ
+Trois arches|Three arches|Tres arcos|Drei Bögen|Tre archi|Três arcos|三拱|3連アーチ
+Pont de pierre|Stone bridge|Puente de piedra|Steinbrücke|Ponte di pietra|Ponte de pedra|石桥|石橋
+Pont couvert|Covered bridge|Puente cubierto|Überdachte Brücke|Ponte coperto|Ponte coberta|廊桥|屋根付き橋
+Pont suspendu|Suspension bridge|Puente colgante|Hängebrücke|Ponte sospeso|Ponte suspensa|吊桥|吊り橋
+Pont en fer forgé|Wrought-iron bridge|Puente de hierro forjado|Schmiedeeiserne Brücke|Ponte in ferro battuto|Ponte de ferro forjado|铁艺桥|錬鉄の橋
+Pont japonais|Japanese bridge|Puente japonés|Japanische Brücke|Ponte giapponese|Ponte japonesa|日式桥|太鼓橋
+Pont de rondins|Log bridge|Puente de troncos|Rundholzbrücke|Ponte di tronchi|Ponte de troncos|原木桥|丸太橋
+Sans garde-corps|No railing|Sin barandilla|Ohne Geländer|Senza parapetto|Sem guarda-corpo|无栏杆|手すりなし
+Clôture à fils tendus|Strained-wire fence|Cerca de alambre tensado|Spanndrahtzaun|Recinzione a fili tesi|Cerca de arame esticado|拉丝围栏|張り線フェンス
+Clôture barbelée|Barbed-wire fence|Cerca de espino|Stacheldrahtzaun|Recinzione di filo spinato|Cerca de arame farpado|刺丝围栏|有刺鉄線柵
+Clôture à panneaux|Panel fence|Cerca de paneles|Mattenzaun|Recinzione a pannelli|Cerca de painéis|网片围栏|パネルフェンス
+Clôture grillagée|Chain-link fence|Cerca de malla|Maschendrahtzaun|Recinzione a rete|Cerca de rede|网格围栏|金網フェンス
+Clôture en ganivelle|Chestnut paling fence|Cerca de estacas|Staketenzaun|Steccato di castagno|Cerca de ripado|栗木围栏|栗の木柵
+Clôture à cordage|Rope fence|Cerca de cuerda|Seilzaun|Recinzione a corda|Cerca de corda|绳索围栏|ロープ柵
+Illuminée|Lit|Iluminada|Beleuchtet|Illuminata|Iluminada|带灯|電飾付き
+Anthracite|Anthracite|Antracita|Anthrazit|Antracite|Antracite|深灰色|チャコール
+Portail en bois|Wooden gate|Portón de madera|Holztor|Cancello di legno|Portão de madeira|木门|木の門
+Piliers de pierre|Stone pillars|Pilares de piedra|Steinpfeiler|Pilastri di pietra|Pilares de pedra|石门柱|石の門柱
+Piliers de brique|Brick pillars|Pilares de ladrillo|Ziegelpfeiler|Pilastri di mattoni|Pilares de tijolo|砖门柱|レンガの門柱
+Portail en fer forgé|Wrought-iron gate|Portón de hierro forjado|Schmiedeeisentor|Cancello in ferro battuto|Portão de ferro forjado|铁艺大门|錬鉄の門
+Portillon à piquets|Picket wicket gate|Portillo de estacas|Lattenpforte|Cancelletto a paletti|Portinhola de ripas|尖桩小门|ピケット扉
+Portail grillagé|Mesh gate|Portón de malla|Gittertor|Cancello a rete|Portão de rede|网格门|金網の門
+Bois naturel|Natural wood|Madera natural|Naturholz|Legno naturale|Madeira natural|原木色|白木
+Noir|Black|Negro|Schwarz|Nero|Preto|黑色|黒
+Gris|Grey|Gris|Grau|Grigio|Cinzento|灰色|グレー
+Portillon|Wicket gate|Portillo|Pforte|Cancelletto|Portinhola|小门|小扉
+Double|Double|Doble|Doppelt|Doppio|Duplo|双扇|両開き
+Dessiner une clôture…|Draw a fence…|Dibujar una cerca…|Zaun zeichnen…|Disegna una recinzione…|Desenhar uma cerca…|绘制围栏…|フェンスを描く…
+Clôture à la main|Hand-drawn fence|Cerca a mano|Zaun von Hand|Recinzione a mano|Cerca à mão|手绘围栏|手描きフェンス
+Point par point sur le sol|Point by point on the ground|Punto por punto en el suelo|Punkt für Punkt am Boden|Punto per punto sul terreno|Ponto a ponto no chão|在地面上逐点绘制|地面に点を置いて描く
+Tracer une clôture dans la vue…|Draw a fence in the view…|Trazar una cerca en la vista…|Zaun in der Ansicht zeichnen…|Traccia una recinzione nella vista…|Traçar uma cerca na vista…|在视图中绘制围栏…|ビューでフェンスを描く…
+Style de clôture|Fence style|Estilo de cerca|Zaunstil|Stile di recinzione|Estilo de cerca|围栏样式|フェンスの種類
+Cliquez les coins de la clôture sur le sol.|Click the fence corners on the ground.|Haga clic en las esquinas de la cerca en el suelo.|Klicken Sie die Zaunecken am Boden an.|Fai clic sugli angoli della recinzione sul terreno.|Clique nos cantos da cerca no chão.|在地面上点击围栏的转角。|地面でフェンスの角をクリックしてください。
+Fermer l’enclos|Close the enclosure|Cerrar el cercado|Gehege schließen|Chiudi il recinto|Fechar o recinto|闭合围场|囲いを閉じる
+Cette clôture a atteint son nombre maximal de points.|This fence has reached its maximum number of points.|Esta cerca ha alcanzado el número máximo de puntos.|Dieser Zaun hat die maximale Punktzahl erreicht.|Questa recinzione ha raggiunto il numero massimo di punti.|Esta cerca atingiu o número máximo de pontos.|该围栏的点数已达上限。|このフェンスは点の上限に達しました。
+Clôture annulée.|Fence cancelled.|Cerca cancelada.|Zaun abgebrochen.|Recinzione annullata.|Cerca cancelada.|已取消围栏。|フェンスを中止しました。
+Clôture posée : déplacez ses points à la souris.|Fence placed: drag its points with the mouse.|Cerca colocada: mueva sus puntos con el ratón.|Zaun gesetzt: Punkte mit der Maus ziehen.|Recinzione posata: trascina i punti con il mouse.|Cerca colocada: arraste os pontos com o rato.|围栏已放置：用鼠标拖动各点。|フェンスを設置しました。点はマウスで動かせます。
+Coins posés dans la vue, relatifs à la clôture ; vide : forme choisie ci-dessus.|Corners placed in the view, relative to the fence; empty: the shape chosen above.|Esquinas colocadas en la vista, relativas a la cerca; vacío: la forma elegida arriba.|In der Ansicht gesetzte Ecken, relativ zum Zaun; leer: oben gewählte Form.|Angoli posati nella vista, relativi alla recinzione; vuoto: la forma scelta sopra.|Cantos colocados na vista, relativos à cerca; vazio: a forma escolhida acima.|在视图中放置的转角（相对围栏）；为空则用上方所选形状。|ビューで置いた角（フェンス基準）。空なら上で選んだ形。
+Ponton|Jetty|Pasarela|Steg|Pontile|Passadiço|栈桥|桟橋

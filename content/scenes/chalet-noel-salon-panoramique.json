@@ -6,9 +6,9 @@
     "fr": "Chalet Noël - salon panoramique"
   },
   "camera": {
-    "position": [4, 1.5, 4],
-    "target": [0, 1, -2],
-    "fov": 60
+    "position": [0, 2.5, 7.4],
+    "target": [0, 1.5, -1.4],
+    "fov": 54
   },
   "settings": {
     "skyMood": "dusk",
@@ -190,13 +190,13 @@
         "motionSpeed": 1
       },
       "name": "Cheminée suspendue",
-      "model": "content/models/cheminee-suspendue.glb"
+      "model": "content/models/poele-suspendue-noel.glb"
     },
     {
-      "id": "table-basse",
+      "id": "tapis-salon",
       "type": "model",
-      "position": [-0.4, 0, 0.4],
-      "rotation": [0, 8, 0],
+      "position": [-0.3, 0.025, 0.6],
+      "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
         "overrideMaterial": false,
@@ -208,292 +208,148 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true,
+        "castShadow": false,
         "motion": "none",
-        "motionSpeed": 1
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
-      "name": "Table basse",
-      "model": "content/models/table-basse-bois.glb"
+      "name": "Tapis du salon",
+      "model": "content/models/meuble-tapis-mxz3xwrz.glb"
     },
     {
       "id": "canape-gauche",
-      "type": "model",
-      "position": [-2.8, 0, 1.2],
-      "rotation": [0, 65, 0],
+      "type": "furniture",
+      "position": [-2.9, 0, 1],
+      "rotation": [0, 80, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "Canapé gauche",
-      "model": "content/models/canape-beige.glb"
+        "item": "sofa3",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "walnut",
+        "size": 1.1
+      }
     },
     {
       "id": "canape-droit",
-      "type": "model",
-      "position": [2.2, 0, 1.4],
-      "rotation": [0, -35, 0],
+      "type": "furniture",
+      "position": [2.6, 0, 1.1],
+      "rotation": [0, -80, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "Canapé droit",
-      "model": "content/models/canape-beige.glb"
+        "item": "sofa3",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "walnut",
+        "size": 1.1
+      }
     },
     {
-      "id": "fauteuil-mouton-1",
-      "type": "model",
-      "position": [-2.6, 0, 0.6],
-      "rotation": [0, 35, 0],
+      "id": "fauteuil-gauche",
+      "type": "furniture",
+      "position": [-3.1, 0, -1.2],
+      "rotation": [0, 45, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "fauteuil-mouton-1",
-      "model": "content/models/fauteuil-mouton.glb"
+        "item": "armchair",
+        "fabric": "knit",
+        "color": "#efe6d2",
+        "wood": "walnut",
+        "size": 1
+      }
     },
     {
-      "id": "fauteuil-mouton-2",
-      "type": "model",
-      "position": [-1.7, 0, 0.2],
-      "rotation": [0, 20, 0],
+      "id": "fauteuil-droit",
+      "type": "furniture",
+      "position": [3, 0, -1.6],
+      "rotation": [0, -45, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "fauteuil-mouton-2",
-      "model": "content/models/fauteuil-mouton.glb"
+        "item": "wingchair",
+        "fabric": "velvet",
+        "color": "#7a1c22",
+        "wood": "walnut",
+        "size": 1
+      }
     },
     {
-      "id": "poele-suspendu",
-      "type": "model",
-      "position": [5, 1.5, -2],
+      "id": "table-basse",
+      "type": "furniture",
+      "position": [-0.2, 0, 1],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#ff6600",
-        "emissiveIntensity": 2,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "poele_suspendu",
-      "model": "content/models/poele-suspendu.glb"
+        "item": "logtable",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "honey",
+        "size": 1.2
+      }
     },
     {
-      "id": "sapin-noel-central",
-      "type": "tree",
-      "position": [0, 0, -3],
+      "id": "bougies-table",
+      "type": "tabletop",
+      "position": [-0.55, 0.49, 1],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "model": "nordmann",
-        "height": 2.4,
-        "palette": "classic",
-        "lightColor": "warm",
-        "bulbs": 140,
-        "lights": true,
-        "ornaments": true,
-        "snow": false
-      },
-      "name": "sapin_noel_central"
+        "item": "candles3"
+      }
     },
     {
-      "id": "cadeaux-sapin",
-      "type": "gift",
-      "position": [0, 0, -3.5],
+      "id": "cacao",
+      "type": "tabletop",
+      "position": [0.15, 0.49, 1.1],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "style": "parcel",
-        "width": 0.42,
-        "height": 0.3,
-        "depth": 0.36,
-        "paper": 0
-      },
-      "name": "cadeaux_sapin"
+        "item": "cocoa"
+      }
     },
     {
-      "id": "canape-gauche-2",
-      "type": "primitive",
-      "position": [-2.5, 0, -1],
+      "id": "pouf",
+      "type": "furniture",
+      "position": [0.2, 0, 2.5],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "shape": "box",
-        "color": "#fdf5e6",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "canape_gauche"
+        "item": "pouf",
+        "fabric": "knit",
+        "color": "#7a1c22",
+        "wood": "walnut",
+        "size": 1
+      }
     },
     {
-      "id": "canape-droite",
-      "type": "primitive",
-      "position": [2.5, 0, -1],
+      "id": "lampadaire",
+      "type": "furniture",
+      "position": [3.9, 0, 0],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "shape": "box",
-        "color": "#fdf5e6",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "canape_droite"
+        "item": "floorlamp",
+        "fabric": "linen",
+        "color": "#efe4cd",
+        "wood": "walnut",
+        "size": 1
+      }
     },
     {
-      "id": "table-basse-2",
-      "type": "primitive",
-      "position": [0, 0, -1.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "shape": "box",
-        "color": "#4b3621",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "table_basse"
-    },
-    {
-      "id": "bougie-table-1",
-      "type": "candle",
-      "position": [0, -0.1, -1.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "height": 0.24,
-        "radius": 0.04,
-        "wax": "#efe6d2",
-        "lit": true,
-        "flame": 1
-      },
-      "name": "bougie_table_1"
-    },
-    {
-      "id": "bougie-table-2",
-      "type": "candle",
-      "position": [0.2, -0.1, -1.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "height": 0.24,
-        "radius": 0.04,
-        "wax": "#efe6d2",
-        "lit": true,
-        "flame": 1
-      },
-      "name": "bougie_table_2"
-    },
-    {
-      "id": "lumiere-sapin-1",
+      "id": "lueur-salon",
       "type": "light",
-      "position": [0, 2, -3],
+      "position": [-2.2, 2, -1.4],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
         "kind": "point",
         "color": "#ffc27b",
-        "intensity": 30,
-        "distance": 8,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "lumiere_sapin_1"
-    },
-    {
-      "id": "lumiere-sapin-2",
-      "type": "light",
-      "position": [0.5, 1, -2.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffc27b",
-        "intensity": 30,
-        "distance": 8,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "lumiere_sapin_2"
+        "intensity": 8,
+        "distance": 6,
+        "castShadow": false
+      }
     }
   ],
   "remove": [

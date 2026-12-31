@@ -1,31 +1,8 @@
 // Maisons de départ de l'atelier : chacune est un plan complet, à peaufiner ensuite. Module pur.
-import { cleanPlan, spreadWindows } from './plan.js';
+import { BAY_MODELS, spreadWindows, styleFacade } from './plan.js';
+import { bay, block, chimney, dress, feature, gableWindow, make } from './templates-kit.js';
+import { moreTemplates } from './templates-more.js';
 import { lifesize } from './lifesize.js';
-
-const block = (id, width, depth, options = {}) => {
-  const { x = 0, z = 0, floors = 1, height, wall = 'render', wallColor, roof = 'gable', axis = 'x', pitch = 40, overhang = .3, cover = 'slate', coverColor } = options;
-  return { id, x, z, width, depth, floors, ...(height ? { height } : {}), wall: { finish: wall, color: wallColor },
-    roof: { type: roof, axis, pitch, overhang, finish: cover, color: coverColor } };
-};
-
-// Fenêtres régulières sur les quatre façades, porte au rez-de-chaussée de la façade choisie.
-function dress(volume, { front = {}, sides = {}, back = {}, door = 'front', floors = volume.floors, ...all } = {}) {
-  const height = volume.height ?? volume.floors * 1.45 + .2;
-  const whole = { ...volume, height };
-  return ['front', 'right', 'back', 'left'].flatMap(face => {
-    const own = face === 'front' ? front : face === 'back' ? back : sides;
-    if (own === false) return [];
-    return Array.from({ length: floors }, (_, floor) =>
-      spreadWindows(whole, face, floor, { ...all, ...own, door: door === face })).flat();
-  });
-}
-
-const chimney = (block = 'v1', x = .5, z = -.3) => ({ kind: 'chimney', block, x, z });
-const feature = (kind, options = {}) => ({ kind, block: 'v1', face: 'front', ...options });
-const gableWindow = (volume, y, options = {}) => ({ kind: 'window', block: volume.id, face: volume.roof.axis === 'x' ? 'left' : 'front', x: 0, y, width: .55, height: .55, shape: 'round', sill: false, ...options });
-
-const bay = (block, face, x, y, width, height) => ({ kind: 'bay', block, face, x, y, width, height, cols: Math.max(2, Math.round(width / .8)), frame: '#1d1f24' });
-const make = (name, plan) => cleanPlan({ name, ...plan });
 
 function templates() {
   const out = [];
@@ -157,7 +134,88 @@ function templates() {
   return out;
 }
 
+// Bâtiments et maisons vitrées, dessinés directement à taille réelle (étages d'environ 2,8 m à 3,5 m).
+function buildings() {
+  const out = [];
+  const add = (id, label, category, text, plan) => out.push({ id, label, category, text, plan: make(label, plan) });
+  const vol = (id, width, depth, floors, level, options = {}) => block(id, width, depth, { ...options, floors, height: floors * level });
+  const rows = (volume, face, floor, options) => spreadWindows(volume, face, floor, options);
+  const around = (volume, faces, floors, options) => faces.flatMap(face => floors.flatMap(floor => rows(volume, face, floor, options)));
+  const styled = (volume, faces, style) => faces.flatMap(face => styleFacade(volume, face, style));
+  const window = { width: 1.05, height: 1.55 };
+  const bayAt = (name, block, face, x, extra = {}) => { const { label, ...model } = BAY_MODELS[name]; return { kind: 'bay', block, face, x, ...model, ...extra }; };
+
+  let v = vol('v1', 10, 8, 2, 2.9, { wall: 'plaster', wallColor: '#ece7dc', roof: 'flat', cover: 'metal', overhang: .5 });
+  add('architecte', 'Maison d’architecte vitrée', 'house', 'Deux niveaux largement vitrés, terrasse et toit plat.', { blocks: [v], trim: '#2a2c30', base: { height: .15, finish: 'ashlar' },
+    openings: [...styled(v, ['front', 'right'], 'glass'), ...around(v, ['left', 'back'], [0, 1], { ...window, frame: '#1d1f24' })],
+    features: [{ kind: 'terrace', block: 'v1', face: 'right', width: 6, depth: 2.6, height: .2 }], decor: { eaves: true, colors: 'warm' } });
+
+  v = vol('v1', 8, 7, 2, 2.8, { wall: 'siding', wallColor: '#2f3b40', pitch: 42, cover: 'slate', axis: 'z' });
+  add('verriere', 'Maison à verrière', 'house', 'Grande verrière d’atelier au rez-de-chaussée et pignon de face.', { blocks: [v], trim: '#d8b98a',
+    openings: [...styled(v, ['front'], 'atelier'), ...around(v, ['left', 'right'], [0, 1], window), bayAt('panorama', 'v1', 'back', 0)], features: [chimney()], decor: { eaves: true, gables: true } });
+
+  v = vol('v1', 9, 7, 2, 2.8, { wall: 'render', wallColor: '#e8d3b0', roof: 'hip', pitch: 32, cover: 'tile' });
+  add('bowwindow', 'Villa à bow-windows', 'house', 'Deux avancées vitrées encadrant l’entrée, terrasse à l’arrière.', { blocks: [v],
+    openings: [{ kind: 'door', block: 'v1', face: 'front', x: 0, width: 1.1, height: 2.2 }, ...rows(v, 'front', 1, { ...window, count: 4 }), ...around(v, ['left', 'right'], [0, 1], window),
+      bayAt('sliding', 'v1', 'back', 0)],
+    features: [{ kind: 'bow', block: 'v1', face: 'front', x: -2.8, y: .5, width: 2.6, height: 1.8, depth: .7 }, { kind: 'bow', block: 'v1', face: 'front', x: 2.8, y: .5, width: 2.6, height: 1.8, depth: .7 },
+      { kind: 'porch', block: 'v1', face: 'front', y: 2.5, width: 1.9, depth: .9 }, { kind: 'terrace', block: 'v1', face: 'back', width: 7, depth: 2.8, height: .2 }, chimney()], decor: { eaves: true } });
+
+  v = vol('v1', 14, 10, 5, 3, { wall: 'ashlar', roof: 'gambrel', pitch: 52, cover: 'slate', overhang: .15 });
+  add('haussmann', 'Immeuble haussmannien', 'building', 'Cinq étages de pierre, balcons filants et commerce en bas.', { blocks: [v], trim: '#3a3e46', base: { height: .3, finish: 'stone' },
+    openings: [...[-4.9, -2.1, 2.1, 4.9].map(x => bayAt('shopfront', 'v1', 'front', x, { width: 2.3, height: 2.1, y: .35 })), { kind: 'door', block: 'v1', face: 'front', x: 0, width: 1.3, height: 2.35, color: '#27435c' },
+      ...[1, 2, 3, 4].flatMap(floor => rows(v, 'front', floor, { count: 6, width: 1.1, height: 1.9 })), ...around(v, ['left', 'right', 'back'], [1, 2, 3, 4], { width: 1, height: 1.7 })],
+    features: [{ kind: 'balcony', block: 'v1', face: 'front', y: 6.1, width: 13, depth: .6 }, { kind: 'balcony', block: 'v1', face: 'front', y: 12.1, width: 13, depth: .6 }, chimney('v1', .7, 0), chimney('v1', -.7, 0)],
+    decor: { eaves: true, frames: false } });
+
+  v = vol('v1', 16, 10, 6, 3, { wall: 'plaster', wallColor: '#d5dade', roof: 'flat', cover: 'metal', overhang: .2 });
+  add('residence', 'Résidence vitrée', 'building', 'Six étages à façade entièrement vitrée.', { blocks: [v], trim: '#22252a', base: { height: .2, finish: 'ashlar' },
+    openings: [...styled(v, ['front'], 'glass'), ...around(v, ['left', 'right', 'back'], [0, 1, 2, 3, 4, 5], { width: 1.4, height: 1.8, frame: '#1d1f24' })], decor: { eaves: true, colors: 'cold' } });
+
+  v = vol('v1', 10, 7.5, 2, 3, { wall: 'paint', wallColor: '#6e2430', roof: 'hip', pitch: 28, cover: 'slate' });
+  add('cafe', 'Café-restaurant', 'building', 'Salle vitrée sur la rue, terrasse et logement à l’étage.', { blocks: [v], trim: '#e9dcc0',
+    openings: [...styled(v, ['front'], 'shop'), ...around(v, ['left', 'right'], [0, 1], window)],
+    features: [{ kind: 'porch', block: 'v1', face: 'front', y: 2.75, width: 9.6, depth: 1.4 }, { kind: 'terrace', block: 'v1', face: 'front', width: 9.6, depth: 2.8, height: .12 }, chimney()], decor: { eaves: true, frames: true, colors: 'multicolor' } });
+
+  v = vol('v1', 12, 8, 2, 3.2, { wall: 'brick', roof: 'hip', pitch: 36, cover: 'slate' });
+  const belfry = vol('v2', 3, 3, 3, 3.6, { z: 3, wall: 'ashlar', roof: 'hip', pitch: 60, cover: 'slate' });
+  add('mairie', 'Mairie à campanile', 'building', 'Façade symétrique de brique et tour centrale.', { blocks: [v, belfry], trim: '#efe8d8', base: { height: .6, finish: 'ashlar' },
+    openings: [...around(v, ['front', 'back'], [0, 1], { count: 6, width: 1, height: 1.9, shape: 'arched' }).filter(o => o.face === 'back' || Math.abs(o.x) > 1.6), ...around(v, ['left', 'right'], [0, 1], { ...window, shape: 'arched' }),
+      { kind: 'door', block: 'v2', face: 'front', x: 0, width: 1.6, height: 2.5, color: '#27435c' }, { kind: 'window', block: 'v2', face: 'front', x: 0, y: 8.2, width: 1.3, height: 1.3, shape: 'round', sill: false }], decor: { eaves: true, frames: true } });
+
+  v = vol('v1', 18, 8, 2, 3.2, { wall: 'render', wallColor: '#d9b98c', pitch: 34, cover: 'tile' });
+  add('ecole', 'École', 'building', 'Long bâtiment aux grandes fenêtres de classe.', { blocks: [v], trim: '#7d1f24', base: { height: .5, finish: 'stone' },
+    openings: [{ kind: 'door', block: 'v1', face: 'front', x: 0, width: 1.3, height: 2.4 }, ...[0, 1].flatMap(floor => [-7, -4.6, -2.2, 2.2, 4.6, 7].map(x => ({ kind: 'window', block: 'v1', face: 'front', x, y: floor * 3.2 + .9, width: 1.6, height: 1.8, shape: 'georgian' }))),
+      ...around(v, ['left', 'right', 'back'], [0, 1], { width: 1.2, height: 1.7, shape: 'georgian' })], features: [{ kind: 'porch', block: 'v1', face: 'front', y: 2.8, width: 2.6, depth: 1.1 }, chimney('v1', .7, 0)], decor: { eaves: true } });
+
+  v = vol('v1', 16, 7, 1, 4.2, { wall: 'brick', pitch: 30, overhang: 1, cover: 'metal' });
+  const clock = vol('v2', 4, 7.6, 2, 3.2, { wall: 'ashlar', pitch: 46, cover: 'slate', axis: 'z' });
+  add('gare', 'Gare de village', 'building', 'Halle aux grandes arches et pavillon à horloge.', { blocks: [v, clock], trim: '#27435c',
+    openings: [...[-6.2, -3.9, 3.9, 6.2].map(x => ({ kind: 'window', block: 'v1', face: 'front', x, y: .4, width: 1.6, height: 3, shape: 'arched', frame: '#f2ead8' })),
+      { kind: 'door', block: 'v2', face: 'front', x: 0, width: 1.3, height: 2.35, color: '#27435c' }, { kind: 'window', block: 'v2', face: 'front', x: 0, y: 4.6, width: 1.1, height: 1.1, shape: 'round', sill: false },
+      ...around(v, ['back'], [0], { width: 1.4, height: 2, shape: 'arched' })], features: [{ kind: 'porch', block: 'v1', face: 'back', y: 3.4, width: 14, depth: 2 }], decor: { eaves: true, gables: true } });
+
+  v = vol('v1', 15, 9, 3, 2.9, { wall: 'logs', pitch: 30, overhang: .9, cover: 'planks' });
+  add('hotel', 'Hôtel de montagne', 'building', 'Grand chalet à trois niveaux, balcons et terrasse.', { blocks: [v], trim: '#5a3a26', base: { height: .8, finish: 'stone' }, snow: 1,
+    openings: [...styled(v, ['front'], 'shop').filter(o => o.y < 2.9), ...[1, 2].flatMap(floor => rows(v, 'front', floor, { count: 7, ...window, shutters: true })), ...around(v, ['left', 'right', 'back'], [0, 1, 2], { ...window, shutters: true })],
+    features: [{ kind: 'balcony', block: 'v1', face: 'front', y: 3.05, width: 14.2, depth: .9 }, { kind: 'balcony', block: 'v1', face: 'front', y: 5.95, width: 14.2, depth: .9 }, chimney('v1', .6, 0), chimney('v1', -.6, 0)], decor: { eaves: true, gables: true, icicles: true } });
+
+  v = vol('v1', 9, 8, 1, 4, { wall: 'planks', wallColor: '#4a3a2e', roof: 'shed', pitch: 14, cover: 'metal', overhang: .6 });
+  add('salon', 'Pavillon à grandes baies', 'house', 'Une vaste pièce de vie ouverte sur trois côtés, idéale vue de l’intérieur.', { blocks: [v],
+    openings: [...styled(v, ['front'], 'glass'), bayAt('sliding', 'v1', 'left', 0, { width: 4 }), bayAt('panorama', 'v1', 'right', 0, { width: 4 }), ...rows(v, 'back', 0, { count: 2, ...window })],
+    features: [{ kind: 'terrace', block: 'v1', face: 'front', width: 8.6, depth: 3, height: .15 }], decor: { eaves: true } });
+
+  return out;
+}
+
 // Dessinées en maquette, livrées à taille réelle.
-export const HOUSE_TEMPLATES = templates().map(item => ({ ...item, plan: item.id === 'vide' ? item.plan : lifesize(item.plan) }));
+const BUILDINGS = new Set(['immeuble', 'boutique', 'chapelle']);
+const SHELF = { boutique: 'shop', cafe: 'shop', chapelle: 'monument', mairie: 'monument', grange: 'rural', ferme: 'rural', cabane: 'rural', auberge: 'shop' };
+export const HOUSE_TEMPLATES = [
+  ...templates().map(item => ({ ...item, category: BUILDINGS.has(item.id) ? 'building' : 'house', plan: item.id === 'vide' ? item.plan : lifesize(item.plan) })),
+  ...buildings(),
+  ...moreTemplates()
+].map(item => SHELF[item.id] ? { ...item, category: SHELF[item.id] } : item);
+export const TEMPLATE_CATEGORIES = { house: 'Maisons', building: 'Immeubles', shop: 'Commerces', monument: 'Monuments', rural: 'Campagne' };
 export const DEFAULT_TEMPLATE = 'cottage';
 export const templatePlan = id => structuredClone((HOUSE_TEMPLATES.find(item => item.id === id) ?? HOUSE_TEMPLATES[0]).plan);

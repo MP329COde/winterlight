@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Banc de l’eau · Winterlight</title>
+  <style>html, body { margin: 0; background: #000; } #view { width: 1280px; height: 720px; display: block; }
+  nav { position: fixed; top: 8px; left: 8px; display: flex; gap: 6px; font: 14px system-ui, sans-serif; }
+  nav a { color: #eaf2ff; background: #0b1622cc; padding: 6px 12px; border-radius: 6px; text-decoration: none; }
+  body.live #view { width: 100vw; height: 100vh; }</style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <nav hidden>
+    <a href="?demo=riviere">Rivière</a><a href="?demo=cascade">Cascade</a><a href="?demo=relief">Sur une butte</a><a href="?scene=riviere-aux-lanternes&live">Scène</a><a href="?demo=lac">Lac</a><a href="?demo=glace">Lac gelé</a>
+    <a href="?scene=lac-sous-les-aurores&live">Aurores</a>
+  </nav>
+  <script>if (/demo=|live/.test(location.search)) { document.body.classList.add('live'); document.querySelector('nav').hidden = false; }</script>
+  <script type="module" src="./water.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ La vue 3D utilise le moteur de l'application : ce que vous voyez est ce que l'ap
 
 ## Se repérer
 
-À gauche, une bande verticale ouvre une rubrique à la fois (**Ajouter**, **Guirlandes**, **Météo**, **Lumière**, **Objets**, **Ateliers**) ; un second clic la referme. **Ajouter** montre les modèles en images, avec une seule recherche : un clic pose l'objet, un glisser-déposer le place à l'endroit voulu. À droite, les onglets **Réglages** et **Assistant** (fermé au démarrage). La barre du haut garde le nom de la scène, annuler, rétablir, « Essayer », « Enregistrer » et « ⋯ » (nouvelle scène, photo, import, export, précalcul, historique, outils, aide) ; Déplacer, Tourner et Échelle flottent sur la vue. L'atelier des **Modèles** (sapins et décors) s'ouvre depuis Ateliers. Au premier lancement, une **visite guidée** de six étapes présente la bibliothèque, la vue, l'inspecteur, l'onglet Modèles, « Précalculer » et « Enregistrer » ; elle est mémorisée dans le navigateur (`localStorage`, clé `winterlight.editor.tour`) et se relance depuis l'aide. Le bouton **?** de la barre (ou F1) ouvre l'aide intégrée ([`src/editor/help.js`](../src/editor/help.js), à tenir à jour avec ce document) ; la touche **?** affiche tous les raccourcis.
+À gauche, une bande verticale ouvre une rubrique à la fois (**Ajouter**, **Guirlandes**, **Météo**, **Lumière**, **Objets**, **Ateliers**) ; un second clic la referme. **Ajouter** montre les modèles en images, avec une seule recherche : un clic pose l'objet, un glisser-déposer le place à l'endroit voulu. À droite, les onglets **Réglages** et **Assistant** (fermé au démarrage). La barre du haut garde le nom de la scène, annuler, rétablir, « Essayer », « Enregistrer » et « ⋯ » (nouvelle scène, photo, import, export, précalcul, historique, outils, aide). Le placement de l'objet choisi (hauteur, orientation, taille, poser, dupliquer) est en tête de l'onglet Réglages ; aucune barre ne flotte sur la vue. L'atelier des **Modèles** (sapins et décors) s'ouvre depuis Ateliers. Au premier lancement, une **visite guidée** de six étapes présente la bibliothèque, la vue, l'inspecteur, l'onglet Modèles, « Précalculer » et « Enregistrer » ; elle est mémorisée dans le navigateur (`localStorage`, clé `winterlight.editor.tour`) et se relance depuis l'aide. Le bouton **?** de la barre (ou F1) ouvre l'aide intégrée ([`src/editor/help.js`](../src/editor/help.js), à tenir à jour avec ce document) ; la touche **?** affiche tous les raccourcis.
 
 Les colonnes s'adaptent à la fenêtre (de 1024 à 2560 px de large) et se redimensionnent en glissant leur bord : double-clic pour revenir à la largeur par défaut, flèches au clavier. Les largeurs sont mémorisées (`winterlight.editor.layout`). Sous 1480 px, la barre d'outils passe aux libellés courts ; plus étroite, elle passe sur deux lignes.
 
@@ -24,7 +24,12 @@ Les colonnes s'adaptent à la fenêtre (de 1024 à 2560 px de large) et se redim
 | Sélection multiple, pièce exacte | Maj+clic, Alt+clic |
 | Tout sélectionner (éléments ajoutés) | Ctrl+A |
 | Tourner / déplacer / zoomer la vue | glisser / clic droit / molette |
-| Déplacer, tourner, mettre à l'échelle | G, R, S (W et E restent valables) ou les boutons de la barre |
+| Choisir la fonction : déplacer, tourner, taille | G, R, S ou les boutons sous la vue |
+| Manier à la souris ou au trackpad | tirer une flèche, un anneau ou un cube (cube central : tout agrandir) ; glisser ailleurs tourne la vue |
+| Ajuster pas à pas | flèches du clavier, selon la fonction (Maj : grand pas, Alt : petit pas) |
+| Monter, descendre | Ctrl+↑ ↓ |
+| Dupliquer | Maj+D ou Ctrl+D |
+| Reposer, rotation nulle, échelle 1 | Alt+G, Alt+R, Alt+S |
 | Aimantation (5 cm, 15°) | bouton « Aimanter » |
 | Cadrer la sélection | F (ou double-clic dans la hiérarchie) |
 | Masquer ou afficher | H |
@@ -53,8 +58,14 @@ La barre posée sur la vue 3D ne change que **l'aperçu** : ni la scène enregis
 - **Rendu** : préréglages *Économe*, *Équilibré* (défaut), *Aperçu final*, *Maximal* ; réglages détaillés (résolution, images par seconde, ombres, anticrénelage, occlusion ambiante, halo, textures, détail des sapins et du feu, flocons). Une retouche passe en « Personnalisé ». La cadence peut suivre l'écran (**Maximum de l'écran**, utilisé par *Maximal*) ; si la machine ne tient pas, elle descend par divisions régulières. Ni la cadence ni la définition ne dépassent ce que l'écran peut afficher, et les valeurs sont recalculées quand la fenêtre change d'écran. **Ralentir au repos** descend à 12 i/s après 20 s sans interaction ou quand la fenêtre perd le focus. **Statistiques** affiche i/s, temps processeur par image, définition, appels de dessin, triangles, géométries et textures.
 - **Mode d'affichage** : rendu, argile, fil de fer, normales. **Vue** : face, gauche, droite, dessus, trois quarts.
 - <img src="icons/pause.svg" alt="pause" width="16" height="16"> fige l'animation (l'image n'est redessinée que lorsqu'elle change), <img src="icons/download.svg" alt="capture" width="16" height="16"> enregistre l'image de la vue, **<img src="icons/panelleft.svg" alt="panneau gauche" width="16" height="16"> <img src="icons/panelright.svg" alt="panneau droit" width="16" height="16">** (touches `[` et `]`) masquent les panneaux.
-- **<img src="icons/gear.svg" alt="engrenage" width="16" height="16"> Préférences** : thème (nuit ou neige), couleur d'accent, densité, taille du texte, grille, poignée, contour, repère caméra, lignes des tiers, cadre de diffusion (16:9, 16:10, 21:9, 9:16), champ de vision, pas d'aimantation.
-- **⚙ Préférences > Menus** : taille des menus et boutons, disposition des panneaux (quatre), libellés de la barre, place de la barre de la vue, emplacement de l’assistant, animations. Le volet ne voile pas l’éditeur : chaque choix se voit aussitôt.
+- **<img src="icons/gear.svg" alt="engrenage" width="16" height="16"> Paramètres** : cinq catégories et une recherche. Le volet ne voile pas l’éditeur : chaque choix se voit aussitôt.
+  - **Général** : niveau, scène, rubrique et poignée au démarrage, aimantation et assistant au démarrage, demande avant suppression, animation de pose.
+  - **Apparence** : thème (nuit, neige, givre, braise, contraste élevé), couleur d’accent ou couleur libre, angles, police, densité, taille du texte, animations.
+  - **Disposition** : taille des menus, place des panneaux, de la barre et de l’assistant, noms sous les icônes, rubriques de la bande (retirées ou réordonnées), largeur des colonnes.
+  - **Bibliothèque** : taille des images, pastilles, grand aperçu et son délai, favoris (étoile des cartes, rayon **Favoris**, partagés avec le catalogue).
+  - **Vue 3D** : pointeur, vitesses de navigation, amorti, zoom vers le pointeur, grille, poignée, contour, guides, cadre de diffusion, champ de vision, aimantation.
+  - **Raccourcis** : les touches à une lettre se changent (une touche déjà prise est échangée).
+  - **Exporter / Importer** : les réglages et les favoris passent d’un ordinateur à l’autre.
 - **Ctrl+K** ouvre la palette de commandes (actions, ajout d'éléments, sélection par nom, ouverture d'une scène). Le champ de la rubrique Objets filtre la liste ; le décor de la scène y est replié.
 
 Code : [`studio.js`](../src/editor/studio.js) (interface), [`studio-render.js`](../src/editor/studio-render.js) (vue 3D), [`render-options.js`](../src/editor/render-options.js) et [`prefs.js`](../src/editor/prefs.js) (logique pure, testée par `test/editor-studio.test.js`).
@@ -132,9 +143,17 @@ Rubrique Ateliers, carte « Maison » ; sur une maison posée, « Modifier la ma
 
 L'assistant intégré et une IA reliée par le serveur MCP composent aussi des maisons avec l'outil `design_house` (format : `get_catalog`, section `house`). Dans l'éditeur intégré à l'application, l'IA et le moteur ne sont pas disponibles.
 
-## Canapés et fauteuils
+## Modèles existants et création
 
-La carte « Canapé ou fauteuil » de la rubrique Ateliers ouvre un atelier : « Modèles existants » (vignettes ; un clic pose le siège, « Personnaliser » le reprend) ou « Créer de zéro » (modèle, tissu, couleurs, bois, taille, avec aperçu). Sur un siège déjà posé, « Personnaliser ce siège… » rouvre l’atelier.
+La fenêtre du catalogue est la même pour tous les éléments. « Modèles existants » : un clic pose, « Personnaliser » règle avant de poser, « Appliquer à la sélection » change l’élément choisi. « Créer de zéro » : on choisit une sorte d’objet puis on la règle ; on peut aussi assembler des pièces, la décrire à l’assistant ou partir d’une photo. La carte « Meubles et objets » de la rubrique Ateliers l’ouvre.
+
+## Personnaliser un élément
+
+« Personnaliser… » ouvre le même atelier pour tous les éléments : modèles prêts, réglages, taille, aperçu tournant (six vues, dessous compris), annuler et rétablir, variante au hasard, « Appliquer » ou « Poser une copie ». Le champ « Modèle » change de forme sans quitter l’atelier. Les canapés et fauteuils y ont en plus les réglages de forme (places, dossier, accoudoirs, pieds, coussins).
+
+## Personnaliser le décor
+
+Cliquez la cheminée, le sapin, le sol ou un autre élément du décor, puis « Personnaliser… ». Sans rien de choisi, la section « Décor » de l’inspecteur liste tout ce qui se règle dans la scène (feu, neige, ciel compris). Grand aperçu, modèles, réglages, annuler et rétablir ; « Appliquer » enregistre dans la scène (`settings.<famille>` et `settings.decorOverrides`), sans créer de modèle. Chaque modèle est montré en image, prise dans la scène à la première ouverture. « Dessiner un sapin… » ouvre l’éditeur de sapins depuis la même section. « Garder comme modèle… » enregistre le réglage sous un nom (`content/components/<famille>/`) ; un modèle à soi se renomme, se met à jour ou se supprime au même endroit.
 
 ## Ajouter un modèle 3D
 
@@ -142,7 +161,7 @@ Déposez un fichier `.glb` (recommandé : un seul fichier, textures incluses) ou
 
 Les modèles de `content/models/` sont inclus au build de l'application.
 
-**Licences des modèles en ligne.** « Modèles en ligne » ne montre par défaut que les licences compatibles avec le projet : domaine public (CC0) et licences avec attribution (CC-BY, MIT, Apache, BSD). Les licences non commerciales, sans dérivés, à partage identique, « libres de droits » ou inconnues sont écartées ; le choix « Toutes les licences » les montre, sans permettre de les ajouter. L'assistant IA ne propose que des modèles compatibles (`src/asset-licenses.js`).
+**Licences des modèles.** L'assistant IA ne propose que les licences compatibles avec le projet : domaine public (CC0) et licences avec attribution (CC-BY, MIT, Apache, BSD). Les licences non commerciales, sans dérivés, à partage identique, « libres de droits » ou inconnues sont écartées (`src/asset-licenses.js`).
 
 ## Laboratoire de test (développement)
 
@@ -158,7 +177,7 @@ Les modèles de `content/models/` sont inclus au build de l'application.
 
 ## Partager une création
 
-La bibliothèque GitHub (à ne pas confondre avec la colonne « Bibliothèque » de l'éditeur) publie une scène terminée, avec ses modèles, ses sapins et sa boucle précalculée, comme *release* d'un dépôt dédié : `node tools/library.mjs publish <scène>`, puis `list` et `install <étiquette>` chez les autres. Voir [bibliotheque.md](bibliotheque.md).
+Dans l’application, **Exporter** enregistre la scène, ses modèles, ses sapins et sa boucle dans un fichier que l’on transmet soi-même. Voir [bibliotheque.md](bibliotheque.md).
 
 ## Publication
 
@@ -197,11 +216,10 @@ L'application de bureau ouvre le même éditeur dans sa propre fenêtre (Bibliot
 | Dans l'application | Au lieu de |
 |---|---|
 | **Rendre** : boucle vidéo calculée sur la machine (WebCodecs), enregistrée dans `studio/baked/<id>/` | Précalculer (`tools/bake.mjs`) |
-| **Proposer** : archive créée dans Téléchargements et ticket pré-rempli | `tools/library.mjs propose` |
 | **Exporter** : fichier `.winterlight.tar.gz` à partager | export JSON |
 | Assistant IA, Blender et bibliothèques `.wlpack` indisponibles | — |
 
-Les fonds livrés ou installés s'ouvrent aussi : les enregistrer en crée une version personnelle. Les créations de la page Créer vivent dans le même atelier.
+Les fonds livrés ou importés s'ouvrent aussi : les enregistrer en crée une version personnelle. Les créations de la page Créer vivent dans le même atelier.
 
 ## Page « Décor » de l'application
 
@@ -209,7 +227,7 @@ Sans ouvrir l'éditeur : tracer une guirlande dans l'aperçu ou faire le tour du
 
 ## Page « Créer » de l'application
 
-L'application de bureau contient une version simplifiée de l'éditeur (page **Créer**, [`src/creator-panel.js`](../src/creator-panel.js), styles dans [`src/creator-panel.css`](../src/creator-panel.css), logique pure dans [`src/creator-logic.js`](../src/creator-logic.js)) pour les personnes qui ne veulent pas du code. On choisit un décor, on ajoute des éléments (cadeau, bougie, lumière, sapin, bonhomme de neige, lanterne, bûches, luge, congère, traces), on les place avec des curseurs et on les règle ; l'aperçu se met à jour en direct. « Enregistrer » appelle la commande native `creation_save` ([`src-tauri/src/library.rs`](../src-tauri/src/library.rs)) : la création est écrite dans le dossier des créations installées, comme une création de la bibliothèque, rechargée au démarrage et supprimable. L'éditeur complet (`npm run editor`) reste l'outil des modèles 3D importés, des matériaux et du précalcul.
+L'application de bureau contient une version simplifiée de l'éditeur (page **Créer**, [`src/creator-panel.js`](../src/creator-panel.js), styles dans [`src/creator-panel.css`](../src/creator-panel.css), logique pure dans [`src/creator-logic.js`](../src/creator-logic.js)) pour les personnes qui ne veulent pas du code. On choisit un décor, on ajoute des éléments (cadeau, bougie, lumière, sapin, bonhomme de neige, lanterne, bûches, luge, congère, traces), on les place avec des curseurs et on les règle ; l'aperçu se met à jour en direct. « Enregistrer » appelle la commande native `creation_save` ([`src-tauri/src/library.rs`](../src-tauri/src/library.rs)) : la création est écrite dans le dossier des créations installées, comme une création importée, rechargée au démarrage et supprimable. L'éditeur complet (`npm run editor`) reste l'outil des modèles 3D importés, des matériaux et du précalcul.
 
 La page a trois onglets (flèches gauche/droite, Début et Fin pour passer de l'un à l'autre).
 
@@ -222,3 +240,7 @@ Annuler et rétablir : boutons, Ctrl+Z, Ctrl+Y (ou Ctrl+Maj+Z) ; l'historique es
 Tests : la logique pure (historique, modèles, description des champs, erreurs, dispersion, réglages) est couverte par `test/creator-logic.test.js` ; le parcours complet par `e2e/creator.spec.js`.
 
 Limites actuelles : pas de glisser-déposer dans l'aperçu, pas de modèles 3D importés, pas de matériaux ni de hiérarchie, pas de précalcul depuis l'application (le fond se rend en temps réel).
+
+## L’eau : lac, étang, rivière
+
+Sélectionner une eau affiche **Allure de l’eau** (Miroir, Brise, Grand vent, Clair de lune, Eau claire, Lueurs sous l’eau), puis trois groupes de réglages : **mouvement** (rides, taille, vitesse, vent, houle, ronds), **lumière** (scintillement, traînée de lune, lumière sur le fond, limpidité, lueur sous l’eau) et **reflets** (netteté, étirement, déformation, flou, éclat des lumières, teinte). Ils s’appliquent aussitôt, sans reconstruire l’élément. L’étang propose aussi **Glace** ou **Eau**.

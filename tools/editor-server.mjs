@@ -25,7 +25,6 @@
 import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import { createBakeQueue, createBakeQueueMiddleware } from './bake-queue.mjs';
-import { createLibraryMiddleware } from './library.mjs';
 import { createAiMiddleware } from './ai/routes.mjs';
 import { handleStudio } from './studio-routes.mjs';
 import { handleHouse } from './house-routes.mjs';
@@ -241,7 +240,6 @@ export function editorPlugin(options = {}) {
       const bakeQueue = createBakeQueue({ root: projectRoot }).start();
       server.middlewares.use(createBakeQueueMiddleware(bakeQueue));
       server.httpServer?.once('close', () => bakeQueue.stop());
-      server.middlewares.use(createLibraryMiddleware({ contentDir: dir }));
       // Assistant IA (discussion, modèles, outils MCP).
       server.middlewares.use(createAiMiddleware({ dir }));
       const editor = createEditorMiddleware({ ...options, dir });

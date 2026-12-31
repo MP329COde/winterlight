@@ -1,10 +1,9 @@
 // Adaptations de l'éditeur complet lorsqu'il tourne dans l'application : rendu sur la machine au lieu de
 // l'outil de précalcul, partage par fichier ou par proposition, pas d'assistant (serveur de développement).
 import { t } from '../i18n.js';
-import { el } from '../editor/fields.js';
 import { isBaseId } from '../scene-data.js';
 import { setStatus } from '../editor/shell.js';
-import { openRenderDialog, openShareDialog } from './dialogs.js';
+import { openExportDialog, openRenderDialog } from './dialogs.js';
 import { markChanged } from './editor-api.js';
 
 export function adaptEditor(ed, ui) {
@@ -16,8 +15,7 @@ export function adaptEditor(ed, ui) {
     return false;
   };
   ed.bake = async () => { if (ed.doc && await saved()) await openRenderDialog({ ...current(), onDone: markChanged }); };
-  ed.share = async () => { if (ed.doc && await saved()) await openShareDialog({ ...current(), mode: 'propose' }); };
-  ed.exportJson = async () => { if (ed.doc && await saved()) await openShareDialog({ ...current(), mode: 'export' }); };
+  ed.exportJson = async () => { if (ed.doc && await saved()) await openExportDialog(current()); };
 
   const label = (button, text, title) => {
     const node = [...button.childNodes].reverse().find(child => child.textContent.trim());
@@ -28,11 +26,6 @@ export function adaptEditor(ed, ui) {
   };
   label(ui.bake, t('Rendre'), t('Rendre la boucle vidéo de cette scène sur cette machine'));
   label(ui.exportJson, t('Exporter'), t('Créer un fichier partageable de cette scène'));
-  const share = el('button', { type: 'button', className: 'ed-button secondary', textContent: t('Proposer'), id: 'ed-share',
-    title: t('Proposer cette scène à la bibliothèque partagée') });
-  share.addEventListener('click', () => ed.share());
-  ui.save.before(share);
-
   // Une scène de l'atelier, pas un fichier du dépôt : message simple après enregistrement.
   const save = ed.save.bind(ed);
   ed.save = async () => {

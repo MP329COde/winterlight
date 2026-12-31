@@ -1,5 +1,7 @@
+import { setLightProgram } from './lighting.js';
 import * as THREE from 'three';
 import './shadow-filter.js';
+import './specular-filter.js';
 import { adaptPerformance } from './performance.js';
 import { FramePacer } from './frame-pacing.js';
 import { createCloudLayer } from './clouds.js';
@@ -30,12 +32,17 @@ import { advanceTravel, followWind, windAt, windUniforms } from './wind.js';
 import { hasOverlay, visualKey, withoutOverlay } from './photo-bake.js';
 import { applyPhotoLook } from './photo-look.js';
 import { PhotoLive } from './photo-live.js';
+import { FloorReflection } from './floor-reflection.js';
+import { setEffects } from './render-effects.js';
+import { setAirDust } from './air-dust.js';
 import { liveSettings } from './photo-light.js';
 import { PhotoPlayer } from './photo-player.js';
 import { releaseSceneGpu } from './scene-gpu.js';
 import { createPersonalizer } from './personal.js';
 import { findShipped, markBroken } from './photo-store.js';
 import { createEmptyBase, createSceneOverlay } from './scene-overlay.js';
+import { setWindowsOpen, toggleAt } from './openable.js';
+import { applyBaseWindows } from './base-casements.js';
 import { sceneDataFor } from './scene-registry.js';
 import { customizedData } from './scene-custom.js';
 import { decorModels, decorParams, resolveDecorSettings } from './decor-models.js';
@@ -119,11 +126,13 @@ export class Engine {
     this.work = createWorkQueue();
     this.rig = createLightRig();
     this.photoLive = new PhotoLive();
+    this.floorReflection = new FloorReflection();
     try {
       this.buildSelectedScene(settings);
       this.apply(requested);
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(canvas);
+      this.listenOpenings(canvas);
       this.onVisibility = () => {
         this.visible = !document.hidden; this.pacer.reset(); this.sampleStart = 0; this.sampleFrames = 0;
         if (!this.visible) this.cancelScheduled();
@@ -228,6 +237,7 @@ export class Engine {
     if (settings.treeQuality === 'low' && !this.editing) {
       this.scene.traverse(object => { if (object.name === 'life-distant-cabin' && !object.isInstancedMesh && !object.userData.mergedStatic) { object.userData.mergedStatic = true; mergeStaticMeshes(object); } });
     }
+    if (INTERIOR.has(this.sceneKind) && !liteRendering(settings)) this.floorReflection.attach(this.scene);
     // Scène décrite en données (content/scenes) : éléments ajoutés, masqués ou déplacés.
     this.createOverlay(settings);
     this.createSnow();
@@ -257,7 +267,7 @@ export class Engine {
     this.overlay?.dispose();
     this.overlay = data || this.editing ? createSceneOverlay(this.scene, {
       textures: this.textures, settings, data, editor: !!this.editing, onError: this.onError,
-      onLoad: () => { if (!this.editing) applyPhotoLook(this.scene, this.sceneKind); if (this.wet) setWetness(this.scene, this.wet, this.wetSpots); this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.photoLive.invalidate(); this.renderStillSoon(); }
+      onLoad: () => { if (!this.editing) applyPhotoLook(this.scene, this.sceneKind); if (this.wet) setWetness(this.scene, this.wet, this.wetSpots); this.renderer.shadowMap.needsUpdate = true; this.shelterDirty = true; this.relight(); this.renderStillSoon(); }
     }) : null;
     this.shelterDirty = true;
   }
@@ -454,6 +464,8 @@ export class Engine {
       if (this.prefetch) { this.prefetch = null; releasePrefetched(); }
     }
     this.settings = settings;
+    setEffects(settings);
+    setLightProgram(settings.lightProgram);
     if (resetAdaptive || !this.adaptive) {
       this.adaptive = learned ? { ...learned, slowSamples: 0, fastSamples: 0 } : { scale: settings.scale, particles: settings.particles, fps: settings.fps, slowSamples: 0, fastSamples: 0 };
       this.sampleStart = 0; this.sampleFrames = 0;
@@ -505,6 +517,9 @@ export class Engine {
     this.applyClouds(settings);
     this.syncCustom(settings);
     this.overlay?.apply(settings);
+    // Fenêtres des décors de base (forme, matériau, vitrage) et réglage « fenêtres ouvertes ».
+    if (applyBaseWindows(this.scene, settings) && previous) this.needsWarmup = true;
+    setWindowsOpen(this.scene, settings.windowsOpen);
     // Prénom sur un cadeau et photo dans le cadre (src/personal.js) ; la photo arrive en différé.
     this.personalizer ??= createPersonalizer();
     this.personalizer.apply(this.scene, settings, () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); });
@@ -515,7 +530,7 @@ export class Engine {
     const relit = this.rig.set(settings.lightRig, settings);
     if (relit.shaders && this.settings) this.needsWarmup = true;
     if (relit.shadows) this.renderer.shadowMap.needsUpdate = true;
-    this.photoLive.invalidate();
+    this.relight();
     // Changement de scène sur une machine déjà connue pour peiner : la version réduite d'emblée.
     this.reducing = null;
     const reduced = this.photoStrained();
@@ -564,7 +579,6 @@ export class Engine {
     this.updateStorm();
     this.setWet(settings.rainAmount);
     this.snow.material.uniforms.focusDistance.value = Math.max(1, this.camera.position.distanceTo(this.cameraTarget));
-    this.resize(true);
     // Ombres activées ou coupées : tous les programmes changent de clé ; ils sont compilés sans
     // bloquer, comme ceux d'une nouvelle scène, au lieu de figer le premier rendu.
     if (previous && previous.shadows !== settings.shadows) this.needsWarmup = true;
@@ -572,6 +586,9 @@ export class Engine {
     // Ils sont compilés en tâche de fond ici ; sinon le premier rendu les lie sur le fil principal (1 à 2 s).
     if (previous && MODEL_KEYS.some(key => previous[key] !== settings[key])) this.needsWarmup = true;
     if (this.needsWarmup) this.warmup();
+    // Lancer la compilation avant un rendu fixe : sinon resize() pouvait dessiner la scène
+    // avec les nouveaux shaders de façon synchrone et bloquer l'éditeur plusieurs secondes.
+    this.resize(true);
     this.updatePhotographic(requested);
     this.reportStats();
     this.schedule();
@@ -674,8 +691,32 @@ export class Engine {
     // Profondeur de champ réservée aux salons : dehors et au chalet, elle noyait le paysage.
     if (this.sceneKind !== 'fireplace' && this.sceneKind !== 'tree') settings = { ...settings, dof: false };
     if (this.photoLight()) settings = liveSettings(settings, this.sceneKind);
-    this.post.apply(this.scene, this.camera, this.adaptive?.ao === false && settings.adaptAo !== false ? { ...settings, ao: false } : settings);
+    // Machine à la peine : occlusion et reflet du sol partent ensemble, au premier palier de l'adaptation.
+    const spared = this.adaptive?.ao === false && settings.adaptAo !== false && !this.baking;
+    settings = { ...settings, interior: INTERIOR.has(this.sceneKind), live: !!this.editing, ao: settings.ao && !spared, volumetric: liteRendering(settings) ? 0 : settings.volumetric };
+    this.post.apply(this.scene, this.camera, settings);
+    this.setFloorReflection(spared ? 0 : settings.floorReflection);
+    setAirDust(this.scene, liteRendering(settings) ? 0 : settings.airDust, this.camera.position.distanceTo(this.cameraTarget));
     this.post.setFocus(this.camera.position.distanceTo(this.cameraTarget));
+  }
+  setFloorReflection(amount) {
+    const s = this.settings, wanted = liteRendering(s) ? 0 : amount;
+    const key = `${this.builtKey}|${wanted}|${s.ao}`;
+    if (key === this.floorKey) return;
+    this.floorKey = key;
+    this.floorReflection.set(wanted, s.ao ? 'high' : 'medium');
+  }
+  // Lumières ajoutées, retirées ou déplacées : lumière photo et lumière volumétrique refont leur relevé.
+  relight() { this.photoLive.invalidate(); this.post.volumetric?.invalidate(); }
+  // Réglage « Douceur des ombres » : appliqué le temps de l'image, les scènes gardent leurs propres valeurs.
+  softenShadows() {
+    const amount = this.settings.shadowSoftness ?? 1, kept = [];
+    if (amount === 1 || !this.settings.shadows) return kept;
+    this.scene.traverseVisible(light => {
+      if (!light.isLight || !light.castShadow || !light.shadow) return;
+      kept.push([light.shadow, light.shadow.radius]); light.shadow.radius *= amount;
+    });
+    return kept;
   }
   // Lumière photo du temps réel : jamais pendant un précalcul ou une photo fixe, où PhotoLight prend sa place.
   photoLight() { return !this.baking && photoLiveEnabled(this.settings); }
@@ -765,6 +806,7 @@ export class Engine {
     // Rendu allégé : 8 pas (le tramage par pixel masque la différence en mouvement).
     uniforms.steps.value = liteRendering(settings) && settings.fireQuality === 'low' ? 8 : { low: 12, medium: 20, high: 32 }[settings.fireQuality];
     uniforms.smokeEnabled.value = settings.smoke ? 1 : 0;
+    uniforms.smokeStrength.value = settings.smokeStrength ?? 1;
     uniforms.strength.value = settings.fireStrength * this.combustion;
     // Image fixe ou réglage modifié en pause : le vent moyen, sans attendre la prochaine image.
     this.wind = windUniforms.windGust.value = settings.wind;
@@ -779,6 +821,9 @@ export class Engine {
     // Paramètres du modèle de feu (neutres : 1 et blanc). Plus haut que la base, la boîte du feu
     // grandit vers le haut (base fixe) pour que les langues ne soient pas coupées.
     const flame = decorParams(settings, 'flameModel');
+    uniforms.smokeOrigin.value.set(flame.smokeX ?? 0, flame.smokeY ?? 0, flame.smokeZ ?? 0);
+    uniforms.smokeLean.value.set(flame.smokeLeanX ?? 0, flame.smokeLeanZ ?? 0);
+    uniforms.smokeWidth.value = flame.smokeWidth ?? 1;
     const base = this.fire.userData.baseBox ??= { scaleY: this.fire.scale.y, y: this.fire.position.y };
     const grow = Math.max(1, flame.height);
     this.fire.scale.y = base.scaleY * grow;
@@ -907,11 +952,14 @@ export class Engine {
     }
     // Un rendu vers une cible explicite (tests, captures) contourne le post-traitement.
     this.rig.before(this.time);
+    let softened = [];
     try {
       this.poseLight();
+      softened = this.softenShadows();
+      if (this.renderer.getRenderTarget() === null) this.floorReflection.render(this.renderer, this.scene, this.camera, this.baking);
       if (this.renderer.getRenderTarget() !== null || !this.post.composer) this.renderer.render(this.scene, this.camera);
       else this.post.render(this.time);
-    } finally { this.photoLive.after(); this.rig.after(); }
+    } finally { for (const [shadow, radius] of softened) shadow.radius = radius; this.photoLive.after(); this.rig.after(); }
     this.releaseRetained();
   }
   resizeSnow(count) {
@@ -1062,8 +1110,11 @@ export class Engine {
     }
     if (!this.studio || !this.scene.fog?.isFogExp2 || !this.scene.background?.isColor) return;
     this.scene.background.set(inside ? 0x34496e : 0x0a1421);
-    this.scene.fog.color.copy(this.scene.background);
-    this.scene.fog.density = this.settings.fog === false ? 0 : inside ? .018 : .045;
+    // Avec un horizon posé, le sol lointain se fond dans sa brume : en bleu nuit il dessinait une « mer » sombre.
+    const haze = this.scene.userData.horizonHaze;
+    this.scene.fog.color.copy(haze ?? this.scene.background);
+    if (haze) this.scene.fog.color.multiplyScalar(.6);
+    this.scene.fog.density = this.settings.fog === false ? 0 : inside ? .018 : haze ? .017 : .045;
   }
   updateSnowMotion(dt) {
     const uniforms = this.snow.material.uniforms, settings = this.settings;
@@ -1125,8 +1176,39 @@ export class Engine {
   // Image fixe (pause, économie, mouvement réduit) : dessinée même si la fenêtre se croit masquée
   // (fond d'écran sous les icônes, écran verrouillé) ; redessinée à l'arrivée des textures (onLoad),
   // des modèles et à la fin du préchauffage des shaders.
+  // Clic sur une fenêtre ou des volets : ouvrir ou fermer (l'éditeur a ses propres clics). Une boucle
+  // précalculée n'étant qu'une image, le rendu repasse en direct tant que quelque chose est ouvert.
+  listenOpenings(canvas) {
+    this.openings = new AbortController();
+    this.opened = new Set();
+    const { signal } = this.openings;
+    let pressed = null;
+    canvas.addEventListener('pointerdown', event => { pressed = event.button === 0 ? [event.clientX, event.clientY] : null; }, { signal });
+    canvas.addEventListener('pointerup', event => {
+      if (!pressed || this.editing || this.baking || Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > 5) return;
+      const box = canvas.getBoundingClientRect(), raycaster = new THREE.Raycaster();
+      this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld();
+      raycaster.setFromCamera(new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2), this.camera);
+      const moved = toggleAt(raycaster, this.scene, { onFrame: () => { this.renderer.shadowMap.needsUpdate = true; if (!this.running) this.renderStill(); } });
+      if (!moved) return;
+      if (moved.isOpen) this.opened.add(moved); else this.opened.delete(moved);
+      if (this.opened.size) this.holdLoop();
+      // La boucle revient une fois la fenêtre refermée (le temps de son mouvement).
+      else if (this.photo.reason === 'open') setTimeout(() => {
+        if (this.disposed || this.opened.size || this.photo.reason !== 'open') return;
+        this.stopPhoto(); this.updatePhotographic(this.requested); this.reportStats();
+      }, 1000);
+    }, { signal });
+  }
+  holdLoop() {
+    if (this.photo.state !== 'ready' && this.photo.state !== 'loading') return;
+    this.stopPhoto();
+    Object.assign(this.photo, { state: 'unavailable', reason: 'open' });
+    this.resize(true); this.reportStats(); this.schedule();
+  }
+
   renderStill() {
-    if (this.disposed || this.running || this.baking) return;
+    if (this.disposed || this.running || this.baking || this.warming) return;
     try { this.render(); } catch (error) { console.error(error); }
   }
   // Rafale d'arrivées (des dizaines de textures à l'ouverture) : une seule image pour toutes, au lieu
@@ -1153,7 +1235,7 @@ export class Engine {
   }
   stop() { this.setRunning(false); }
   disposeScene() {
-    this.photoLive.dispose();
+    this.photoLive.dispose(); this.floorReflection.detach(); this.floorKey = null;
     this.extraClouds = null; // géométrie et matériau libérés avec la scène
     this.setWet(0); // les matériaux partagés d’une scène à l’autre repartent secs
     this.rain = null; this.bolt = null;
@@ -1170,6 +1252,7 @@ export class Engine {
         if (material.uniforms) for (const key in material.uniforms) collect(material.uniforms[key]?.value);
       }
     });
+    this.opened?.clear();
     this.overlay?.dispose(); this.overlay = null; this.studio = null;
     this.cabin?.dispose(); this.cabin = null;
     this.forest?.dispose?.();
@@ -1242,6 +1325,8 @@ export class Engine {
   }
   updatePhotographic(settings) {
     if (settings.renderMode !== 'photographic' || this.photoDisabled) { this.stopPhoto(); return; }
+    // Une fenêtre ouverte à la main : la boucle, fenêtres fermées, attend.
+    if (this.opened?.size) { this.holdLoop(); return; }
     // Prénoms et photo du cadre sont dessinés par-dessus la boucle : ils ne la changent pas.
     const key = visualKey(withoutOverlay(settings));
     if (this.photo.key === key && this.photo.state !== 'error') return;
@@ -1425,6 +1510,7 @@ export class Engine {
   }
   dispose() {
     this.disposed = true;
+    this.openings?.abort();
     clearTimeout(this.warmTimer); clearTimeout(this.reduceTimer);
     clearTimeout(this.stillTimer);
     this.rig.dispose(); this.photoLive.dispose();

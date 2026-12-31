@@ -8,7 +8,7 @@ import { isEffectObject } from '../scene-data.js';
 import { HELPER_LAYER, baseChildren, isRenderable, listBaseObjects, resolveTarget, surfaceHeight, targetOf } from '../scene-overlay.js';
 import { isBackdrop } from './backdrop.js';
 import { freeSpot } from './free-spot.js';
-import { installHandles } from './handles.js';
+import { installSteps } from './step-transform.js';
 import { DEFAULT_CAMERA, createCameraGizmo, readCameraGizmo, setCameraGizmo } from './camera-gizmo.js';
 
 const isHaze = material => !!material?.transparent && material.depthWrite === false && (material.blending === THREE.AdditiveBlending || material.opacity < .35);
@@ -19,6 +19,26 @@ const SNOW_TYPES = new Set(['snowdrift', 'tracks']);
 // Objet rattaché à la surcharge de l'éditeur (éléments ajoutés) et non à la scène de base.
 const insideOverlay = object => { for (let o = object; o; o = o.parent) if (o.name === 'scene-overlay') return true; return false; };
 class EditorEngine extends Engine {
+  // Un élément créé ou reconstruit apporte des matières neuves : leurs shaders sont compilés en
+  // parallèle avant le dessin, au lieu de figer l'éditeur (15 s pour un horizon de montagnes).
+  createOverlay(...args) {
+    super.createOverlay(...args);
+    const overlay = this.overlay;
+    if (!overlay) return;
+    const set = overlay.setElement.bind(overlay);
+    overlay.setElement = spec => {
+      const before = overlay.items.get(spec.id)?.built;
+      const holder = set(spec);
+      if (overlay.items.get(spec.id)?.built !== before) this.compileSoon();
+      return holder;
+    };
+  }
+  compileSoon() {
+    if (this.compileQueued) return;
+    this.compileQueued = true;
+    // Après le geste en cours, avant la prochaine image.
+    queueMicrotask(() => { this.compileQueued = false; if (!this.disposed && !this.baking) this.warmup(); });
+  }
   get editing() { return true; }
   get sceneDataOverride() { return shared.data; }
   get freeCamera() { return shared.freeCamera; }
@@ -26,9 +46,9 @@ class EditorEngine extends Engine {
 }
 
 export class Viewport {
-  constructor(canvas, { settings, data, onSelect, onContext, onTransformStart, onTransform, onTransformEnd, onCameraChange, onError }) {
+  constructor(canvas, { settings, data, onSelect, onContext, onTransformStart, onTransform, onTransformEnd, canTransform, onCameraChange, onError }) {
     this.canvas = canvas;
-    this.callbacks = { onSelect, onContext, onTransformStart, onTransform, onTransformEnd, onCameraChange };
+    this.callbacks = { onSelect, onContext, onTransformStart, onTransform, onTransformEnd, canTransform, onCameraChange };
     this.cameraView = null;
     shared.data = data;
     this.engine = new EditorEngine(canvas, settings, onError);
@@ -52,8 +72,9 @@ export class Viewport {
     });
     shared.freeCamera = true;
     this.gizmo = new TransformControls(this.camera, canvas);
-    this.gizmo.setSize(.85);
+    this.gizmo.setSize(1.15);
     this.helpers.add(this.gizmo.getHelper());
+    this.directionsOnly();
     this.box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(0x9bd3c0));
     this.box.visible = false;
     this.helpers.add(this.box);
@@ -74,7 +95,13 @@ export class Viewport {
     // Caméra du précalcul : représentée dans les aides, déplacée comme un élément, écrite à la fin.
     this.cameraGizmo = createCameraGizmo(data?.camera ?? DEFAULT_CAMERA);
     this.helpers.add(this.cameraGizmo);
+    // Le cube central agrandit selon le geste (droite ou haut) : la mesure d'origine, prise depuis le centre,
+    // multipliait la taille au moindre mouvement.
+    const pointer = { x: 0, y: 0 };
+    let resize = null;
+    for (const type of ['pointerdown', 'pointermove']) addEventListener(type, event => { pointer.x = event.clientX; pointer.y = event.clientY; }, { capture: true });
     this.gizmo.addEventListener('dragging-changed', event => {
+      resize = event.value && this.gizmo.mode === 'scale' && this.gizmo.object ? { ...pointer, scale: this.gizmo.object.scale.clone() } : null;
       this.orbit.enabled = !event.value && !this.cameraView;
       if (this.selection?.kind === 'camera') {
         if (!event.value) this.callbacks.onCameraChange?.(readCameraGizmo(this.cameraGizmo));
@@ -91,6 +118,14 @@ export class Viewport {
     const delta = new THREE.Matrix4(), world = new THREE.Matrix4(), parentInverse = new THREE.Matrix4();
     this.gizmo.addEventListener('objectChange', () => {
       if (this.selection?.kind === 'camera') return;
+      if (resize) {
+        const scale = this.gizmo.object.scale;
+        if (this.gizmo.axis === 'XYZ') {
+          let factor = Math.exp((pointer.x - resize.x - (pointer.y - resize.y)) / 160);
+          if (this.snapEnabled) factor = Math.round(factor / this.snapPrefs.scale) * this.snapPrefs.scale;
+          scale.copy(resize.scale).multiplyScalar(THREE.MathUtils.clamp(factor, .05, 20));
+        } else scale.set(Math.max(.05, Math.abs(scale.x)), Math.max(.05, Math.abs(scale.y)), Math.max(.05, Math.abs(scale.z)));
+      }
       if (this.gizmo.object === this.pivot && this.dragStart) {
         this.pivot.updateMatrixWorld(true);
         delta.copy(this.pivot.matrixWorld).multiply(new THREE.Matrix4().copy(this.dragStart.pivot).invert());
@@ -115,7 +150,6 @@ export class Viewport {
     this.engine.afterRender = (renderer, camera) => {
       if (shared.freeCamera) this.orbit.update();
       this.updateBoxes();
-      this.handles?.update();
       if (!this.showHelpers) return;
       const autoClear = renderer.autoClear, toneMapping = renderer.toneMapping;
       renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
@@ -128,8 +162,8 @@ export class Viewport {
     };
     this.onResized = () => this.engine.resize();
     addEventListener('ed-resized', this.onResized);
+    this.steps = installSteps(this);
     this.installPicking();
-    this.handles = installHandles(this);
   }
 
   get overlay() { return this.engine.overlay; }
@@ -171,7 +205,13 @@ export class Viewport {
     this.select(null);
     shared.data = data;
     if (rebuild) this.engine.builtKey = null;
-    else this.engine.createOverlay(this.engine.settings ?? settings, data);
+    else if (this.engine.overlay) {
+      // Seuls les éléments changés sont reconstruits : « Annuler » ne fige plus une scène chargée.
+      const overlay = this.engine.overlay;
+      overlay.batch(() => overlay.sync(data));
+      this.engine.shelterDirty = true;
+      this.engine.renderer.shadowMap.needsUpdate = true;
+    } else this.engine.createOverlay(this.engine.settings ?? settings, data);
     if (reframe) { this.restoreView(); shared.freeCamera = false; }
     this.engine.apply(settings);
     if (reframe) {
@@ -236,6 +276,29 @@ export class Viewport {
   }
 
   setMode(mode) { this.gizmo.setMode(mode); }
+  // Seulement les directions X, Y, Z (et le cube central en taille) : les carrés de plan, le centre libre et
+  // l'anneau d'écran se saisissaient par mégarde.
+  directionsOnly() {
+    const controls = this.gizmo._gizmo;
+    for (const group of [controls.gizmo, controls.picker]) for (const mode of ['translate', 'rotate', 'scale']) {
+      const unwanted = mode === 'translate' ? ['XY', 'YZ', 'XZ', 'XYZ'] : mode === 'rotate' ? ['E', 'XYZE'] : ['XY', 'YZ', 'XZ'];
+      for (const handle of [...group[mode].children]) if (unwanted.includes(handle.name)) group[mode].remove(handle);
+    }
+  }
+  // Réglages de confort choisis dans les paramètres : navigation, couleurs des repères, animation.
+  setLook({ orbitSpeed, zoomSpeed, panSpeed, zoomToCursor, gridColor, selectionColor, arrival }) {
+    this.orbitSpeed = orbitSpeed;
+    if (!this.inside) Object.assign(this.orbit, { rotateSpeed: orbitSpeed, zoomToCursor });
+    Object.assign(this.orbit, { zoomSpeed, panSpeed });
+    this.arrivals = arrival;
+    this.selectionColor = selectionColor;
+    this.box.material.color.set(selectionColor);
+    this.group.forEach((item, i) => { if (item === this.selection) this.boxes[i]?.material.color.set(selectionColor); });
+    // La grille porte ses couleurs sur ses sommets : le matériau blanc les multiplie, on la recolore.
+    const colors = this.grid.geometry.getAttribute('color'), tone = new THREE.Color(gridColor);
+    for (let i = 0; i < colors.count; i++) colors.setXYZ(i, tone.r, tone.g, tone.b);
+    colors.needsUpdate = true;
+  }
   // Aimantation proportionnée à l'objet : 1 cm pour une bougie, 5 cm pour un meuble, 25 cm pour un mur.
   setSnap(enabled) { this.snapEnabled = enabled; this.updateSnap(); }
   snapStep() {
@@ -260,8 +323,8 @@ export class Viewport {
   // Sélection : { kind: 'element', id } ou { kind: 'base', name } (name : cible, nom ou chemin) ;
   // extras : autres objets de la multi-sélection. object est l'objet 3D.
   select(selection, extras = []) {
+    this.steps?.flush();
     this.gizmo.detach();
-    this.handles?.attach(null);
     this.box.visible = false;
     this.boxes.forEach(box => { this.helpers.remove(box); box.dispose(); });
     this.boxes = [];
@@ -276,7 +339,7 @@ export class Viewport {
     }
     if (!selection.object) return;
     for (let i = 0; i < this.group.length; i++) {
-      const box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(this.group[i] === selection ? 0x9bd3c0 : 0x6a9fd8));
+      const box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(this.group[i] === selection ? this.selectionColor ?? 0x9bd3c0 : 0x6a9fd8));
       box.visible = this.showBoxes;
       this.boxes.push(box); this.helpers.add(box);
     }
@@ -292,7 +355,6 @@ export class Viewport {
       this.gizmo.attach(this.pivot);
     } else {
       this.gizmo.attach(selection.object);
-      if (selection.kind === 'element' || selection.kind === 'base') this.handles?.attach(selection.object);
     }
     this.updateSnap();
   }
@@ -370,7 +432,7 @@ export class Viewport {
     if (!holder || !block) return;
     this.restoreView();
     this.outside ??= { position: this.camera.position.clone(), target: this.orbit.target.clone(), fov: this.camera.fov };
-    this.inside = id; this.insideFloor = floor;
+    this.inside = id; this.insideFloor = floor; this.insideLevel = floor * block.height / block.floors;
     const level = block.height / block.floors, at = (x, y, z) => holder.localToWorld(new THREE.Vector3(block.x + x, floor * level + y, block.z + z));
     holder.updateWorldMatrix(true, false);
     // Caméra du côté gauche, hors des cloisons qui partagent la largeur au milieu.
@@ -408,7 +470,7 @@ export class Viewport {
     this.outside = null; this.inside = null;
     if (this.walk) this.canvas.removeEventListener('wheel', this.walk);
     if (!view) return;
-    Object.assign(this.orbit, { minDistance: .15, maxDistance: 90, maxPolarAngle: Math.PI / 2 - .03, enableZoom: true, enablePan: true, rotateSpeed: 1 });
+    Object.assign(this.orbit, { minDistance: .15, maxDistance: 90, maxPolarAngle: Math.PI / 2 - .03, enableZoom: true, enablePan: true, rotateSpeed: this.orbitSpeed ?? 1 });
     this.camera.position.copy(view.position); this.orbit.target.copy(view.target);
     this.camera.near = .1; this.camera.fov = view.fov; this.camera.updateProjectionMatrix();
     this.orbit.update();
@@ -430,6 +492,7 @@ export class Viewport {
   // Point du sol visé par le centre de la vue : position d'un nouvel élément. Premier objet
   // touché s'il regarde vers le haut (sol, table) ; sur un mur, juste devant lui, posé sur le sol.
   dropPoint({ avoid = false, wall = false } = {}) {
+    if (this.inside) { const spot = this.roomPoint({ avoid, wall }); if (spot) return spot; }
     const spot = avoid && !wall ? this.openSpot() : null;
     if (spot) return spot.toArray().map(v => Math.round(v * 100) / 100);
     const ray = new THREE.Raycaster();
@@ -452,6 +515,26 @@ export class Viewport {
     // Pièce pas encore chargée : le rayon descend jusqu'au paysage lointain ; on reste au sol.
     point.y = y === null || y === undefined || y < -3 ? 0 : y;
     return round(avoid ? this.clearOfElements(point) : point);
+  }
+
+  // À l'intérieur d'une maison, l'objet se pose dans la pièce : sur le plancher ou le meuble visé, jamais dehors.
+  roomPoint({ avoid = false, wall = false } = {}) {
+    const house = this.houseHolder(this.inside);
+    if (!house || !this.bounds) return null;
+    const ray = new THREE.Raycaster(), solid = hit => hit.object.isMesh && !hit.object.userData.glass && !(hit.object.material?.transparent && hit.object.material.opacity < .9);
+    ray.setFromCamera(new THREE.Vector2(0, wall ? 0 : -.4), this.camera);
+    const hit = ray.intersectObjects([house, ...this.overlay.root.children.filter(item => item !== house && item.visible)], true).find(solid);
+    const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+    let point = hit?.point.clone() ?? this.camera.position.clone().addScaledVector(this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(), 2);
+    if (wall && hit) point.addScaledVector(ray.ray.direction, -.04);
+    house.updateWorldMatrix(true, false);
+    const floor = house.localToWorld(new THREE.Vector3(0, this.insideLevel, 0)).y;
+    if (!wall && (!hit || normal.y < .6)) point.y = floor + .04;
+    const clamped = house.worldToLocal(point.clone()), { bounds } = this;
+    clamped.x = Math.max(bounds.x0, Math.min(bounds.x1, clamped.x)); clamped.z = Math.max(bounds.z0, Math.min(bounds.z1, clamped.z));
+    point = house.localToWorld(clamped);
+    if (avoid && !wall && point.y < floor + .1) point = this.clearOfElements(point).setY(point.y);
+    return point.toArray().map(v => Math.round(v * 100) / 100);
   }
 
   // Premier sol (ou dessus de meuble) dégagé, du centre de la vue vers le bas : un point coincé
@@ -501,10 +584,11 @@ export class Viewport {
 
   installPicking() {
     let down = null;
-    this.canvas.addEventListener('pointerdown', event => { down = [event.clientX, event.clientY, event.button]; });
+    // Un clic sur une flèche sans bouger ne doit pas désélectionner : la poignée a déjà noté son axe.
+    this.canvas.addEventListener('pointerdown', event => { down = this.gizmo.enabled && this.gizmo.axis ? null : [event.clientX, event.clientY, event.button]; });
     this.canvas.addEventListener('contextmenu', event => event.preventDefault());
     this.canvas.addEventListener('pointerup', event => {
-      const moved = !down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4, button = down?.[2];
+      const moved = !down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6, button = down?.[2];
       down = null;
       if (moved || this.gizmo.dragging) return;
       // Clic droit sans glisser : menu d'actions (le glisser déplace toujours la vue).
@@ -566,7 +650,7 @@ export class Viewport {
 
   // Objet posé : il descend à sa place et grandit un instant, pour qu'on voie où il est arrivé.
   arrive(holder) {
-    if (!holder || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!holder || this.arrivals === false || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const scale = holder.scale.clone(), y = holder.position.y, start = performance.now();
     const step = now => {
       const k = Math.min(1, (now - start) / 420), e = 1 - (1 - k) ** 3;

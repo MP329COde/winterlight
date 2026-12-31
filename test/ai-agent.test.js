@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { concepts, findAssets, score, useAsset } from '../tools/ai/assets.mjs';
+import { concepts, score } from '../tools/ai/assets.mjs';
 import { adaptGlb, glbBounds, glbInfo, packGltf, parseGlb } from '../tools/ai/glb.mjs';
 import { repairParts } from '../tools/ai/repair.mjs';
 import { runTool } from '../tools/ai/executor.mjs';
@@ -11,7 +11,6 @@ import { asksNewScene, createAgent } from '../tools/ai/agent.mjs';
 import { arrangeCopies, checkLayout, placeElement, sideAxis } from '../src/ai/layout.js';
 import { recipeToGlb } from '../src/model-glb.js';
 
-process.env.WINTERLIGHT_ASSET_CACHE = join(await mkdtemp(join(tmpdir(), 'wl-cache-')), 'catalogue.json');
 const chest = () => Buffer.from(recipeToGlb({ id: 'caisse', name: { fr: 'Caisse' }, parts: [{ shape: 'box', size: [1, .5, 1], position: [0, .25, 0] }] }));
 const workspace = () => mkdtemp(join(tmpdir(), 'wl-agent-'));
 const offline = async () => { throw new Error('hors ligne'); };
@@ -34,26 +33,6 @@ test('glb : adaptation de couleur et de hauteur, glTF éclaté réuni en un fich
   const packed = parseGlb(packGltf(json, new Map([['a.bin', bin], ['t.png', Buffer.from('image')]])));
   assert.equal(packed.json.images[0].mimeType, 'image/png');
   assert.deepEqual(glbBounds(packed.json).size, [1, .5, 1]);
-});
-
-test('catalogue personnel : trouvé, téléchargé une fois, hôte étranger refusé, panne signalée', async () => {
-  const dir = await workspace();
-  let downloads = 0;
-  const fetcher = async url => {
-    if (url === 'https://cat.test/c.json') return new Response(JSON.stringify({ name: 'Perso', assets: [
-      { name: 'Oak Bench', url: 'banc.glb', license: 'CC0' }, { name: 'Bench ailleurs', url: 'https://autre.test/x.glb' }] }));
-    if (url === 'https://cat.test/banc.glb') { downloads++; return new Response(chest()); }
-    throw new Error('hors ligne');
-  };
-  const libraries = ['https://cat.test/c.json'];
-  const { results, errors } = await findAssets(dir, 'banc', { fetcher, libraries });
-  assert.equal(results.length, 1);
-  assert.ok(errors.length >= 1);
-  const first = await useAsset(dir, results[0].id, { fetcher, libraries });
-  const second = await useAsset(dir, results[0].id, { fetcher, libraries });
-  assert.equal(first.path, 'content/models/oak-bench.glb');
-  assert.equal(second.downloaded, false);
-  assert.equal(downloads, 1);
 });
 
 test('créer : le modèle existant est proposé d’abord, le même appel répété construit', async () => {

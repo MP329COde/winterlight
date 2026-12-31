@@ -568,8 +568,8 @@
     {
       "id": "escalier",
       "type": "model",
-      "position": [-2.2, 0.19, -4.6],
-      "rotation": [0, 180, 0],
+      "position": [-0.63, 0.19, -4.6],
+      "rotation": [0, 0, 0],
       "scale": [1, 0.9, 1],
       "params": {
         "overrideMaterial": false,
@@ -712,7 +712,7 @@
     {
       "id": "grand-sapin",
       "type": "tree",
-      "position": [-0.28, 0, -4.5],
+      "position": [-3.88, 0, -2.2],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -730,7 +730,7 @@
     {
       "id": "cadeau-1",
       "type": "gift",
-      "position": [-1.23, 0, -4.05],
+      "position": [-4.83, 0, -1.75],
       "rotation": [0, 15, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -745,7 +745,7 @@
     {
       "id": "cadeau-2",
       "type": "gift",
-      "position": [-0.78, 0, -3.65],
+      "position": [-4.38, 0, -1.35],
       "rotation": [0, -25, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -760,7 +760,7 @@
     {
       "id": "cadeau-3",
       "type": "gift",
-      "position": [-0.13, 0, -3.55],
+      "position": [-3.73, 0, -1.25],
       "rotation": [0, 40, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -775,7 +775,7 @@
     {
       "id": "cadeau-4",
       "type": "gift",
-      "position": [0.47, 0, -3.8],
+      "position": [-3.13, 0, -1.5],
       "rotation": [0, -10, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -790,7 +790,7 @@
     {
       "id": "cadeau-5",
       "type": "gift",
-      "position": [0.77, 0, -4.35],
+      "position": [-2.83, 0, -2.05],
       "rotation": [0, 30, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -805,7 +805,7 @@
     {
       "id": "cadeau-6",
       "type": "gift",
-      "position": [-1.38, 0, -4.65],
+      "position": [-4.98, 0, -2.35],
       "rotation": [0, -35, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -820,7 +820,7 @@
     {
       "id": "cadeau-7",
       "type": "gift",
-      "position": [0.22, 0, -3.2],
+      "position": [-3.38, 0, -0.9],
       "rotation": [0, 5, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -853,7 +853,7 @@
     {
       "id": "petit-sapin-en-panier",
       "type": "tree",
-      "position": [-6.2, 0, -0.6],
+      "position": [-6.2, 0, 2.2],
       "rotation": [0, 0, 0],
       "scale": [0.7, 0.7, 0.7],
       "params": {
@@ -1952,7 +1952,7 @@
     {
       "id": "n-present-1",
       "type": "present",
-      "position": [-1.4, 0, -2.6],
+      "position": [-5.0, 0, -0.3],
       "rotation": [0, 20, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -1971,7 +1971,7 @@
     {
       "id": "n-present-2",
       "type": "present",
-      "position": [-0.4, 0, -2.2],
+      "position": [-4.0, 0, 0.1],
       "rotation": [0, -10, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -1990,7 +1990,7 @@
     {
       "id": "n-present-3",
       "type": "present",
-      "position": [0.8, 0, -2.5],
+      "position": [-2.8, 0, -0.2],
       "rotation": [0, 15, 0],
       "scale": [1, 1, 1],
       "params": {
@@ -2038,6 +2038,33 @@
         "size": 1
       },
       "name": "n-tabletop-1"
+    },
+    {
+      "id": "mur-droit-milieu",
+      "type": "model",
+      "position": [7.05, 0, 7.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "overrideMaterial": false,
+        "color": "#ffffff",
+        "roughness": 0.6,
+        "metalness": 0,
+        "emissive": "#000000",
+        "emissiveIntensity": 0,
+        "texture": "none",
+        "textureRepeat": 1,
+        "opacity": 1,
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
+      },
+      "name": "mur-droit-milieu",
+      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
     }
   ],
   "overrides": [

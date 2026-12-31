@@ -2,17 +2,15 @@
 // Appelées par editor-server.mjs après son contrôle d'origine (écritures réservées à l'éditeur).
 //   GET/PUT/POST/DELETE /__editor/recipes[/:id]     objets 3D (recette + .glb)
 //   DELETE /__editor/models/:fichier[?force=1]      modèle (refusé s'il est utilisé)
-//   GET /__editor/libraries[/items|/remote]         bibliothèques, contenu disponible, publications
+//   GET /__editor/libraries[/items]                 bibliothèques, contenu disponible
 //   PUT/DELETE /__editor/libraries/:id              composition
 //   GET /__editor/libraries/:id/export              fichier .wlpack
 //   POST /__editor/libraries/import[?overwrite=1&check=1]
-//   POST /__editor/libraries/:id/publish            release GitHub
-//   POST /__editor/libraries/install?tag=…          installe une publication
 //   GET /__editor/blender ; POST /__editor/blender/{open,install,pull,build}
 import { MAX_MODEL_BYTES, checkId, deleteModel, listRecipes, modelPath, readRecipe, saveModel, saveRecipe } from './scene-files.mjs';
 import { validateRecipe } from '../src/model-parts.js';
 import {
-  MAX_PACK_BYTES, availableItems, deleteLibrary, exportPack, importPack, inspectPack, installPack, listLibraries, publishPack, remotePacks, saveLibrary
+  MAX_PACK_BYTES, availableItems, deleteLibrary, exportPack, importPack, inspectPack, listLibraries, saveLibrary
 } from './model-packs.mjs';
 import { blenderStatus, buildModel, installAddon, openInBlender, pullSelection } from './ai/blender.mjs';
 import { readConfig } from './ai/config.mjs';
@@ -43,10 +41,6 @@ export async function handleStudio(req, res, url, { dir, readBody, send }) {
   if (resource === 'libraries') {
     if (!id && method === 'GET') return reply(200, await listLibraries(dir));
     if (id === 'items' && method === 'GET') return reply(200, await availableItems(dir));
-    if (id === 'remote' && method === 'GET') return reply(200, await remotePacks());
-    if (id === 'install' && method === 'POST') {
-      return reply(200, await installPack(dir, url.searchParams.get('tag') ?? '', { overwrite: url.searchParams.has('overwrite') }));
-    }
     if (id === 'import' && method === 'POST') {
       const pack = await json(MAX_PACK_BYTES);
       if (url.searchParams.has('check')) {
@@ -56,7 +50,6 @@ export async function handleStudio(req, res, url, { dir, readBody, send }) {
       return reply(200, await importPack(dir, pack, { overwrite: url.searchParams.has('overwrite') }));
     }
     if (id && action === 'export' && method === 'GET') return reply(200, await exportPack(dir, id));
-    if (id && action === 'publish' && method === 'POST') return reply(200, await publishPack(dir, id));
     if (id && !action && (method === 'PUT' || method === 'POST')) return reply(200, await saveLibrary(dir, { ...(await json()), id }, { create: method === 'POST' }));
     if (id && !action && method === 'DELETE') return reply((await deleteLibrary(dir, id)) ? 200 : 404, { id });
   }

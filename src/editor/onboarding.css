@@ -17,3 +17,5 @@
 .ed-steps { bottom: 12px; width: min(230px, calc(100% - 24px)); }
 .ed-steps li small { display: none; }
 .ed-steps li.next small { display: block; }
+/* Le bouton de l'étape suivante sous son texte, pas dans la colonne de la puce. */
+.ed-steps li .ed-button { grid-column: 2; justify-self: start; margin-top: 4px; }

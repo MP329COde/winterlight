@@ -1,4 +1,4 @@
-// Créations installées depuis la bibliothèque partagée (src-tauri/src/library.rs) et créations de
+// Créations importées depuis un fichier (src-tauri/src/library.rs) et créations de
 // l'atelier (éditeur et page Créer) : chargées au démarrage, avant l'interface et le fond, pour que
 // leurs scènes, modèles, sapins, décors et boucles soient connus dès la lecture des réglages.
 import { registerScene, sceneData } from './scene-registry.js';
@@ -44,7 +44,7 @@ async function loadShared() {
         if (variant) await registerLoop(item.id, variant, url(''), item.scene);
       }
       installed.push({ id: item.id, kind, family: item.meta.family, files: item.meta.files, name: item.meta.name, author: item.meta.author,
-        license: item.meta.license, date: item.meta.date, local: item.meta.local === true });
+        license: item.meta.license, date: item.meta.date, derivedFrom: item.meta.derivedFrom, local: item.meta.local === true });
     } catch (error) { console.warn(`Création « ${item?.id} » ignorée : ${error.message}`); }
   }
   return { trees, decor };

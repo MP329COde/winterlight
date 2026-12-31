@@ -2,9 +2,17 @@
 // s'y reflètent). Voir reflective-surface.js.
 import * as THREE from 'three';
 import { createReflectiveSurface } from './reflective-surface.js';
+import { MAX_OBSTACLES } from './water-glsl.js';
+import { buildFloats, buildRocks } from './water-kit.js';
+import { collectObstacles } from './water-obstacles.js';
+import { WATER_KEYS } from './water-look.js';
 
-export function buildIceLake(spec) {
-  const p = { surface: 'ice', shape: 'rectangle', dust: .25, frost: 0, scratches: 0, ripple: .5, ...spec.params };
+// Réglages appliqués à chaud, sans reconstruire le lac.
+const LIVE = [...WATER_KEYS, 'color', 'reflection', 'shoreIce', 'frost', 'dust', 'scratches'];
+const lookOf = p => ({ ...Object.fromEntries(LIVE.map(key => [key, p[key]])), frost: p.frost * .5, shoreIce: p.surface === 'water' ? p.shoreIce : 0 });
+
+export function buildIceLake(spec, context = {}) {
+  const p = { surface: 'ice', shape: 'rectangle', dust: .25, frost: 0, scratches: 0, ripple: .5, shoreIce: 0, floats: 0, rocks: 0, ...spec.params };
   const traced = p.shore?.length > 1 ? p.shore : null;
   const round = p.shape === 'oval' && !traced;
   const geometry = traced ? new THREE.ShapeGeometry(new THREE.Shape(waterOutline(traced, p.side).map(([x, z]) => new THREE.Vector2(x, -z))))
@@ -12,14 +20,42 @@ export function buildIceLake(spec) {
   if (!traced) geometry.scale(p.width, p.depth, 1);
   const lake = createReflectiveSurface(geometry, {
     kind: p.surface, color: p.color, reflection: p.reflection, dust: p.dust, frost: p.frost * .5, scratches: p.scratches, ripple: p.ripple,
-    shore: traced ? 'none' : round ? 'circle' : 'box', half: [p.width / 2, p.depth / 2]
+    shore: traced ? 'none' : round ? 'circle' : 'box', half: [p.width / 2, p.depth / 2], shoreIce: p.surface === 'water' ? p.shoreIce : 0, look: p
   });
   lake.mesh.rotation.x = -Math.PI / 2; lake.mesh.position.y = .012; lake.mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(lake.mesh);
   const bank = traced ? buildBank(p.side === 'outline' ? [...traced, traced[0]] : traced) : null;
   if (bank) group.add(bank.object);
-  return { object: group, animate: lake.animate, dispose() { lake.dispose(); geometry.dispose(); bank?.dispose(); } };
+  // Rochers et neige à la dérive : devant le milieu du lac, là où ils se voient.
+  const water = p.surface === 'water', level = .012;
+  const spots = Array.from({ length: p.rocks }, (_, i) => {
+    const r = .16 + .5 * chance(i, 21) ** 2, x = (chance(i, 22) - .5) * p.width * .7, z = (chance(i, 23) - .4) * p.depth * .7;
+    return { x, y: level - r * .08, z, sx: r, sy: r * (.6 + .6 * chance(i, 24)), sz: r * (.8 + .3 * chance(i, 25)),
+      turn: chance(i, 26) * 6.28, level, snow: chance(i, 27) > .2, variant: i };
+  });
+  const rocks = buildRocks(context, spots);
+  const floats = buildFloats(context, water ? Math.round(p.floats * Math.min(160, p.width * p.depth * .25)) : 0, (i, time) => {
+    // Dérive lente, au gré d'un courant faible : chaque morceau tourne autour de sa place.
+    const x = (chance(i, 31) - .5) * p.width * .8, z = (chance(i, 32) - .3) * p.depth * .7;
+    return { x: x + .6 * Math.sin(time * .045 + i), y: level, z: z + .35 * Math.cos(time * .037 + i * 2),
+      size: .04 + .16 * chance(i, 33) ** 3, turn: i + time * .03 * (chance(i, 34) - .5) };
+  });
+  group.add(rocks.object, floats.object);
+  // Ce qui est posé dans l'eau (congères, rochers, objets) la marque : neige fondante et ronds.
+  const own = spots.map(spot => ({ x: spot.x, z: spot.z, rx: spot.sx * 1.05, rz: spot.sz * 1.05 }));
+  const obstacles = water ? collectObstacles(lake, group, own, MAX_OBSTACLES) : null;
+  let frame = 0;
+  return {
+    object: group,
+    tunable: LIVE,
+    tune(params) { lake.tune(lookOf({ ...p, ...params })); },
+    animate(time) {
+      lake.animate(time); rocks.animate(time); floats.animate(time);
+      if (obstacles && frame++ % 45 === 0) obstacles();
+    },
+    dispose() { lake.dispose(); geometry.dispose(); bank?.dispose(); rocks.dispose(); floats.dispose(); }
+  };
 }
 
 // L'eau s'étend de la berge tracée jusqu'au loin, du côté demandé. Points [x, z].

@@ -11,6 +11,7 @@
 //  - couleurs : teinte multiplicative, #ffffff = inchangé ;
 //  - booléens : false = inchangé ; énumérations : 'auto' = inchangé.
 // Paramètres effectivement lus par le rendu : voir READ_BY_BUILDERS (les autres sont enregistrés, sans effet).
+import { MOUNTAIN_PARAMS } from './mountain-params.js';
 import { ID_PATTERN } from './scene-data.js';
 
 export const COMPONENT_ID_MAX = 40;
@@ -36,7 +37,7 @@ export const BUILTIN_DECOR_MODELS = {
     flakes: 'Flocons duveteux', powder: 'Poudre fine', crystals: 'Cristaux étoilés'
   } },
   cloudModel: { label: 'Nuages', scenes: ['night'], choices: {
-    bank: 'Bancs de nuages', cirrus: 'Filaments d’altitude', billows: 'Nuages en rouleaux'
+    bank: 'Bancs de nuages', cirrus: 'Filaments d’altitude', billows: 'Nuages en rouleaux', photo: 'Nuages photo réalistes'
   } },
   auroraModel: { label: 'Aurore boréale', scenes: outdoors, choices: {
     curtains: 'Rideaux verts', arc: 'Arc diffus', ribbons: 'Rubans pourpres'
@@ -106,7 +107,7 @@ export const BUILTIN_DECOR_MODELS = {
   rockModel: { label: 'Rochers', scenes: outdoors, choices: {
     granite: 'Blocs de granit', slate: 'Dalles de schiste', moraine: 'Galets de moraine', none: 'Sans rochers'
   } },
-  ridgeModel: { label: 'Montagnes', scenes: ['night'], choices: {
+  ridgeModel: { label: 'Montagnes', scenes: outdoors, choices: {
     alpine: 'Sommets alpins', foothills: 'Collines ondulées', needles: 'Aiguilles rocheuses', none: 'Sans montagnes'
   } }
 };
@@ -139,7 +140,13 @@ const FAMILY_INFO = {
       width: factor('Largeur des flammes', 'Étalement du feu sur les bûches', .5, 1.8),
       speed: factor('Vitesse', 'Vitesse d’ondulation des flammes', .3, 2.5),
       intensity: factor('Intensité', 'Éclat du feu et de la lumière qu’il projette', .3, 2),
-      color: tint('Couleur', 'Teinte multipliée sur les flammes')
+      color: tint('Couleur', 'Teinte multipliée sur les flammes'),
+      smokeX: { type: 'number', min: -.45, max: .45, step: .01, default: 0, label: 'Zone de fumée · gauche / droite', help: 'Décale le départ de la fumée dans le foyer.' },
+      smokeY: { type: 'number', min: -.4, max: .5, step: .01, default: 0, label: 'Zone de fumée · hauteur', help: 'Déplace le point où le panache commence.' },
+      smokeZ: { type: 'number', min: -.4, max: .4, step: .01, default: 0, label: 'Zone de fumée · profondeur', help: 'Déplace le panache vers le fond ou vers la pièce.' },
+      smokeWidth: factor('Largeur de la zone de fumée', 'Étendue du panache à sa base', .35, 2.5),
+      smokeLeanX: { type: 'number', min: -1, max: 1, step: .01, default: 0, label: 'Orientation · gauche / droite', help: 'Incline le panache vers la gauche ou la droite.' },
+      smokeLeanZ: { type: 'number', min: -1, max: 1, step: .01, default: 0, label: 'Orientation · avant / arrière', help: 'Incline le panache vers la pièce ou vers le fond.' }
     }
   },
   flakeModel: {
@@ -153,7 +160,7 @@ const FAMILY_INFO = {
     }
   },
   cloudModel: {
-    description: 'Nuages du ciel nocturne.',
+    description: 'Nuages animés du ciel, avec un modèle photo réaliste à volumes et éclairage détaillé.',
     params: {
       coverage: factor('Couverture', 'Part du ciel couverte', .2, 2),
       opacity: factor('Opacité', 'Épaisseur visuelle des nuages', .2, 1.5),
@@ -256,7 +263,7 @@ const FAMILY_INFO = {
       count: count('Nombre de bûches', 'Nombre de bûches', 12),
       length: factor('Longueur', 'Longueur des bûches', .5, 1.5),
       thickness: factor('Épaisseur', 'Diamètre des bûches', .5, 2),
-      barkTint: tint('Teinte de l’écorce', 'Couleur multipliée sur l’écorce'),
+      barkTint: tint('Couleur du bois', 'Personnalise la teinte des bûches dans le foyer.'),
       embers: factor('Braises', 'Lueur des braises sous les bûches', 0, 3)
     }
   },
@@ -319,18 +326,13 @@ const FAMILY_INFO = {
     }
   },
   ridgeModel: {
-    description: 'Chaîne de montagnes à l’horizon des scènes de nuit.',
-    params: {
-      height: factor('Hauteur', 'Hauteur des sommets', .3, 2),
-      roughness: factor('Relief', 'Découpage des crêtes', .3, 2),
-      tint: tint('Teinte', 'Couleur multipliée sur la roche et la neige'),
-      snowLine: factor('Limite des neiges', 'Altitude de la neige (moins : plus enneigé)', .3, 2)
-    }
+    description: 'Chaîne de montagnes à l’horizon des scènes extérieures.',
+    params: MOUNTAIN_PARAMS
   }
 };
 
 // Paramètres réellement lus par le code de construction, par famille (à compléter au câblage).
-export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: ['height', 'roughness', 'tint', 'snowLine'], floorModel: ['tint', 'scale', 'gloss', 'wear'], wallModel: ['tint', 'scale', 'gloss', 'wear', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'], treeTrimModel: ['density', 'scale'], treeGarlandModel: ['scale', 'tint'], treeTopperModel: ['scale'] };
+export const READ_BY_BUILDERS = { ...Object.fromEntries(Object.keys(BUILTIN_DECOR_MODELS).map(family => [family, []])), hearthModel: ['width', 'height', 'depth', 'stoneTint', 'roughness', 'mantelThickness', 'soot'], candleModel: ['count', 'heightMin', 'heightMax', 'waxColor', 'flameIntensity', 'drips'], garlandModel: ['density', 'bulbCount', 'bulbColor', 'foliageTint', 'sag'], basketModel: ['scale', 'fill', 'tint', 'side'], logModel: ['count', 'length', 'thickness', 'barkTint', 'embers'], flameModel: ['height', 'width', 'speed', 'intensity', 'color', 'smokeX', 'smokeY', 'smokeZ', 'smokeWidth', 'smokeLeanX', 'smokeLeanZ'], flakeModel: ['size', 'density', 'fallSpeed', 'sway', 'color'], giftModel: ['count', 'scale', 'paperStyle', 'paperTint', 'ribbonTint', 'bows', 'snowDusted'], rugModel: ['width', 'length', 'tint', 'pile'], seatModel: ['scale', 'fabricTint', 'woodTint', 'cushions'], lampModel: ['drop', 'scale', 'intensity', 'lightColor'], auroraModel: ['intensity', 'height', 'speed', 'primary', 'secondary'], rockModel: ['density', 'scale', 'tint', 'snowCover', 'layout'], cloudModel: ['coverage', 'opacity', 'speed', 'altitude', 'tint'], ridgeModel: Object.keys(MOUNTAIN_PARAMS), floorModel: ['tint', 'scale', 'gloss', 'wear'], wallModel: ['tint', 'scale', 'gloss', 'wear', 'mortarTint', 'accentTint'], baseboardModel: ['height', 'tint', 'gloss'], treeStandModel: ['scale', 'tint', 'skirt', 'skirtTint'], treeTrimModel: ['density', 'scale'], treeGarlandModel: ['scale', 'tint'], treeTopperModel: ['scale'] };
 
 // Registre : familles, schéma et presets intégrés (un par choix existant, 'none' compris).
 export const COMPONENT_FAMILIES = Object.fromEntries(Object.entries(BUILTIN_DECOR_MODELS).map(([family, spec]) => [family, {

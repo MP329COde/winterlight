@@ -1,6 +1,6 @@
 # Atelier 3D, bibliothèques de modèles et Blender
 
-Dans `npm run editor` : onglet « Atelier des modèles » (mode Avancé), catégorie « Créations ».
+Dans `npm run editor` : rubrique « Ateliers », cartes « Objet à assembler » et « Bibliothèques ».
 
 ## Atelier 3D
 Objets en pièces (boîte, sphère, cylindre, cône, anneau, plan, profil tourné, tube, étoile, contour extrudé),

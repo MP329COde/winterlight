@@ -13,7 +13,6 @@
   "settings": {
     "skyMood": "blueHour"
   },
-  "weather": {"snowArea": {"minX": -16, "maxX": 14, "minZ": -33, "maxZ": -23.5, "top": 11, "bottom": -0.25}, "shelter": {"minX": -24, "maxX": 20, "minZ": -23.4, "maxZ": 3, "minY": -1, "maxY": 14.6}},
   "elements": [
     {
       "id": "exterieur",
@@ -31,7 +30,13 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "exterieur",
       "model": "content/models/exterieur.glb"
@@ -52,7 +57,13 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "architecture",
       "model": "content/models/architecture.glb"
@@ -73,7 +84,13 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "sapin",
       "model": "content/models/sapin.glb"
@@ -94,7 +111,13 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "salon",
       "model": "content/models/salon.glb"
@@ -115,7 +138,13 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "mobilier",
       "model": "content/models/mobilier.glb"
@@ -136,10 +165,40 @@
         "texture": "none",
         "textureRepeat": 1,
         "opacity": 1,
-        "castShadow": true
+        "castShadow": true,
+        "motion": "none",
+        "motionSpeed": 1,
+        "motionAmount": 1,
+        "shelterWidth": 0,
+        "shelterHeight": 0,
+        "shelterDepth": 0
       },
       "name": "guirlandes",
       "model": "content/models/guirlandes.glb"
     }
-  ]
+  ],
+  "overrides": [
+    {
+      "target": "studio-ground",
+      "position": [0, -0.01, 0]
+    }
+  ],
+  "weather": {
+    "snowArea": {
+      "minX": -16,
+      "maxX": 14,
+      "minZ": -33,
+      "maxZ": -23.5,
+      "top": 11,
+      "bottom": -0.25
+    },
+    "shelter": {
+      "minX": -24,
+      "maxX": 20,
+      "minZ": -23.4,
+      "maxZ": 3,
+      "minY": -1,
+      "maxY": 14.6
+    }
+  }
 }

@@ -103,7 +103,7 @@ export function buildGarland(spec) {
       const size = style.bulbSize * (radius ? .66 : 1);
       const key = `${style.bulb}|${size}|${hex}|${style.glow}|${style.halo}`;
       if (!bulbs.has(key)) bulbs.set(key, { style, size, hex, list: [] });
-      bulbs.get(key).list.push({ at, index: total, mode: style.blink, speed: style.speed });
+      bulbs.get(key).list.push({ at, index: total, mode: style.blink, speed: style.speed, program: style.program });
     }
   }
   if (drops.length) instances(group, new THREE.CylinderGeometry(.0022, .0022, 1, 4), wireMat, drops.length, (i, o) => {
@@ -145,7 +145,7 @@ export function buildGarland(spec) {
       for (const [set, list] of animated) {
         const glow = set.geometry.getAttribute('glow');
         if (!glow) continue;
-        for (let i = 0; i < list.length; i++) if (list[i].mode !== 'scene') glow.array[i] = blinkLevel(list[i].mode, time, list[i].index, list[i].speed);
+        for (let i = 0; i < list.length; i++) if (list[i].mode !== 'scene') glow.array[i] = blinkLevel(list[i].mode, time, list[i].index, list[i].speed, list[i].program);
         glow.needsUpdate = true;
       }
       // Les deux extrémités restent accrochées : la retombée se balance autour de l'axe qui les joint.

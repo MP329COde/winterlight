@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { subsurface } from './subsurface.js';
 import { snowCoverUniforms, snowWetUniforms } from './snow-accumulation.js';
 import { createChimneySmoke } from './life-common.js';
 import { propBuilders, endGrain } from './props.js';
@@ -101,8 +102,8 @@ function cabinMaterials() {
     stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 }),
     mortar: new THREE.MeshStandardMaterial({ color: 0x3e3c3a, roughness: 1 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x1e1e20, roughness: .5, metalness: .8 }),
-    ice: new THREE.MeshStandardMaterial({ color: 0xd8ecfa, roughness: .12, transparent: true, opacity: .78,
-      emissive: 0x141c26 }),
+    ice: subsurface(new THREE.MeshStandardMaterial({ color: 0xd8ecfa, roughness: .12, transparent: true, opacity: .78,
+      emissive: 0x141c26 }), 'ice'),
     room: new THREE.MeshBasicMaterial({ map: t.room, color: warm(2.4) }),
     curtain: new THREE.MeshBasicMaterial({ map: t.curtain, color: new THREE.Color(.62, .17, .07).multiplyScalar(1.6) }),
     // Vitre : réflexion seule (diffus noir, vernis à Fresnel physique) ajoutée par-dessus la lueur

@@ -106,7 +106,7 @@ export function renderSettingsTab(root, { config, models, save, modelAction, ble
       toggle(config, save, 'watchBlender', 'Voir Blender travailler', 'Blender s’ouvre et l’objet se monte pièce par pièce.'),
       toggle(config, save, 'allowPython', 'Autoriser les scripts Python', 'Avec confirmation, un script a tous vos droits.'),
       toggle(config, save, 'pythonAuto', 'Scripts sans confirmation', 'Travail sans vous : les scripts sont filtrés (ni fichiers, ni réseau, ni système). Ce filtre limite les risques sans les supprimer.')),
-    card('Modèles en ligne', toggle(config, save, 'onlineAssets', 'Chercher et télécharger en ligne', 'Bibliothèque partagée, Poly Haven, Open Source 3D Assets et vos catalogues. Seuls les mots cherchés sont envoyés.')),
+    card('Téléchargements', toggle(config, save, 'onlineAssets', 'Chercher et télécharger en ligne', 'Textures photo de Poly Haven.')),
     card('Clients MCP (Claude, Cursor, LM Studio…)', hint('Depuis le dossier du projet :'), el('code', { className: 'ai-code', textContent: command }),
       button('Copier', 'Copier la commande', event => { navigator.clipboard.writeText(command); setIcon(event.currentTarget, 'copy', 'Copié'); }, 'ed-button secondary', 'copy')));
 }

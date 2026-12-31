@@ -1,6 +1,7 @@
 // Décorations à accrocher une à une, relief du terrain et petits objets d'hiver.
 import * as THREE from 'three';
 import { bump, material, mesh } from './props-kit.js';
+import { buildIceLake } from './props-lake.js';
 
 const dispose = group => () => group.traverse(node => { node.geometry?.dispose(); [node.material].flat().forEach(item => item?.dispose()); });
 const V2 = (x, y) => new THREE.Vector2(x, y);
@@ -77,10 +78,13 @@ function buildSculpted(p) {
   return { object, dispose: dispose(object) };
 }
 
-export function buildTerrain(spec) {
-  const p = spec.params, rings = 40, around = 96;
+export function buildTerrain(spec, context = {}) {
+  const p = spec.params;
+  const peaked = p.item === 'mountain' || p.item === 'ridge';
+  const rings = peaked ? 96 : 40, around = peaked ? 220 : 96;
   if (p.item === 'sculpt') return buildSculpted(p);
   const stretch = p.item === 'ridge' ? 2.2 : 1;
+  const width = p.width ?? 1, depth = p.depth ?? 1, peakHeight = p.peakHeight ?? 1, peakWidth = p.peakWidth ?? 1;
   const noise = (x, z) => {
     const cell = (ix, iz) => bump(ix + p.seed * 17, iz);
     let sum = 0, amp = .5, freq = 1;
@@ -92,15 +96,48 @@ export function buildTerrain(spec) {
     return sum;
   };
   const sharp = { mound: 1.6, hill: 1.3, mountain: 1.05, ridge: 1.1 }[p.item];
+  // Pics secondaires autour de la cime, répartis en couronne.
+  const peaks = peaked ? Array.from({ length: p.peaks - 1 }, (_, i) => {
+    const angle = (i + bump(i + p.seed * 5, 2) * .6) / Math.max(1, p.peaks - 1) * Math.PI * 2, far = .3 + .28 * bump(i + p.seed, 4);
+    return { x: Math.cos(angle) * far * p.radius * stretch * width, z: Math.sin(angle) * far * p.radius * depth, height: (.3 + .28 * bump(i + p.seed * 3, 6)) * peakHeight, radius: (.22 + .16 * bump(i, p.seed)) * p.radius * peakWidth };
+  }) : [];
   const positions = [], colors = [], index = [];
-  const low = new THREE.Color({ snow: '#dfe6f1', rock: '#5d5a58', grass: '#3f4d33' }[p.surface]);
-  const high = new THREE.Color({ snow: '#f6f8fc', rock: '#a9a6a4', grass: '#69764a' }[p.surface]);
-  const cap = new THREE.Color('#eef2f8'), color = new THREE.Color();
+  const low = new THREE.Color({ snow: '#dfe6f1', rock: '#5d5a58', grass: '#3f4d33', soil: '#59402e' }[p.surface]);
+  const high = new THREE.Color({ snow: '#f6f8fc', rock: '#a9a6a4', grass: '#69764a', soil: '#9a7652' }[p.surface]);
+  const cap = new THREE.Color('#eef2f8').multiply(new THREE.Color(p.snowColor)), color = new THREE.Color();
+  if (p.surface === 'snow') { low.multiply(new THREE.Color(p.snowColor)); high.multiply(new THREE.Color(p.snowColor)); }
+  else if (p.surface === 'soil') { low.multiply(new THREE.Color(p.soilColor ?? '#806044')); high.multiply(new THREE.Color(p.soilColor ?? '#806044')); }
+  else { low.multiply(new THREE.Color(p.rockColor)); high.multiply(new THREE.Color(p.rockColor)); }
+  const rock = new THREE.Color('#57555a').multiply(new THREE.Color(p.rockColor)), heights = [];
+  const hasLake = !!p.lake && peaked, lakeCenterZ = p.radius * depth * .72;
   for (let r = 0; r <= rings; r++) for (let a = 0; a <= around; a++) {
-    const t = r / rings, angle = a / around * Math.PI * 2, x = Math.cos(angle) * t * p.radius * stretch, z = Math.sin(angle) * t * p.radius;
+    const t = r / rings, angle = a / around * Math.PI * 2, x = Math.cos(angle) * t * p.radius * stretch * width, z = Math.sin(angle) * t * p.radius * depth;
     const n = noise(x / p.radius * 2.4 + 5, z / p.radius * 2.4 + 5) - .47;
     const fall = Math.cos(Math.min(1, t) * Math.PI / 2) ** (sharp * 2);
-    const y = Math.max(0, fall * p.height * (1 + n * p.roughness * 1.8));
+    // Pointe : au-delà de 1, le dôme cède la place à un cône à cime vive ; en deçà, il s'arrondit.
+    let shape = !peaked || p.sharpness === 1 ? fall : p.sharpness < 1 ? fall ** p.sharpness
+      : THREE.MathUtils.lerp(fall, Math.max(0, 1 - t) ** 1.8, Math.min(1, (p.sharpness - 1) * 2.5));
+    for (const peak of peaks) {
+      const near = Math.max(0, 1 - Math.hypot((x - peak.x) / width, (z - peak.z) / depth) / peak.radius);
+      shape = Math.max(shape, near ** (1.3 * p.sharpness) * peak.height + shape * .45);
+    }
+    // Arêtes et couloirs : plis rayonnant depuis la cime, tordus par le bruit.
+    if (peaked && p.gullies) {
+      // Crêtes de bruit, tordues : ramifiées comme une vraie érosion, sans motif en étoile.
+      const wx = x / p.radius, wz = z / p.radius, bend = noise(wx * 3 + 31, wz * 3 + 17) * 1.6;
+      const ridged = (freq, shift) => Math.max(0, 1 - Math.abs(noise(wx * freq + bend + shift, wz * freq - bend + shift) - .47) * 4.5);
+      const fold = ridged(4.5, 11), fine = ridged(11, 43);
+      shape *= 1 + p.gullies * (fold * fold * .3 + fine * .08 - .13) * Math.min(1, t * 3) * (1 - t * .4);
+    }
+    let y = Math.max(0, shape * p.height * (1 + n * p.roughness * 1.8));
+    // Cuve intégrée au relief : le fond descend sous le niveau d’eau et la berge
+    // revient progressivement à la forme de la montagne.
+    if (hasLake) {
+      const d = Math.hypot(x / (p.lakeWidth * .5), (z - lakeCenterZ) / (p.lakeDepth * .5));
+      const bowl = 1 - THREE.MathUtils.smoothstep(d, .72, 1.28);
+      y = THREE.MathUtils.lerp(y, Math.min(y, p.lakeLevel - .22), bowl);
+    }
+    heights.push(y);
     positions.push(x, y - (r === rings ? .02 : 0), z);
     color.lerpColors(low, high, THREE.MathUtils.clamp(y / p.height + n * .6, 0, 1));
     if (p.surface !== 'snow' && p.snowLine < 1 && y / p.height > p.snowLine + n * .3) color.copy(cap);
@@ -111,10 +148,37 @@ export function buildTerrain(spec) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(index); geometry.computeVertexNormals();
+  // Faces raides à nu et neige au-dessus de la limite, d'après la pente réelle.
+  if (p.rockFaces > 0) {
+    const normal = geometry.attributes.normal, shade = geometry.attributes.color;
+    for (let i = 0; i < heights.length; i++) {
+      const jitter = bump(i + p.seed, 8) * .08, level = heights[i] / p.height;
+      const steep = THREE.MathUtils.smoothstep(1 - Math.abs(normal.getY(i)) + jitter, .42 - p.rockFaces * .3, .58 - p.rockFaces * .3);
+      if (steep <= 0 || level < .02) continue;
+      color.fromBufferAttribute(shade, i).lerp(rock, steep * (level > p.snowLine ? .65 : .95));
+      shade.setXYZ(i, color.r, color.g, color.b);
+    }
+  }
   const object = new THREE.Group();
   const surface = mesh(object, geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }));
   surface.receiveShadow = true;
-  return { object, dispose: dispose(object) };
+  let lake = null;
+  if (hasLake) {
+    lake = buildIceLake({ type: 'icelake', params: {
+      ...p,
+      surface: p.lakeSurface, shape: 'oval', width: p.lakeWidth, depth: p.lakeDepth,
+      color: p.waterColor, reflection: p.waterReflection, dust: p.waterDust, frost: p.waterFrost, scratches: p.waterScratches,
+      shoreIce: p.waterShoreIce, floats: p.waterFloats, rocks: 0
+    } }, context);
+    lake.object.position.set(0, p.lakeLevel, lakeCenterZ);
+    object.add(lake.object);
+  }
+  const disposeTerrain = dispose(object);
+  return {
+    object,
+    ...(lake?.animate ? { animate: time => lake.animate(time) } : {}),
+    dispose() { lake?.dispose(); disposeTerrain(); }
+  };
 }
 
 export function buildKeepsake(spec) {

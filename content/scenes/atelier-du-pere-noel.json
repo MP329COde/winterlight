@@ -7,8 +7,16 @@
     "en": "Santa’s departure"
   },
   "camera": {
-    "position": [0, 2.07, 10.26],
-    "target": [0, 1.4, -1.5],
+    "position": [
+      0,
+      2.07,
+      10.26
+    ],
+    "target": [
+      0,
+      1.4,
+      -1.5
+    ],
     "fov": 41
   },
   "settings": {
@@ -33,12 +41,52 @@
     {
       "id": "horizon-1",
       "type": "horizon",
-      "position": [0, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "mood": "night",
         "mountains": true,
+        "relief": "alpine",
+        "height": 1,
+        "width": 1,
+        "depth": 1,
+        "roughness": 1,
+        "gullies": 1,
+        "variant": 0,
+        "distance": 1,
+        "peaks": 0,
+        "peakHeight": 1,
+        "peakWidth": 1,
+        "sharpness": 1,
+        "mainSummit": 0,
+        "mainPosition": 0,
+        "mainShape": "pyramid",
+        "snowLine": 1,
+        "snowAmount": 1,
+        "snowSlopes": 1,
+        "snowEdge": 1,
+        "snowColor": "#ffffff",
+        "glaciers": 0,
+        "tint": "#ffffff",
+        "rockColor": "#ffffff",
+        "strata": 1,
+        "forestLine": 0,
+        "haze": 1,
+        "alpenglow": 0,
+        "alpenglowColor": "#ff8f6b",
         "moon": 0.7,
         "light": 1.15,
         "custom": false,
@@ -51,9 +99,21 @@
     {
       "id": "house-1",
       "type": "house",
-      "position": [-5.2, 0, -6],
-      "rotation": [0, 22, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -5.2,
+        0,
+        -6
+      ],
+      "rotation": [
+        0,
+        22,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "architecture": "manor",
         "tint": "#ffffff",
@@ -64,16 +124,34 @@
         "roofColor": "#ffffff",
         "doorColor": "#2f5d46",
         "lit": true,
-        "snow": true
+        "interior": true,
+        "furnished": true,
+        "detail": false,
+        "glassColor": "#cfe2f2",
+        "glassTint": 0.1,
+        "snow": true,
+        "snowDepth": 1
       },
       "name": "house-1"
     },
     {
       "id": "conifer-1",
       "type": "conifer",
-      "position": [-12, 0, -7],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -12,
+        0,
+        -7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 5.52
@@ -83,9 +161,21 @@
     {
       "id": "conifer-2",
       "type": "conifer",
-      "position": [-9, 0, -10],
-      "rotation": [0, 137, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -9,
+        0,
+        -10
+      ],
+      "rotation": [
+        0,
+        137,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 4.6
@@ -95,9 +185,21 @@
     {
       "id": "conifer-3",
       "type": "conifer",
-      "position": [-6, 0, -12],
-      "rotation": [0, 274, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -6,
+        0,
+        -12
+      ],
+      "rotation": [
+        0,
+        274,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 5.98
@@ -107,9 +209,21 @@
     {
       "id": "conifer-4",
       "type": "conifer",
-      "position": [-2, 0, -13],
-      "rotation": [0, 51, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2,
+        0,
+        -13
+      ],
+      "rotation": [
+        0,
+        51,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 4.6
@@ -119,9 +233,21 @@
     {
       "id": "conifer-5",
       "type": "conifer",
-      "position": [2, 0, -12.5],
-      "rotation": [0, 188, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2,
+        0,
+        -12.5
+      ],
+      "rotation": [
+        0,
+        188,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 5.52
@@ -131,9 +257,21 @@
     {
       "id": "conifer-6",
       "type": "conifer",
-      "position": [6, 0, -11.5],
-      "rotation": [0, 325, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        6,
+        0,
+        -11.5
+      ],
+      "rotation": [
+        0,
+        325,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 4.6
@@ -143,9 +281,21 @@
     {
       "id": "conifer-7",
       "type": "conifer",
-      "position": [9, 0, -9.5],
-      "rotation": [0, 102, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        9,
+        0,
+        -9.5
+      ],
+      "rotation": [
+        0,
+        102,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 5.98
@@ -155,9 +305,21 @@
     {
       "id": "conifer-8",
       "type": "conifer",
-      "position": [12, 0, -6],
-      "rotation": [0, 239, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        12,
+        0,
+        -6
+      ],
+      "rotation": [
+        0,
+        239,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 5.06
@@ -167,9 +329,21 @@
     {
       "id": "conifer-9",
       "type": "conifer",
-      "position": [-14, 0, -2],
-      "rotation": [0, 16, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -14,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        16,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 4.6
@@ -179,9 +353,21 @@
     {
       "id": "conifer-10",
       "type": "conifer",
-      "position": [14, 0, -1],
-      "rotation": [0, 153, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        14,
+        0,
+        -1
+      ],
+      "rotation": [
+        0,
+        153,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 4.6
@@ -191,9 +377,21 @@
     {
       "id": "santasleigh-1",
       "type": "santasleigh",
-      "position": [1.6, 0, -0.2],
-      "rotation": [0, -60, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        1.6,
+        0,
+        -0.2
+      ],
+      "rotation": [
+        0,
+        -60,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "size": 1.35,
         "color": "#8e1520",
@@ -207,9 +405,21 @@
     {
       "id": "reindeer-1",
       "type": "reindeer",
-      "position": [-0.4, 0, 1.1],
-      "rotation": [0, -60, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -0.4,
+        0,
+        1.1
+      ],
+      "rotation": [
+        0,
+        -60,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.35,
         "finish": "wood",
@@ -220,9 +430,21 @@
     {
       "id": "reindeer-2",
       "type": "reindeer",
-      "position": [-1.6, 0, 1.9],
-      "rotation": [0, -60, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.6,
+        0,
+        1.9
+      ],
+      "rotation": [
+        0,
+        -60,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.35,
         "finish": "wood",
@@ -233,9 +455,21 @@
     {
       "id": "reindeer-3",
       "type": "reindeer",
-      "position": [-2.8, 0, 2.7],
-      "rotation": [0, -60, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.8,
+        0,
+        2.7
+      ],
+      "rotation": [
+        0,
+        -60,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.35,
         "finish": "wood",
@@ -246,9 +480,21 @@
     {
       "id": "yarddecor-1",
       "type": "yarddecor",
-      "position": [3.6, 0, 0.2],
-      "rotation": [0, -20, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        3.6,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        -20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "santasack",
         "color": "#a5141f",
@@ -261,9 +507,21 @@
     {
       "id": "yarddecor-2",
       "type": "yarddecor",
-      "position": [4.4, 0, 1.2],
-      "rotation": [0, 10, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        4.4,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        10,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "giftpile",
         "color": "#a5141f",
@@ -276,9 +534,21 @@
     {
       "id": "present-1",
       "type": "present",
-      "position": [3.9, 0, 2],
-      "rotation": [0, 25, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        3.9,
+        0,
+        2
+      ],
+      "rotation": [
+        0,
+        25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "stack",
         "paper": "stripes",
@@ -295,9 +565,21 @@
     {
       "id": "yarddecor-3",
       "type": "yarddecor",
-      "position": [-4.4, 0, 1.8],
-      "rotation": [0, 20, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.69,
+        0.13,
+        1.72
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "signpost",
         "color": "#a5141f",
@@ -310,9 +592,21 @@
     {
       "id": "tree-1",
       "type": "tree",
-      "position": [4.6, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        4.6,
+        0,
+        -3.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "nordmann",
         "height": 3.6,
@@ -321,16 +615,29 @@
         "bulbs": 200,
         "lights": true,
         "ornaments": true,
-        "snow": true
+        "snow": true,
+        "decor": "model"
       },
       "name": "tree-1"
     },
     {
       "id": "streetlamp-1",
       "type": "streetlamp",
-      "position": [-3.2, 0, -1.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -3.2,
+        0,
+        -1.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "style": "classic",
         "height": 2.6,
@@ -345,9 +652,21 @@
     {
       "id": "streetlamp-2",
       "type": "streetlamp",
-      "position": [6, 0, 0.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        6,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "style": "classic",
         "height": 2.6,
@@ -362,9 +681,21 @@
     {
       "id": "lightdecor-1",
       "type": "lightdecor",
-      "position": [3, 4.6, -6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        3,
+        4.6,
+        -6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "comet",
         "colors": "gold",
@@ -376,9 +707,21 @@
     {
       "id": "tracks-1",
       "type": "tracks",
-      "position": [2.5, 0, 4.2],
-      "rotation": [0, 40, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.5,
+        0,
+        4.2
+      ],
+      "rotation": [
+        0,
+        40,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "sled",
         "length": 6,
@@ -392,9 +735,21 @@
     {
       "id": "fixture-1",
       "type": "fixture",
-      "position": [-5.42, 1.75, -4.55],
-      "rotation": [0, 22, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -5.42,
+        1.75,
+        -4.55
+      ],
+      "rotation": [
+        0,
+        22,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "walllantern",
         "lit": true,
@@ -411,9 +766,21 @@
     {
       "id": "fixture-2",
       "type": "fixture",
-      "position": [-4.03, 1.75, -5.11],
-      "rotation": [0, 22, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.03,
+        1.75,
+        -5.11
+      ],
+      "rotation": [
+        0,
+        22,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "walllantern",
         "lit": true,
@@ -430,9 +797,21 @@
     {
       "id": "light-1",
       "type": "light",
-      "position": [-4.41, 1.3, -4.05],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.41,
+        1.3,
+        -4.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "point",
         "color": "#ffab5c",
@@ -441,6 +820,7 @@
         "angle": 0.6,
         "penumbra": 0.5,
         "castShadow": false,
+        "shadowStrength": 1,
         "motion": "none"
       },
       "name": "light-1"
@@ -448,9 +828,21 @@
     {
       "id": "light-2",
       "type": "light",
-      "position": [4.6, 1.62, -2.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        4.6,
+        1.62,
+        -2.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "point",
         "color": "#ffc27b",
@@ -458,7 +850,8 @@
         "distance": 5,
         "angle": 0.6,
         "penumbra": 0.5,
-        "castShadow": false,
+        "castShadow": true,
+        "shadowStrength": 1,
         "motion": "none"
       },
       "name": "light-2"
@@ -466,9 +859,21 @@
     {
       "id": "light-3",
       "type": "light",
-      "position": [-3.2, 2.4, -1.35],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -3.2,
+        2.4,
+        -1.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "point",
         "color": "#ffbe72",
@@ -477,6 +882,7 @@
         "angle": 0.6,
         "penumbra": 0.5,
         "castShadow": false,
+        "shadowStrength": 1,
         "motion": "none"
       },
       "name": "light-3"
@@ -484,9 +890,21 @@
     {
       "id": "light-4",
       "type": "light",
-      "position": [6, 2.4, 0.65],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        6,
+        2.4,
+        0.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "kind": "point",
         "color": "#ffbe72",
@@ -495,6 +913,7 @@
         "angle": 0.6,
         "penumbra": 0.5,
         "castShadow": false,
+        "shadowStrength": 1,
         "motion": "none"
       },
       "name": "light-4"
@@ -502,9 +921,21 @@
     {
       "id": "snowdrift-1",
       "type": "snowdrift",
-      "position": [-7.6, 0, 2.8],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -7.6,
+        0,
+        2.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 3.6,
         "depth": 2,
@@ -516,9 +947,21 @@
     {
       "id": "snowdrift-2",
       "type": "snowdrift",
-      "position": [7.8, 0, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        7.8,
+        0,
+        2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 3.8,
         "depth": 2.2,
@@ -530,9 +973,21 @@
     {
       "id": "snowdrift-3",
       "type": "snowdrift",
-      "position": [-9.5, 0, -3.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -9.5,
+        0,
+        -3.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 5,
         "depth": 2.6,
@@ -544,9 +999,21 @@
     {
       "id": "snowdrift-4",
       "type": "snowdrift",
-      "position": [9.8, 0, -4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        9.8,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 5,
         "depth": 2.4,
@@ -558,9 +1025,21 @@
     {
       "id": "snowdrift-5",
       "type": "snowdrift",
-      "position": [-4.5, 0, -9],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.5,
+        0,
+        -9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 6,
         "depth": 2.5,
@@ -572,9 +1051,21 @@
     {
       "id": "snowdrift-6",
       "type": "snowdrift",
-      "position": [5, 0, -9.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        5,
+        0,
+        -9.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 6,
         "depth": 2.5,
@@ -586,9 +1077,21 @@
     {
       "id": "snowdrift-7",
       "type": "snowdrift",
-      "position": [-6, 0, 5.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -6,
+        0,
+        5.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 3,
         "depth": 1.4,
@@ -600,9 +1103,21 @@
     {
       "id": "snowdrift-8",
       "type": "snowdrift",
-      "position": [6.4, 0, 5.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        6.4,
+        0,
+        5.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 3,
         "depth": 1.5,
@@ -610,6 +1125,78 @@
         "seed": 38
       },
       "name": "snowdrift-8"
+    },
+    {
+      "id": "terrain-40",
+      "type": "ground",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "strokes": [
+          {
+            "op": "raise",
+            "r": 0.5,
+            "f": 1.5,
+            "p": [
+              [
+                -4.56,
+                1.84
+              ]
+            ]
+          },
+          {
+            "op": "lower",
+            "r": 0.5,
+            "f": 1.5,
+            "p": [
+              [
+                -4.5,
+                1.97
+              ]
+            ]
+          }
+        ]
+      },
+      "name": "Terrain",
+      "locked": true
+    },
+    {
+      "id": "pere-noel-1",
+      "type": "santa",
+      "position": [
+        1.45,
+        0,
+        1.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "pose": "hotte",
+        "height": 1.8,
+        "color": "#8c0f18"
+      },
+      "name": "Père Noël"
     }
   ]
 }

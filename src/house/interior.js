@@ -16,6 +16,7 @@ import { ELEMENT_TYPES } from '../scene-data.js';
 import { mergeElement } from '../element-merge.js';
 import { slab } from './build-kit.js';
 import { FLOOR_FINISHES } from './interior-plan.js';
+import { lifeScale } from './life-scale.js';
 
 export const WALL = .18;
 const MAX_ROOM_LIGHTS = 4, MAX_ITEM_LIGHTS = 4;
@@ -69,7 +70,8 @@ function partition(root, x, y0, y1, d, mat, lining) {
 // faces : pour chaque façade, son repère, le contour intérieur du mur et les trous (ouvertures).
 export function buildRoom(context, plan, block, root, faces, openRoof) {
   const interior = plan.interior, lit = plan.lit;
-  const lining = interior.lining ?? 'plaster';
+  // Peinture lisse par défaut : le plâtre photographié est écaillé et donne l'air d'une ruine.
+  const lining = interior.lining ?? 'enamel';
   const wall = paint(context, lining, interior.wall, interior.light, lit, plan.shine);
   for (const { group, outline, holes } of faces) {
     const half = Math.max(...outline.map(([x]) => x)), side = Math.abs(group.rotation.y) === Math.PI / 2;
@@ -155,7 +157,8 @@ function settle(holder, block, item, count) {
   const box = new THREE.Box3().setFromObject(holder);
   if (box.isEmpty()) return;
   const size = box.getSize(new THREE.Vector3());
-  const scale = Math.min(1, W / (size.x || 1), D / (size.z || 1), H / (size.y || 1)) * item.scale;
+  // Catalogue ramené à la taille des gens (sinon la maison a l'air d'une maison de poupée), puis à la pièce.
+  const scale = Math.min(lifeScale(block, item), W / (size.x || 1), D / (size.z || 1), H / (size.y || 1)) * item.scale;
   holder.scale.setScalar(scale);
   box.min.multiplyScalar(scale); box.max.multiplyScalar(scale);
   const keep = (at, min, max, half) => Math.max(-half - min, Math.min(half - max, at));

@@ -36,9 +36,21 @@ const cloudFragment = `
     vec2 p = uv * vec2(7.0, 2.6) + vec2(T*.010, 0.0);
     if (cloudStyle == 1) p = vec2(p.x*.62 + p.y*.9, p.y*3.4);
     if (cloudStyle == 2) p = vec2(p.x*1.55, p.y*1.4 + .25*sin(p.x*3.0));
+    // Le modèle photo utilise des masses larges, déformées par plusieurs échelles de turbulence.
+    // Le relief de densité et son éclairage sont calculés dans le fragment pour éviter l'aspect
+    // « dessin posé sur une plaque » des simples nuages alpha.
+    if (cloudStyle == 3) p = uv * vec2(4.6, 2.25) + vec2(T*.008, 0.0);
     vec2 warp = vec2(fbm(p + T*.004), fbm(p + 5.2));
     float shift = (coverage - 1.0) * .2;
-    float d = smoothstep(.42 - shift, .78 - shift, fbm(p + warp*.9));
+    float field = fbm(p + warp*.9);
+    if (cloudStyle == 3) {
+      float erosion = fbm(p * 2.8 + warp * 1.6 + vec2(-T*.012, T*.004));
+      field = field * .82 + erosion * .18;
+      float body = smoothstep(.43 - shift, .73 - shift, field);
+      float edges = smoothstep(.30, .68, erosion);
+      return body * (.76 + .24 * edges);
+    }
+    float d = smoothstep(.42 - shift, .78 - shift, field);
     return cloudStyle == 1 ? .57*d : d;
   }
   float density(vec2 uv) {
@@ -71,13 +83,24 @@ const cloudFragment = `
     vec2 toMoon = normalize(moonUv.xy - uv0) * .025;
     float occlusion = density(uv0 + toMoon);
     float lit = clamp(1.0 - occlusion*.85, 0.0, 1.0);
+    if (cloudStyle == 3) {
+      // Ombres douces dans le sens de la lumière et diffusion aux bords des masses.
+      float shadow = 0.0;
+      shadow += density(uv0 + toMoon * 1.5) * .42;
+      shadow += density(uv0 + toMoon * 3.0) * .30;
+      shadow += density(uv0 + toMoon * 5.0) * .18;
+      lit = clamp(1.12 - shadow - d * .48, .12, 1.0);
+      float rim = smoothstep(.18, .52, d) * (1.0 - smoothstep(.56, .92, d));
+      lit += rim * .22;
+    }
     float silver = exp(-length((uv0 - moonUv.xy) * vec2(2.5, 1.2)) * 3.5) * (1.0 - d) * 2.5;
     vec3 color = mix(shadeColor, litColor, lit) + litColor * silver * d + flash * vec3(.75, .8, 1.0) * (.25 + d);
-    gl_FragColor = vec4(color, min(1.0, d * fade * .65 * cloudOpacity));
+    float alpha = cloudStyle == 3 ? d * fade * .78 * cloudOpacity : d * fade * .65 * cloudOpacity;
+    gl_FragColor = vec4(color, min(1.0, alpha));
   }
 `;
 
-const STYLES = { bank: 0, cirrus: 1, billows: 2 };
+const STYLES = { bank: 0, cirrus: 1, billows: 2, photo: 3 };
 
 export function createCloudLayer() {
   const material = new THREE.ShaderMaterial({

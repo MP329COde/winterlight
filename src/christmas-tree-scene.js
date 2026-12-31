@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createDecoratedTree, treeDetail } from './christmas-tree.js';
 import { createWindowView } from './window-view.js';
+import { addCasements } from './base-casements.js';
 import { addFiberDetail, contactShadow, createRug, createGifts } from './textile-decor.js';
 import { decorBase, decorParams, selectVariant } from './decor-models.js';
 import { createLifeClock, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSillSnow } from './life-outdoor.js';
-import { createDustMotes } from './motion-fx.js';
+import { createAirDust } from './air-dust.js';
+import { subsurface } from './subsurface.js';
 
 // Cadeaux : modélisés avec les autres textiles (papier, rubans, sachets).
 export { createGifts };
@@ -195,6 +197,7 @@ function dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTim
     color: 0xb02c28, roughness: 1, specularIntensity: .25, sheen: 1, sheenRoughness: .42, sheenColor: 0x8c2f2a, side: THREE.DoubleSide });
   addFiberDetail(fabric, [20, 26], { strength: .08, relief: .12 });
   if (lifeTime) curtainSway(fabric, lifeTime);
+  subsurface(fabric, 'cloth');
   const height = rodY - .03, cw = .78;
   for (const side of [-1, 1]) {
     const cx = side < 0 ? left - .3 : right + .3;
@@ -376,6 +379,10 @@ export function buildRoom(scene, textures, { width = 24, depth = 16, height = 7,
     const sill = new THREE.Mesh(new THREE.BoxGeometry(w + .35, .06, .2), frame);
     // Tablette en retrait du rideau (qui tombe à 20 cm du mur) : elle le traversait.
     sill.position.set(x, bottom - .03, wallZ + .02); sill.castShadow = sill.receiveShadow = true; sill.name = 'window-sill'; scene.add(sill);
+    // Clic : les deux vantaux s'ouvrent vers la pièce.
+    const part = name => scene.getObjectByName(name);
+    addCasements(scene, { parts: [glass, part('window-mullion'), part('window-transom')], leaves: [{ from: left + .09, to: x, hinge: 'left' }, { from: x, to: right - .09, hinge: 'right' }],
+      bottom: bottom + .12, top: top - .09, z: wallZ - .12, transom: y + h * .12, frame, glass: glass.material, reflections });
     if (dressing) dressWindow(scene, textures, { x, w, top, bottom, wallZ, frame, lifeTime });
   }
   // Revêtements choisis (floorModel / wallModel) : les textures sont échangées sur les matériaux
@@ -569,7 +576,7 @@ export function createChristmasTreeScene(scene, initialQuality, { textures, sett
   const room = buildRoom(scene, textures, { window: { x: -3.6, y: 3.3, w: 2.2, h: 2.6 }, quality: initialQuality, wallpaper: true, dressing: true,
     lifeTime: clock.time, reflections });
   onSceneRender(scene, room.floor, renderer => { clock.tick(); reflections.update(renderer, clock.time.value); });
-  if (initialQuality !== 'low') scene.add(createDustMotes(clock.time, [-3.5, .3, -2.5], [3.5, 3.6, 2.5]));
+  if (initialQuality !== 'low') scene.add(createAirDust(clock.time, [-5, .15, -4.2], [5, 3.8, 4]));
   const painting = createPainting();
   painting.position.set(2.75, 3.05, -5); scene.add(painting);
   const rug = createRug(textures, 4.6, 3.2);

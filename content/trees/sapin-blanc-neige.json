@@ -1,0 +1,39 @@
+{
+  "id": "sapin-blanc-neige",
+  "name": {
+    "fr": "Sapin blanc artificiel",
+    "en": "White artificial fir"
+  },
+  "species": "white",
+  "base": "stand",
+  "tiers": 22,
+  "droop": 0.08,
+  "shoot": 0.38,
+  "irregularity": 0.03,
+  "outdoor": false,
+  "tint": [
+    0.8,
+    0.82,
+    0.84
+  ],
+  "branchDensity": 1.2,
+  "profile": [
+    0.064,
+    0.3019,
+    0.2838,
+    0.2655,
+    0.247,
+    0.2284,
+    0.2096,
+    0.1907,
+    0.1715,
+    0.1521,
+    0.1324,
+    0.1123,
+    0.0919,
+    0.0709,
+    0.0492,
+    0.0264,
+    0.004
+  ]
+}

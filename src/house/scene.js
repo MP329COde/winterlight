@@ -6,7 +6,18 @@ import { templatePlan } from './templates.js';
 
 const round = v => Math.round(v * 100) / 100;
 
-export function sceneFromHouse(plan, { id, label }) {
+// Vue prise dans une pièce : caméra à hauteur d'yeux, dos au mur avant, tournée vers le fond.
+export function insideCamera(plan, blockId, floor = 0) {
+  const block = plan.blocks.find(b => b.id === blockId) ?? plan.blocks[0], level = block.height / block.floors;
+  const rooms = (plan.interior.partitions ?? 0) + 1, x = rooms > 1 ? block.x - block.width / 2 + block.width / rooms / 2 : block.x;
+  const base = Math.min(floor, block.floors - 1) * level;
+  return { position: [x, base + Math.min(level * .75, 1.6), block.z + block.depth / 2 - .35].map(round),
+    target: [x, base + Math.min(level * .38, .9), block.z - block.depth * .2].map(round), fov: 68 };
+}
+
+// camera : vue choisie (atelier ou éditeur), sinon la maison vue de dehors ; contents : éléments déjà
+// sortis du plan (meubles et objets), dans le repère de la maison.
+export function sceneFromHouse(plan, { id, label, camera, contents = [] }) {
   const house = cleanPlan(plan), data = createSceneData({ id, base: 'empty', label });
   const left = Math.min(...house.blocks.map(b => b.x - b.width / 2)), right = Math.max(...house.blocks.map(b => b.x + b.width / 2));
   const front = Math.max(...house.blocks.map(b => b.z + b.depth / 2)), back = Math.min(...house.blocks.map(b => b.z - b.depth / 2));
@@ -22,7 +33,15 @@ export function sceneFromHouse(plan, { id, label }) {
     element('lanterne-1', 'lantern', undefined, [centre - 1.1, 0, front + 1], {}),
     element('lanterne-2', 'lantern', undefined, [centre + 1.1, 0, front + 1], {})
   ];
-  data.camera = { position: [round(centre + span * .45), round(top * .55 + 1), round(front + span * 1.5 + 3)],
+  // Les objets gardés suivent la maison dans le nouveau fond.
+  const used = new Set(data.elements.map(item => item.id));
+  for (const item of contents) {
+    let key = item.id;
+    while (used.has(key)) key += '-b';
+    used.add(key);
+    data.elements.push({ ...item, id: key, home: 'maison' });
+  }
+  data.camera = camera ?? { position: [round(centre + span * .45), round(top * .55 + 1), round(front + span * 1.5 + 3)],
     target: [round(centre), round(top * .42), round((front + back) / 2)], fov: 42 };
   return validateSceneData(data);
 }

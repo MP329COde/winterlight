@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_RENDER, applyRenderOptions, maxRenderScale, paceStep, sanitizeRender, targetFps, withOption, withPreset } from '../src/editor/render-options.js';
 import { DEFAULT_PREFS, sanitizePrefs, textOn } from '../src/editor/prefs.js';
+import { DEFAULT_KEYS, actionOf, assignKey } from '../src/editor/keymap.js';
 import { searchCommands } from '../src/editor/command-palette.js';
 import { validateSettings, defaults } from '../src/settings.js';
 
@@ -77,4 +78,22 @@ test('palette : mots dans le désordre, sans accents, préfixe en tête', () => 
   assert.equal(searchCommands(commands, 'rendu')[0].label, 'Rendu');
   assert.equal(searchCommands(commands, 'affichage options').length, 1);
   assert.equal(searchCommands(commands, '').length, 3);
+});
+
+test('paramètres : couleur libre, bande complète et raccourcis cohérents', () => {
+  const prefs = sanitizePrefs({ accent: '#12ab9f', railOrder: ['light', 'inconnue'], railHidden: ['add', 'weather'], keys: { hide: 'x', lock: 'x' } });
+  assert.equal(prefs.accent, '#12ab9f');
+  assert.equal(prefs.railOrder[0], 'light');
+  assert.equal(prefs.railOrder.length, DEFAULT_PREFS.railOrder.length);
+  assert.deepEqual(prefs.railHidden, ['weather']);
+  assert.deepEqual(prefs.keys, DEFAULT_KEYS);
+  assert.equal(sanitizePrefs({ accent: 'red' }).accent, '');
+});
+
+test('raccourcis : une touche prise est échangée, les touches réservées refusées', () => {
+  const keys = assignKey(DEFAULT_KEYS, 'hide', 'f');
+  assert.equal(keys.hide, 'f');
+  assert.equal(keys.focus, 'h');
+  assert.equal(actionOf(keys, 'F'), 'hide');
+  assert.equal(assignKey(DEFAULT_KEYS, 'hide', '?'), DEFAULT_KEYS);
 });

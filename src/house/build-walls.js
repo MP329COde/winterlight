@@ -2,6 +2,7 @@
 // Chaque façade a son repère : x le long du mur (vu de dehors), y depuis le sol, z vers l'extérieur.
 import * as THREE from 'three';
 import { buildGlazing, buildWindow, windowOutline } from '../props-window.js';
+import { cleanWindowOptions } from '../window-catalog.js';
 import { buildFrontDoor } from '../props-outdoor.js';
 import { dyedMaterial, worldUv } from '../pbr-assets.js';
 import { material, mesh } from '../props-kit.js';
@@ -36,7 +37,10 @@ export function buildFacade(context, plan, block, face, root, children, rooms) {
   const side = face === 'left' || face === 'right';
   const half = faceWidth(block, face) / 2 - (side ? WALL : 0);
   const open = plan.interior.open;
-  const openings = plan.openings.filter(o => o.block === block.id && o.face === face).map(o => fitOpening(o, block))
+  // Bow-windows : le mur est percé derrière, et les ouvertures qu'ils recouvrent disparaissent.
+  const bows = plan.features.filter(f => f.kind === 'bow' && f.block === block.id && f.face === face)
+    .map(f => ({ kind: 'bow', x: f.x, y: f.y, width: Math.min(f.width, faceWidth(block, face) - (side ? WALL * 2 : 0) - .1), height: Math.min(f.height, block.height - f.y - .1) }));
+  const openings = plan.openings.filter(o => o.block === block.id && o.face === face).map(o => fitOpening(o, block)).filter(o => !bows.some(b => overlaps(o, b)))
     // Près d'un angle, l'ouverture est ramenée devant la pièce : la vitre ne donne jamais sur la tranche d'un mur.
     .map(o => open && side && o.kind !== 'door' && o.kind !== 'garage' ? { ...o, x: Math.max(-half + o.width / 2 + .03, Math.min(half - o.width / 2 - .03, o.x)), width: Math.min(o.width, half * 2 - .08) } : o);
   const finish = WALL_FINISHES[block.wall.finish];
@@ -50,6 +54,7 @@ export function buildFacade(context, plan, block, face, root, children, rooms) {
   const pierced = [];
   for (const o of openings) if ((o.kind === 'window' || o.kind === 'bay' || (open && o.kind === 'door' && o.open)) && (open || o.y > .03) && !pierced.some(p => overlaps(o, p))
     && Math.abs(o.x) + o.width / 2 < half - .02) pierced.push(o);
+  if (open) pierced.push(...bows.filter(b => Math.abs(b.x) + b.width / 2 < half - .02));
   const holes = pierced.map(holeOf);
   slab(group, outline, WALL, [wall, wall], finish.pbr, { holes });
   if (open) rooms.push({ group, outline, holes });
@@ -59,13 +64,14 @@ export function buildFacade(context, plan, block, face, root, children, rooms) {
   if (base > 0) {
     const stone = wallMaterial(context, plan.base.finish, plan.base.color);
     const pbr = WALL_FINISHES[plan.base.finish].pbr, full = faceWidth(block, face) / 2 + (side ? 0 : .05);
-    const levels = [...new Set([0, base, ...openings.map(o => o.y).filter(y => y > .03 && y < base)])].sort((a, b) => a - b);
+    const cut = [...openings, ...bows];
+    const levels = [...new Set([0, base, ...cut.map(o => o.y).filter(y => y > .03 && y < base)])].sort((a, b) => a - b);
     for (let i = 1; i < levels.length; i++) {
-      for (const [a, b] of gaps(-full, full, taken(openings, levels[i - 1], levels[i]))) {
+      for (const [a, b] of gaps(-full, full, taken(cut, levels[i - 1], levels[i]))) {
         slab(group, [[a, levels[i - 1], .05], [b, levels[i - 1], .05], [b, levels[i], .05], [a, levels[i], .05]], .07, [stone, stone], pbr);
       }
     }
-    for (const [a, b] of gaps(-full, full, taken(openings, base - .02, base + .05))) rod(group, [a, base + .02, .05], [b, base + .02, .05], .05, .05, stone);
+    for (const [a, b] of gaps(-full, full, taken(cut, base - .02, base + .05))) rod(group, [a, base + .02, .05], [b, base + .02, .05], .05, .05, stone);
   }
 
   if (block.wall.finish === 'logs') {
@@ -97,7 +103,7 @@ export function buildFacade(context, plan, block, face, root, children, rooms) {
   }
 
   // Sous une gouttière, le débord du toit redescend devant la façade : la porte s'arrête plus bas.
-  const eaves = block.roof.type !== 'flat' && (block.roof.axis === 'x') !== side;
+  const eaves = !['flat', 'crenel', 'spire', 'dome', 'onion'].includes(block.roof.type) && (block.roof.axis === 'x') !== side;
   const drop = eaves ? Math.max(0, Math.min(.24, block.roof.overhang) * Math.tan(block.roof.pitch * Math.PI / 180) - .06) : 0;
   openings.forEach((o, index) => buildOpening(context, plan, o, group, children, index, topAt(block, face, o.x) - drop));
 }
@@ -113,15 +119,25 @@ function buildOpening(context, plan, o, group, children, index, ceiling) {
   if (o.kind === 'window') {
     const lit = plan.lit && o.lit;
     place(group, buildWindow({ params: {
-      style: o.shape, width: o.width, height: o.height, frameWidth: .055, frameColor: o.frame, view: plan.interior.open ? 'clear' : lit ? 'warm' : 'dark',
+      ...cleanWindowOptions(o), style: o.shape, width: o.width, height: o.height, frameWidth: o.frameWidth ?? .055, frameColor: o.frame, view: plan.interior.open ? 'clear' : lit ? 'warm' : 'dark',
       glass: plan.interior.glass, tint: plan.interior.tint, glassLit: lit,
       glow: 1.25 * plan.glow, frost: snowy ? (plan.interior.open ? .25 : .5) : 0, curtains: o.curtains ? 'velvet' : 'none', curtainColor: '#8c1d26',
       shutters: o.shutters, shutterColor: o.shutterColor, sill: o.sill, sillSnow: snowy, decor: o.decor,
       variant: (index * 7 + o.id.length * 3) % 40
     } }, context), o.x, o.y, .03, children);
+  } else if (o.kind === 'bay' && o.opening !== 'fixed') {
+    // Baie ouvrante : une grande fenêtre, avec ses vantaux et son quadrillage.
+    const lit = plan.lit && o.lit;
+    place(group, buildWindow({ params: {
+      ...cleanWindowOptions(o), style: 'classic', division: o.cols > 1 || o.rows > 1 ? 'grid' : 'none',
+      gridCols: o.opening === 'sliding' || o.opening === 'folding' ? 1 : o.cols, gridRows: o.rows,
+      width: o.width, height: o.height, frameWidth: o.frameWidth, frameColor: o.frame, view: plan.interior.open ? 'clear' : lit ? 'warm' : 'dark',
+      glass: plan.interior.glass, tint: plan.interior.tint, glassLit: lit, glow: 1.3 * plan.glow, frost: 0, curtains: 'none', curtainColor: '#8c1d26',
+      shutters: false, shutterColor: '#2f5d46', sill: false, sillSnow: false, decor: 'none', variant: (index * 11) % 40
+    } }, context), o.x, o.y, .03, children);
   } else if (o.kind === 'bay') {
     const item = buildGlazing({ params: { points: [[-o.width / 2, 0, 0], [-o.width / 2, o.height, 0], [o.width / 2, o.height, 0], [o.width / 2, 0, 0]],
-      cols: o.cols, rows: o.rows, frameWidth: .065, frameColor: o.frame, view: plan.interior.open ? 'clear' : plan.lit && o.lit ? 'warm' : 'dark', glow: 1.3 * plan.glow,
+      cols: o.cols, rows: o.rows, frameWidth: o.frameWidth ?? .065, frameColor: o.frame, material: o.material, glassType: o.glassType, tintColor: o.tintColor, view: plan.interior.open ? 'clear' : plan.lit && o.lit ? 'warm' : 'dark', glow: 1.3 * plan.glow,
       glass: plan.interior.glass, tint: plan.interior.tint, glassLit: plan.lit && o.lit,
       variant: (index * 11) % 40, door: false, doorColor: '#3a2a20' } }, context);
     place(group, item, o.x, o.y, .03, children);

@@ -17,6 +17,10 @@ export const fireFragment = `
   uniform vec3 localCamera;
   uniform int steps;
   uniform float smokeEnabled;
+  uniform float smokeStrength;
+  uniform vec3 smokeOrigin;
+  uniform vec2 smokeLean;
+  uniform float smokeWidth;
   uniform float strength;
   uniform float wind;
   uniform sampler2D fluid;
@@ -203,7 +207,13 @@ export const fireFragment = `
       // Les parties froides (pointes, lambeaux) s'éteignent vite : rouge sombre ténu, jamais un voile.
       vec3 emission = flame * density * (.5 + 14.0 * heat) * smoothstep(.0, .3, heat + .05) + vec3(.12, .22, .9) * blue * brightness * .8;
       // Fumée sombre et ténue au-dessus des pointes, déchirée par la turbulence.
-      float smoke = smokeEnabled * smoothstep(.7, 1.1, rel) * (1.0 - smoothstep(1.0, 1.3, height)) * edges *
+      float smokeRise = p.y - smokeOrigin.y;
+      vec2 smokeCenter = smokeOrigin.xz + smokeLean * max(smokeRise, 0.0);
+      vec2 smokeOffset = p.xz - smokeCenter;
+      float smokeZone = smoothstep(0.0, .08, smokeRise) * (1.0 - smoothstep(1.0, 1.3, smokeRise)) *
+        (1.0 - smoothstep(.22 * smokeWidth, .48 * smokeWidth, abs(smokeOffset.x))) *
+        (1.0 - smoothstep(.16 * smokeWidth, .36 * smokeWidth, abs(smokeOffset.y)));
+      float smoke = smokeEnabled * smokeStrength * smokeZone * smoothstep(.7, 1.1, rel) * (1.0 - smoothstep(1.0, 1.3, height)) * edges *
         (1.0 - smoothstep(halfDepth, halfDepth + .2, abs(q.z))) * smoothstep(.45, .85, turbulence) * (.6 + field.a * 1.4);
       // Flamme : émission additive (bords doux, sans voile) ; seule la fumée (et un peu la flamme) absorbe.
       color += transmittance * emission * stepSize;
@@ -221,7 +231,8 @@ export const fireFragment = `
 export function createFireMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      time: { value: 0 }, localCamera: { value: new THREE.Vector3() }, steps: { value: 24 }, smokeEnabled: { value: 1 },
+      time: { value: 0 }, localCamera: { value: new THREE.Vector3() }, steps: { value: 24 }, smokeEnabled: { value: 1 }, smokeStrength: { value: 1 },
+      smokeOrigin: { value: new THREE.Vector3() }, smokeLean: { value: new THREE.Vector2() }, smokeWidth: { value: 1 },
       strength: { value: 1 }, wind: { value: 0 }, fluid: { value: null }, brightness: { value: 2.3 }, temperature: { value: 0 },
       flameShape: { value: new THREE.Vector3(1,1,1) }, flameSpread: { value: 1 }, flameTint: { value: new THREE.Color(1, 1, 1) },
       flameIntensity: { value: 1 }, loopPeriod: { value: 0 }

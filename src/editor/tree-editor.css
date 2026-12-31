@@ -137,6 +137,24 @@
   .te > .ed-split[data-split=te-shape] { display: none; }
 }
 
+@media (max-width: 760px) {
+  .te:not(.ce):not(.me):not(.ml) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 34dvh) minmax(74px, 12dvh) minmax(120px, 20dvh) minmax(0, 1fr);
+    grid-template-areas: "main" "side" "shape" "insp"; }
+  .te:not(.ce):not(.me):not(.ml) .te-shape { display: flex; min-height: 0; gap: 6px; padding: 8px; border-left: 0; border-top: 1px solid var(--border-subtle); }
+  .te:not(.ce):not(.me):not(.ml) .te-shape > .ed-eyebrow, .te:not(.ce):not(.me):not(.ml) .te-shape > .te-help { display: none; }
+  .te:not(.ce):not(.me):not(.ml) .te-silhouette-frame { flex: none; width: min(100%, 520px); height: clamp(105px, 17dvh, 155px); align-self: center; }
+  .te:not(.ce):not(.me):not(.ml) .te-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .te:not(.ce):not(.me):not(.ml) .te-presets .ed-tool { min-width: 0; padding-inline: 4px; white-space: normal; }
+  .te:not(.ce):not(.me):not(.ml) .te-side { min-height: 0; gap: 5px; padding: 6px 8px; border-right: 0; border-top: 1px solid var(--border-subtle); }
+  .te:not(.ce):not(.me):not(.ml) .te-side-head { display: none; }
+  .te:not(.ce):not(.me):not(.ml) .te-list { display: flex; flex: 1; min-height: 0; gap: 5px; overflow-x: auto; overflow-y: hidden; }
+  .te:not(.ce):not(.me):not(.ml) .te-row { flex: 0 0 170px; min-height: 42px; }
+  .te:not(.ce):not(.me):not(.ml) .te-side-actions { display: flex; flex: none; overflow-x: auto; padding-top: 4px; }
+  .te:not(.ce):not(.me):not(.ml) .te-main { min-height: 0; }
+  .te:not(.ce):not(.me):not(.ml) .te-inspector { border-left: 0; border-top: 1px solid var(--border-subtle); padding: 12px; }
+  .te:not(.ce):not(.me):not(.ml) > .ed-split { display: none; }
+}
+
 /* Séparateurs posés par shell.js sur la grille de l'atelier. */
 .te > .ed-split[data-split=te-side] { left: calc(var(--te-side-w) - 5px); }
 .te > .ed-split[data-split=te-insp] { right: calc(var(--te-insp-w) - 4px); }

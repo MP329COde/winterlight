@@ -48,7 +48,7 @@ test('historique : les instantanés sont indépendants de l’objet modifié ens
 test('chaque type d’élément se décrit en champs bornés avec libellé', () => {
   for (const type of Object.keys(ELEMENT_TYPES)) {
     const fields = describeParams(type);
-    assert.equal(fields.length, Object.values(ELEMENT_TYPES[type].params).filter(rule => rule.type !== 'path').length);
+    assert.equal(fields.length, Object.values(ELEMENT_TYPES[type].params).filter(rule => !['path', 'strokes'].includes(rule.type)).length);
     for (const field of fields) {
       assert.ok(field.label, `${type}.${field.key}`);
       assert.ok(['number', 'bool', 'enum', 'color', 'set', 'colors'].includes(field.kind), `${type}.${field.key} ${field.kind}`);

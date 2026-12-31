@@ -7,9 +7,9 @@
     "en": "Forest: the street of nine houses"
   },
   "camera": {
-    "position": [0, 4.2, 14.5],
-    "target": [0, 1.7, -2.5],
-    "fov": 44
+    "position": [0, 7, 22],
+    "target": [0, 2.5, -2.5],
+    "fov": 48
   },
   "elements": [
     {

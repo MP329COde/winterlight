@@ -1,6 +1,7 @@
 // Fontaine de place gelée : bassin de pierre, pied tourné, deux vasques et rideaux de glace.
 // Origine au sol, au centre, face vers +Z. Déterministe (bump), sans DOM.
 import * as THREE from 'three';
+import { subsurface } from './subsurface.js';
 import { bump, disposeTree, glowMaterial, instances, material, mesh, paintTexture } from './props-kit.js';
 import { createParticles, fxUpdater } from './motion-fx.js';
 import { photoMaterial, worldUv } from './pbr-assets.js';
@@ -13,8 +14,8 @@ const lathe = (points, sides = 48) => new THREE.LatheGeometry(points.map(([r, y]
 const stoneMat = context => photoMaterial(context, 'render', { tint: '#a3a8ad', roughness: .9, normal: 1.1 });
 
 // Glace : bleutée, brillante, à peine translucide.
-const iceMat = (options = {}) => new THREE.MeshPhysicalMaterial({ color: '#cfe6f8', roughness: .06, clearcoat: 1,
-  transparent: true, opacity: .6, envMapIntensity: 2.2, depthWrite: false, ...options });
+const iceMat = (options = {}) => subsurface(new THREE.MeshPhysicalMaterial({ color: '#cfe6f8', roughness: .06, clearcoat: 1,
+  transparent: true, opacity: .6, envMapIntensity: 2.2, depthWrite: false, ...options }), 'ice');
 
 export function buildFrozenFountain(spec, context = {}) {
   const p = spec.params, group = new THREE.Group(), s = 1;

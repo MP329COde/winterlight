@@ -2,8 +2,8 @@
 import { el } from './fields.js';
 import { t } from '../i18n.js';
 import { ELEMENT_TYPES } from '../scene-data.js';
-import { FLOOR_FINISHES, INDOOR_TYPES, MAX_ITEMS, furnish } from '../house/interior-plan.js';
-import { button, check, colour, hint, row, section, select, slider } from './house-controls.js';
+import { FLOOR_FINISHES, INDOOR_TYPES, MAX_ITEMS, PARTS, WALL_LININGS, furnish } from '../house/interior-plan.js';
+import { button, check, colour, disclosure, hint, row, section, select, slider } from './house-controls.js';
 
 // Catalogue : un choix par modèle de meuble, de jouet, de luminaire…
 function catalogue() {
@@ -16,6 +16,8 @@ const nameOf = item => {
   const spec = ELEMENT_TYPES[item.type], model = item.params.item ?? spec?.defaults.item;
   return t((model && spec?.valueLabels?.[model]) || spec?.label || item.type);
 };
+
+const PART_LABELS = { front: 'Mur avant', back: 'Mur arrière', left: 'Mur gauche', right: 'Mur droit', roof: 'Toit', floors: 'Plafonds', partitions: 'Cloisons' };
 
 // Plan de la pièce vu de dessus (façade avant en bas) : cliquer pour choisir, glisser pour déplacer.
 function roomMap(app, block, floor) {
@@ -93,8 +95,14 @@ export function interiorTab(app) {
       colour(t('Teinte du verre'), inside.glass, set('glass')),
       slider(t('Force de la teinte'), inside.tint, { min: 0, max: .85, step: .01 }, set('tint')),
       button(t('Voir depuis l’intérieur'), () => app.lookInside(floor), 'hb-btn')),
+    disclosure(t('Éléments à masquer pour voir dedans'), section(t('Paroi'), el('div', { className: 'hb-chips', role: 'group' }, ...PARTS.map(part => {
+      const node = button(t(PART_LABELS[part]), () => app.change(p => { const gone = p.interior.removed; p.interior.removed = gone.includes(part) ? gone.filter(x => x !== part) : [...gone, part]; }, true), 'hb-chip');
+      node.setAttribute('aria-pressed', String(inside.removed.includes(part)));
+      return node;
+    })))),
     section(t('Pièces'),
       slider(t('Cloisons par étage'), inside.partitions, { min: 0, max: 3, step: 1 }, set('partitions')),
+      select(t('Revêtement des murs'), inside.lining, Object.entries(WALL_LININGS), set('lining')),
       colour(t('Peinture des murs'), inside.wall, set('wall')),
       select(t('Sol'), inside.floor, Object.entries(FLOOR_FINISHES).map(([key, f]) => [key, f.label]), set('floor')),
       colour(t('Lumière'), inside.light, set('light'))),
@@ -108,8 +116,8 @@ export function interiorTab(app) {
         slider(t('Taille'), current.scale, { min: .2, max: 3, step: .05 }, edit((item, v) => { item.scale = v; })),
         button(t('Retirer'), () => app.change(p => { p.interior.items = p.interior.items.filter(item => item.id !== current.id); }, true), 'hb-btn danger'))
         : hint(t('Cliquez un point du plan pour le régler, glissez-le pour le déplacer.')),
-      el('div', { className: 'hb-buttons' },
+      disclosure(t('Actions sur les meubles'), el('div', { className: 'hb-buttons' },
         button(t('Ameublement de départ'), () => app.change(p => { p.interior.items = furnish(p.blocks); }, true)),
-        button(t('Vider les pièces'), () => app.change(p => { p.interior.items = []; }, true))))
+        button(t('Vider les pièces'), () => app.change(p => { p.interior.items = []; }, true)))))
   ];
 }

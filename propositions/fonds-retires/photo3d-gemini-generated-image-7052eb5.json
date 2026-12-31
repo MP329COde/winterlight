@@ -1,0 +1,604 @@
+{
+  "format": 1,
+  "id": "photo3d-gemini-generated-image-7052eb5",
+  "base": "forest",
+  "label": {
+    "fr": "Photo gemini-generated-image-7052eb5.jpg"
+  },
+  "camera": {
+    "position": [
+      0,
+      7,
+      22
+    ],
+    "target": [
+      0,
+      2.5,
+      -2.5
+    ],
+    "fov": 48
+  },
+  "elements": [
+    {
+      "id": "house-1",
+      "type": "house",
+      "position": [
+        -9,
+        0,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        34,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "chalet",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-1"
+    },
+    {
+      "id": "house-2",
+      "type": "house",
+      "position": [
+        -5.2,
+        0,
+        -4.4
+      ],
+      "rotation": [
+        0,
+        20,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "brick",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-2"
+    },
+    {
+      "id": "house-3",
+      "type": "house",
+      "position": [
+        -1.4,
+        0,
+        -6.4
+      ],
+      "rotation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "chapel",
+        "tint": "#ffffff",
+        "width": 3,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-3"
+    },
+    {
+      "id": "house-4",
+      "type": "house",
+      "position": [
+        2.8,
+        0,
+        -6
+      ],
+      "rotation": [
+        0,
+        -10,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "manor",
+        "tint": "#ffffff",
+        "width": 3.8,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-4"
+    },
+    {
+      "id": "house-5",
+      "type": "house",
+      "position": [
+        7,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        -24,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "stone",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-5"
+    },
+    {
+      "id": "house-6",
+      "type": "house",
+      "position": [
+        9.6,
+        0,
+        -0.8
+      ],
+      "rotation": [
+        0,
+        -46,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "cabin",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 1,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-6"
+    },
+    {
+      "id": "house-7",
+      "type": "house",
+      "position": [
+        -5.6,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        48,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "colombage",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#ece0c4",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-7"
+    },
+    {
+      "id": "house-8",
+      "type": "house",
+      "position": [
+        5.6,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        -46,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "shop",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 2,
+        "wallColor": "#3f6a5a",
+        "roofColor": "#ffffff",
+        "doorColor": "#8c1d26",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-8"
+    },
+    {
+      "id": "house-9",
+      "type": "house",
+      "position": [
+        -10,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        66,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "architecture": "cottage",
+        "tint": "#ffffff",
+        "width": 3.2,
+        "depth": 2.6,
+        "stories": 1,
+        "wallColor": "#d9a58a",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      },
+      "name": "house-9"
+    },
+    {
+      "id": "tree-1",
+      "type": "tree",
+      "position": [
+        0,
+        0,
+        -1.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "model": "grand-sapin-royal",
+        "height": 3.6,
+        "palette": "classic",
+        "lightColor": "multicolor",
+        "bulbs": 260,
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      },
+      "name": "tree-1"
+    },
+    {
+      "id": "streetlamp-1",
+      "type": "streetlamp",
+      "position": [
+        -2.8,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-1"
+    },
+    {
+      "id": "streetlamp-2",
+      "type": "streetlamp",
+      "position": [
+        2.8,
+        0,
+        1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 2.6,
+        "metal": "#20252a",
+        "lit": true,
+        "glow": 1,
+        "snow": true
+      },
+      "name": "streetlamp-2"
+    },
+    {
+      "id": "stringlights-1",
+      "type": "stringlights",
+      "position": [
+        0,
+        3,
+        1.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "length": 5.6,
+        "sag": 0.45,
+        "swags": 2,
+        "density": 9,
+        "colors": "warm",
+        "greenery": false
+      },
+      "name": "stringlights-1"
+    },
+    {
+      "id": "yarddecor-1",
+      "type": "yarddecor",
+      "position": [
+        -1.5,
+        0,
+        1.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "giftpile",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      },
+      "name": "yarddecor-1"
+    },
+    {
+      "id": "yarddecor-2",
+      "type": "yarddecor",
+      "position": [
+        1.5,
+        0,
+        1.6
+      ],
+      "rotation": [
+        0,
+        -15,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "train",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      },
+      "name": "yarddecor-2"
+    },
+    {
+      "id": "yarddecor-3",
+      "type": "yarddecor",
+      "position": [
+        2.6,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "well",
+        "color": "#a5141f",
+        "accent": "#c9932e",
+        "size": 1,
+        "snow": false
+      },
+      "name": "yarddecor-3"
+    },
+    {
+      "id": "lightdecor-1",
+      "type": "lightdecor",
+      "position": [
+        -3.3,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "wiredeer",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      },
+      "name": "lightdecor-1"
+    },
+    {
+      "id": "lightdecor-2",
+      "type": "lightdecor",
+      "position": [
+        3.9,
+        0,
+        4.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "item": "conetree",
+        "colors": "warm",
+        "size": 1,
+        "snow": false
+      },
+      "name": "lightdecor-2"
+    },
+    {
+      "id": "snowman-1",
+      "type": "snowman",
+      "position": [
+        -2.2,
+        0,
+        4.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "height": 1.2,
+        "scarf": "red",
+        "headwear": "tophat",
+        "hat": true,
+        "balls": 3,
+        "nose": "carrot",
+        "buttons": 3,
+        "lean": 0,
+        "arms": true,
+        "seed": 1
+      },
+      "name": "snowman-1"
+    }
+  ],
+  "settings": {
+    "skyMood": "day",
+    "snow": false,
+    "aurora": false,
+    "stars": false,
+    "fog": false,
+    "look": "natural",
+    "toneMapping": "neutral",
+    "exposure": 1,
+    "saturation": 1,
+    "contrast": 0.9,
+    "vignette": 0,
+    "envIntensity": 0.5,
+    "bloomStrength": 0.08,
+    "snowDepthMax": 1.2
+  }
+}

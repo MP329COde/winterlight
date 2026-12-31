@@ -25,4 +25,3 @@ export async function assetUrls() {
 }
 
 export const openStudio = query => invoke('open_studio', { query });
-export const openLibraryIssue = (title, body) => invoke('open_library_issue', { title, body });

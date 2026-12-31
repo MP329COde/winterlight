@@ -6,1876 +6,604 @@
     "fr": "Lac gelé — chalet en extérieur"
   },
   "camera": {
-    "position": [-6, 1.6, 7.5],
-    "target": [3.2, 2.9, -3],
-    "fov": 80
+    "position": [0, 2.5, 10],
+    "target": [1, 1.6, -5],
+    "fov": 43
   },
   "settings": {
-    "skyMood": "dusk",
+    "skyMood": "blueHour",
     "look": "cozy",
-    "exposure": 1.75,
+    "exposure": 1.25,
     "snow": true,
-    "snowSpeed": 0.6,
-    "wind": 0.1,
-    "fog": false,
-    "fogDensity": 0.01,
-    "lights": true,
-    "lightColor": "cold",
-    "roomLight": 2,
-    "moonLight": 1.2,
-    "roomLightTint": -0.15
+    "snowSize": 0.65,
+    "snowSpeed": 0.45,
+    "wind": 0.08,
+    "fog": true,
+    "fogDensity": 0.006,
+    "lightColor": "warm",
+    "bloom": true,
+    "bloomStrength": 0.25
   },
-  "weather": {"snowArea": {"minX": -14, "maxX": 14, "minZ": -28, "maxZ": -9.6, "top": 10, "bottom": -0.25}},
+  "description": {
+    "fr": "Le chalet en rondins au bord du lac gelé, au crépuscule.",
+    "en": "The log chalet by the frozen lake at dusk."
+  },
   "elements": [
-    {"id": "ciel-lointain", "type": "horizon", "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1], "params": {"mood": "dusk", "mountains": true, "moon": 1, "light": 1.2}},
-    {"id": "lac-gele", "type": "icepond", "position": [0, 0.02, -13], "rotation": [0, 0, 0], "scale": [1, 1, 1], "params": {"width": 14, "depth": 9, "scratches": 0.3, "reeds": true, "seed": 7}},
     {
-      "id": "foret-gauche-proche",
-      "type": "conifer",
-      "position": [-22, 0, -12],
+      "id": "ciel",
+      "type": "horizon",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "mood": "blueHour",
+        "mountains": true,
+        "moon": 0.6,
+        "light": 1.2
+      }
+    },
+    {
+      "id": "lac",
+      "type": "icelake",
+      "position": [-1, 0, -1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "surface": "ice",
+        "shape": "oval",
+        "side": "front",
+        "width": 22,
+        "depth": 11,
+        "reflection": 0.85,
+        "frost": 0.25,
+        "dust": 0.35,
+        "scratches": 0.2,
+        "shoreIce": 0.6,
+        "rocks": 0,
+        "color": "#24344c"
+      }
+    },
+    {
+      "id": "chalet",
+      "type": "house",
+      "position": [4.2, 0, -10.5],
+      "rotation": [0, -18, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "architecture": "cabin",
+        "tint": "#ffffff",
+        "width": 5.6,
+        "depth": 3.8,
+        "stories": 2,
+        "wallColor": "#e8d3b0",
+        "roofColor": "#ffffff",
+        "doorColor": "#2f5d46",
+        "lit": true,
+        "snow": true
+      }
+    },
+    {
+      "id": "sapin",
+      "type": "tree",
+      "position": [0.4, 0, -9.4],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
-        "height": 6
-      },
-      "name": "forèt_gauche_proche"
+        "height": 3.2,
+        "palette": "classic",
+        "lights": true,
+        "ornaments": true,
+        "snow": true
+      }
     },
     {
-      "id": "foret-gauch2",
-      "type": "conifer",
-      "position": [-26, 0, -6],
+      "id": "feu",
+      "type": "campfire",
+      "position": [8.2, 0, -4.6],
       "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "size": 0.8,
+        "lit": true,
+        "benches": 1,
+        "kettle": false,
+        "snow": true
+      }
+    },
+    {
+      "id": "luge",
+      "type": "sled",
+      "position": [-6.6, 0, 4.2],
+      "rotation": [0, 30, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 1,
+        "runners": "metal",
+        "rope": true,
+        "snow": true
+      }
+    },
+    {
+      "id": "bois",
+      "type": "logpile",
+      "position": [8.0, 0, -9.6],
+      "rotation": [0, -20, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "length": 0.5,
+        "width": 1.4,
+        "rows": 4,
+        "snow": true
+      }
+    },
+    {
+      "id": "lanterne-1",
+      "type": "lantern",
+      "position": [2.4, 0, -7.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "lit": true,
+        "height": 0.45
+      }
+    },
+    {
+      "id": "lanterne-2",
+      "type": "lantern",
+      "position": [5.6, 0, 4.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "lit": true,
+        "height": 0.45
+      }
+    },
+    {
+      "id": "lueur-porte",
+      "type": "light",
+      "position": [3.6, 1.3, -8.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ffab5c",
+        "intensity": 14,
+        "distance": 8,
+        "castShadow": false
+      }
+    },
+    {
+      "id": "lueur-feu",
+      "type": "light",
+      "position": [8.2, 0.8, -4.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "kind": "point",
+        "color": "#ff7a2a",
+        "intensity": 16,
+        "distance": 8,
+        "castShadow": false,
+        "motion": "flicker"
+      }
+    },
+    {
+      "id": "sapin-rive-1",
+      "type": "conifer",
+      "position": [-11, 0, -9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.2
+      }
+    },
+    {
+      "id": "sapin-rive-2",
+      "type": "conifer",
+      "position": [-8.6, 0, -11.5],
+      "rotation": [0, 67, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.2
+      }
+    },
+    {
+      "id": "sapin-rive-3",
+      "type": "conifer",
+      "position": [-6.4, 0, -13],
+      "rotation": [0, 134, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.6
+      }
+    },
+    {
+      "id": "sapin-rive-4",
+      "type": "conifer",
+      "position": [-3.6, 0, -12],
+      "rotation": [0, 201, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
         "height": 4
-      },
-      "name": "forèt_gauch2"
+      }
     },
     {
-      "id": "foret-arriere-gauche",
+      "id": "sapin-rive-5",
       "type": "conifer",
-      "position": [-34, 0, -42],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 8
-      },
-      "name": "forèt_arriere_gauche"
-    },
-    {
-      "id": "foret-gauche-milieu",
-      "type": "conifer",
-      "position": [-42, 0, -24],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 8
-      },
-      "name": "forèt_gauche_milieu"
-    },
-    {
-      "id": "sapin-bg1",
-      "type": "conifer",
-      "position": [-30, 0, -38],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 7
-      },
-      "name": "sapin_bg1"
-    },
-    {
-      "id": "sapin-bg2",
-      "type": "conifer",
-      "position": [-18, 0, -40],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 8
-      },
-      "name": "sapin_bg2"
-    },
-    {
-      "id": "sapin-bg3",
-      "type": "conifer",
-      "position": [-8, 0, -44],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 8
-      },
-      "name": "sapin_bg3"
-    },
-    {
-      "id": "sapin-bg4",
-      "type": "conifer",
-      "position": [4, 0, -40],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 8
-      },
-      "name": "sapin_bg4"
-    },
-    {
-      "id": "sapin-bg5",
-      "type": "conifer",
-      "position": [12, 0, -42],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 7
-      },
-      "name": "sapin_bg5"
-    },
-    {
-      "id": "sapin-bg6",
-      "type": "conifer",
-      "position": [22, 0, -38],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 6
-      },
-      "name": "sapin_bg6"
-    },
-    {
-      "id": "sapin-rg1",
-      "type": "conifer",
-      "position": [18, 0, -14],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "model": "nordmann",
-        "height": 6.5
-      },
-      "name": "sapin_rg1"
-    },
-    {
-      "id": "sapin-rg2",
-      "type": "conifer",
-      "position": [24, 0, -8],
-      "rotation": [0, 0, 0],
+      "position": [-1.4, 0, -15],
+      "rotation": [0, 268, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
         "height": 5
-      },
-      "name": "sapin_rg2"
+      }
     },
     {
-      "id": "sapin-rg3",
+      "id": "sapin-rive-6",
       "type": "conifer",
-      "position": [21, 0, -24],
-      "rotation": [0, 0, 0],
+      "position": [2, 0, -16],
+      "rotation": [0, 335, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
-        "height": 4
-      },
-      "name": "sapin_rg3"
+        "height": 4.4
+      }
     },
     {
-      "id": "sapin-bas",
+      "id": "sapin-rive-7",
       "type": "conifer",
-      "position": [-30, 0, -26],
-      "rotation": [0, 0, 0],
+      "position": [5, 0, -17],
+      "rotation": [0, 42, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
-        "height": 2
-      },
-      "name": "sapin_bas"
+        "height": 5.8
+      }
     },
     {
-      "id": "sapin-proche-droit",
+      "id": "sapin-rive-8",
       "type": "conifer",
-      "position": [19, 0, -3],
-      "rotation": [0, 0, 0],
+      "position": [8.4, 0, -13.5],
+      "rotation": [0, 109, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
-        "height": 8
-      },
-      "name": "sapin_proche_droit"
+        "height": 4.6
+      }
     },
     {
-      "id": "sol",
-      "type": "model",
-      "position": [0, -0.08, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 15,
-        "shelterHeight": 9.6,
-        "shelterDepth": 19
-      },
-      "name": "Sol",
-      "model": "content/models/piece-sol-mxz3vzjh.glb"
-    },
-    {
-      "id": "pignon-vitre",
-      "type": "model",
-      "position": [0, 0, -6.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Pignon vitré",
-      "model": "content/models/piece-pignon-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-vitree-1",
-      "type": "model",
-      "position": [-4.44, 0.06, -6.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Baie vitrée 1",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-vitree-2",
-      "type": "model",
-      "position": [0, 0.06, -6.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Baie vitrée 2",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-vitree-3",
-      "type": "model",
-      "position": [4.44, 0.06, -6.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Baie vitrée 3",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "plafond",
-      "type": "model",
-      "position": [0, 9, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Plafond",
-      "model": "content/models/piece-plafond-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-1",
-      "type": "model",
-      "position": [0, 8.8, -4.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Poutre 1",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-2",
-      "type": "model",
-      "position": [0, 8.8, -1.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Poutre 2",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-3",
-      "type": "model",
-      "position": [0, 8.8, 1.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Poutre 3",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-4",
-      "type": "model",
-      "position": [0, 8.8, 4.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Poutre 4",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "mezzanine",
-      "type": "model",
-      "position": [4.9, 4.32, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Mezzanine",
-      "model": "content/models/piece-mezzanine-mxz3vzjh.glb"
-    },
-    {
-      "id": "garde-corps",
-      "type": "model",
-      "position": [2.8, 4.48, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Garde-corps",
-      "model": "content/models/piece-garde-corps-mxz3vzjh.glb"
-    },
-    {
-      "id": "escalier",
-      "type": "model",
-      "position": [-2.2, 0.19, -4.6],
-      "rotation": [0, 180, 0],
-      "scale": [1, 0.9, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "escalier",
-      "model": "content/models/piece-escalier-mxz3vzjh.glb"
-    },
-    {
-      "id": "lumiere-chaude",
-      "type": "light",
-      "position": [-3.92, 5.74, -3],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffb469",
-        "intensity": 14,
-        "distance": 9,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "Lumière chaude"
-    },
-    {
-      "id": "lumiere-chaude-2",
-      "type": "light",
-      "position": [-3.92, 5.74, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffb469",
-        "intensity": 14,
-        "distance": 9,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "Lumière chaude"
-    },
-    {
-      "id": "lumiere-chaude-3",
-      "type": "light",
-      "position": [3.92, 5.74, -3],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffb469",
-        "intensity": 14,
-        "distance": 9,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "Lumière chaude"
-    },
-    {
-      "id": "lumiere-chaude-4",
-      "type": "light",
-      "position": [3.92, 5.74, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffb469",
-        "intensity": 14,
-        "distance": 9,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "Lumière chaude"
-    },
-    {
-      "id": "bougie-de-table",
-      "type": "candle",
-      "position": [-0.18, 0.47, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "height": 0.15,
-        "radius": 0.04,
-        "wax": "#efe6d2",
-        "lit": true,
-        "flame": 1
-      },
-      "name": "Bougie de table"
-    },
-    {
-      "id": "bougie-de-table-2",
-      "type": "candle",
-      "position": [0, 0.47, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "height": 0.2,
-        "radius": 0.04,
-        "wax": "#efe6d2",
-        "lit": true,
-        "flame": 1
-      },
-      "name": "Bougie de table"
-    },
-    {
-      "id": "bougie-de-table-3",
-      "type": "candle",
-      "position": [0.17, 0.47, 2.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "height": 0.1,
-        "radius": 0.04,
-        "wax": "#efe6d2",
-        "lit": true,
-        "flame": 1
-      },
-      "name": "Bougie de table"
-    },
-    {
-      "id": "grand-sapin",
-      "type": "tree",
-      "position": [-0.28, 0, -4.5],
-      "rotation": [0, 0, 0],
+      "id": "sapin-rive-9",
+      "type": "conifer",
+      "position": [10.6, 0, -10.5],
+      "rotation": [0, 176, 0],
       "scale": [1, 1, 1],
       "params": {
         "model": "nordmann",
-        "height": 6.48,
-        "palette": "classic",
-        "lightColor": "warm",
-        "bulbs": 320,
-        "lights": true,
-        "ornaments": true,
-        "snow": false
-      },
-      "name": "Grand sapin"
+        "height": 5.4
+      }
     },
     {
-      "id": "cadeau-1",
-      "type": "gift",
-      "position": [-1.23, 0, -4.05],
-      "rotation": [0, 15, 0],
+      "id": "sapin-rive-10",
+      "type": "conifer",
+      "position": [12.6, 0, -6],
+      "rotation": [0, 243, 0],
       "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.5,
-        "height": 0.34,
-        "depth": 0.425,
-        "paper": 0
-      },
-      "name": "Cadeau 1"
-    },
-    {
-      "id": "cadeau-2",
-      "type": "gift",
-      "position": [-0.78, 0, -3.65],
-      "rotation": [0, -25, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.34,
-        "height": 0.26,
-        "depth": 0.28900000000000003,
-        "paper": 2
-      },
-      "name": "Cadeau 2"
-    },
-    {
-      "id": "cadeau-3",
-      "type": "gift",
-      "position": [-0.13, 0, -3.55],
-      "rotation": [0, 40, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.44,
-        "height": 0.2,
-        "depth": 0.374,
-        "paper": 2
-      },
-      "name": "Cadeau 3"
-    },
-    {
-      "id": "cadeau-4",
-      "type": "gift",
-      "position": [0.47, 0, -3.8],
-      "rotation": [0, -10, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.3,
-        "height": 0.36,
-        "depth": 0.255,
-        "paper": 3
-      },
-      "name": "Cadeau 4"
-    },
-    {
-      "id": "cadeau-5",
-      "type": "gift",
-      "position": [0.77, 0, -4.35],
-      "rotation": [0, 30, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.4,
-        "height": 0.28,
-        "depth": 0.34,
-        "paper": 0
-      },
-      "name": "Cadeau 5"
-    },
-    {
-      "id": "cadeau-6",
-      "type": "gift",
-      "position": [-1.38, 0, -4.65],
-      "rotation": [0, -35, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.3,
-        "height": 0.22,
-        "depth": 0.255,
-        "paper": 1
-      },
-      "name": "Cadeau 6"
-    },
-    {
-      "id": "cadeau-7",
-      "type": "gift",
-      "position": [0.22, 0, -3.2],
-      "rotation": [0, 5, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "style": "parcel",
-        "width": 0.24,
-        "height": 0.18,
-        "depth": 0.204,
-        "paper": 2
-      },
-      "name": "Cadeau 7"
-    },
-    {
-      "id": "lueur-du-sapin",
-      "type": "light",
-      "position": [-0.28, 3.564, -3.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "kind": "point",
-        "color": "#ffc58a",
-        "intensity": 8,
-        "distance": 5,
-        "angle": 0.6,
-        "penumbra": 0.5,
-        "castShadow": false,
-        "motion": "none"
-      },
-      "name": "Lueur du sapin"
-    },
-    {
-      "id": "petit-sapin-en-panier",
-      "type": "tree",
-      "position": [-6.2, 0, -0.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.7, 0.7, 0.7],
       "params": {
         "model": "nordmann",
-        "height": 1.5,
-        "palette": "classic",
-        "lightColor": "warm",
-        "bulbs": 90,
-        "lights": true,
-        "ornaments": false,
-        "snow": false
-      },
-      "name": "Petit sapin en panier"
+        "height": 4.4
+      }
     },
     {
-      "id": "guirlande-de-la-mezzanine",
-      "type": "stringlights",
-      "position": [2.8, 5.42, 0],
-      "rotation": [0, 90, 0],
+      "id": "sapin-rive-11",
+      "type": "conifer",
+      "position": [-12.8, 0, -3],
+      "rotation": [0, 310, 0],
       "scale": [1, 1, 1],
       "params": {
-        "length": 11.4,
-        "sag": 0.22,
-        "swags": 4,
-        "density": 14,
-        "colors": "warm",
-        "greenery": true
-      },
-      "name": "Guirlande de la mezzanine"
+        "model": "nordmann",
+        "height": 4.6
+      }
     },
     {
-      "id": "guirlande-des-baies",
-      "type": "stringlights",
-      "position": [0, 8.65, -5.82],
+      "id": "sapin-rive-12",
+      "type": "conifer",
+      "position": [-14, 0, -14],
+      "rotation": [0, 17, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-13",
+      "type": "conifer",
+      "position": [-9, 0, -18],
+      "rotation": [0, 84, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.4
+      }
+    },
+    {
+      "id": "sapin-rive-14",
+      "type": "conifer",
+      "position": [12, 0, -18],
+      "rotation": [0, 151, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-15",
+      "type": "conifer",
+      "position": [16, 0, -12],
+      "rotation": [0, 218, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-16",
+      "type": "conifer",
+      "position": [-17, 0, -7],
+      "rotation": [0, 285, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-17",
+      "type": "conifer",
+      "position": [11, 0, 0.5],
+      "rotation": [0, 352, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3
+      }
+    },
+    {
+      "id": "sapin-rive-18",
+      "type": "conifer",
+      "position": [-11.5, 0, 3],
+      "rotation": [0, 59, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 2.6
+      }
+    },
+    {
+      "id": "sapin-rive-19",
+      "type": "conifer",
+      "position": [-4.8, 0, -17.5],
+      "rotation": [0, 126, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 4.6
+      }
+    },
+    {
+      "id": "sapin-rive-20",
+      "type": "conifer",
+      "position": [9, 0, -19],
+      "rotation": [0, 193, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-21",
+      "type": "conifer",
+      "position": [-10, 0, -13],
+      "rotation": [0, 260, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-22",
+      "type": "conifer",
+      "position": [-7, 0, -15.5],
+      "rotation": [0, 327, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-23",
+      "type": "conifer",
+      "position": [-2.6, 0, -18],
+      "rotation": [0, 34, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-24",
+      "type": "conifer",
+      "position": [0.6, 0, -20],
+      "rotation": [0, 101, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.4
+      }
+    },
+    {
+      "id": "sapin-rive-25",
+      "type": "conifer",
+      "position": [3.6, 0, -21],
+      "rotation": [0, 168, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-26",
+      "type": "conifer",
+      "position": [7, 0, -16],
+      "rotation": [0, 235, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.2
+      }
+    },
+    {
+      "id": "sapin-rive-27",
+      "type": "conifer",
+      "position": [10.5, 0, -15],
+      "rotation": [0, 302, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 6
+      }
+    },
+    {
+      "id": "sapin-rive-28",
+      "type": "conifer",
+      "position": [13.5, 0, -10],
+      "rotation": [0, 9, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-29",
+      "type": "conifer",
+      "position": [-12, 0, -12],
+      "rotation": [0, 76, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5
+      }
+    },
+    {
+      "id": "sapin-rive-30",
+      "type": "conifer",
+      "position": [-5, 0, -10.5],
+      "rotation": [0, 143, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.2
+      }
+    },
+    {
+      "id": "sapin-rive-31",
+      "type": "conifer",
+      "position": [9.4, 0, -8],
+      "rotation": [0, 210, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 3.4
+      }
+    },
+    {
+      "id": "sapin-rive-32",
+      "type": "conifer",
+      "position": [-15, 0, -9],
+      "rotation": [0, 277, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "model": "nordmann",
+        "height": 5.6
+      }
+    },
+    {
+      "id": "congere-1",
+      "type": "snowdrift",
+      "position": [-9, 0, 4.5],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "length": 12,
-        "sag": 0.22,
-        "swags": 5,
-        "density": 14,
-        "colors": "warm",
-        "greenery": true
-      },
-      "name": "Guirlande des baies"
+        "width": 3.5,
+        "depth": 1.8,
+        "height": 0.45,
+        "seed": 3
+      }
     },
     {
-      "id": "tapis-du-salon",
-      "type": "model",
-      "position": [0, 0.025, 2.4],
+      "id": "congere-2",
+      "type": "snowdrift",
+      "position": [9, 0, 4.8],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Tapis du salon",
-      "model": "content/models/meuble-tapis-mxz3xwrz.glb"
+        "width": 3.5,
+        "depth": 1.8,
+        "height": 0.45,
+        "seed": 4
+      }
     },
     {
-      "id": "table-basse",
-      "type": "model",
-      "position": [0, 0, 2.4],
+      "id": "congere-3",
+      "type": "snowdrift",
+      "position": [-10, 0, -6],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Table basse",
-      "model": "content/models/meuble-table-basse-mxz3xws4.glb"
+        "width": 5,
+        "depth": 2.4,
+        "height": 0.45,
+        "seed": 5
+      }
     },
     {
-      "id": "canape-gauche",
-      "type": "model",
-      "position": [-2.05, 0, 2.7],
-      "rotation": [0, 90, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Canapé gauche",
-      "model": "content/models/meuble-canape-mxz3xwsh.glb"
-    },
-    {
-      "id": "canape-droit",
-      "type": "model",
-      "position": [2.05, 0, 2.7],
-      "rotation": [0, -90, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Canapé droit",
-      "model": "content/models/meuble-canape-mxz3xwsh.glb"
-    },
-    {
-      "id": "fauteuil-gauche",
-      "type": "model",
-      "position": [-0.75, 0, 0.9],
-      "rotation": [0, 18, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ece2d2",
-        "roughness": 0.85,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 6,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Fauteuil gauche",
-      "model": "content/models/meuble-fauteuil-mxz3xwt1.glb"
-    },
-    {
-      "id": "fauteuil-droit",
-      "type": "model",
-      "position": [0.75, 0, 0.9],
-      "rotation": [0, -18, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ece2d2",
-        "roughness": 0.85,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 6,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Fauteuil droit",
-      "model": "content/models/meuble-fauteuil-mxz3xwt1.glb"
-    },
-    {
-      "id": "table-a-manger",
-      "type": "model",
-      "position": [4.06, 0, -0.4],
+      "id": "congere-4",
+      "type": "snowdrift",
+      "position": [10, 0, -2],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Table à manger",
-      "model": "content/models/meuble-table-manger-mxz3xwtj.glb"
+        "width": 4,
+        "depth": 2.2,
+        "height": 0.45,
+        "seed": 6
+      }
     },
     {
-      "id": "chaise-1",
-      "type": "model",
-      "position": [3.41, 0, 0.45],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 1",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-2",
-      "type": "model",
-      "position": [4.06, 0, 0.45],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 2",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-3",
-      "type": "model",
-      "position": [4.71, 0, 0.45],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 3",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-4",
-      "type": "model",
-      "position": [3.41, 0, -1.25],
+      "id": "congere-5",
+      "type": "snowdrift",
+      "position": [-2, 0, -10.5],
       "rotation": [0, 0, 0],
       "scale": [1, 1, 1],
       "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 4",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-5",
-      "type": "model",
-      "position": [4.06, 0, -1.25],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 5",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-6",
-      "type": "model",
-      "position": [4.71, 0, -1.25],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 6",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-7",
-      "type": "model",
-      "position": [2.71, 0, -0.4],
-      "rotation": [0, 90, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 7",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "chaise-8",
-      "type": "model",
-      "position": [5.41, 0, -0.4],
-      "rotation": [0, -90, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "Chaise 8",
-      "model": "content/models/meuble-chaise-mxz3xwu1.glb"
-    },
-    {
-      "id": "poutre-5",
-      "type": "model",
-      "position": [0, 8.8, 7.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "poutre-5",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-6",
-      "type": "model",
-      "position": [0, 8.8, 10.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "poutre-6",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-7",
-      "type": "model",
-      "position": [0, 8.8, 13.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "poutre-7",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-8",
-      "type": "model",
-      "position": [0, 8.8, 16.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "poutre-8",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "sol-plus1",
-      "type": "model",
-      "position": [0, -0.08, 12],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "sol-plus1",
-      "model": "content/models/piece-sol-mxz3vzjh.glb"
-    },
-    {
-      "id": "sol-plus2",
-      "type": "model",
-      "position": [0, -0.08, 24],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "sol-plus2",
-      "model": "content/models/piece-sol-mxz3vzjh.glb"
-    },
-    {
-      "id": "plafond-plus1",
-      "type": "model",
-      "position": [0, 9, 12],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "plafond-plus1",
-      "model": "content/models/piece-plafond-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-droit-suite",
-      "type": "model",
-      "position": [7.08, 0, 13],
-      "rotation": [0, 180, 0],
-      "scale": [4, 2, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-droit-suite",
-      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-fond-fuite-baie1",
-      "type": "model",
-      "position": [-4.44, 0.06, 30.1],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-fond-fuite-baie1",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-fond-fuite-baie2",
-      "type": "model",
-      "position": [0, 0.06, 30.1],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-fond-fuite-baie2",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-fond-fuite-baie3",
-      "type": "model",
-      "position": [4.44, 0.06, 30.1],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-fond-fuite-baie3",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-fond-fuite",
-      "type": "model",
-      "position": [0, 0, 30.1],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-fond-fuite",
-      "model": "content/models/piece-mur-fond-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-droite-avant",
-      "type": "model",
-      "position": [7.08, 0, -6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-droite-avant",
-      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
-    },
-    {
-      "id": "poutre-9",
-      "type": "model",
-      "position": [0, 8.8, 19.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "poutre-9",
-      "model": "content/models/piece-poutre-mxz3vzjh.glb"
-    },
-    {
-      "id": "sol-plus3",
-      "type": "model",
-      "position": [0, -0.08, 30],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 16,
-        "shelterHeight": 10,
-        "shelterDepth": 14
-      },
-      "name": "sol-plus3",
-      "model": "content/models/piece-sol-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-pleine-1",
-      "type": "model",
-      "position": [-4.44, 0.06, 41.8],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 15,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "baie-pleine-1",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-pleine-2",
-      "type": "model",
-      "position": [0, 0.06, 41.8],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "baie-pleine-2",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "baie-pleine-3",
-      "type": "model",
-      "position": [4.44, 0.06, 41.8],
-      "rotation": [0, 180, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "baie-pleine-3",
-      "model": "content/models/piece-baie-mxz3vzjh.glb"
-    },
-    {
-      "id": "gc-suite-2",
-      "type": "model",
-      "position": [2.8, 5.1, 12],
-      "rotation": [0, 0, 0],
-      "scale": [0.06, 1, 2.5],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "gc-suite-2",
-      "model": "content/models/piece-garde-corps-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-gauche-1",
-      "type": "model",
-      "position": [-7, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-gauche-1",
-      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-gauche-2",
-      "type": "model",
-      "position": [-7, 0, 12],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-gauche-2",
-      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
-    },
-    {
-      "id": "mur-droit-court",
-      "type": "model",
-      "position": [7, 0, -4.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#ffffff",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1,
-        "motionAmount": 1,
-        "shelterWidth": 0,
-        "shelterHeight": 0,
-        "shelterDepth": 0
-      },
-      "name": "mur-droit-court",
-      "model": "content/models/piece-mur-droit-mxz3vzjh.glb"
-    }
-  ],
-  "overrides": [
-    {
-      "target": "studio-ground",
-      "position": [0, -200, -200]
-    },
-    {
-      "target": "studio-sky",
-      "position": [0, -80, 0]
+        "width": 4,
+        "depth": 2,
+        "height": 0.45,
+        "seed": 7
+      }
     }
   ]
 }

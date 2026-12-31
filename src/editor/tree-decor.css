@@ -1,0 +1,28 @@
+.te-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: var(--space-3); }
+.te-tabs button { min-height: 38px; }
+.te-tabs button[aria-selected=true] { background: var(--surface-selected); border-color: var(--accent-primary); color: var(--text-primary); }
+.td { display: grid; gap: var(--space-4); }
+.td-section { display: grid; gap: var(--space-2); }
+.td-section h3 { margin: 0; }
+.td-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.td-preset { display: grid; gap: 4px; justify-items: start; padding: 7px 8px; border: 1px solid var(--border-control); border-radius: var(--radius-field);
+  background: var(--surface-2); color: var(--text-primary); font-size: 12px; text-align: left; cursor: pointer; }
+.td-preset[aria-pressed=true], .td button[aria-pressed=true] { border-color: var(--accent-primary); background: var(--accent-subtle); }
+.td-dots, .td-garland i { display: inline-block; }
+.td-dots i, .td-garland i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; }
+.td-actions, .td-shapes, .td-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+.td-more-actions { border-top: 1px solid var(--border-subtle); padding-top: 6px; }
+.td-more-actions > summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; padding: 5px 2px; }
+.td-more-actions > .td-actions { padding: 8px 0 2px; }
+.td-shapes button { font-size: 11px; }
+.td-swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.td .td-swatch[aria-pressed=true] { border-color: var(--text-primary); }
+.td-line { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); align-items: center; gap: var(--space-2); font-size: 12px; }
+.td-line input[type=checkbox] { justify-self: start; }
+.td-palette { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.td-palette input { width: 28px; height: 24px; padding: 0; }
+.td-garland { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border: 1px solid var(--border-control); border-radius: var(--radius-field);
+  background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
+.td-editor { display: grid; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-field); }
+.td-where, .td-count { margin: 0; color: var(--text-muted); font-size: 12px; }
+.te-inspector [hidden] { display: none; }

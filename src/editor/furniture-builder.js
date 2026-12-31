@@ -39,7 +39,7 @@ export function mountFurnitureBuilder(ed, ui) {
     el('div', { className: 'fb-side' }, form, el('div', { className: 'ed-actions' }, undo, redo, apply, place)));
   const dialog = el('dialog', { className: 'ab-dialog fb-dialog', ariaLabel: t('Canapés et fauteuils') },
     el('header', { className: 'ab-head' }, el('h2', { textContent: t('Canapés et fauteuils') }), close),
-    el('div', { className: 'fb-tabs', role: 'group' }, models, create), gallery, studio);
+    el('div', { className: 'fb-tabs', role: 'tablist', ariaLabel: t('Étapes du fauteuil') }, models, create), gallery, studio);
   const strip = libraryStrip(ed, dialog, 'seats');
   dialog.prepend(strip.node);
   ui.root.append(dialog);
@@ -116,7 +116,9 @@ export function mountFurnitureBuilder(ed, ui) {
 
   function show(tab) {
     gallery.hidden = tab !== 'models'; studio.hidden = tab !== 'create';
-    models.setAttribute('aria-pressed', String(tab === 'models')); create.setAttribute('aria-pressed', String(tab === 'create'));
+    for (const [node, selected] of [[models, tab === 'models'], [create, tab === 'create']]) {
+      node.setAttribute('role', 'tab'); node.setAttribute('aria-selected', String(selected));
+    }
     if (tab === 'create') { drawForm(); refresh(); }
   }
 
@@ -182,16 +184,18 @@ export function mountFurnitureBuilder(ed, ui) {
   dialog.addEventListener('close', () => { keep(); shooter?.dispose(); viewer?.dispose(); shooter = viewer = null; stage.replaceChildren(); grid.replaceChildren(); });
 
   return {
-    // Sans argument : la galerie. Avec un siège de la scène : son réglage.
+    // Sans argument : la galerie (le siège choisi peut recevoir le réglage). Avec un siège : son réglage.
     open(element) {
-      target = isSeat(element) ? element.id : null;
-      params = { ...type.defaults, item: 'sofa3', festive: false, ...(target ? element.params : {}) };
+      const chosen = element ?? (ed.selection?.kind === 'element' ? ed.doc.elements.find(item => item.id === ed.selection.id) : null);
+      const seat = isSeat(chosen) ? chosen : null;
+      target = seat?.id ?? null;
+      params = { ...type.defaults, item: 'sofa3', festive: false, ...(seat ? seat.params : {}) };
       history = historyFor(key(), JSON.stringify(params));
       reframe = true;
       strip.draw();
       dialog.showModal();
       fill();
-      show(target ? 'create' : 'models');
+      show(element ? 'create' : 'models');
     }
   };
 }

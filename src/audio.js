@@ -1,4 +1,4 @@
-export const CHANNELS = ['fire', 'wind', 'forest', 'clock', 'music'];
+export const CHANNELS = ['fire', 'wind', 'water', 'forest', 'clock', 'music'];
 
 export class AudioEngine {
   constructor(onError = () => {}) {
@@ -9,7 +9,7 @@ export class AudioEngine {
     this.master.connect(this.context.destination);
     this.channels = new Map();
     this.starting = 0;
-    this.volumes = { master: .5, fire: .5, wind: .5, forest: .5, clock: .4, music: .4 };
+    this.volumes = { master: .5, fire: .5, wind: .5, forest: .5, water: .5, clock: .4, music: .4 };
     // Enregistrements (src/recorded-sounds.js) : { canal: adresse }. Vide : sons synthétiques.
     this.recordings = {};
     this.onError = onError;
@@ -52,7 +52,7 @@ export class AudioEngine {
       const gain = this.context.createGain();
       source.buffer = buffer; source.loop = true;
       filter.type = 'lowpass';
-      filter.frequency.value = url || name === 'clock' ? 16000 : name === 'fire' ? 3500 : name === 'wind' ? 650 : 2200;
+      filter.frequency.value = url || name === 'clock' ? 16000 : name === 'fire' ? 3500 : name === 'wind' ? 650 : name === 'water' ? 4200 : 2200;
       gain.gain.value = this.volumes[name] ?? .5;
       source.connect(filter); filter.connect(gain); gain.connect(this.master);
       try { source.start(); }
@@ -70,7 +70,34 @@ export class AudioEngine {
     return this.context.decodeAudioData(await response.arrayBuffer());
   }
 
+  // Ruisseau : un fond de courant qui enfle et retombe, semé de bulles (notes brèves qui montent).
+  brook() {
+    const rate = this.context.sampleRate, length = rate * 9, seam = rate, raw = new Float32Array(length + seam);
+    let low = 0, band = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const noise = Math.random() * 2 - 1;
+      low += (noise - low) * .16; band += (low - band) * .035;
+      raw[i] = (low - band) * .2 * (.8 + .2 * Math.sin(i / rate * 2.1) * Math.sin(i / rate * .73));
+    }
+    for (let b = 0; b < 900; b++) {
+      const start = Math.floor(Math.random() * (raw.length - rate * .08)), pitch = 350 + 1300 * Math.random() ** 2;
+      const loud = .012 + .075 * Math.random() ** 3, decay = 70 + 130 * Math.random();
+      let phase = 0;
+      for (let i = 0; i < rate * .07; i++) {
+        const t = i / rate;
+        phase += Math.PI * 2 * pitch * (1 + t * 9) / rate;
+        raw[start + i] += Math.sin(phase) * Math.exp(-t * decay) * Math.min(1, i / 40) * loud;
+      }
+    }
+    // La fin se fond dans le début : la boucle n'a pas de raccord.
+    const buffer = this.context.createBuffer(1, length, rate), samples = buffer.getChannelData(0);
+    samples.set(raw.subarray(0, length));
+    for (let i = 0; i < seam; i++) { const k = i / seam; samples[i] = raw[i] * Math.sqrt(k) + raw[length + i] * Math.sqrt(1 - k); }
+    return buffer;
+  }
+
   synthesize(name) {
+    if (name === 'water') return this.brook();
     const buffer = this.context.createBuffer(1, this.context.sampleRate*(name === 'clock' ? 2 : 6), this.context.sampleRate);
     const samples = buffer.getChannelData(0);
     let crackle = 0, chirp = 0, phase = 0;

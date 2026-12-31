@@ -6,8 +6,8 @@
     "fr": "Salon panoramique de Noël"
   },
   "camera": {
-    "position": [3.5, 1.7, 7.5],
-    "target": [-1, 1.3, -2],
+    "position": [0.3, 2.3, 8.6],
+    "target": [-0.6, 1.6, -2],
     "fov": 55
   },
   "settings": {
@@ -27,14 +27,31 @@
     "snowSize": 1,
     "snowSpeed": 0.6
   },
-  "weather": {"snowArea": {"minX": -20, "maxX": -6.9, "minZ": -16, "maxZ": 9, "top": 8, "bottom": -0.25}, "shelter": {"minX": -6.85, "maxX": 7.6, "minZ": -9, "maxZ": 9, "minY": -1, "maxY": 5.8}},
+  "weather": {
+    "snowArea": {
+      "minX": -20,
+      "maxX": -6.9,
+      "minZ": -16,
+      "maxZ": 9,
+      "top": 8,
+      "bottom": -0.25
+    },
+    "shelter": {
+      "minX": -6.85,
+      "maxX": 7.6,
+      "minZ": -9,
+      "maxZ": 9,
+      "minY": -1,
+      "maxY": 5.8
+    }
+  },
   "elements": [
     {
       "id": "sol-bois",
       "type": "primitive",
-      "position": [0, -0.06, 0],
+      "position": [0, -0.015, 1.5],
       "rotation": [0, 0, 0],
-      "scale": [14, 0.12, 12],
+      "scale": [14, 0.12, 21],
       "params": {
         "shape": "box",
         "color": "#ffffff",
@@ -54,9 +71,9 @@
     {
       "id": "plafond-bois",
       "type": "primitive",
-      "position": [0, 5.66, 0],
+      "position": [0, 5.66, -1.5],
       "rotation": [0, 0, 0],
-      "scale": [14, 0.12, 12],
+      "scale": [14, 0.12, 15],
       "params": {
         "shape": "box",
         "color": "#ffffff",
@@ -98,7 +115,7 @@
     {
       "id": "montant-1",
       "type": "primitive",
-      "position": [-6.75, 0, -5],
+      "position": [-6.75, 2.8, -5],
       "rotation": [0, 0, 0],
       "scale": [0.12, 5.6, 0.12],
       "params": {
@@ -120,7 +137,7 @@
     {
       "id": "montant-2",
       "type": "primitive",
-      "position": [-6.75, 0, -2.5],
+      "position": [-6.75, 2.8, -2.5],
       "rotation": [0, 0, 0],
       "scale": [0.12, 5.6, 0.12],
       "params": {
@@ -142,7 +159,7 @@
     {
       "id": "montant-3",
       "type": "primitive",
-      "position": [-6.75, 0, 0],
+      "position": [-6.75, 2.8, 0],
       "rotation": [0, 0, 0],
       "scale": [0.12, 5.6, 0.12],
       "params": {
@@ -164,7 +181,7 @@
     {
       "id": "montant-4",
       "type": "primitive",
-      "position": [-6.75, 0, 2.5],
+      "position": [-6.75, 2.8, 2.5],
       "rotation": [0, 0, 0],
       "scale": [0.12, 5.6, 0.12],
       "params": {
@@ -186,7 +203,7 @@
     {
       "id": "montant-5",
       "type": "primitive",
-      "position": [-6.75, 0, 5],
+      "position": [-6.75, 2.8, 5],
       "rotation": [0, 0, 0],
       "scale": [0.12, 5.6, 0.12],
       "params": {
@@ -252,7 +269,7 @@
     {
       "id": "potele-centre",
       "type": "primitive",
-      "position": [3.6, 0, -1.5],
+      "position": [3.6, 2.8, -1.5],
       "rotation": [0, 0, 0],
       "scale": [0.22, 5.6, 0.22],
       "params": {
@@ -384,7 +401,7 @@
     {
       "id": "mur-fond-droit",
       "type": "primitive",
-      "position": [7, 2.8, 0],
+      "position": [7, 2.8, -9],
       "rotation": [0, -90, 0],
       "scale": [0.15, 5.6, 12],
       "params": {
@@ -402,165 +419,6 @@
         "motionSpeed": 1
       },
       "name": "mur-fond-droit"
-    },
-    {
-      "id": "ilot-cuisine",
-      "type": "primitive",
-      "position": [5.4, 0, -4.6],
-      "rotation": [0, 0, 0],
-      "scale": [2.6, 0.92, 1],
-      "params": {
-        "shape": "box",
-        "color": "#ffffff",
-        "roughness": 0.3,
-        "metalness": 0,
-        "emissive": "#8a7a60",
-        "emissiveIntensity": 0.25,
-        "texture": "stone",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "ilot-cuisine"
-    },
-    {
-      "id": "table-repas",
-      "type": "primitive",
-      "position": [5.4, 0, -6.4],
-      "rotation": [0, 0, 0],
-      "scale": [2.2, 0.76, 1],
-      "params": {
-        "shape": "box",
-        "color": "#ffffff",
-        "roughness": 0.45,
-        "metalness": 0,
-        "emissive": "#6f5233",
-        "emissiveIntensity": 0.25,
-        "texture": "planks",
-        "textureRepeat": 2,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "table-repas"
-    },
-    {
-      "id": "canape-1",
-      "type": "model",
-      "position": [-2.9, 0, 1.2],
-      "rotation": [0, 125, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#f6ecd9",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "canape-1",
-      "model": "content/models/canape-dangle-beige.glb"
-    },
-    {
-      "id": "canape-2",
-      "type": "model",
-      "position": [2.6, 0, 1.6],
-      "rotation": [0, -55, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#f6ecd9",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "canape-2",
-      "model": "content/models/canape-dangle-beige.glb"
-    },
-    {
-      "id": "fauteuil-1",
-      "type": "model",
-      "position": [-3.6, 0, -0.9],
-      "rotation": [0, 60, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#f8f1e4",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "fauteuil-1",
-      "model": "content/models/fauteuil-mouton-2.glb"
-    },
-    {
-      "id": "fauteuil-2",
-      "type": "model",
-      "position": [-2.4, 0, -1.5],
-      "rotation": [0, 40, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#f8f1e4",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "fauteuil-2",
-      "model": "content/models/fauteuil-mouton-2.glb"
-    },
-    {
-      "id": "table-basse",
-      "type": "model",
-      "position": [-0.7, 0, 0.1],
-      "rotation": [0, 10, 0],
-      "scale": [1, 1, 1],
-      "params": {
-        "overrideMaterial": false,
-        "color": "#c09468",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "table-basse",
-      "model": "content/models/table-basse-rect.glb"
     },
     {
       "id": "poele",
@@ -1213,138 +1071,6 @@
       "name": "flamme-poele"
     },
     {
-      "id": "chaise-cuisine-1",
-      "type": "primitive",
-      "position": [4.6, 0, -5.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-1"
-    },
-    {
-      "id": "chaise-cuisine-2",
-      "type": "primitive",
-      "position": [5.4, 0, -5.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-2"
-    },
-    {
-      "id": "chaise-cuisine-3",
-      "type": "primitive",
-      "position": [6.2, 0, -5.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-3"
-    },
-    {
-      "id": "chaise-cuisine-4",
-      "type": "primitive",
-      "position": [4.6, 0, -7.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-4"
-    },
-    {
-      "id": "chaise-cuisine-5",
-      "type": "primitive",
-      "position": [5.4, 0, -7.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-5"
-    },
-    {
-      "id": "chaise-cuisine-6",
-      "type": "primitive",
-      "position": [6.2, 0, -7.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.5, 0.45],
-      "params": {
-        "shape": "box",
-        "color": "#c9b391",
-        "roughness": 0.7,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "chaise-cuisine-6"
-    },
-    {
       "id": "suspension-1",
       "type": "primitive",
       "position": [4.8, 2.2, -6.4],
@@ -1411,28 +1137,6 @@
       "name": "suspension-3"
     },
     {
-      "id": "meuble-cuisine",
-      "type": "primitive",
-      "position": [6.6, 0, -6.4],
-      "rotation": [0, 0, 0],
-      "scale": [0.6, 0.9, 4],
-      "params": {
-        "shape": "box",
-        "color": "#d9b98d",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 3,
-        "opacity": 1,
-        "castShadow": true,
-        "motion": "none",
-        "motionSpeed": 1
-      },
-      "name": "meuble-cuisine"
-    },
-    {
       "id": "meuble-haut",
       "type": "primitive",
       "position": [6.8, 1.6, -6.4],
@@ -1453,6 +1157,124 @@
         "motionSpeed": 1
       },
       "name": "meuble-haut"
+    },
+    {
+      "id": "canape-1",
+      "type": "furniture",
+      "position": [-3, 0, 0.6],
+      "rotation": [0, 75, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sofa3",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "walnut",
+        "size": 1.1
+      }
+    },
+    {
+      "id": "canape-2",
+      "type": "furniture",
+      "position": [2.7, 0, 0.8],
+      "rotation": [0, -75, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sofa3",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "walnut",
+        "size": 1.1
+      }
+    },
+    {
+      "id": "fauteuil-1",
+      "type": "furniture",
+      "position": [-2.9, 0, -1.9],
+      "rotation": [0, 40, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "armchair",
+        "fabric": "knit",
+        "color": "#efe6d2",
+        "wood": "walnut",
+        "size": 1
+      }
+    },
+    {
+      "id": "pouf",
+      "type": "furniture",
+      "position": [-0.5, 0, 1.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pouf",
+        "fabric": "knit",
+        "color": "#7a1c22",
+        "wood": "walnut",
+        "size": 1
+      }
+    },
+    {
+      "id": "table-basse",
+      "type": "furniture",
+      "position": [-0.4, 0, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "logtable",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "honey",
+        "size": 1.2
+      }
+    },
+    {
+      "id": "centre",
+      "type": "tabletop",
+      "position": [-0.4, 0.49, 0.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "centerpiece"
+      }
+    },
+    {
+      "id": "cacao",
+      "type": "tabletop",
+      "position": [0.1, 0.49, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cocoa"
+      }
+    },
+    {
+      "id": "table-repas",
+      "type": "furniture",
+      "position": [4.9, 0, -5.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "diningset",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "honey",
+        "size": 1
+      }
+    },
+    {
+      "id": "cuisine",
+      "type": "furniture",
+      "position": [6.4, 0, -7],
+      "rotation": [0, -90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "kitchencounter",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "honey",
+        "size": 1
+      }
     }
   ]
 }

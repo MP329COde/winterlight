@@ -4,7 +4,6 @@ import { createAgent } from './agent.mjs';
 import { activeProvider, publicConfig, readConfig, writeConfig } from './config.mjs';
 import { deleteModel, listModels, loadModel, pullModel, startLmStudio, unloadModel } from './models.mjs';
 import { blenderStatus } from './blender.mjs';
-import { browseAssets, useAsset } from './assets.mjs';
 import { photoAsker, runTool, recolor } from './executor.mjs';
 import { samAvailable, samDetect } from './sam.mjs';
 import { parseJson, QUESTIONS, READERS, runSurvey } from '../../src/ai/survey.js';
@@ -104,17 +103,8 @@ export function createAiMiddleware({ dir, deps } = {}) {
     if (req.method === 'GET' && path === 'models') { send(res, 200, (await listModels(activeProvider(await readConfig()))).filter(model => model.vision !== false)); return; }
     if (req.method === 'GET' && path === 'blender') { send(res, 200, await blenderStatus((await readConfig()).blenderPath)); return; }
     if (req.method === 'GET' && path === 'context') { send(res, 200, await agent.context()); return; }
-    if (req.method === 'GET' && path === 'assets') {
-      const params = new URL(req.url, 'http://localhost').searchParams;
-      send(res, 200, await browseAssets(dir, { query: (params.get('query') ?? '').slice(0, 100), source: params.get('source') || undefined,
-        license: ['libre', 'all'].includes(params.get('license')) ? params.get('license') : 'compatible',
-        offset: Math.max(0, Number(params.get('offset')) || 0), libraries: (await readConfig()).assetLibraries }));
-      return;
-    }
     if (req.method === 'GET' && path === 'trace') { send(res, 200, { sam: samAvailable() }); return; }
     const body = await readJson(req);
-    // Menu « Modèles en ligne » : téléchargement demandé par l'utilisateur.
-    if (path === 'assets') { send(res, 200, await useAsset(dir, String(body.id), { libraries: (await readConfig()).assetLibraries })); return; }
     if (path === 'reply') { bridge.reply(body.id, body.result, body.error); send(res, 200, {}); return; }
     if (path === 'config') { send(res, 200, publicConfig(await writeConfig(body))); return; }
     if (path === 'chat') {

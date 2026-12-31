@@ -3,10 +3,11 @@
 /* Tout le reste passe par « ⋯ », la bande de gauche ou les onglets de droite. */
 .ed .ed-top :is(#ed-create, .ed-tools > :not(.ed-try), #ed-lab, #ed-history, #ed-bake, #ed-export, .ed-more-models, .ai-toggle, #ed-report-defect, #ed-help-button) { display: none; }
 .ed:not(.trees-mode, .trace-mode) .ed-top .ed-tabs { display: none; }
-.ed-view > .ed-transform { position: absolute; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px;
+.ed-view > .ed-transform { position: absolute; z-index: 3; bottom: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px;
   border: 1px solid var(--border-strong); border-radius: 12px; background: color-mix(in srgb, var(--bg-window) 92%, transparent); box-shadow: var(--shadow-md); white-space: nowrap; }
-/* La manipulation se fait sur l'objet lui-même (handles.js) ; G, R et S restent au clavier. */
-.ed .ed-view > .ed-transform { display: none; }
+/* Les trois fonctions des flèches, à place fixe sous la vue : de grandes cibles, au trackpad comme à la souris. */
+.ed-view > .ed-transform .ed-tool { min-height: 42px; min-width: 104px; font-size: 13px; font-weight: 600; }
+.ed-view > .ed-transform .ed-tool[aria-pressed=true] { background: var(--accent-primary); color: var(--text-on-accent); }
 .ed.previewing .ed-view > .ed-transform, .ed.trees-mode .ed-view > .ed-transform, .ed.trace-mode .ed-view > .ed-transform { display: none; }
 .ed-top .ed-spacer { flex: 1 1 0; }
 .ed-top #ed-help-button { margin-left: 0; }
@@ -33,6 +34,14 @@
   .ed-top .ed-group { padding-left: 4px; gap: 3px; }
   .ed-top #ed-save .wl-label { display: none; }
   #ed-scenes { max-width: 130px; }
+  .ed.ed.drawer-left .ed-left, .ed.ed.drawer-right .ed-right { top: auto; bottom: 30px; width: 100vw; max-height: min(72dvh, 680px); border-radius: 20px 20px 0 0; }
+  .ed.ed.drawer-left .ed-left { left: 0; }
+  .ed.ed.drawer-right .ed-right { right: 0; }
+  .ed.ed .ed-left, .ed.ed .ed-right { box-shadow: 0 -12px 40px rgb(0 0 0 / .38); }
+  .ed.ed .ed-right > .ed-panel.grow, .ed.ed .ed-left-panels { min-height: 0; overscroll-behavior: contain; }
+  .ed.ed .ed-panel { padding: 14px; }
+  .ed-top #ed-scenes { max-width: 115px; }
+  .ed-top .ed-group { gap: 2px; }
 }
 
 /* Hors de l'onglet Scène, les outils de la scène n'ont pas de sens. */

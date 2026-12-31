@@ -1,0 +1,39 @@
+{
+  "id": "sapin-blanc-fuseau",
+  "name": {
+    "fr": "Sapin blanc élancé",
+    "en": "Slim white fir"
+  },
+  "species": "white",
+  "base": "pot",
+  "tiers": 26,
+  "droop": 0.06,
+  "shoot": 0.34,
+  "irregularity": 0.02,
+  "outdoor": false,
+  "tint": [
+    0.82,
+    0.84,
+    0.9
+  ],
+  "branchDensity": 1.25,
+  "profile": [
+    0.04,
+    0.1912,
+    0.1822,
+    0.1729,
+    0.1635,
+    0.1539,
+    0.1439,
+    0.1337,
+    0.1231,
+    0.1121,
+    0.1007,
+    0.0886,
+    0.0758,
+    0.062,
+    0.0467,
+    0.0287,
+    0.004
+  ]
+}

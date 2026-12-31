@@ -1,6 +1,10 @@
 // Catalogue de modèles prêts à poser : catégories, recherche, vignettes photographiées à la demande.
+// Une seule fenêtre pour tous les éléments : poser un modèle, le personnaliser ou partir de zéro.
+import './library-dialogs.css';
+import './furniture-builder.css';
 import { READY_CATEGORIES, readyModels, searchModels } from '../ready-models.js';
 import { TREE_MODELS } from '../tree-models.js';
+import { ELEMENT_TYPES } from '../scene-data.js';
 import { t } from '../i18n.js';
 import { el } from './fields.js';
 import { createPhotographer } from './element-picture.js';
@@ -16,9 +20,16 @@ export function mountModelCatalog(ed, ui) {
   const tabs = el('div', { className: 'mc-tabs', role: 'group', ariaLabel: t('Catégories') });
   const grid = el('ul', { className: 'ab-grid mc-grid' });
   const scroll = el('div', { className: 'ab-scroll' }, grid);
+  const button = text => el('button', { type: 'button', className: 'ed-button secondary', textContent: text });
+  const existing = button(t('Modèles existants')), scratch = button(t('Créer de zéro'));
+  const modes = el('div', { className: 'fb-tabs', role: 'tablist' }, existing, scratch);
+  // Autres façons de créer, proposées sous « Créer de zéro ».
+  const assemble = button(t('Assembler des pièces')), describe = button(t('Décrire à l’assistant')), photo = button(t('Partir d’une photo'));
+  const others = el('div', { className: 'fb-views' }, assemble, describe, photo);
+  let mode = 'models';
   const dialog = el('dialog', { className: 'ab-dialog mc-dialog', ariaLabel: t('Catalogue de modèles') },
     el('header', { className: 'ab-head' }, el('h2', { textContent: t('Catalogue de modèles') }), close),
-    el('div', { className: 'ab-search' }, search), count,
+    modes, el('div', { className: 'ab-search' }, search), others, count,
     el('div', { className: 'mc-body' }, tabs, scroll));
   const strip = libraryStrip(ed, dialog, 'models');
   dialog.prepend(strip.node);
@@ -60,10 +71,11 @@ export function mountModelCatalog(ed, ui) {
   const chosen = new Map();
 
   function card(shape) {
-    let model = chosen.get(shape.key) ?? shape.variants[0];
+    // La finition retenue ne vaut que si la recherche en cours la montre encore.
+    let model = shape.variants.find(variant => variant.id === chosen.get(shape.key)?.id) ?? shape.variants[0];
     const image = el('img', { alt: '', draggable: false });
     const look = el('small');
-    const add = el('button', { type: 'button', className: 'mc-card', title: t('Ajouter à la scène') }, image, el('strong', { textContent: t(shape.label) }), look);
+    const add = el('button', { type: 'button', className: 'mc-card', title: t(mode === 'create' ? 'Régler avant de poser' : 'Ajouter à la scène') }, image, el('strong', { textContent: t(shape.label) }), look);
     const item = el('li', {}, add);
     let swatches = [];
     const choose = next => {
@@ -75,6 +87,7 @@ export function mountModelCatalog(ed, ui) {
       swatches.forEach(([variant, node]) => node.setAttribute('aria-pressed', String(variant === next)));
     };
     add.addEventListener('click', event => {
+      if (mode === 'create') { dialog.close(); ed.adjust(model); return; }
       recents.push(model.id);
       ed.addElement(model.type, { name: nameOf(model), params: model.params });
       // Majuscule : poser plusieurs modèles à la suite sans refermer le catalogue.
@@ -82,7 +95,7 @@ export function mountModelCatalog(ed, ui) {
     });
     const star = el('button', { type: 'button', className: 'mc-star', textContent: '★', title: t('Favori'), ariaLabel: t('Favori'), ariaPressed: String(favorites.has(shape.key)) });
     star.addEventListener('click', () => { favorites.toggle(shape.key); star.setAttribute('aria-pressed', String(favorites.has(shape.key))); if (category === '@favorites') render(); });
-    item.append(star);
+    if (mode === 'models') item.append(star);
     if (shape.variants.length > 1) {
       swatches = shape.variants.map((variant, i) => {
         const color = swatchOf(variant), label = variant.look ? t(variant.look) : String(i + 1);
@@ -94,8 +107,13 @@ export function mountModelCatalog(ed, ui) {
       item.append(el('div', { className: 'mc-swatches' }, ...swatches.map(([, node]) => node)));
     }
     choose(model);
+    if (mode === 'models') {
+      const custom = el('button', { type: 'button', className: 'ed-mini', textContent: t('Personnaliser') });
+      custom.addEventListener('click', () => { recents.push(model.id); dialog.close(); ed.adjust(model, nameOf(model)); });
+      item.append(custom);
+    }
     const selected = ed.selection?.kind === 'element' && ed.doc.elements.find(element => element.id === ed.selection.id);
-    if (selected?.type === shape.variants[0].type) {
+    if (mode === 'models' && selected?.type === shape.variants[0].type) {
       const apply = el('button', { type: 'button', className: 'ed-mini mc-apply', textContent: t('Appliquer à la sélection'), title: t('Garder la place de l’élément choisi et lui donner ce modèle') });
       apply.addEventListener('click', () => { recents.push(model.id); ed.applyModel(selected.id, model.params); dialog.close(); });
       item.append(apply);
@@ -112,9 +130,19 @@ export function mountModelCatalog(ed, ui) {
   }
   scroll.addEventListener('scroll', () => { if (scroll.scrollTop + scroll.clientHeight > scroll.scrollHeight - 600) more(); }, { passive: true });
 
+  // Un point de départ par sorte d'élément, dans la catégorie de son premier modèle.
+  const blanks = () => [...new Map(models.filter(model => ELEMENT_TYPES[model.type]).map(model => [model.type,
+    { id: `neuf-${model.type}`, type: model.type, category: model.category, label: ELEMENT_TYPES[model.type].label, look: '', params: {} }])).values()];
+
   function render() {
-    const found = searchModels(models, search.value, t);
-    const shapes = groupShapes(found), recent = recents.list();
+    const create = mode === 'create';
+    for (const [node, selected] of [[existing, !create], [scratch, create]]) { node.setAttribute('role', 'tab'); node.setAttribute('aria-selected', String(selected)); }
+    others.hidden = !create;
+    describe.hidden = !ui.root.querySelector('.ai-panel');
+    photo.hidden = !ed.trace;
+    const found = searchModels(create ? blanks() : models, search.value, t);
+    const shapes = create ? found.map(model => ({ key: model.id, label: model.label, category: model.category, variants: [model] })) : groupShapes(found);
+    const recent = recents.list();
     const special = {
       '@favorites': shapes.filter(shape => favorites.has(shape.key)),
       '@recents': recent.map(id => found.find(model => model.id === id)).filter(Boolean).map(model => ({ ...groupShapes([model])[0], key: `recent|${model.id}` }))
@@ -122,9 +150,10 @@ export function mountModelCatalog(ed, ui) {
     shown = special[category] ?? (category ? shapes.filter(shape => shape.category === category) : shapes);
     watcher.disconnect(); waiting.clear();
     drawn = 0; grid.replaceChildren(); scroll.scrollTop = 0; more();
-    count.textContent = shown.length ? t('{n} formes. Cliquez pour poser ; les pastilles changent la couleur ; avec Maj, le catalogue reste ouvert.', { n: shown.length })
+    count.textContent = create && shown.length ? t('Choisissez une sorte d’objet, puis réglez sa forme, ses matières et ses couleurs avant de le poser.')
+      : shown.length ? t('{n} formes. Cliquez pour poser ; les pastilles changent la couleur ; avec Maj, le catalogue reste ouvert.', { n: shown.length })
       : category === '@favorites' ? t('Aucun favori : cliquez l’étoile d’une carte.') : t('Aucun modèle trouvé.');
-    tabs.replaceChildren(...['', '@favorites', '@recents', ...Object.keys(READY_CATEGORIES)].map(id => {
+    tabs.replaceChildren(...['', ...(create ? [] : ['@favorites', '@recents']), ...Object.keys(READY_CATEGORIES)].map(id => {
       const total = special[id] ? special[id].length : id ? shapes.filter(shape => shape.category === id).length : shapes.length;
       const name = id === '' ? 'Tout' : id === '@favorites' ? 'Favoris' : id === '@recents' ? 'Récents' : READY_CATEGORIES[id];
       const tab = el('button', { type: 'button', className: 'mc-tab', disabled: !total && id !== category && id !== '@favorites' }, el('span', { textContent: t(name) }), el('small', { textContent: total }));
@@ -135,6 +164,12 @@ export function mountModelCatalog(ed, ui) {
     }));
   }
 
+  const switchTo = next => { mode = next; if (category.startsWith('@')) category = ''; render(); };
+  existing.addEventListener('click', () => switchTo('models'));
+  scratch.addEventListener('click', () => switchTo('create'));
+  assemble.addEventListener('click', () => { dialog.close(); ed.newObject(); });
+  describe.addEventListener('click', () => { dialog.close(); window.dispatchEvent(new CustomEvent('winterlight:ask-ai', { detail: { text: t('Crée un objet 3D avec build_model puis vérifie-le avec preview_model. Je voudrais : ') } })); });
+  photo.addEventListener('click', () => { dialog.close(); ed.setTab('trace'); });
   let typing;
   search.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(render, 150); });
   close.addEventListener('click', () => dialog.close());
@@ -146,7 +181,8 @@ export function mountModelCatalog(ed, ui) {
   dialog.addEventListener('close', () => { watcher.disconnect(); waiting.clear(); photographer?.dispose(); photographer = null; });
 
   return {
-    open(start = category, query) {
+    open(start = category, query, startMode = 'models') {
+      mode = startMode;
       if (query !== undefined) search.value = query;
       strip.draw();
       // Relu à chaque ouverture : les sapins créés dans l'atelier y entrent aussitôt.

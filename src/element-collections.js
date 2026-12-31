@@ -40,7 +40,7 @@ export const GARDEN = {
   topiarycone: 'Buis en cône lumineux', urn: 'Vasque de branchages', windowbox: 'Jardinière de Noël', basketpost: 'Paniers suspendus',
   arbor: 'Arche de jardin', trellis: 'Treillage garni', birdbath: 'Bain d’oiseaux gelé', sundial: 'Cadran solaire', barreltable: 'Tonneau et chocolats', weathervane: 'Girouette au renne', gate: 'Portillon de jardin',
   nativity: 'Crèche', igloo: 'Igloo', snowfort: 'Fort de neige', kennel: 'Niche du chien', woodshed: 'Abri à bûches', sentry: 'Guérite et soldat de bois', teepee: 'Tipi aux coussins',
-  swing: 'Balancelle', cocoacart: 'Chariot à chocolat chaud', gnome: 'Lutin barbu', pinwheel: 'Moulin à vent', windchime: 'Carillon à vent', pump: 'Pompe à eau gelée', wagonwheel: 'Roue de charrette', telescope: 'Longue-vue', skirack: 'Râtelier à skis'
+  swing: 'Balancelle', cocoacart: 'Chariot à chocolat chaud', gnome: 'Lutin barbu', pinwheel: 'Moulin à vent', windchime: 'Carillon à vent', pump: 'Pompe à eau gelée', wagonwheel: 'Roue de charrette', telescope: 'Longue-vue', skirack: 'Râtelier à skis', fireworks: 'Feux d’artifice'
 };
 
 // Jouets et instruments (src/props-toys*.js).

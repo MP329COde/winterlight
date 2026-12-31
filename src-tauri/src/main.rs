@@ -308,10 +308,10 @@ fn main() {
             host::get_host_state, updates::check_update, updates::install_update, updates::open_download_page, updates::open_report_page,
             screensaver::configure_screensaver, screensaver::preview_screensaver, screensaver::stop_screensaver, screensaver::install_system_screensaver,
             still::set_still_wallpaper, still::restore_still_wallpaper,
-            library::library_list, library::library_install, library::library_installed, library::library_remove, library::creation_save,
+            library::library_installed, library::library_remove, library::creation_save,
             packs::packs_list, packs::packs_installed, packs::packs_install, packs::packs_refresh,
             studio::studio_list, studio::studio_read, studio::studio_write, studio::studio_remove, studio::studio_dir,
-            studio::studio_export, studio::studio_import, studio::open_studio, studio::open_library_issue,
+            studio::studio_export, studio::studio_import, studio::open_studio,
             smoke::smoke_result, smoke::smoke_render, smoke::smoke_sync, smoke::smoke_synced,
             smoke::smoke_pause_begin, smoke::smoke_paused, smoke::smoke_finish, smoke::smoke_tray
         ])
@@ -349,8 +349,6 @@ fn main() {
         screensaver::install_system_screensaver,
         still::set_still_wallpaper,
         still::restore_still_wallpaper,
-        library::library_list,
-        library::library_install,
         library::library_installed,
         library::library_remove,
         library::creation_save,
@@ -366,7 +364,6 @@ fn main() {
         studio::studio_export,
         studio::studio_import,
         studio::open_studio,
-        studio::open_library_issue
     ]);
 
     builder

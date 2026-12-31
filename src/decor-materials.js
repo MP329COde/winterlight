@@ -23,7 +23,8 @@ export function createDecorMaterials(textures) {
 export function setGlassTransmission(glass, enabled) {
   glass.transmission = enabled ? .9 : 0;
   glass.transparent = !enabled;
-  glass.opacity = enabled ? 1 : .38;
+  glass.opacity = enabled ? 1 : .72;
+  glass.metalness = enabled ? 0 : .3;
   glass.depthWrite = enabled;
   return glass;
 }

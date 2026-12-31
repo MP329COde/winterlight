@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createContentStore } from '../src/studio/content-store.js';
-import { collectFiles, filterItems, packageMeta, proposalIssue, readCredits, remix, reportIssue } from '../src/studio/packaging.js';
+import { collectFiles, filterItems, packageMeta, readCredits, remix } from '../src/studio/packaging.js';
 import { createSceneData } from '../src/scene-data.js';
 import { BUILTIN_TREE_DEFINITIONS } from '../src/tree-model-data.js';
 
@@ -64,7 +64,6 @@ test('contenu d’une scène : modèles, sapins personnalisés et boucle', async
   const meta = packageMeta({ id: 'veillee', data, author: 'Ana', license: 'CC0-1.0' });
   assert.equal(meta.name, 'Veillée');
   assert.equal(meta.variant.scene, 'veillee');
-  assert.match(proposalIssue(meta).title, /^\[Proposition\] Veillée/);
 });
 
 test('remix : nouvelle copie, crédits conservés, modèle différent jamais écrasé', async () => {
@@ -84,13 +83,11 @@ test('remix : nouvelle copie, crédits conservés, modèle différent jamais éc
   assert.equal((await remix(fs, item)).id, 'veillee-remix-2');
 });
 
-test('catalogue : recherche sans accents, filtres par type et origine', () => {
-  const items = [{ id: 'veillee', name: 'Veillée bleue', official: true }, { id: 'bleu', name: 'Sapin bleu', kind: 'tree', author: 'Zoé' }];
+test('catalogue : recherche sans accents, filtres par type', () => {
+  const items = [{ id: 'veillee', name: 'Veillée bleue' }, { id: 'bleu', name: 'Sapin bleu', kind: 'tree', author: 'Zoé' }];
   assert.deepEqual(filterItems(items, { query: 'veillee' }).map(i => i.id), ['veillee']);
   assert.deepEqual(filterItems(items, { query: 'bleu', kind: 'tree' }).map(i => i.id), ['bleu']);
-  assert.deepEqual(filterItems(items, { origin: 'community' }).map(i => i.id), ['bleu']);
   assert.deepEqual(filterItems(items, { query: 'zoe' }).map(i => i.id), ['bleu']);
-  assert.match(reportIssue(items[1], 'Autre', 'x').title, /^\[Signalement\] Sapin bleu/);
 });
 
 test('atelier : un objet 3D produit son .glb et ne se supprime pas tant qu’il sert', async () => {

@@ -1,0 +1,10 @@
+/* Section « Placement » de l'inspecteur. */
+.ed-placement { display: grid; gap: 8px; }
+.ed-placement-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ed-placement-row > span { flex: none; width: 74px; color: var(--text-secondary); font-size: 12px; }
+.ed-placement-row input[type=range] { flex: 1; min-width: 0; }
+.ed-placement-row input[type=number] { width: 68px; }
+.ed-placement-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
+/* En-tête des fonctions : celle en cours est pleine. */
+.ed-placement-buttons button[aria-pressed=true] { background: var(--accent-primary); color: var(--text-on-accent); }
+.ed-placement-buttons button kbd { margin-left: 5px; opacity: .7; font-size: 10px; }

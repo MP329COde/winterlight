@@ -108,7 +108,7 @@ export function lightSources(ed, label) {
     if (element.type === 'light') {
       const color = el('input', { type: 'color', value: element.params.color, ariaLabel: t('Couleur') });
       color.addEventListener('change', () => change(element, item => { item.params.color = color.value; }));
-      const power = el('input', { type: 'range', min: 0, max: 40, step: .5, value: element.params.intensity, ariaLabel: t('Intensité') });
+      const power = el('input', { type: 'number', min: 0, max: 40, step: .5, value: element.params.intensity, ariaLabel: t('Intensité') });
       power.addEventListener('change', () => change(element, item => { item.params.intensity = Number(power.value); }));
       const shadow = el('input', { type: 'checkbox', checked: element.params.castShadow });
       shadow.addEventListener('change', () => change(element, item => { item.params.castShadow = shadow.checked; }));

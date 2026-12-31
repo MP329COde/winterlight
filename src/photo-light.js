@@ -24,7 +24,7 @@ export const ROOM_FILL = { fireplace: .5, tree: .55, cabin: 1.1 };
 // Étalonnage de la photo : la lumière cumulée est plus douce, le halo et l'exposition se retiennent.
 const EXPOSURE = { fireplace: .92, tree: .94, cabin: 1.25, forest: 1.05, night: 1.05 };
 export const photoSettings = (settings, kind) => ({ ...settings, dof: false, exposure: settings.exposure * (EXPOSURE[kind] ?? 1),
-  contrast: settings.contrast + .03, bloomStrength: settings.bloomStrength * .3, saturation: settings.saturation * 1.03, vignette: .3 });
+  contrast: settings.contrast + .03, bloomStrength: settings.bloomStrength * .3, saturation: settings.saturation * 1.03, vignette: .3, interior: kind in ROOM_FILL });
 
 // Surfaces opaques qui renvoient la lumière (ni voiles, ni flammes, ni vitres).
 export function isPhotoSurface(object) {
@@ -72,6 +72,11 @@ export class PhotoLight {
     this.dose();
     this.restore.push(() => { for (const m of this.muted) if (m.light.intensity === m.set) m.light.intensity = m.base; });
     this.sources = sources.map(light => ({ light, home: light.position.clone(), world: light.getWorldPosition(new THREE.Vector3()), radius: radiusOf(label(light)), shadow: light.shadow?.radius }));
+    // La source se déplace déjà d'une sous-image à l'autre : c'est elle qui fait la pénombre. Un flou plus court
+    // suffit à relier les passes ; entier, il s'y ajouterait et noierait les contacts.
+    for (const { light, shadow } of this.sources) if (light.shadow) {
+      light.shadow.radius = shadow * .6; this.restore.push(() => { light.shadow.radius = shadow; });
+    }
     this.bulbs = [];
     const matrix = new THREE.Matrix4(), point = new THREE.Vector3();
     for (const mesh of bulbs) for (let i = 0; i < mesh.count; i++) {

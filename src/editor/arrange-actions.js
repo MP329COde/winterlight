@@ -59,7 +59,7 @@ export function arrangeActions(ed, say) {
       if (!quiet) say(t('{count} élément(s) copié(s). Ctrl+V pour coller, ici ou dans une autre scène.', { count: elements.length }));
       return true;
     },
-    cut() { if (this.copy({ quiet: true })) ed.deleteSelection(); },
+    cut() { if (this.copy({ quiet: true })) ed.deleteSelection({ confirmed: true }); },
     paste() {
       const copies = pasteCopies(ed.doc.elements, readClipboard(localStorage));
       if (!copies.length) { say(t('Rien à coller : copiez d’abord un élément (Ctrl+C).'), 'error'); return; }

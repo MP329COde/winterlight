@@ -1,4 +1,11 @@
+import { cleanProgram, defaultProgram, programLevel } from './blink-program.js';
+
+// Programme composé par l'utilisateur, pour le rythme « program » des guirlandes de la scène.
+let sceneProgram = null;
+export function setLightProgram(program) { sceneProgram = cleanProgram(program) ?? null; }
+
 export function lightLevel(time, mode = 'steady', index = 0) {
+  if (mode === 'program') return Math.min(1, programLevel(sceneProgram ?? (sceneProgram = defaultProgram()), time, index) / 1.4);
   if (mode === 'twinkle') return .82 + .18 * (.5 + .5 * Math.sin(time * (1.1 + index % 7 * .13) + index * 1.7));
   if (mode === 'breathe') return .68 + .32 * (.5 + .5 * Math.sin(time * .8));
   if (mode === 'chase') return .3 + .7 * Math.pow(.5 + .5 * Math.sin(index * .5 - time * 1.8), 3);

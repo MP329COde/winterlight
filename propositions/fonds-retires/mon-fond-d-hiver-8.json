@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "mon-fond-d-hiver-8",
+  "base": "empty",
+  "label": {
+    "fr": "Mon fond d’hiver"
+  },
+  "camera": {
+    "position": [6, 3.2, 8],
+    "target": [0, 1.2, 0],
+    "fov": 40
+  },
+  "settings": {
+    "snow": false
+  },
+  "elements": []
+}

@@ -1,5 +1,6 @@
 // Atelier de travail autour de la vue 3D : barre d'outils de la vue, panneau « Rendu », préférences,
 // statistiques, guides, recherche dans la hiérarchie et palette de commandes.
+import { whileLoading } from './loading.js';
 import { takesLetters } from './typing.js';
 import './modern.css';
 import { ELEMENT_TYPES } from '../scene-data.js';
@@ -11,6 +12,7 @@ import { displayName, objectLabel } from './panels.js';
 import { createPalette, fold } from './command-palette.js';
 import { loadPrefs, savePrefs, applyPrefs } from './prefs.js';
 import { createPrefsDialog, labelled } from './studio-prefs.js';
+import { actionOf, keyName } from './keymap.js';
 import { createRenderController } from './studio-render.js';
 import { FPS_CHOICES, PRESET_LABELS, VIEW_MODES, loadRender, maxRenderScale, saveRender, sanitizeRender, withOption, withPreset } from './render-options.js';
 import { budgetLevel, lighterPreset, machineSignals, recommendedPreset } from './performance-budget.js';
@@ -64,7 +66,7 @@ export function mountStudio(ui, ed) {
   const shot = button('ed-shot', '', t('Capturer l’image de la vue'), () => screenshot());
   const left = button('ed-toggle-left', '', t('Afficher ou masquer la bibliothèque ([)'), () => setPrefs({ ...prefs, showLeft: !prefs.showLeft }));
   const right = button('ed-toggle-right', '', t('Afficher ou masquer l’inspecteur (])'), () => setPrefs({ ...prefs, showRight: !prefs.showRight }));
-  const settings = button('ed-prefs-button', '', t('Préférences'), () => dialog.show());
+  const settings = button('ed-prefs-button', '', t('Paramètres'), () => dialog.show());
   const command = button('ed-command', '', t('Palette de commandes (Ctrl+K)'), () => palette.show());
   for (const [node, name] of [[pause, 'pause'], [shot, 'download'], [left, 'panelLeft'], [right, 'panelRight'], [settings, 'settings'], [command, 'command']]) setIcon(node, name);
   const toolbar = el('div', { className: 'ed-viewbar' }, panelButton, budget, relieve, viewSelect, angleSelect, pause, shot, left, right, settings, command);
@@ -156,8 +158,10 @@ export function mountStudio(ui, ed) {
     if (ed.viewport && ed.doc) {
       // Seuls les réglages qui touchent le moteur le reconfigurent.
       const engineKeys = Object.keys(render).filter(key => !['preset', 'paused', 'idleSaver', 'stats'].includes(key));
-      if (engineKeys.some(key => previous[key] !== render[key])) ed.viewport.apply(ed.settingsFor(ed.doc), ed.doc);
-      controller.applyPaused(sceneTab());
+      const apply = () => { if (engineKeys.some(key => previous[key] !== render[key])) ed.viewport.apply(ed.settingsFor(ed.doc), ed.doc); controller.applyPaused(sceneTab()); };
+      // Une autre finesse de textures ou d'arbres reconstruit la scène : quelques secondes.
+      if (['textureQuality', 'treeQuality'].some(key => previous[key] !== render[key])) whileLoading(t('Changement de qualité…'), apply);
+      else apply();
     }
   }
   function setPrefs(next) {
@@ -166,6 +170,7 @@ export function mountStudio(ui, ed) {
     applyPrefs(ui.root, prefs);
     controller.setPrefs(prefs);
     syncChrome();
+    ed.onPrefs?.(prefs);
   }
   const dialog = createPrefsDialog(ui.root, () => prefs, setPrefs);
 
@@ -191,12 +196,12 @@ export function mountStudio(ui, ed) {
   function commands() {
     const list = [], add = (group, label, run, keys) => list.push({ group: t(group), label, run, keys });
     add('Fichier', t('Enregistrer'), () => ui.save.click(), 'Ctrl+S');
-    add('Affichage', t('Préférences'), () => dialog.show());
+    add('Affichage', t('Paramètres'), () => dialog.show());
     add('Affichage', t('Options de rendu de l’aperçu'), () => togglePanel(true));
     add('Affichage', t('Capturer l’image de la vue'), screenshot);
     add('Affichage', t('Figer l’animation (économise la machine)'), () => pause.click());
-    add('Affichage', t('Afficher ou masquer la bibliothèque ([)'), () => left.click(), '[');
-    add('Affichage', t('Afficher ou masquer l’inspecteur (])'), () => right.click(), ']');
+    add('Affichage', t('Afficher ou masquer la bibliothèque'), () => left.click(), keyName(prefs.keys, 'left'));
+    add('Affichage', t('Afficher ou masquer l’inspecteur'), () => right.click(), keyName(prefs.keys, 'right'));
     add('Affichage', t('Aide'), () => ui.helpPanel.open(), 'F1');
     add('Assistant', t('Demander à l’assistant'), () => ed.askAssistant?.(), 'Ctrl+J');
     for (const [id, label] of Object.entries(PRESET_LABELS)) if (id !== 'custom') add('Rendu', t(label), () => setRender(withPreset(render, id)));
@@ -207,10 +212,10 @@ export function mountStudio(ui, ed) {
     add('Édition', t('Rétablir'), () => ed.redo(), 'Ctrl+Maj+Z');
     add('Édition', t('Dupliquer'), () => ed.duplicate(), 'Ctrl+D');
     add('Édition', t('Supprimer'), () => ed.deleteSelection(), 'Suppr');
-    add('Édition', t('Masquer / afficher'), () => ed.toggleHidden(), 'H');
-    add('Édition', t('Cadrer'), () => ed.viewport.focus(), 'F');
+    add('Édition', t('Masquer / afficher'), () => ed.toggleHidden(), keyName(prefs.keys, 'hide'));
+    add('Édition', t('Cadrer'), () => ed.viewport.focus(), keyName(prefs.keys, 'focus'));
     add('Édition', t('Désélectionner'), () => ed.select(null), 'Échap');
-    add('Édition', t('Caméra du précalcul'), () => ui.preview.click(), 'P');
+    add('Édition', t('Caméra du précalcul'), () => ui.preview.click(), keyName(prefs.keys, 'preview'));
     add('Ajouter', t('Disperser…'), () => ed.scatter());
     if (ed.align) add('Édition', t('Aligner la sélection…'), () => ed.align());
     for (const [type, spec] of Object.entries(ELEMENT_TYPES)) if (type !== 'model' && !spec.hidden) add('Ajouter', t(spec.label), () => ed.addElement(type));
@@ -230,8 +235,9 @@ export function mountStudio(ui, ed) {
     const mod = event.ctrlKey || event.metaKey;
     if (mod && event.key.toLowerCase() === 'k' && !palette.open) { event.preventDefault(); palette.show(); return; }
     if (mod || event.altKey || takesLetters(document.activeElement) || document.querySelector('dialog[open]')) return;
-    if (event.key === '[') left.click();
-    else if (event.key === ']') right.click();
+    const action = actionOf(prefs.keys, event.key);
+    if (action === 'left') left.click();
+    else if (action === 'right') right.click();
     else if (event.key === 'Escape' && !panel.hidden) { event.stopImmediatePropagation(); togglePanel(false); }
   }, { capture: true });
   addEventListener('pointerdown', event => {
@@ -262,6 +268,7 @@ export function mountStudio(ui, ed) {
     attach: viewport => controller.attach(viewport),
     applyPaused: scene => controller.applyPaused(scene),
     refreshHelpers: () => controller.setPrefs(prefs),
-    redraw: () => controller.redraw()
+    redraw: () => controller.redraw(),
+    showPrefs: page => dialog.show(page)
   };
 }

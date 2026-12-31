@@ -106,7 +106,7 @@ test('plusieurs modèles importés d’un coup : posés côte à côte, sélecti
   expect(await page.evaluate(() => window.__editor.doc.elements.length)).toBe(0);
 });
 
-test('les options de rendu, la palette et les préférences agissent sans modifier la scène', async ({ page }) => {
+test('les options de rendu, la palette et les paramètres agissent sans modifier la scène', async ({ page }) => {
   test.setTimeout(240000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -125,13 +125,82 @@ test('les options de rendu, la palette et les préférences agissent sans modifi
   await expect.poll(() => page.evaluate(() => window.__editor.viewport.engine.running)).toBe(false);
 
   await page.keyboard.press('Control+k');
-  await page.locator('.ed-palette-input').fill('preferences');
+  await page.locator('.ed-palette-input').fill('settings');
   await page.keyboard.press('Enter');
+  await page.locator('.ed-prefs-nav [data-page=look]').click();
   await page.locator('[data-field=pref-theme] select').selectOption('snowlight');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'snowlight');
   // Suppr dans la boîte ouverte ne doit rien toucher dans la scène.
   await page.keyboard.press('Delete');
   await page.locator('.ed-prefs .primary').click();
   await expect(page.locator('.ed-dirty')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('l’éditeur manie un objet par les seules directions : déplacer, tourner, taille', async ({ page }) => {
+  test.setTimeout(240000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.request.post(`${origin}/__editor/scenes/directions`, {
+    headers: { 'X-Winterlight-Editor': '1' },
+    data: { format: 1, id: 'directions', base: 'empty', label: { fr: 'Essai directions' }, camera: { position: [2, 1.6, 2.4], target: [0, .3, 0], fov: 40 } }
+  });
+  await page.goto(`${origin}/editor.html?scene=directions`);
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
+  await page.evaluate(() => document.querySelector('dialog[open]')?.close());
+  await page.keyboard.press('Escape');
+  await page.locator('[data-add=gift]').click();
+  await page.evaluate(() => document.activeElement?.blur());
+  const gift = () => page.evaluate(() => structuredClone(window.__editor.doc.elements[0]));
+  const selected = () => page.evaluate(() => window.__editor.selection?.id ?? null);
+  // Point de l'écran sur une poignée : décalage donné en tailles de poignée depuis l'objet.
+  const handle = (x, y, z) => page.evaluate(([x, y, z]) => {
+    const { camera, canvas, gizmo } = window.__editor.viewport, object = gizmo.object;
+    const at = object.getWorldPosition(object.position.clone());
+    const unit = at.distanceTo(camera.position) * Math.min(1.9 * Math.tan(Math.PI * camera.fov / 360) / camera.zoom, 7) * gizmo.size / 4;
+    at.x += x * unit; at.y += y * unit; at.z += z * unit;
+    at.project(camera);
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + (at.x + 1) / 2 * rect.width, y: rect.top + (1 - at.y) / 2 * rect.height };
+  }, [x, y, z]);
+  const pull = async (from, dx, dy) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
+    await page.mouse.up();
+  };
+  const start = await gift();
+
+  // La flèche verte monte, sans toucher au reste.
+  await pull(await handle(0, .45, 0), 0, -60);
+  const raised = await gift();
+  expect(raised.position[1]).toBeGreaterThan(start.position[1] + .05);
+  expect(raised.position[0]).toBe(start.position[0]);
+
+  // Un clic sur une flèche sans bouger garde la sélection ; un glisser ailleurs ne déplace rien.
+  const tip = await handle(0, .45, 0);
+  await page.mouse.click(tip.x, tip.y);
+  expect(await selected()).toBe(start.id);
+  const box = await page.locator('#ed-canvas').boundingBox();
+  await pull({ x: box.x + 60, y: box.y + box.height / 2 }, 50, 0);
+  expect(await gift()).toEqual(raised);
+
+  // S ou le bouton : le cube central agrandit les trois côtés d'autant, sans emballement.
+  await page.keyboard.press('s');
+  await expect(page.locator('.ed-transform [data-mode=scale]')).toHaveAttribute('aria-pressed', 'true');
+  await pull(await handle(0, 0, 0), 40, -40);
+  const bigger = await gift();
+  expect(bigger.scale[0]).toBeGreaterThan(1.3);
+  expect(bigger.scale[0]).toBeLessThan(2);
+  expect(bigger.scale[1]).toBeCloseTo(bigger.scale[0], 2);
+
+  await page.locator('.ed-transform [data-mode=rotate]').click();
+  await page.keyboard.press('ArrowRight');
+  expect(Math.abs((await gift()).rotation[1])).toBeCloseTo(15, 1);
+  await page.keyboard.press('g');
+  await page.keyboard.press('ArrowRight');
+  expect((await gift()).position.join()).not.toBe(bigger.position.join());
+  await page.screenshot({ path: 'test-results/directions.png' });
+  await expect(page.locator('.ed-grip, .ed-objbar')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

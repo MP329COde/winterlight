@@ -1,6 +1,7 @@
 // Catalogue de modèles prêts à poser : chaque forme de l'application déclinée en finitions harmonisées.
 // Sans three ni DOM. readyModels(trees) → [{ id, category, type, label, look, params }]
 // label et look sont des clés françaises, traduites séparément à l'affichage.
+import { WINDOW_MODELS } from './window-catalog.js';
 import { ALIKE } from './alike-variants.js';
 import { ELEMENT_TYPES } from './scene-data.js';
 import { MODEL_EFFECTS } from './model-effects.js';
@@ -66,7 +67,7 @@ export function readyModels(trees = []) {
       add('toys', 'ornament', `${label} à accrocher`, { item, look, color });
   for (const [item, label] of [['mound', 'Bosse de neige'], ['hill', 'Colline'], ['mountain', 'Montagne'], ['ridge', 'Crête']])
     for (const [surface, look] of [['snow', 'Enneigée'], ['rock', 'Rocheuse'], ['grass', 'Herbeuse']])
-      add('winter', 'terrain', label, { item, surface, look, ...(item === 'mountain' ? { radius: 12, height: 7 } : item === 'ridge' ? { radius: 6, height: 2.5 } : item === 'mound' ? { radius: 2, height: .5 } : {}) });
+      add('winter', 'terrain', label, { item, surface, look, ...(item === 'mountain' ? { radius: 12, height: 7, peaks: 3, sharpness: 1.3, gullies: .7, rockFaces: .6 } : item === 'ridge' ? { radius: 6, height: 2.5 } : item === 'mound' ? { radius: 2, height: .5 } : {}) });
   for (const [item, label] of [['skis', 'Skis et bâtons'], ['snowballs', 'Boules de neige'], ['crate', 'Cageot de pommes']])
     add('yard', 'keepsake', label, { item });
 
@@ -117,6 +118,10 @@ export function readyModels(trees = []) {
   ];
   each(windows, (style, label) => views.forEach(look => add('windows', 'window', label, { style, ...look,
     ...(style === 'french' ? { width: 1.6, height: 2.3 } : style === 'round' ? { width: 1.1, height: 1.1 } : {}) })));
+  // Modèles complets : mécanisme, vitrage et menuiserie assortis, fermés ou ouverts.
+  WINDOW_MODELS.filter(([, values]) => values.opening !== 'fixed' || values.glassType !== 'clear' || values.surround !== 'none').forEach(([label, { shape, lit, ...values }]) =>
+    [['Fermée', 0], ['Ouverte', .8]].slice(0, values.opening === 'fixed' ? 1 : 2).forEach(([look, open]) =>
+      add('windows', 'window', label, { look: values.opening === 'fixed' ? 'Éclairée' : look, ...values, curtains: values.curtains ? 'velvet' : 'none', style: shape, open, frameColor: '#f2ead8' })));
   const pane = (width, height) => [[-width / 2, 0, 0], [-width / 2, height, 0], [width / 2, height, 0], [width / 2, 0, 0]];
   [['Baie vitrée à deux vantaux', 2, 1, 2.2, 2.2], ['Baie vitrée à six carreaux', 3, 2, 3, 2.4], ['Grande verrière', 4, 3, 4.4, 3.2]].forEach(([label, cols, rows, width, height]) =>
     [['Acier noir', '#1d1f24'], ['Bois blanc', '#f2ead8'], ['Chêne clair', '#7a5230'], ['Paysage enneigé', '#2c1d14', 'outdoor'], ['Pièce en profondeur', '#4a3626', 'room']]
@@ -189,6 +194,15 @@ export function readyModels(trees = []) {
     add('winter', 'logpile', 'Tas de bûches', { look, width: .7 + i * .7, rows: 3 + i * 2, seed: i + 3 });
   });
 
+  // Rivières et cascades.
+  [['Ruisseau tranquille', { length: 12, width: 1.6, speed: .45, rocks: 8, curve: .7, seed: 3 }],
+    ['Rivière', { length: 18, width: 3.2, speed: .8, rocks: 14, seed: 7 }],
+    ['Torrent', { length: 16, width: 2.6, speed: 1.8, rocks: 26, rockSize: 1.3, ice: .15, seed: 9 }],
+    ['Cascade', { length: 12, width: 2.4, speed: 1, rocks: 12, drop: 1, curve: .3, seed: 4 }],
+    ['Rivière prise par les glaces', { length: 16, width: 3, speed: .2, rocks: 8, ice: 1, floats: .8, seed: 15 }]
+  ].forEach(([label, values]) => add('winter', 'river', label, { look: label, ...values }));
+  add('winter', 'icelake', 'Lac aux rochers', { look: 'Eau calme', surface: 'water', shape: 'oval', width: 12, depth: 8, rocks: 7, floats: .3, reflection: .6, color: '#1b2c3e' });
+
   // Maisons et village.
   const homes = [['Naturelle', '#ffffff', '#e8d3b0', '#ffffff', '#2f5d46'], ['Ocre', '#f0c79a', '#d9a25f', '#c99a86', '#7d1f24'], ['Rose poudré', '#efc4bb', '#dba59a', '#b9a8a0', '#1c2f55'],
     ['Bleu gris', '#b9c8d6', '#9db0c2', '#8f97a3', '#a3131d'], ['Vert sauge', '#bccbb2', '#a3b596', '#a09a8e', '#5a3a22']];
@@ -203,10 +217,35 @@ export function readyModels(trees = []) {
     add('village', 'mailbox', 'Boîte aux lettres', { look, color }); add('village', 'candycane', 'Sucre d’orge géant', { look, color });
     add('village', 'frontdoor', 'Porte d’entrée', { look, color });
   });
+  [['debout', 'Debout'], ['salue', 'Qui salue'], ['hotte', 'Avec sa hotte'], ['assis', 'Assis']].forEach(([pose, look]) => add('village', 'santa', 'Père Noël', { look, pose }));
+  [['Manteau vert', '#1f4a34'], ['Manteau bleu nuit', '#1c2f55']].forEach(([look, color]) => add('village', 'santa', 'Père Noël', { look, color }));
   [['Bois brun', '#6b4a30'], ['Blanc', '#e6e3da'], ['Rouge', '#7d1f24'], ['Vert sapin', '#264a37']].forEach(([look, color]) => { add('village', 'fence', 'Clôture', { look, color }); add('village', 'bench', 'Banc', { look, wood: color }); });
   [['Petit', .7], ['Moyen', 1], ['Grand', 1.4]].forEach(([look, size]) => { add('village', 'campfire', 'Feu de camp', { look, size }); add('village', 'brazier', 'Braséro', { look, size: size * .7 }); });
   [['Droite', 0], ['Sinueuse', .6]].forEach(([look, curve]) => add('village', 'cobblepath', 'Allée pavée', { look, curve }));
   add('village', 'woodbridge', 'Pont de bois', {}); add('village', 'drystonewall', 'Muret de pierres', {});
+
+  // Ponts, clôtures à fils et portails : une carte par style, ses variantes à l'intérieur.
+  const variants = (type, label, list) => list.forEach(([look, params]) => add('village', type, label, { look, ...params }));
+  variants('bridge', 'Pont de pierre', [['Une arche', { style: 'stone' }], ['Trois arches', { style: 'stone', length: 8, arches: 3, width: 1.8 }]]);
+  variants('bridge', 'Pont couvert', [['Rouge', { style: 'covered', paint: '#8e2a22', roofColor: '#4a3a34', length: 5, width: 1.9 }], ['Bois naturel', { style: 'covered', length: 5, width: 1.8 }]]);
+  variants('bridge', 'Pont suspendu', [['Cordes', { style: 'suspension', length: 6, width: 1.1 }], ['Grand', { style: 'suspension', length: 10, width: 1.3, arch: .9 }]]);
+  variants('bridge', 'Pont en fer forgé', [['Noir', { style: 'iron', paint: '#22262b', length: 5 }], ['Vert', { style: 'iron', paint: '#2c4a3a', length: 5 }]]);
+  variants('bridge', 'Pont japonais', [['Rouge', { style: 'japanese', paint: '#a4231c', arch: .7 }], ['Bois naturel', { style: 'japanese', arch: .6, length: 3.5 }]]);
+  variants('bridge', 'Pont de rondins', [['Simple', { style: 'logs', length: 3.6, lights: false }], ['Croisillons', { style: 'logs', railing: 'cross' }]]);
+  variants('bridge', 'Ponton', [['Cordes', { style: 'ponton', arch: .2, length: 6 }], ['Sans garde-corps', { style: 'ponton', arch: .1, length: 5, railing: 'none' }]]);
+  const fences = (label, style, looks) => variants('wirefence', label, looks.map(([look, params]) => [look, { style, ...params }]));
+  fences('Clôture à fils tendus', 'strands', [['Droite', {}], ['Courbe', { layout: 'curve', length: 7 }], ['Enclos', { layout: 'enclosure', opening: 1.2 }], ['Illuminée', { lights: true }]]);
+  fences('Clôture barbelée', 'barbed', [['Droite', { height: 1.2 }], ['Enclos', { height: 1.2, layout: 'enclosure', opening: 1.2 }]]);
+  fences('Clôture grillagée', 'diamond', [['Gris', { post: 'metal', color: '#4a5056', height: 1.4 }], ['Vert', { post: 'metal', color: '#2c4a3a', wireColor: '#2c4a3a', height: 1.4 }]]);
+  fences('Clôture à panneaux', 'welded', [['Vert', { post: 'metal', color: '#2c4a3a', wireColor: '#2c4a3a', height: 1.4 }], ['Anthracite', { post: 'metal', color: '#2b2f34', wireColor: '#2b2f34', height: 1.4 }]]);
+  fences('Clôture électrique', 'electric', [['Droite', { strands: 3 }], ['Enclos', { strands: 3, layout: 'enclosure', opening: 1.5, length: 7, depth: 5 }]]);
+  fences('Clôture en ganivelle', 'chestnut', [['Droite', { color: '#8a7258' }], ['Courbe', { color: '#8a7258', layout: 'curve', length: 6 }]]);
+  fences('Clôture à cordage', 'cord', [['Droit', { height: .8, wireColor: '#b09266', spacing: 1.2 }], ['Rouge', { height: .8, wireColor: '#8e1c22', spacing: 1.2 }]]);
+  variants('gate', 'Portail en bois', [['Piliers de pierre', {}], ['Portillon', { leaves: 'single', width: 1, pillar: 'wood' }]]);
+  variants('gate', 'Barrière de pré', [['Double', { style: 'farm', pillar: 'wood', wreath: false }], ['Simple', { style: 'farm', pillar: 'wood', wreath: false, leaves: 'single', width: 1.6 }]]);
+  variants('gate', 'Portail en fer forgé', [['Piliers de pierre', { style: 'iron', color: '#1e2126', height: 1.7 }], ['Piliers de brique', { style: 'iron', color: '#1e2126', pillar: 'brick', height: 1.5 }]]);
+  variants('gate', 'Portillon à piquets', [['Blanc', { style: 'picket', leaves: 'single', width: 1, color: '#e6e3da', pillar: 'wood', pillarColor: '#e6e3da' }], ['Bois', { style: 'picket', leaves: 'single', width: 1, pillar: 'wood' }]]);
+  variants('gate', 'Portail grillagé', [['Vert', { style: 'wire', color: '#2c4a3a', pillar: 'none', wreath: false }], ['Gris', { style: 'wire', color: '#4a5056', pillar: 'none', wreath: false }]]);
 
   // Arbres d'hiver : chaque essence en plusieurs tailles, poudrée, nue ou illuminée.
   const kinds = ELEMENT_TYPES.deciduous;

@@ -40,8 +40,9 @@ function load(context, url, srgbColor) {
   const texture = new THREE.Texture();
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8;
   if (srgbColor) texture.colorSpace = THREE.SRGBColorSpace;
-  // Source partagée : une seule image par fichier sur la carte graphique.
-  const ready = image.then(loaded => { texture.source = loaded.source; texture.needsUpdate = true; context?.onLoad?.(); })
+  // Source partagée : une seule image par fichier sur la carte graphique. Seule la version de la texture
+  // avance : needsUpdate marquerait aussi l'image, renvoyée alors en entier à chaque nouvelle matière.
+  const ready = image.then(loaded => { texture.source = loaded.source; texture.version++; context?.onLoad?.(); })
     .catch(error => { images.delete(url); console.error(`Texture illisible ${url} : ${error.message}`); });
   context?.textures?.pending?.add(ready);
   ready.finally(() => context?.textures?.pending?.delete(ready));

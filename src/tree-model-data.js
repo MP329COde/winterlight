@@ -6,9 +6,10 @@
 //  - remplace un modèle intégré quand son id est celui d'un modèle de src/tree-catalog.json ;
 //  - ou ajoute un nouveau modèle (id libre), proposé comme sapin d'intérieur et en forêt.
 import catalog from './tree-catalog.json' with { type: 'json' };
+import { cleanDesign } from './tree-design.js';
 import { ID_PATTERN } from './scene-data.js';
 
-export const TREE_SPECIES = ['fir', 'spruce', 'cedar', 'pine'];
+export const TREE_SPECIES = ['fir', 'spruce', 'cedar', 'pine', 'larch', 'juniper', 'white'];
 export const TREE_BASES = ['wood', 'pot', 'stand', 'basket'];
 // Les scènes référencent un modèle par un id de 40 caractères au plus (scene-data › treeModel).
 export const TREE_ID_MAX = 40;
@@ -27,7 +28,7 @@ export const TREE_NUMBERS = {
   height: { min: 0.4, max: 1.2, step: 0.01, default: 1 }
 };
 export const PROFILE_LENGTH = { min: 8, max: 64 };
-const KEYS = new Set(['id', 'name', 'species', 'base', 'profile', 'seed', 'frosted', 'outdoor', 'tint', ...Object.keys(TREE_NUMBERS)]);
+const KEYS = new Set(['id', 'name', 'species', 'base', 'profile', 'seed', 'frosted', 'outdoor', 'tint', 'decor', ...Object.keys(TREE_NUMBERS)]);
 
 // Aide de l'éditeur : libellé et description courte de chaque paramètre.
 export const TREE_PARAM_INFO = {
@@ -186,6 +187,12 @@ export function validateTreeModel(raw, { expectedId } = {}) {
     } else data.tint = [...raw.tint];
   }
 
+  if (raw.decor !== undefined) {
+    const decor = cleanDesign(raw.decor);
+    if (!decor) errors.push('decor doit être une décoration (suspensions, guirlandes, cimier).');
+    else data.decor = decor;
+  }
+
   if (errors.length) throw new TreeModelError(errors);
   return data;
 }
@@ -194,7 +201,7 @@ export function validateTreeModel(raw, { expectedId } = {}) {
 export function serializeTreeModel(raw, options) {
   const data = validateTreeModel(raw, options);
   const order = ['id', 'name', 'species', 'base', 'tiers', 'droop', 'shoot', 'irregularity', 'seed', 'frosted', 'outdoor',
-    'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'height', 'profile'];
+    'tint', 'branchDensity', 'needleLength', 'crownWidth', 'trunkHeight', 'height', 'profile', 'decor'];
   const sorted = Object.fromEntries(order.filter(key => data[key] !== undefined).map(key => [key, data[key]]));
   return `${JSON.stringify(sorted, null, 2)}\n`;
 }
@@ -235,7 +242,8 @@ export function buildTreeModel(def, { seed = 0, custom = false } = {}) {
     irregularity: def.irregularity, base: def.base,
     seed: def.seed ?? seed,
     branchDensity, needleLength, crownWidth, trunkHeight, height: def.height ?? 1,
-    custom, builtin: BUILTIN_TREE_IDS.has(def.id)
+    custom, builtin: BUILTIN_TREE_IDS.has(def.id),
+    ...(def.decor ? { decor: def.decor } : {})
   };
 }
 

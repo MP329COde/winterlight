@@ -242,7 +242,7 @@ export function createModelEditor(container, { api, onChange } = {}) {
 
   // Raccourcis actifs quand l'atelier est affiché : G/R/S, F, Suppr, Ctrl+D, Ctrl+Z.
   window.addEventListener('keydown', event => {
-    if (!state.active || !ui.element.isConnected || document.querySelector('dialog[open]')) return;
+    if (!state.active || !ui.element.isConnected || [...document.querySelectorAll('dialog[open]')].some(node => !node.contains(ui.element))) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || document.activeElement?.closest('.ai-panel')) return;
     const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
     if (mod && (key === 'z' || key === 'y')) travel(key === 'y' || event.shiftKey ? 'redo' : 'undo');

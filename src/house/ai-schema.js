@@ -1,20 +1,26 @@
 // Ce qu'une IA doit savoir pour composer une maison, et lecture de sa réponse. Module pur, partagé entre
 // l'atelier Maison, l'assistant intégré et le serveur MCP (l'IA de l'utilisateur).
 import { FACES, GARLAND_COLORS, OPENING_KINDS, ROOF_FINISHES, ROOF_TYPES, WALL_FINISHES, WINDOW_DECOR, WINDOW_SHAPES, FEATURE_KINDS, cleanPlan } from './plan.js';
+import { FRAME_MATERIALS, GLASS_TYPES, SURROUNDS, WINDOW_DIVISIONS, WINDOW_OPENINGS } from '../window-catalog.js';
 import { HOUSE_TEMPLATES, templatePlan } from './templates.js';
 
 export const HOUSE_GUIDE = `Plan d'une maison (mètres, façade avant vers +z, x à droite, sol y=0) :
 {"name":"","trim":"#rrggbb","base":{"height":0..2,"finish":MUR,"color":"#rrggbb"},"snow":0..1,"lit":true,
-"blocks":[{"id":"v1","x":0,"z":0,"width":1.5..20,"depth":1.5..14,"height":hauteur des murs sous le toit,"floors":1..4,
+"blocks":[{"id":"v1","x":0,"z":0,"width":1.5..40,"depth":1.5..30,"height":hauteur des murs sous le toit,"floors":1..10,
   "wall":{"finish":MUR,"color":"#rrggbb"},"roof":{"type":TOIT,"axis":"x" (faîte parallèle à la façade) ou "z" (pignon de face),"pitch":8..68,"overhang":0..1.2,"finish":COUVERTURE,"color":"#rrggbb"}}],
 "openings":[{"kind":"window|bay|door|garage","block":"v1","face":"front|right|back|left","x":centre depuis le milieu de la façade,"y":bas depuis le sol,"width":,"height":,
-  "frame":"#rrggbb","shape":FORME (fenêtre),"decor":DECOR (fenêtre),"shutters":false,"shutterColor":"#rrggbb","cols":1..10 (baie),"rows":1..5 (baie),"color":"#rrggbb" (porte)}],
+  "frame":"#rrggbb","shape":FORME (fenêtre),"decor":DECOR (fenêtre),"shutters":false,"shutterColor":"#rrggbb","cols":1..40 (baie),"rows":1..5 (baie),"opening":OUVERTURE,"open":0..1,"material":MATIERE,"glassType":VERRE,"division":BOIS,"surround":ENTOURAGE,"color":"#rrggbb" (porte)}],
 "garlands":[{"block":"v1","face":"front","points":[[x,y],[x,y]],"colors":LUMIERE,"greenery":true}],
-"features":[{"kind":"chimney|porch|balcony|dormer","block":"v1","face":"front","x":,"z":,"y":,"width":,"depth":,"height":}],
+"features":[{"kind":"${FEATURE_KINDS.join('|')}","block":"v1","face":"front","x":,"z":,"y":,"width":,"depth":,"height":}],
 "decor":{"eaves":guirlande au bord du toit,"gables":sur les pignons,"frames":autour des fenêtres,"icicles":false,"colors":LUMIERE}}
 MUR = ${Object.keys(WALL_FINISHES).join('|')} ; COUVERTURE = ${Object.keys(ROOF_FINISHES).join('|')} ; TOIT = ${ROOF_TYPES.join('|')}
+OUVERTURE = ${WINDOW_OPENINGS.join('|')} ; MATIERE = ${Object.keys(FRAME_MATERIALS).join('|')}
+VERRE = ${GLASS_TYPES.join('|')} ; BOIS = ${WINDOW_DIVISIONS.join('|')} ; ENTOURAGE = ${SURROUNDS.join('|')}
 FORME = ${WINDOW_SHAPES.join('|')} ; DECOR = ${WINDOW_DECOR.join('|')} ; LUMIERE = ${GARLAND_COLORS.join('|')}
 cheminée : x et z de -0.9 à 0.9 (fraction du toit) ; auvent et balcon : y = hauteur du plancher de l'auvent ou du balcon.
+clocheton (belfry), girouette (weathervane) et croix (cross) se posent sur le toit, comme la cheminée (x, z) ; tourelle (tower : width = diamètre), horloge (clock), rosace (rose), colonnade (columns), perron (steps), store (awning, color), enseigne (sign, text, color), lanterne (lantern), jardinière (flowerbox), ailes de moulin (mill) : x le long de la façade, y = bas (moyeu pour mill).
+"decor" accepte aussi "cornice" (corniches) et "quoins" (chaînage d'angle). Toits : mansard, stepped (pignons à redans), butterfly, pagoda, crenel (créneaux), spire (flèche de clocher), dome, onion (bulbe).
+bow (bow-window vitré en saillie) : x, y = bas, width, height, depth ; terrace (terrasse en bois) : x, width, depth, height = épaisseur.
 Une maison en L ou avec aile = plusieurs blocks côte à côte. Les fenêtres d'un étage ont le même y et la même hauteur.`;
 
 export const HOUSE_SCHEMA = { type: 'object', properties: {
@@ -22,7 +28,8 @@ export const HOUSE_SCHEMA = { type: 'object', properties: {
   trim: { type: 'string' }, base: { type: 'object' }, snow: { type: 'number' }, lit: { type: 'boolean' },
   blocks: { type: 'array', items: { type: 'object' }, description: `volumes : width, depth, height, floors, x, z, wall{finish:${Object.keys(WALL_FINISHES).join('|')},color}, roof{type:${ROOF_TYPES.join('|')},axis,pitch,overhang,finish:${Object.keys(ROOF_FINISHES).join('|')},color}` },
   openings: { type: 'array', items: { type: 'object', properties: { kind: { type: 'string', enum: OPENING_KINDS }, block: { type: 'string' }, face: { type: 'string', enum: FACES },
-    x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' }, shape: { type: 'string', enum: WINDOW_SHAPES } }, required: ['kind'] } },
+    x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' }, shape: { type: 'string', enum: WINDOW_SHAPES },
+    opening: { type: 'string', enum: WINDOW_OPENINGS }, open: { type: 'number' }, material: { type: 'string', enum: Object.keys(FRAME_MATERIALS) }, glassType: { type: 'string', enum: GLASS_TYPES } }, required: ['kind'] } },
   garlands: { type: 'array', items: { type: 'object' } },
   features: { type: 'array', items: { type: 'object', properties: { kind: { type: 'string', enum: FEATURE_KINDS } } } },
   decor: { type: 'object' }

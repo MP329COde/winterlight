@@ -1,9 +1,10 @@
-//! Bibliothèque partagée dans l'application : parcourir les créations publiées (releases du
-//! dépôt partagé, API publique de GitHub, sans compte) et les installer sans ligne de commande.
+//! Créations reçues d'une autre personne sous forme de fichier (<id>.winterlight.tar.gz), et fichiers
+//! exportés depuis l'atelier. Aucune publication en ligne : le partage se fait de la main à la main.
 //!
-//! Installation : archive téléchargée, chaque fichier extrait vérifié par son empreinte sha256
-//! (inventaire winterlight-item.json), chemins limités à la scène, ses modèles, ses sapins et sa
-//! boucle ; tout est écrit dans un dossier temporaire puis renommé (jamais d'installation à moitié).
+//! Importation : chaque fichier extrait est vérifié par son empreinte sha256 (inventaire
+//! winterlight-item.json), chemins limités à la scène, ses modèles, ses sapins et sa boucle ; tout est
+//! écrit dans un dossier temporaire puis renommé (jamais d'installation à moitié). Une création reçue
+//! ne remplace jamais une autre : en cas d'identifiant déjà pris, elle est rangée sous un nouvel identifiant.
 
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -13,9 +14,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
-pub const SHARED_REPO: &str = "MP329COde/winterlight-library";
 const MAX_ARCHIVE: u64 = 200 * 1024 * 1024;
-const MARKER: &str = "<!-- winterlight-item";
 
 pub fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("library");
@@ -26,14 +25,6 @@ pub fn folder(app: &AppHandle) -> Result<PathBuf, String> {
 fn safe_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 48 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         && !id.starts_with('-')
-}
-
-/// Métadonnées cachées dans les notes de la publication (voir tools/library.mjs › notesWithMeta).
-pub fn parse_meta(body: &str) -> Option<Value> {
-    let start = body.find(MARKER)? + MARKER.len();
-    let end = body[start..].find("-->")? + start;
-    let meta: Value = serde_json::from_str(body[start..end].trim()).ok()?;
-    (meta.get("format")?.as_u64()? == 1 && safe_id(meta.get("id")?.as_str()?)).then_some(meta)
 }
 
 /// Type d'une création : « scene » (défaut), « tree » (modèle de sapin) ou « component » (décor).
@@ -58,7 +49,7 @@ fn main_file(meta: &Value) -> Option<String> {
     })
 }
 
-/// Chemin autorisé dans une création (même règle que tools/library.mjs › allowedPath).
+/// Chemins autorisés dans une création.
 pub fn allowed_path(path: &str, meta: &Value) -> bool {
     if path.contains("..") || path.starts_with('/') || path.contains('\\') {
         return false;
@@ -76,54 +67,6 @@ pub fn allowed_path(path: &str, meta: &Value) -> bool {
                 && file(&format!("content/components/{family}/")) && path.ends_with(".json")
         })
         || (safe_id(variant) && file(&format!("baked/{variant}/")))
-}
-
-fn client() -> Result<reqwest::Client, String> {
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    reqwest::Client::builder()
-        .user_agent("Winterlight")
-        .timeout(std::time::Duration::from_secs(120))
-        .build()
-        .map_err(|e| e.to_string())
-}
-
-async fn get_json(url: &str) -> Result<Value, String> {
-    let response = client()?.get(url).header("Accept", "application/vnd.github+json").send().await
-        .map_err(|_| "offline".to_string())?;
-    match response.status().as_u16() {
-        200 => response.json().await.map_err(|e| e.to_string()),
-        404 => Err("no-library".into()),
-        403 | 429 => Err("rate-limited".into()),
-        code => Err(format!("http-{code}")),
-    }
-}
-
-fn item_from_release(release: &Value) -> Option<Value> {
-    if release["draft"].as_bool().unwrap_or(false) {
-        return None;
-    }
-    let meta = parse_meta(release["body"].as_str()?)?;
-    let owner = SHARED_REPO.split('/').next().unwrap_or("");
-    // Créations « officielles » : publiées par la personne qui gère la bibliothèque, sans proposant.
-    let official = meta["proposer"].as_str().is_none_or(|p| p.eq_ignore_ascii_case(owner));
-    let asset = release["assets"].as_array()?.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(".winterlight.tar.gz")))?;
-    Some(json!({
-        "tag": release["tag_name"], "id": meta["id"], "name": meta["name"], "author": meta["author"],
-        "license": meta["license"], "date": meta["date"], "bytes": asset["size"],
-        "url": asset["browser_download_url"], "notes": meta["notes"], "variant": meta["variant"]["id"],
-        "files": meta["files"].as_array().map(|f| f.len()).unwrap_or(0),
-        "kind": kind_of(&meta), "family": meta["family"], "official": official,
-        "proposer": meta["proposer"], "description": meta["description"], "derivedFrom": meta["derivedFrom"],
-        "page": release["html_url"]
-    }))
-}
-
-/// Créations publiées dans la bibliothèque partagée.
-#[tauri::command]
-pub async fn library_list() -> Result<Value, String> {
-    let releases = get_json(&format!("https://api.github.com/repos/{SHARED_REPO}/releases?per_page=100")).await?;
-    let items: Vec<Value> = releases.as_array().map(|list| list.iter().filter_map(item_from_release).collect()).unwrap_or_default();
-    Ok(json!({ "repo": SHARED_REPO, "items": items }))
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -187,37 +130,6 @@ pub fn extract_verified(archive: &[u8], into: &Path, expected: Option<&Value>) -
     Ok(meta)
 }
 
-/// Installe (ou met à jour) une création publiée.
-#[tauri::command]
-pub async fn library_install(app: AppHandle, tag: String) -> Result<Value, String> {
-    if tag.is_empty() || tag.len() > 120 || !tag.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) {
-        return Err("Étiquette invalide.".into());
-    }
-    let release = get_json(&format!("https://api.github.com/repos/{SHARED_REPO}/releases/tags/{tag}")).await?;
-    let item = item_from_release(&release).ok_or("Cette publication n'est pas une création Winterlight.")?;
-    if item["bytes"].as_u64().unwrap_or(0) > MAX_ARCHIVE {
-        return Err("Archive trop lourde.".into());
-    }
-    let url = item["url"].as_str().ok_or("Archive introuvable.")?;
-    if !url.starts_with("https://github.com/") {
-        return Err("Adresse de téléchargement inattendue.".into());
-    }
-    let response = client()?.get(url).send().await.map_err(|_| "offline".to_string())?;
-    if !response.status().is_success() {
-        return Err(format!("http-{}", response.status().as_u16()));
-    }
-    let bytes = response.bytes().await.map_err(|_| "offline".to_string())?;
-    if bytes.len() as u64 > MAX_ARCHIVE {
-        return Err("Archive trop lourde.".into());
-    }
-    let root = folder(&app)?;
-    let id = item["id"].as_str().unwrap_or("").to_string();
-    let expected = id.clone();
-    let meta = tauri::async_runtime::spawn_blocking(move || install_archive(&root, &bytes, Some(&expected)))
-        .await.map_err(|e| e.to_string())??;
-    Ok(json!({ "id": id, "name": meta["name"], "tag": tag }))
-}
-
 /// Identifiant annoncé par l'inventaire d'une archive (avant extraction).
 fn archive_id(archive: &[u8]) -> Result<String, String> {
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(archive));
@@ -235,32 +147,107 @@ fn archive_id(archive: &[u8]) -> Result<String, String> {
     Err("Inventaire absent.".into())
 }
 
+/// Empreintes des fichiers reçus ; une copie renommée garde celles d'origine.
+fn fingerprint(meta: &Value) -> Vec<String> {
+    let kept = meta["originalFingerprint"].as_array();
+    let mut list: Vec<String> = match kept {
+        Some(list) => list.iter().filter_map(|h| h.as_str().map(String::from)).collect(),
+        None => meta["files"].as_array().into_iter().flatten().filter_map(|f| f["sha256"].as_str().map(String::from)).collect(),
+    };
+    list.sort();
+    list
+}
+
+/// Même création (donc mise à jour) : même type et, soit les mêmes fichiers, soit le même auteur nommé.
+fn same_creation(a: &Value, b: &Value) -> bool {
+    kind_of(a) == kind_of(b) && a["family"] == b["family"]
+        && (fingerprint(a) == fingerprint(b) || a["author"].as_str().is_some_and(|author| !author.is_empty() && b["author"] == a["author"]))
+}
+
+/// Identifiant sous lequel ranger une création reçue : celui de sa version déjà importée, sinon le sien
+/// s'il est libre, sinon le premier « <id>-2 », « <id>-3 »… qui l'est.
+fn destination(root: &Path, studio: Option<&Path>, meta: &Value) -> String {
+    let id = meta["id"].as_str().unwrap_or("");
+    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
+        // Le dossier temporaire en cours d'importation (« .<id>.tmp ») n'est pas une version existante.
+        if !safe_id(&entry.file_name().to_string_lossy()) {
+            continue;
+        }
+        let Some(old) = fs::read(entry.path().join("winterlight-item.json")).ok()
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
+        let origin = old["originalId"].as_str().or(old["id"].as_str());
+        if origin == Some(id) && same_creation(&old, meta) {
+            return entry.file_name().to_string_lossy().to_string();
+        }
+    }
+    // Les créations de l'atelier comptent aussi : une scène reçue ne doit pas masquer la sienne.
+    let taken = |candidate: &str| {
+        let mut named = meta.clone();
+        named["id"] = json!(candidate);
+        root.join(candidate).exists()
+            || studio.zip(main_file(&named)).is_some_and(|(dir, file)| dir.join(file).exists())
+    };
+    if !taken(id) {
+        return id.to_string();
+    }
+    let stem = id[..id.len().min(44)].trim_end_matches('-');
+    (2..).map(|n| format!("{stem}-{n}")).find(|candidate| !taken(candidate)).unwrap_or_else(|| id.to_string())
+}
+
+/// Renomme une création extraite. La boucle précalculée dépend de l'identifiant de la scène : elle est
+/// écartée, la copie s'affiche en temps réel.
+fn rename_creation(dir: &Path, meta: &mut Value, new_id: &str) -> Result<(), String> {
+    let old_path = main_file(meta).ok_or("Contenu principal absent de l'archive.")?;
+    let old_id = meta["id"].clone();
+    meta["originalId"] = old_id;
+    meta["originalFingerprint"] = json!(fingerprint(meta));
+    meta["id"] = json!(new_id);
+    let new_path = main_file(meta).ok_or("Identifiant invalide.")?;
+    let mut data: Value = serde_json::from_slice(&fs::read(dir.join(&old_path)).map_err(|e| e.to_string())?)
+        .map_err(|_| "Contenu principal illisible.")?;
+    if data.get("id").is_some() {
+        data["id"] = json!(new_id);
+    }
+    let bytes = serde_json::to_vec_pretty(&data).map_err(|e| e.to_string())?;
+    fs::write(dir.join(&new_path), &bytes).map_err(|e| e.to_string())?;
+    fs::remove_file(dir.join(&old_path)).map_err(|e| e.to_string())?;
+    let _ = fs::remove_dir_all(dir.join("baked"));
+    if let Some(object) = meta.as_object_mut() {
+        object.remove("variant");
+    }
+    if let Some(files) = meta["files"].as_array_mut() {
+        files.retain(|f| !f["path"].as_str().is_some_and(|p| p.starts_with("baked/")));
+        for file in files.iter_mut().filter(|f| f["path"].as_str() == Some(old_path.as_str())) {
+            *file = json!({ "path": new_path, "bytes": bytes.len(), "sha256": sha256_hex(&bytes) });
+        }
+    }
+    fs::write(dir.join("winterlight-item.json"), serde_json::to_vec_pretty(meta).unwrap_or_default()).map_err(|e| e.to_string())
+}
+
 /// Vérifie puis installe une archive dans `root/<id>` (dossier temporaire puis renommage).
-pub fn install_archive(root: &Path, bytes: &[u8], expected: Option<&str>) -> Result<Value, String> {
+/// `studio` : dossier de l'atelier, pour ne pas masquer une création personnelle de même identifiant.
+pub fn install_archive(root: &Path, bytes: &[u8], studio: Option<&Path>) -> Result<Value, String> {
     if bytes.len() as u64 > MAX_ARCHIVE {
         return Err("Archive trop lourde.".into());
     }
-    let id = match expected {
-        Some(id) => id.to_string(),
-        None => archive_id(bytes)?,
-    };
-    if !safe_id(&id) {
-        return Err("Identifiant invalide.".into());
-    }
+    let id = archive_id(bytes)?;
     let staging = root.join(format!(".{id}.tmp"));
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
-    let meta = match extract_verified(bytes, &staging, Some(&json!({ "id": id }))) {
-        Ok(meta) => meta,
-        Err(error) => {
-            let _ = fs::remove_dir_all(&staging);
-            return Err(error);
+    let installed = extract_verified(bytes, &staging, Some(&json!({ "id": id }))).and_then(|mut meta| {
+        let target = destination(root, studio, &meta);
+        if target != id {
+            rename_creation(&staging, &mut meta, &target)?;
         }
-    };
-    let target = root.join(&id);
-    let _ = fs::remove_dir_all(&target);
-    fs::rename(&staging, &target).map_err(|e| e.to_string())?;
-    Ok(meta)
+        let path = root.join(&target);
+        let _ = fs::remove_dir_all(&path);
+        fs::rename(&staging, &path).map_err(|e| e.to_string())?;
+        Ok(meta)
+    });
+    if installed.is_err() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    installed
 }
 
 /// Empaquette une création de l'atelier : inventaire avec empreintes, puis <id>.winterlight.tar.gz.
@@ -429,6 +416,34 @@ mod tests {
     }
 
     #[test]
+    fn never_replaces_another_creation() {
+        let base = std::env::temp_dir().join(format!("wl-same-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("studio/content/scenes")).unwrap();
+        let import = |author: &str, label: &str| {
+            let scene = format!(r#"{{"format":1,"id":"veillee","label":"{label}"}}"#).into_bytes();
+            let meta = json!({ "format": 1, "id": "veillee", "author": author, "variant": { "id": "veillee" },
+                "files": [{ "path": "content/scenes/veillee.json", "sha256": sha256_hex(&scene) }] });
+            let meta_bytes = serde_json::to_vec(&meta).unwrap();
+            let data = archive(&[("winterlight-item.json", &meta_bytes), ("content/scenes/veillee.json", &scene)]);
+            install_archive(&base.join("library"), &data, Some(&base.join("studio"))).unwrap()["id"].as_str().unwrap().to_string()
+        };
+        assert_eq!(import("Ana", "a"), "veillee");
+        assert_eq!(import("Ana", "a2"), "veillee"); // mise à jour du même auteur
+        assert_eq!(import("Bo", "b"), "veillee-2");
+        assert_eq!(import("Bo", "b2"), "veillee-2");
+        assert_eq!(import("", "c"), "veillee-3");
+        assert_eq!(import("", "d"), "veillee-4"); // sans auteur, on ne devine pas : rien n'est perdu
+        assert_eq!(import("", "d"), "veillee-4");
+        let copy = fs::read_to_string(base.join("library/veillee-2/content/scenes/veillee-2.json")).unwrap();
+        assert!(copy.contains("veillee-2") && copy.contains("b2"));
+        let _ = fs::remove_dir_all(base.join("library"));
+        fs::write(base.join("studio/content/scenes/veillee.json"), b"{}").unwrap();
+        assert_eq!(import("Ana", "a"), "veillee-2");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
     fn restricts_paths() {
         let meta = json!({ "id": "veillee", "variant": { "id": "veillee" } });
         assert!(allowed_path("content/scenes/veillee.json", &meta));
@@ -437,7 +452,5 @@ mod tests {
         assert!(!allowed_path("content/scenes/autre.json", &meta));
         assert!(!allowed_path("../etc/passwd", &meta));
         assert!(!allowed_path("content/models/a/b.glb", &meta));
-        assert!(parse_meta("x <!-- winterlight-item\n{\"format\":1,\"id\":\"veillee\"}\n-->").is_some());
-        assert!(parse_meta("rien").is_none());
     }
 }

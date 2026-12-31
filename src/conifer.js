@@ -126,6 +126,18 @@ export function createConiferMaterials(textures, species = null, volumetric = fa
 }
 
 
+// Aiguilles par essence : couleurs, longueur et largeur (en longueurs de pousse), aiguilles par palier
+// (radial), paliers (levels) ; comb : en peigne avec dessus redressé ; round : tout autour du rameau.
+export const NEEDLE_STYLES = {
+  fir: { base: 0x1a3c1b, tip: 0x6f9447, length: .112, width: .0084, radial: 3, levels: 42, comb: true },
+  spruce: { base: 0x345b48, tip: 0x739688, length: .15, width: .0082, radial: 4, levels: 34, round: true },
+  cedar: { base: 0x1a3c1b, tip: 0x648445, length: .12, width: .0086, radial: 3, levels: 36 },
+  pine: { base: 0x17371f, tip: 0x4f7d4c, length: .19, width: .0042, radial: 7, levels: 22, round: true, forward: .9 },
+  larch: { base: 0x4d6a1e, tip: 0xc4c25a, length: .1, width: .006, radial: 6, levels: 24, round: true, forward: .55 },
+  juniper: { base: 0x1d3a36, tip: 0x5f8f86, length: .065, width: .0095, radial: 5, levels: 38, round: true, forward: .7 },
+  white: { base: 0xb9c2c4, tip: 0xffffff, length: .115, width: .0088, radial: 3, levels: 40, comb: true }
+};
+
 // Pousse d'aiguilles instanciée (sapins décorés). Les aiguilles sont des losanges à deux triangles dont
 // les normales sont bombées (volume sans sommet de crête) : la pousse peut ainsi en porter deux fois plus
 // pour le même coût. Sapin (fir) : aiguilles courtes et serrées, en peigne sur les côtés et redressées
@@ -133,10 +145,9 @@ export function createConiferMaterials(textures, species = null, volumetric = fa
 // aiguilles sombres vers la base.
 export function createNeedleShootGeometry(species, quality = 'high') {
   const positions = [], normals = [], colors = [], indices = [];
-  const detail = { low: .2, medium: .38, high: .65, ultra: 1 }[quality];
-  const fir = species !== 'spruce' && species !== 'pine' && species !== 'cedar';
-  const random = rng(71), base = new THREE.Color(species === 'spruce' ? 0x345b48 : species === 'pine' ? 0x354d1d : 0x1a3c1b);
-  const tip = new THREE.Color(species === 'spruce' ? 0x739688 : fir ? 0x6f9447 : 0x648445);
+  const detail = { low: .2, medium: .48, high: .72, ultra: 1 }[quality];
+  const style = NEEDLE_STYLES[species] ?? NEEDLE_STYLES.fir, fir = !!style.comb;
+  const random = rng(71), base = new THREE.Color(style.base), tip = new THREE.Color(style.tip);
   const axis = new THREE.Vector3(), side = new THREE.Vector3(), normal = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
   function needle(origin, direction, length, width, fresh) {
     axis.copy(direction).normalize();
@@ -167,24 +178,23 @@ export function createNeedleShootGeometry(species, quality = 'high') {
     for (let i = 0; i < levels; i++) {
       const t = (i + .5) / levels, origin = start.clone().addScaledVector(direction, t * length);
       const fresh = tipAge * THREE.MathUtils.smoothstep(t, .6, 1);
-      const radial = species === 'spruce' ? 4 : species === 'pine' ? 5 : fir ? 3 : 2;
+      const radial = style.radial;
       for (let j = 0; j < radial; j++) {
-        let angle = species === 'spruce' || species === 'pine' ? j * Math.PI * 2 / radial + i * 2.4 : j * Math.PI + (random() - .5) * .5;
+        let angle = style.round ? j * Math.PI * 2 / radial + i * 2.4 : j * Math.PI + (random() - .5) * .5;
         // Sapin : troisième rang d'aiguilles redressées sur le dessus du rameau, plus courtes.
         const upper = fir && j === 2;
         if (upper) angle = Math.PI / 2 + (random() - .5) * 1.2;
-        const d = sideways.clone().applyAxisAngle(direction, angle).addScaledVector(direction, species === 'pine' ? .9 : upper ? .7 : .38).normalize();
-        needle(origin, d, (species === 'pine' ? .24 : species === 'cedar' ? .13 : fir ? (upper ? .085 : .115) : .17) * (.8 + random() * .4),
-          (species === 'pine' ? .0045 : fir ? .0105 : .011) / Math.sqrt(detail), fresh);
+        const d = sideways.clone().applyAxisAngle(direction, angle).addScaledVector(direction, style.forward ?? (upper ? .7 : .38)).normalize();
+        needle(origin, d, style.length * (upper ? .74 : 1) * (.8 + random() * .4), style.width / Math.sqrt(detail), fresh);
       }
     }
   }
-  shoot(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, species === 'pine' ? 18 : fir ? 40 : 32);
+  shoot(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 1, style.levels);
   const pairs = fir ? 5 : 4;
   for (let i = 0; i < pairs; i++) for (const sign of [-1, 1]) {
     const t = .16 + i * (.68 / pairs), start = new THREE.Vector3(0, t, 0);
     const direction = new THREE.Vector3(sign * .65, .75, (i % 2 ? 1 : -1) * .12).normalize(), length = .3 * (1 - t * .5);
-    shoot(start, direction, length, species === 'pine' ? 5 : fir ? 10 : 8, .8);
+    shoot(start, direction, length, Math.round(style.levels / 4), .8);
     // Rameaux tertiaires sur les secondaires du bas : ils comblent le creux entre deux pousses.
     if (fir && i < 2 && detail >= .38) {
       const fork = start.clone().addScaledVector(direction, length * .5);
@@ -204,8 +214,9 @@ export function createNeedleShootGeometry(species, quality = 'high') {
 
 export function branchPoint(branch, reach, target = new THREE.Vector3()) {
   const { angle, length, y, droop, lift } = branch;
+  const height = branch.y / (branch.t || 1);
   return target.set(Math.cos(angle) * length * reach,
-    y + length * (-droop * reach * reach + lift * Math.pow(reach, 4)),
+    Math.max(Math.min(y, height * .075), y + length * (-droop * reach * reach + lift * Math.pow(reach, 4))),
     Math.sin(angle) * length * reach);
 }
 
@@ -273,7 +284,7 @@ export function treeBranchMatrices(model, height, budget) {
       side.applyAxisAngle(direction, (j % 3 - 1) * .72 + (random() - .5) * .4);
       normal.crossVectors(side, direction).normalize();
       basis.makeBasis(side, direction, normal);
-      const length = Math.max(height * .025 * Math.min(1, (1 - branch.t) / .1),
+      const length = Math.max(height * .058 * Math.min(1, (1 - branch.t) / .22),
         branch.length * model.shoot * (1.2 - reach * .45) * (.85 + random() * .3));
       // needleLength : cartes allongées dans l'axe du rameau, élargies d'autant moins (aiguilles plus longues,
       // rameau à peine plus épais).

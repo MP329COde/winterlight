@@ -23,9 +23,13 @@ const SHORTCUTS = [
     ['F', 'Cadrer la sélection (double-clic dans la hiérarchie)'],
     ['H', 'Masquer ou afficher la sélection']]],
   ['Scène : modifier', [
-    ['G / W', 'Poignée : déplacer'],
-    ['R / E', 'Poignée : tourner'],
-    ['S', 'Poignée : mettre à l’échelle'],
+    ['G', 'Flèches : déplacer'],
+    ['R', 'Anneaux : tourner'],
+    ['S', 'Cubes : taille (le cube central agrandit tout)'],
+    ['← → ↑ ↓', 'Ajuster pas à pas selon la fonction choisie (Maj : grand pas, Alt : petit pas)'],
+    ['Ctrl+↑ ↓', 'Monter, descendre'],
+    ['Maj+D', 'Dupliquer'],
+    ['Alt+G / R / S', 'Reposer, annuler la rotation, remettre l’échelle à 1'],
     ['Ctrl+D', 'Dupliquer'],
     ['Ctrl+C / X / V', 'Copier, couper, coller'],
     ['Ctrl+G / Ctrl+Maj+G', 'Grouper, dégrouper'],
@@ -33,7 +37,7 @@ const SHORTCUTS = [
     ['Suppr', 'Supprimer (un objet de base est masqué, rétablissable)'],
     ['Ctrl+Z', 'Annuler'],
     ['Ctrl+Maj+Z / Ctrl+Y', 'Rétablir'],
-    ['Ctrl+S', 'Enregistrer la scène (ou le modèle dans l’atelier des modèles)']]],
+    ['Ctrl+S', 'Enregistrer la scène (ou le travail de la fenêtre ouverte)']]],
   ['Vue 3D', [
     ['Glisser', 'Tourner autour du point visé'],
     ['Clic droit + glisser', 'Déplacer la vue'],
@@ -42,9 +46,9 @@ const SHORTCUTS = [
     ['Pincer', 'Trackpad : zoomer'],
     ['Clic droit', 'Menu d’actions de l’objet'],
     ['P', 'Voir depuis la caméra du précalcul (et revenir)']]],
-  ['Atelier des modèles', [
-    ['M', 'Ouvrir ou fermer l’atelier des modèles'],
-    ['Ctrl+Z / Ctrl+Maj+Z', 'Annuler, rétablir dans l’atelier'],
+  ['Dessiner un sapin', [
+    ['M', 'Ouvrir le catalogue de modèles'],
+    ['Ctrl+Z / Ctrl+Maj+Z', 'Annuler, rétablir'],
     ['↑ ↓ (liste)', 'Modèle précédent, suivant'],
     ['Double-clic (aperçu)', 'Recadrer'],
     ['Glisser un point', 'Silhouette : changer le rayon'],
@@ -67,9 +71,7 @@ const shortcutTable = groups => groups.map(([title, rows]) => `<h4>${t(title)}</
 export const SECTIONS = [
   ['start', 'Prise en main', `
 <p>L’éditeur compose les fonds d’écran de Winterlight sans toucher au code. Dans l’application installée, certaines fonctions (assistant, photos, modèles en ligne) sont absentes.</p>
-<p>La fenêtre a trois espaces de travail, ouverts depuis la bande de gauche ou « ⋯ » (<b>Tracé photo</b>, expérimental, n’existe qu’en développement) :</p>
-<ul><li><b>Scène</b> : à gauche la <b>bibliothèque</b> (ajouter des éléments) et la <b>hiérarchie</b> (ce que contient la scène), au centre la <b>vue 3D</b> rendue par le moteur de l’application, à droite l’<b>inspecteur</b>.</li>
-<li><b>Atelier des modèles</b> (touche <kbd>M</kbd>) : sapins, cheminée, bougies, sols, murs, plinthes… créés sans code, réutilisables dans toutes les scènes.</li></ul>
+<p>À gauche la <b>bibliothèque</b> (ajouter des éléments) et la <b>hiérarchie</b> (ce que contient la scène), au centre la <b>vue 3D</b> rendue par le moteur de l’application, à droite l’<b>inspecteur</b>. <b>Tracé photo</b>, expérimental, n’existe qu’en développement.</p>
 <p>Les colonnes s’élargissent en glissant leur bord (double-clic : largeur par défaut) ; la largeur est mémorisée. La vue 3D affiche ce que l’application affichera : « Aperçu final » donne la qualité du précalcul, plus lente.</p>`],
   ['scene', 'Scènes et éléments', `
 <p>Cliquez le nom de la scène dans la barre (<kbd>Ctrl+O</kbd>) pour ouvrir, renommer, dupliquer ou supprimer : les ambiances et les décors 3D existants sont modifiables. Le fichier <code>content/scenes/&lt;id&gt;.json</code> ne contient que les <b>différences</b> avec la scène procédurale d’origine, qui reste intacte :</p>
@@ -90,16 +92,15 @@ ${shortcutTable(SHORTCUTS.slice(0, 3))}`],
 <ul><li><b>Rendu</b> : préréglages Économe, Équilibré, Aperçu final, Maximal, puis résolution, images par seconde, ombres, anticrénelage, occlusion ambiante, halo, textures, détail des sapins et du feu, flocons ; <b>Ralentir au repos</b> et <b>Statistiques</b>. La cadence et la définition ne dépassent jamais celles de l’écran.</li>
 <li><b>Mode d’affichage</b> : rendu, argile, fil de fer, normales. <b>Vue</b> : face, côtés, dessus, trois quarts.</li>
 <li><b>${svg('pause')}</b> fige l’animation, <b>${svg('download')}</b> enregistre l’image de la vue, <b>${svg('panelLeft')} ${svg('panelRight')}</b> masquent les panneaux.</li>
-<li><b>${svg('settings')} Préférences</b> : thème, couleur d’accent, densité, taille du texte, grille, poignée, guides, cadre de diffusion, champ de vision, pas d’aimantation.</li>
+<li><b>${svg('settings')} Paramètres</b> : démarrage, thème, couleur, angles, police, rubriques de la bande, bibliothèque et favoris, navigation et repères de la vue, aimantation, raccourcis à une touche ; recherche, export et import des réglages.</li>
 <li><b>Ctrl+K</b> : toutes les commandes, les éléments et les scènes, à la recherche.</li></ul>`],
   ['ambiance', 'Ambiance et caméra du précalcul', `
 <p>Sans sélection (Échap), l’inspecteur affiche la scène : nom, <b>caméra du précalcul</b> et <b>ambiance</b> (ciel, étalonnage, exposition, neige, vent, brume, guirlandes, décorations du sapin, feu, clair de lune…). Une valeur propre à la scène est marquée ${svg('reset')}.</p>
 <p>Les fonds sont précalculés depuis une <b>caméra fixe</b>. Placez la vue libre comme vous le souhaitez puis cliquez <b>Utiliser la vue actuelle</b>. <b>Caméra du précalcul</b> (touche P) montre exactement le cadrage livré, sans poignées.</p>`],
-  ['workshops', 'Atelier des modèles', `
-<p>L’onglet <b>Atelier des modèles</b> (touche <kbd>M</kbd>) liste à gauche toutes les familles, groupées par catégorie (Cheminée, Pièce, Sapin, Ciel, Extérieur) ; la barre de recherche filtre la liste (sans tenir compte des accents). À droite s’ouvre l’atelier de la famille choisie. Un modèle enregistré est aussitôt proposé dans les scènes.</p>
-<ul><li><b>Sapins</b> (<code>content/trees/&lt;id&gt;.json</code>) : essence, pied, étages, retombée, volume, aiguilles, teinte… La <b>silhouette</b> se dessine point par point (rayon de la couronne du pied à la pointe) : glisser un point, double-clic pour en ajouter, clic droit pour en retirer, formes prédéfinies (Cône, Colonne, Étages, Ogive), <b>Adoucir</b>, <b>Symétrie</b> (deux moitiés ou demi-silhouette agrandie), <b>Grille</b>, panneau du point choisi (rayon exact).</li>
-<li><b>Décors</b> (<code>content/components/&lt;famille&gt;/&lt;id&gt;.json</code>) : cheminée, feu, neige, nuages, aurore, bougies, guirlande, bûches, cadeaux, tapis… Choisissez la famille, un modèle de base intégré, puis ajustez ses paramètres ; « Tout à neutre » revient au modèle de base. L’aperçu montre le décor dans une scène qui l’utilise.</li></ul>
-<p>Dans les deux ateliers : <b>Avant / après</b> affiche la version de référence pour comparer, <b>Varier</b> tire une variante plausible, <b>Recadrer</b> recentre l’aperçu, annuler/rétablir (Ctrl+Z) sont propres à l’atelier. Nouveau, Dupliquer, Renommer ; un modèle intégré modifié peut être rétabli. Un point signale un modèle non enregistré.</p>`],
+  ['workshops', 'Personnaliser et créer', `
+<p><b>Personnaliser…</b> s’ouvre depuis tout élément, et depuis le décor de la scène (cliquez la cheminée ou le sapin ; sans sélection, section <b>Décor</b> de l’inspecteur) : grand aperçu, modèles en images, réglages, annuler et rétablir. <b>Garder comme modèle</b> enregistre un décor à vous, proposé dans toutes les scènes.</p>
+<ul><li><b>Dessiner un sapin</b> (<code>content/trees/&lt;id&gt;.json</code>) : essence, pied, étages, teinte… La <b>silhouette</b> se dessine point par point.</li>
+<li><b>Objet à assembler</b> : un objet construit pièce par pièce. <b>Bibliothèques</b> : des modèles à partager ou installer. Les deux sont dans la rubrique Ateliers.</li></ul>`],
   ['models', 'Importer un modèle 3D', `
 <p>Déposez un <code>.glb</code> (recommandé : un seul fichier, textures incluses) ou un <code>.gltf</code> dans la vue, ou cliquez <b>Importer des modèles…</b> (plusieurs fichiers à la fois : <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> ou <kbd>Maj</kbd> dans le sélecteur). Chaque fichier est copié dans <code>content/models/</code> sous un nom assaini (64 Mio au plus) ; les modèles sont posés côte à côte au centre de la vue et sélectionnés ensemble ; les modèles déjà importés s’ajoutent depuis la bibliothèque.</p>
 <p>Les ombres sont activées. <b>Remplacer le matériau</b> applique une couleur, une rugosité, une émission ou une texture procédurale de l’application. Un <code>.gltf</code> qui référence des fichiers externes ne fonctionne qu’en développement : convertissez-le en <code>.glb</code> pour le livrer.</p>`],
@@ -110,14 +111,9 @@ ${shortcutTable(SHORTCUTS.slice(0, 3))}`],
 npm run bake -- --stale             # ce qui est à refaire
 npm run bake:pull                   # boucles publiées par la CI (gh connecté)</pre>
 <p>Une boucle devient périmée quand la scène, ses modèles ou le code de rendu changent (<code>npm run bake -- --hash</code>).</p>`],
-  ['library', 'Bibliothèque GitHub', `
-<p>À ne pas confondre avec la bibliothèque d’éléments de la colonne de gauche : la <b>bibliothèque GitHub</b> partage une scène terminée avec d’autres personnes, sous forme de <i>release</i> d’un dépôt dédié (scène, modèles, sapins et boucle précalculée, empreintes sha256 vérifiées à l’installation). Tout passe par GitHub CLI (<code>gh auth login</code>) : aucun mot de passe n’est stocké.</p>
-<pre>node tools/library.mjs auth
-node tools/library.mjs publish &lt;scène&gt; --notes "…"
-node tools/library.mjs list
-node tools/library.mjs install &lt;étiquette&gt; [--overwrite]</pre>
-<p><b>Bibliothèque partagée</b> : fond personnalisé ouvert, Échap, section <b>Partager</b> → <b>Proposer à la bibliothèque…</b>. Règles à accepter, licence CC-BY ou CC0, contrôles automatiques, puis examen avant publication (<code>docs/regles-bibliotheque.md</code>).</p>
-<p>La boucle doit être précalculée et à jour sur votre ordinateur avant la publication. Guide complet : <code>docs/bibliotheque.md</code>.</p>`],
+  ['library', 'Partager par fichier', `
+<p>Dans l’application : <b>Exporter</b> enregistre une scène, un sapin ou un décor dans un fichier <code>.winterlight.tar.gz</code> (dossier Téléchargements), à envoyer comme vous voulez. La personne qui le reçoit ouvre <b>Bibliothèque → Importer un fichier</b>. Aucun compte, rien n’est mis en ligne.</p>
+<p>Chaque fichier est vérifié à l’importation (empreintes sha256). Une création reçue ne remplace jamais une autre portant le même nom : elle est ajoutée à côté.</p>`],
   ['publish', 'Publication', `
 <p>Les fichiers de <code>content/</code> (scènes, sapins, décors, modèles) sont versionnés : commitez-les pour les livrer. Le build local précalcule les variantes manquantes du catalogue <code>content/bake-catalog.json</code> ; le build de la CI ne précalcule jamais et échoue si une boucle manque ou est périmée.</p>
 <ol><li>Si le rendu ou le contenu a changé : workflow GitHub <b>Précalcul</b> (Actions → Précalcul → Run workflow).</li>
@@ -132,23 +128,18 @@ const TOUR = [
   ['.ed-left', 'Bibliothèque', 'La bande ouvre une rubrique à la fois. Dans Ajouter, cliquez une image ou glissez-la dans la vue ; Objets liste ce que contient la scène ; Ateliers fabrique maisons, meubles et objets.'],
   ['.ed-view', 'Vue 3D', 'Le rendu de l’application. Clic : sélectionner · glisser : tourner · clic droit : déplacer · molette : zoom. Glissez l’objet choisi pour le déplacer (Maj : en hauteur) ; l’anneau au sol le tourne, la boule au-dessus l’agrandit ; Échap annule le geste.'],
   ['.ed-right', 'Inspecteur', 'Les réglages exacts de la sélection. Sans sélection (Échap) : l’ambiance de la scène et sa caméra du précalcul.'],
-  ['.ed-rail [data-rail=workshops]', 'Ateliers', 'Toutes les familles du décor et les sapins : dessinez la silhouette d’un sapin, réglez une cheminée, des bougies ou un sol, comparez avec Avant / après.'],
+  ['.ed-rail [data-rail=workshops]', 'Ateliers', 'Maisons, meubles et objets, sapins, assemblage et bibliothèques. Le décor de la scène se règle avec Personnaliser.'],
   ['#ed-scenes', 'Vos scènes', 'Le nom de la scène ouvre toutes les autres, en vignettes. « ⋯ » part de zéro, d’une photo ou importe une scène.'],
   ['#ed-more', 'Précalculer et le reste', 'L’application diffuse des boucles vidéo précalculées depuis la caméra fixe : « ⋯ » prépare celle de la scène ouverte, et réunit l’historique, l’import et les outils.'],
   ['#ed-save', 'Enregistrer', 'Enregistre la scène dans content/scenes/ (Ctrl+S). « ⋯ → Aide » rouvre cette aide ; la touche « ? » affiche les raccourcis.']
 ];
 
-// Visites propres à un atelier, rejouables depuis l'aide (atelier des modèles) ou son en-tête (maison).
-const WORKSHOP_TOUR = [
-  ['.ed-trees .te-side', 'Familles et modèles', 'Choisissez une famille (sapins, cheminée, bougies, sols…) puis un modèle à copier ou à modifier.'],
-  ['.ed-trees .te-stage, .ed-trees canvas', 'Aperçu', 'La vue tourne à la souris ou à deux doigts. Double-clic : recadrer.'],
-  ['.ed-trees .te-inspector', 'Réglages', 'Chaque valeur change l’aperçu en direct. « Enregistrer » rend le modèle disponible dans toutes les scènes.']
-];
+// Visite propre à la maison, rejouable depuis son en-tête.
 const HOUSE_TOUR = [
-  ['.hb-left', 'Modèles et parties', 'Partez d’un modèle, puis réglez volumes, matières et décor. « Photos et IA » propose une maison d’après vos photos.'],
-  ['.hb-facade', 'La façade', 'Choisissez un outil au-dessus, puis cliquez la façade pour poser fenêtres, portes et guirlandes. Faites-les glisser pour les déplacer.'],
-  ['.hb-view', 'La maison en volume', 'Le résultat, à tourner librement.'],
-  ['.hb-side', 'L’élément choisi', 'Ses dimensions, sa couleur et sa suppression.']
+  ['.hb-left', 'Les étapes', 'Modèle, forme, ouvertures, matières, intérieur, décor. « Photos et IA » propose une maison d’après vos photos.'],
+  ['.hb-facade', 'La façade', 'Dans l’étape « Ouvertures », choisissez quoi poser puis cliquez la façade, ou habillez-la d’un coup. Glissez pour déplacer.'],
+  ['.hb-view', 'La maison en volume', 'Tournez autour, ou passez à l’intérieur, puis faites un fond de cette vue.'],
+  ['.hb-view', 'L’élément choisi', 'Cliquez une fenêtre ou une porte : ses réglages s’ouvrent à droite.']
 ];
 
 const storage = {
@@ -243,8 +234,7 @@ export function mountHelp(ui) {
   // which : 'house' (dans sa fenêtre, host) ; sans argument, la visite de l'onglet affiché.
   function tour(which, host) {
     closeAll();
-    const workshop = ui.root.classList.contains('trees-mode');
-    steps = which === 'house' ? HOUSE_TOUR : workshop ? WORKSHOP_TOUR : TOUR;
+    steps = which === 'house' ? HOUSE_TOUR : TOUR;
     if (ui.root.classList.contains('previewing')) ui.preview?.click();
     // Une fenêtre modale recouvre la page : la visite s'affiche à l'intérieur.
     (host ?? ui.root).append(layer);

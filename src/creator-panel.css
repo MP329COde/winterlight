@@ -25,6 +25,12 @@
 .creator-pick-name small { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
 .creator-preset-item .creator-pick-name { flex: 1; padding: 8px 10px; min-width: 0; }
 .creator-item .button { padding: 7px 11px; font-size: 13px; }
+.creator-item-actions, .creator-more-actions { position: relative; }
+.creator-item-actions > summary, .creator-more-actions > summary { cursor: pointer; list-style: none; padding: 7px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.creator-item-actions[open], .creator-more-actions[open] { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.creator-more-actions > button { margin-left: 4px; }
+.creator-actions .creator-more-actions { display: flex; align-items: center; }
+.creator-actions .creator-more-actions[open] { display: flex; }
 .creator-rename { flex: 1; min-width: 160px; }
 .creator-rename input { width: 100%; }
 

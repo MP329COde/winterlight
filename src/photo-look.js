@@ -94,6 +94,9 @@ function linen(material) {
 function surfaces(object, material) {
   if (done.has(material) || !material.isMeshStandardMaterial) return;
   done.add(material);
+  // Copie d'une surface déjà traitée (élément tiré d'un mur, matière recolorée) : elle a repris son crochet avec sa clé.
+  // Le poser une seconde fois déclarerait tout en double, et la surface ne se dessinerait plus.
+  if (/\|pl-/.test(material.customProgramCacheKey())) return;
   const name = object.name || '';
   // Textures vues en rasant (parquet, murs) : filtrage anisotrope, le détail reste net au loin.
   for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map) map.anisotropy = 16;

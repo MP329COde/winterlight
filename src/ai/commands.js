@@ -6,7 +6,7 @@ export const plain = text => String(text ?? '').toLowerCase().normalize('NFD').r
 // Mots équivalents entre la demande et les noms (français, anglais).
 const SYNONYMS = [['sapin', 'tree', 'arbre', 'conifere'], ['canape', 'sofa'], ['fauteuil', 'armchair'], ['chaise', 'chair'], ['escalier', 'stairs', 'staircase'], ['cadeau', 'gift', 'present'],
   ['bougie', 'candle'], ['lumiere', 'light', 'lueur', 'lampe', 'lamp'], ['guirlande', 'garland'], ['bonhomme', 'snowman'], ['maison', 'house', 'chalet'], ['reverbere', 'streetlamp', 'lampadaire'],
-  ['tapis', 'rug'], ['table'], ['fenetre', 'window', 'baie'], ['couronne', 'wreath'], ['cloture', 'fence', 'barriere'], ['luge', 'sled', 'traineau'], ['renne', 'reindeer'], ['lanterne', 'lantern']];
+  ['tapis', 'rug'], ['table'], ['fenetre', 'window', 'baie'], ['couronne', 'wreath'], ['cloture', 'fence', 'barriere'], ['pont', 'bridge', 'passerelle'], ['grillage', 'barbele', 'wirefence', 'enclos'], ['portail', 'gate', 'portillon'], ['luge', 'sled', 'traineau'], ['renne', 'reindeer'], ['lanterne', 'lantern']];
 const STOP = new Set(['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du', 'de', 'd', 'the', 'a', 'an', 'mon', 'ma', 'mes', 'my', 'ce', 'cet', 'cette', 'ces', 'this', 'that']);
 const stem = word => word.length > 3 ? word.replace(/(s|x)$/, '') : word;
 const family = word => SYNONYMS.find(group => group.includes(stem(word)))?.[0] ?? stem(word);

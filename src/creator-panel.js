@@ -21,7 +21,7 @@ import { icon } from './creator-icons.js';
 // Éléments proposés (types de scene-data.js) avec un libellé simple ; l'intérieur et l'extérieur partagent la même palette.
 const PALETTE = [
   ['gift', 'Cadeau'], ['candle', 'Bougie'], ['light', 'Lumière'], ['tree', 'Sapin décoré'],
-  ['snowman', 'Bonhomme de neige'], ['lantern', 'Lanterne'], ['logpile', 'Tas de bûches'], ['sled', 'Luge'],
+  ['snowman', 'Bonhomme de neige'], ['santa', 'Père Noël'], ['lantern', 'Lanterne'], ['logpile', 'Tas de bûches'], ['sled', 'Luge'],
   ['snowdrift', 'Congère'], ['tracks', 'Traces dans la neige']
 ];
 const SLIDERS = [
@@ -146,7 +146,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const key = focusKey ?? active?.dataset?.fk ?? null;
     const caret = active && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
-    if (draft) renderEditor(); else renderChoice();
+    if (draft) renderEditor(key); else renderChoice();
     applyPrefs();
     filterList();
     paintRanges();
@@ -203,7 +203,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <p class="hint">${native && !featureReleased('editeur') ? t('Les créations enregistrées rejoignent vos scènes.') : native ? t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet ajoute les modèles 3D, les matériaux, les ateliers et le rendu vidéo.') : t('Les créations enregistrées rejoignent vos scènes. L’éditeur complet (matériaux, dispersion, précalcul) reste disponible dans le code source : npm run editor.')}</p>`;
   }
 
-  function renderEditor() {
+  function renderEditor(focusKey = null) {
     const name = draft.label?.fr ?? '';
     root.innerHTML = `<div class="creator-bar">
         <label class="field">${t('Nom de la création')}<input type="text" maxlength="60" data-name data-fk="name" value="${esc(name)}"></label>
@@ -211,7 +211,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
           <button type="button" class="button secondary" data-act="undo" data-fk="undo" aria-keyshortcuts="Control+Z" title="${esc(t('Annuler (Ctrl+Z)'))}" ${history.canUndo ? '' : 'disabled'}>${t('Annuler')}</button>
           <button type="button" class="button secondary" data-act="redo" data-fk="redo" aria-keyshortcuts="Control+Y" title="${esc(t('Rétablir (Ctrl+Y)'))}" ${history.canRedo ? '' : 'disabled'}>${t('Rétablir')}</button>
           <button type="button" class="button primary" data-act="save" data-fk="save">${native ? t('Enregistrer') : t('Enregistrer (application de bureau)')}</button>
-          ${existing ? `<button type="button" class="button secondary" data-act="delete" data-fk="delete">${t('Supprimer')}</button>` : ''}
+          ${existing ? `<details class="creator-more-actions"><summary data-fk="more-actions">${t('Plus')}</summary><button type="button" class="button secondary" data-act="delete" data-fk="delete">${t('Supprimer')}</button></details>` : ''}
           <button type="button" class="button secondary" data-act="back" data-fk="back">${t('Retour')}</button></div></div>
       ${prefsHtml()}
       <p class="hint creator-status" data-status role="status">${esc(statusText)}</p>
@@ -265,8 +265,9 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <ul class="creator-list" aria-label="${esc(t('Éléments de la scène'))}">${draft.elements.map(item => `<li class="creator-item${item.id === selected ? ' is-selected' : ''}" data-search="${esc(`${item.name || item.id} ${typeLabel(item.type)}`)}">
         <button type="button" class="creator-pick" data-act="select" data-id="${esc(item.id)}" data-fk="pick:${esc(item.id)}" aria-pressed="${item.id === selected}">
           <span class="creator-pick-name">${esc(item.name || item.id)}</span><small>${esc(typeLabel(item.type))}</small></button>
-        <button type="button" class="button secondary" data-act="duplicate" data-id="${esc(item.id)}" data-fk="dup:${esc(item.id)}" aria-label="${esc(t('Dupliquer'))} ${esc(item.name || item.id)}">${t('Dupliquer')}</button>
-        <button type="button" class="button secondary" data-act="remove" data-id="${esc(item.id)}" data-fk="rm:${esc(item.id)}" aria-label="${esc(t('Retirer'))} ${esc(item.name || item.id)}">${t('Retirer')}</button></li>`).join('')
+        <details class="creator-item-actions"><summary data-fk="item-actions:${esc(item.id)}">${t('Actions')}</summary>
+          <button type="button" class="button secondary" data-act="duplicate" data-id="${esc(item.id)}" data-fk="dup:${esc(item.id)}" aria-label="${esc(t('Dupliquer'))} ${esc(item.name || item.id)}">${t('Dupliquer')}</button>
+          <button type="button" class="button secondary" data-act="remove" data-id="${esc(item.id)}" data-fk="rm:${esc(item.id)}" aria-label="${esc(t('Retirer'))} ${esc(item.name || item.id)}">${t('Retirer')}</button></details></li>`).join('')
         || `<li class="hint">${t('Aucun élément : ajoutez-en avec les boutons ci-dessus.')}</li>`}</ul>
       ${draft.elements.length ? `<p class="hint">${t('Cliquez sur un élément pour le régler. Flèches haut et bas pour parcourir la liste, Suppr pour retirer.')}</p>` : ''}
       ${el ? inspectorHtml(el) : ''}`;
@@ -280,9 +281,10 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <fieldset class="creator-group"><legend>${t('Position')}</legend><div class="creator-sliders">${SLIDERS.map(slider => sliderHtml(slider, positionValue(el, slider[0]), 'el', idBase)).join('')}</div></fieldset>
       ${fields.length ? `<fieldset class="creator-group"><legend>${t('Aspect et réglages')}</legend><div class="creator-sliders">${fields.map(field => fieldHtml(field, el.params[field.key] ?? field.default, 'el', idBase)).join('')}</div></fieldset>` : ''}
       <div class="creator-actions">
-        <button type="button" class="button secondary" data-act="reset" data-fk="reset" ${isDefaultParams(el.type, el.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button>
         <button type="button" class="button secondary" data-act="shuffle" data-fk="shuffle">${t('Surprenez-moi')}</button>
-        <button type="button" class="button secondary" data-act="to-preset" data-fk="to-preset">${t('Enregistrer comme modèle')}</button></div>
+        <button type="button" class="button secondary" data-act="to-preset" data-fk="to-preset">${t('Enregistrer comme modèle')}</button>
+        <details class="creator-more-actions" ${focusKey === 'reset' ? 'open' : ''}><summary data-fk="reset-more">${t('Autres réglages')}</summary>
+          <button type="button" class="button secondary" data-act="reset" data-fk="reset" ${isDefaultParams(el.type, el.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button></details></div>
       <details class="creator-scatter"><summary data-fk="scatter-summary">${t('Disperser des copies')}</summary>
         <p class="hint">${t('Ajoute des copies de cet élément, réparties au hasard dans un rectangle centré sur lui. Même nombre de graine, même résultat.')}</p>
         <div class="creator-sliders">${[['count', 'Nombre de copies', 1, 100], ['width', 'Largeur du rectangle (m)', .5, 20], ['depth', 'Profondeur du rectangle (m)', .5, 20], ['seed', 'Graine aléatoire', 0, 9999]].map(([k, label, min, max]) =>
@@ -303,7 +305,8 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <div class="creator-actions">
         <button type="button" class="button primary" data-act="ws-save" data-fk="ws-save">${workshop.editing ? t('Mettre à jour le modèle') : t('Enregistrer le modèle')}</button>
         <button type="button" class="button secondary" data-act="ws-add" data-fk="ws-add">${t('Ajouter à la scène')}</button>
-        <button type="button" class="button secondary" data-act="ws-reset" data-fk="ws-reset" ${isDefaultParams(workshop.type, workshop.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button></div>
+        <details class="creator-more-actions" ${focusKey === 'ws-reset' ? 'open' : ''}><summary data-fk="ws-reset-more">${t('Autres réglages')}</summary>
+          <button type="button" class="button secondary" data-act="ws-reset" data-fk="ws-reset" ${isDefaultParams(workshop.type, workshop.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button></details></div>
       <h3>${t('Mes modèles')} <span class="creator-count">(${list.length})</span></h3>
       <ul class="creator-list" aria-label="${esc(t('Mes modèles'))}">${list.map(item => `<li class="creator-item creator-preset-item">${renamingPreset === item.id
         ? `<label class="creator-rename"><span class="sr-only">${t('Nouveau nom')}</span><input type="text" maxlength="40" data-preset-rename data-fk="preset-rename" value="${esc(item.name)}"></label>
@@ -312,8 +315,9 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
         : `<span class="creator-pick-name">${esc(item.name)} <small>${esc(typeLabel(item.type))}</small></span>
            <button type="button" class="button secondary" data-act="preset-insert" data-id="${esc(item.id)}" data-fk="pi:${esc(item.id)}" aria-label="${esc(t('Insérer dans la scène'))} ${esc(item.name)}">${t('Insérer')}</button>
            <button type="button" class="button secondary" data-act="preset-load" data-id="${esc(item.id)}" data-fk="pl:${esc(item.id)}" aria-label="${esc(t('Modifier'))} ${esc(item.name)}">${t('Modifier')}</button>
-           <button type="button" class="button secondary" data-act="preset-rename" data-id="${esc(item.id)}" data-fk="pr:${esc(item.id)}" aria-label="${esc(t('Renommer'))} ${esc(item.name)}">${t('Renommer')}</button>
-           <button type="button" class="button secondary" data-act="preset-delete" data-id="${esc(item.id)}" data-fk="pd:${esc(item.id)}" aria-label="${esc(t('Supprimer'))} ${esc(item.name)}">${t('Supprimer')}</button>`}</li>`).join('')
+           <details class="creator-item-actions"><summary data-fk="preset-actions:${esc(item.id)}">${t('Plus')}</summary>
+             <button type="button" class="button secondary" data-act="preset-rename" data-id="${esc(item.id)}" data-fk="pr:${esc(item.id)}" aria-label="${esc(t('Renommer'))} ${esc(item.name)}">${t('Renommer')}</button>
+             <button type="button" class="button secondary" data-act="preset-delete" data-id="${esc(item.id)}" data-fk="pd:${esc(item.id)}" aria-label="${esc(t('Supprimer'))} ${esc(item.name)}">${t('Supprimer')}</button></details>`}</li>`).join('')
         || `<li class="hint">${t('Aucun modèle enregistré pour l’instant.')}</li>`}</ul>`;
   }
 

@@ -7,6 +7,7 @@ export const FLOOR_FINISHES = {
   stone: { label: 'Dallage de pierre', pbr: 'ashlar', color: '#d9d2c4' },
   brick: { label: 'Tomettes', pbr: 'brick', color: '#ffffff' }
 };
+export const WALL_LININGS = { enamel: 'Peinture lisse', planks: 'Lambris de bois', brick: 'Brique', plaster: 'Plâtre ancien' };
 // Éléments de scène qui peuvent meubler une pièce.
 export const INDOOR_TYPES = ['furniture', 'tree', 'tabletop', 'toy', 'present', 'fixture', 'nutcracker', 'stocking', 'wreath', 'yarddecor', 'lightdecor'];
 export const PARTS = ['front', 'back', 'left', 'right', 'roof', 'floors', 'partitions'];
@@ -104,6 +105,7 @@ export function cleanInterior(input, blocks) {
     removed: PARTS.filter(part => Array.isArray(source.removed) && source.removed.includes(part)),
     open: source.open !== false,
     wall: color(source.wall, '#efe2cc'),
+    lining: Object.hasOwn(WALL_LININGS, source.lining) ? source.lining : 'enamel',
     floor: Object.hasOwn(FLOOR_FINISHES, source.floor) ? source.floor : 'oak',
     glass: color(source.glass, '#cfe2f2'),
     tint: num(source.tint, 0, .85, .1),

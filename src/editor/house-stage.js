@@ -1,8 +1,10 @@
 // Surface de travail de l'atelier Maison : poser, glisser, redimensionner sur la façade ; coins et couleurs sur une photo.
 import { t } from '../i18n.js';
-import { clamp, faceWidth, fitOpening, roofRise, round } from '../house/plan.js';
+import { FEATURE_KINDS, LIMITS, clamp, faceWidth, fitOpening, roofRise, round } from '../house/plan.js';
 import { roofHeightAt } from '../house/build-kit.js';
 import { drawFacade, facadeView } from './house-facade.js';
+import { drawRoofFeature, planTop } from './house-facade-extras.js';
+import { EXTRA_FEATURES, ROOF_MOUNTED, extraSpan } from '../house/feature-catalog.js';
 import { colorAt } from './house-reference.js';
 
 const SNAP = .08;
@@ -18,11 +20,14 @@ function chimneySpot(block, f, face) {
 
 function featureBox(app, block, f) {
   if (f.block !== block.id) return null;
-  if (f.kind === 'chimney') return chimneySpot(block, f, app.face);
+  if (ROOF_MOUNTED.includes(f.kind)) return chimneySpot(block, f, app.face);
   if (f.face !== app.face) return null;
   const x0 = f.x - f.width / 2, x1 = f.x + f.width / 2;
+  if (EXTRA_FEATURES[f.kind]) { const [y0, y1] = extraSpan(f); return { x0, x1, y0, y1 }; }
   if (f.kind === 'porch') return { x0, x1, y0: f.y - .12, y1: f.y + .2 };
   if (f.kind === 'balcony') return { x0, x1, y0: f.y - .05, y1: f.y + .75 };
+  if (f.kind === 'bow') return { x0, x1, y0: f.y, y1: f.y + f.height };
+  if (f.kind === 'terrace') return { x0, x1, y0: 0, y1: f.height + .9 };
   const y = block.height + roofRise(block) * .22;
   return { x0, x1, y0: y, y1: y + f.height + f.width * .38 };
 }
@@ -76,7 +81,9 @@ export function createStage(app, canvas) {
     if (photo) return drawPhoto(w, h);
     const block = app.block(), under = app.underlay(), half = faceWidth(block, app.face) / 2;
     // La vue ne bouge pas pendant un geste.
-    view = drag?.view ?? facadeView(block, app.face, w, h);
+    // Une flèche ou une tour plus haute que le toit du volume doit tenir dans la vue.
+    const tall = block.height + Math.max(.8, roofRise(block)) + 1.2;
+    view = drag?.view ?? facadeView(block, app.face, w, h, Math.min(1, tall / (planTop({ blocks: [block], features: app.plan.features.filter(f => f.block === block.id) }) + .8)));
     ctx.fillStyle = '#cfdaee'; ctx.fillRect(0, view.y(0), w, h);
     ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
     for (let m = Math.floor(view.mx(0) * 2) / 2; m < view.mx(w); m += .5) { ctx.beginPath(); ctx.moveTo(view.x(m), 0); ctx.lineTo(view.x(m), view.y(0)); ctx.stroke(); }
@@ -91,8 +98,9 @@ export function createStage(app, canvas) {
     drawFacade(ctx, app.plan, block, app.face, view);
     ctx.restore();
 
-    for (const f of app.plan.features) if (f.kind === 'chimney' && f.block === block.id) {
+    for (const f of app.plan.features) if (ROOF_MOUNTED.includes(f.kind) && f.block === block.id) {
       const box = chimneySpot(block, f, app.face);
+      if (f.kind !== 'chimney') { drawRoofFeature(ctx, view, app.plan, f, box); continue; }
       ctx.fillStyle = '#8a4a3a'; ctx.fillRect(view.x(box.x0), view.y(box.y1), f.width * view.scale, (box.y1 - box.y0) * view.scale);
       ctx.fillStyle = '#eef4fc'; ctx.fillRect(view.x(box.x0) - 2, view.y(box.y1) - 4, f.width * view.scale + 4, 5);
     }
@@ -163,14 +171,14 @@ export function createStage(app, canvas) {
 
   function place(tool, mx, my) {
     const block = app.block(), level = block.height / block.floors, floor = Math.max(0, Math.min(block.floors - 1, Math.floor(my / level)));
-    if (['chimney', 'porch', 'balcony', 'dormer'].includes(tool)) return app.addFeature(tool, mx);
-    const model = tool === 'window' ? app.windowModel() : {};
-    const height = Math.min(model.height ?? { window: 1, bay: Math.min(1.9, level - .1), door: 2.1, garage: 2 }[tool], tool === 'window' ? block.height : level - .05);
+    if (FEATURE_KINDS.includes(tool)) return app.addFeature(tool, mx);
+    const { label, ...model } = tool === 'window' ? app.windowModel() : tool === 'bay' ? app.bayModel() : {};
+    const height = Math.min(model.height ?? { window: 1, door: 2.1, garage: 2 }[tool], tool === 'window' ? block.height : level - .15);
     const others = openings().filter(o => o.kind === tool);
     const level0 = others.find(o => my >= o.y - .4 && my <= o.y + o.height + .4);
     guides = [];
-    const y = tool === 'door' || tool === 'garage' ? 0 : level0 ? level0.y : tool === 'bay' && floor === 0 ? 0 : round(floor * level + Math.max(.3, (level - height) * .55));
-    app.addOpening({ ...model, kind: tool, x: snap(mx, [0, ...openings().map(o => o.x)], false, 'x'), y, height, ...(tool === 'window' ? {} : { width: { bay: 1.8, door: 1, garage: 2.4 }[tool] }) });
+    const y = tool === 'door' || tool === 'garage' ? 0 : level0 ? level0.y : tool === 'bay' ? round(floor * level + Math.min(model.y, Math.max(0, level - height - .1))) : round(floor * level + Math.max(.3, (level - height) * .55));
+    app.addOpening({ ...model, kind: tool, x: snap(mx, [0, ...openings().map(o => o.x)], false, 'x'), y, height, ...(tool === 'window' ? {} : { width: tool === 'bay' ? Math.min(model.width, faceWidth(block, app.face) - .2) : { door: 1, garage: 2.4 }[tool] }) });
     guides = [];
   }
 
@@ -221,10 +229,10 @@ export function createStage(app, canvas) {
       if (type === 'openings') {
         const others = openings().filter(o => o.id !== origin.id);
         if (drag.resize) {
-          item.width = clamp(snap(origin.width + dx * 2, others.map(o => o.width), free, 'x'), .3, 8, origin.width);
+          item.width = clamp(snap(origin.width + dx * 2, others.map(o => o.width), free, 'x'), .3, LIMITS.width, origin.width);
           const bottom = snap(origin.y + dy, others.map(o => o.y), free, 'y');
           if (item.kind === 'door' || item.kind === 'garage') item.height = clamp(origin.height - dy, .3, 4, origin.height);
-          else { item.y = Math.max(0, bottom); item.height = clamp(round(origin.y + origin.height - item.y), .3, 8, origin.height); }
+          else { item.y = Math.max(0, bottom); item.height = clamp(round(origin.y + origin.height - item.y), .3, 12, origin.height); }
           guides = guides.filter(g => g.y !== undefined);
         } else {
           item.x = snap(origin.x + dx, [0, ...others.map(o => o.x)], free, 'x');
@@ -233,13 +241,13 @@ export function createStage(app, canvas) {
         }
       } else if (type === 'garlands') {
         item.points = origin.points.map(([x, y], i) => drag.index === undefined || drag.index === i ? [round(x + dx), round(Math.max(0, y + dy))] : [x, y]);
-      } else if (item.kind === 'chimney') {
+      } else if (ROOF_MOUNTED.includes(item.kind)) {
         const side = app.face === 'front' || app.face === 'back' ? 'x' : 'z';
         const sign = app.face === 'back' || app.face === 'right' ? -1 : 1;
         item[side] = clamp(origin[side] + sign * dx / ((side === 'x' ? block.width : block.depth) / 2), -.9, .9, 0);
       } else {
         item.x = snap(origin.x + dx, [0], free, 'x');
-        if (item.kind !== 'dormer') item.y = Math.max(.5, snap(origin.y + dy, [], free, 'y'));
+        if (!['dormer', 'terrace', 'tower', 'columns', 'steps'].includes(item.kind)) item.y = Math.max(item.kind === 'bow' || EXTRA_FEATURES[item.kind] ? 0 : .5, snap(origin.y + dy, [], free, 'y'));
       }
     }, false);
   });

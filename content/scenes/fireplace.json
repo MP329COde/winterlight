@@ -6,21 +6,9 @@
     {
       "id": "lumiere",
       "type": "light",
-      "position": [
-        -1.277,
-        5.164,
-        7.695
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.277, 5.164, 7.695],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "kind": "point",
         "color": "#ffc27b",
@@ -29,28 +17,17 @@
         "angle": 0.6,
         "penumbra": 0.5,
         "castShadow": true,
-        "shadowStrength": 0.55
+        "shadowStrength": 0.55,
+        "motion": "none"
       },
       "name": "Lumière 1"
     },
     {
       "id": "chaussette-1",
       "type": "stocking",
-      "position": [
-        -1.45,
-        3.28,
-        -2.17
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.45, 3.28, -2.17],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "height": 0.66,
         "color": "#8f1620",
@@ -62,21 +39,9 @@
     {
       "id": "chaussette-2",
       "type": "stocking",
-      "position": [
-        -0.82,
-        3.28,
-        -2.17
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-0.82, 3.28, -2.17],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "height": 0.66,
         "color": "#1f4634",
@@ -88,21 +53,9 @@
     {
       "id": "chaussette-3",
       "type": "stocking",
-      "position": [
-        0.82,
-        3.28,
-        -2.17
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [0.82, 3.28, -2.17],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "height": 0.66,
         "color": "#1b2a55",
@@ -114,21 +67,9 @@
     {
       "id": "chaussette-4",
       "type": "stocking",
-      "position": [
-        1.45,
-        3.28,
-        -2.17
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [1.45, 3.28, -2.17],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "height": 0.66,
         "color": "#8f1620",
@@ -140,23 +81,16 @@
     {
       "id": "couronne-cheminee",
       "type": "wreath",
-      "position": [
-        0,
-        4.6,
-        -2.9
-      ],
-      "rotation": [
-        -2.1,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [0, 4.6, -2.9],
+      "rotation": [-2.1, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "style": "golden",
+        "fullness": 1,
+        "frost": 0,
+        "decor": [],
+        "decorColors": [],
+        "ornaments": true,
         "diameter": 0.8,
         "bow": true,
         "bowColor": "#8f1620",
@@ -167,21 +101,9 @@
     {
       "id": "casse-noisette-grand",
       "type": "nutcracker",
-      "position": [
-        -2.65,
-        0,
-        -1.35
-      ],
-      "rotation": [
-        0,
-        12,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-6.638, 3.02, -2.795],
+      "rotation": [0, 40.918, 0],
+      "scale": [0.735, 0.735, 0.735],
       "params": {
         "height": 1.25,
         "coatColor": "#a5141f",
@@ -190,89 +112,173 @@
       "name": "Grand casse-noisette"
     },
     {
-      "id": "casse-noisette-petit",
-      "type": "nutcracker",
-      "position": [
-        -3.15,
-        0,
-        -1.1
-      ],
-      "rotation": [
-        0,
-        22,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "id": "cadeau",
+      "type": "gift",
+      "position": [3.49, 0.02, -0.8],
+      "rotation": [0, 127.14, 0],
+      "scale": [1, 1, 1],
       "params": {
-        "height": 0.92,
-        "coatColor": "#24503a",
-        "hatColor": "#17161a"
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
       },
-      "name": "Petit casse-noisette"
+      "name": "Cadeau 1"
+    },
+    {
+      "id": "cadeau-2",
+      "type": "gift",
+      "position": [4.773, 0.004, -2.09],
+      "rotation": [0, -143.688, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 2"
+    },
+    {
+      "id": "cadeau-2-2",
+      "type": "gift",
+      "position": [3.248, 0.004, -1.584],
+      "rotation": [0, -143.688, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "pouch",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 2"
+    },
+    {
+      "id": "cadeau-2-2-2",
+      "type": "gift",
+      "position": [3.544, 0.004, -1.355],
+      "rotation": [0, -143.688, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "style": "parcel",
+        "width": 0.42,
+        "height": 0.3,
+        "depth": 0.36,
+        "paper": 0
+      },
+      "name": "Cadeau 2"
+    },
+    {
+      "id": "cadeau-a-composer",
+      "type": "present",
+      "position": [4.272, 0.004, -1.625],
+      "rotation": [0, -90.038, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cube",
+        "paper": "flakes",
+        "bow": "satin",
+        "color": "#8fb4c9",
+        "accent": "#f4f7f9",
+        "ribbon": "#f4f7f9",
+        "size": 1.3,
+        "tag": true,
+        "snow": false
+      },
+      "name": "Cadeau à composer 1"
+    },
+    {
+      "id": "jouet-ou-instrument",
+      "type": "toy",
+      "position": [-6.819, 0.002, -1.768],
+      "rotation": [0, 55.145, 0],
+      "scale": [1.798, 1.798, 1.798],
+      "params": {
+        "item": "piano",
+        "color": "#1d1c1f",
+        "accent": "#f0dfb8",
+        "ribbon": "#ff2600",
+        "wood": "honey",
+        "size": 1.4
+      },
+      "name": "Piano droit"
+    },
+    {
+      "id": "objet-de-table",
+      "type": "tabletop",
+      "position": [-7.81, 3.03, -1.02],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "candles3",
+        "wood": "oak",
+        "metal": "brass",
+        "china": "#f3efe6",
+        "color": "#a3131d",
+        "wax": "#f3e8d2",
+        "bulbs": "warm",
+        "size": 1.5
+      },
+      "name": "Trio de bougies"
     }
   ],
   "remove": [
     "sconce-glow",
-    "wall-sconce/0"
+    "wall-sconce/0",
+    "wainscot",
+    "wainscot-rails",
+    "chair-rail",
+    "wainscot-stiles"
   ],
   "overrides": [
     {
       "target": "wicker",
-      "position": [
-        0.072,
-        0.225,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "position": [0.072, 0.225, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
     },
     {
       "target": "sconce-shade",
-      "position": [
-        8.537,
-        -5.026,
-        -4.697
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "position": [8.537, -5.026, -4.697],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1]
     },
     {
       "target": "decorated-tree",
-      "position": [
-        3.383,
-        0.02,
-        -2.537
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "position": [3.383, 0.02, -2.537],
+      "rotation": [0, 0, 0],
+      "scale": [1.419, 1.419, 1.419]
+    },
+    {
+      "target": "wall-above-window",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wall-right",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wall-left",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wall-back-right",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wall-back-left",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wall-below-window",
+      "color": "#ffffff"
+    },
+    {
+      "target": "wainscot",
+      "color": "#b51a00"
     }
   ]
 }

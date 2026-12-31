@@ -1,4 +1,8 @@
 // Dessin d'une façade en élévation (atelier Maison) : vignettes et surface de travail partagent ce tracé.
+import { outlinePoints } from '../props-window.js';
+import { FRAME_MATERIALS, shapeHeight } from '../window-catalog.js';
+import { drawExtra, drawRoofShape } from './house-facade-extras.js';
+import { EXTRA_FEATURES, ROOF_MOUNTED } from '../house/feature-catalog.js';
 import { WALL_FINISHES, ROOF_FINISHES, facadeTop, faceWidth, fitOpening, roofRise, topAt } from '../house/plan.js';
 
 const FALLBACK = { render: '#d6cfc0', plaster: '#d8d2c4', brick: '#9a5a48', stone: '#8a847a', ashlar: '#8b877f', drystone: '#7f7a70', slate: '#4a4c54', tile: '#8a4a34', thatch: '#6e675a' };
@@ -26,6 +30,22 @@ function path(ctx, view, points, close = true) {
   if (close) ctx.closePath();
 }
 
+// Traits d'architecte : la pointe désigne les gonds ; la flèche, le sens du coulissement.
+function drawOpeningMarks(ctx, x, y, w, h, o) {
+  ctx.setLineDash([4, 3]); ctx.strokeStyle = o.open > 0 ? '#ffffff' : 'rgba(40,30,20,.75)';
+  const line = (...points) => { ctx.beginPath(); points.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](x + px * w, y + py * h)); ctx.stroke(); };
+  const swing = (from, to, hingeLeft) => line([hingeLeft ? to : from, 0], [hingeLeft ? from : to, .5], [hingeLeft ? to : from, 1]);
+  if (o.opening === 'casement' || o.opening === 'turntilt') swing(0, 1, o.hinge === 'left');
+  if (o.opening === 'double' || o.opening === 'folding') { swing(0, .5, true); swing(.5, 1, false); }
+  if (o.opening === 'turntilt' || o.opening === 'hopper') line([0, 0], [.5, 1], [1, 0]);
+  if (o.opening === 'awning') line([0, 1], [.5, 0], [1, 1]);
+  if (o.opening === 'pivot') { line([.5, 0], [.5, 1]); line([.3, .4], [.7, .6]); }
+  if (o.opening === 'sliding') line([.75, .5], [.25, .5], [.34, .43], [.25, .5], [.34, .57]);
+  if (o.opening === 'sash') line([.5, .9], [.5, .55], [.43, .64], [.5, .55], [.57, .64]);
+  if (o.opening === 'louver') for (let i = 1; i < 6; i++) line([0, i / 6], [1, i / 6]);
+  ctx.setLineDash([]);
+}
+
 export function drawOpening(ctx, view, o) {
   const x = view.x(o.x - o.width / 2), y = view.y(o.y + o.height), w = o.width * view.scale, h = o.height * view.scale;
   ctx.save();
@@ -45,19 +65,23 @@ export function drawOpening(ctx, view, o) {
     ctx.fillStyle = o.shutterColor;
     ctx.fillRect(x - w * .42, y, w * .38, h); ctx.fillRect(x + w * 1.04, y, w * .38, h);
   }
-  ctx.beginPath();
-  if (o.shape === 'round') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7);
-  else if (o.shape === 'arched') { ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2); ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); }
-  else if (o.shape === 'gothic') { ctx.moveTo(x, y + h); ctx.lineTo(x, y + w * .7); ctx.quadraticCurveTo(x, y + w * .2, x + w / 2, y); ctx.quadraticCurveTo(x + w, y + w * .2, x + w, y + w * .7); ctx.lineTo(x + w, y + h); ctx.closePath(); }
-  else ctx.rect(x, y, w, h);
-  ctx.fillStyle = o.lit === false ? '#1d2740' : '#f4b860';
-  ctx.strokeStyle = o.frame;
+  const shape = o.kind === 'bay' ? 'classic' : o.shape;
+  const high = shapeHeight(shape, o.width, o.height), base = o.y;
+  const points = outlinePoints(shape, o.width, high).map(([px, py]) => [o.x + px, base + py]);
+  path(ctx, view, points);
+  const glass = { frosted: '#cfdbe6', mirror: '#9fb4cc', tinted: o.tintColor, stained: '#b8583f' }[o.glassType];
+  ctx.fillStyle = glass ?? (o.lit === false ? '#1d2740' : '#f4b860');
+  ctx.strokeStyle = FRAME_MATERIALS[o.material]?.colour ?? o.frame;
   ctx.fill(); ctx.stroke();
-  const cols = o.kind === 'bay' ? o.cols : o.shape === 'round' ? 2 : o.shape === 'georgian' ? 3 : 2;
-  const rows = o.kind === 'bay' ? o.rows : o.shape === 'georgian' ? 3 : o.shape === 'french' ? 1 : 2;
+  const grid = o.division === 'grid' || o.kind === 'bay', none = o.division === 'none' || o.division === 'border';
+  const cols = o.kind === 'bay' ? o.cols : grid ? o.gridCols : none ? 1 : shape === 'georgian' ? 3 : 2;
+  const rows = o.kind === 'bay' ? o.rows : grid ? o.gridRows : none ? 1 : shape === 'georgian' ? 3 : shape === 'french' ? 1 : 2;
+  ctx.save(); path(ctx, view, points); ctx.clip();
   ctx.lineWidth = 1;
   for (let i = 1; i < cols; i++) { ctx.beginPath(); ctx.moveTo(x + w * i / cols, y); ctx.lineTo(x + w * i / cols, y + h); ctx.stroke(); }
   for (let i = 1; i < rows; i++) { ctx.beginPath(); ctx.moveTo(x, y + h * i / rows); ctx.lineTo(x + w, y + h * i / rows); ctx.stroke(); }
+  if (o.opening && o.opening !== 'fixed') drawOpeningMarks(ctx, x, y, w, h, o);
+  ctx.restore();
   if (o.sill) { ctx.fillStyle = o.frame; ctx.fillRect(x - w * .08, y + h, w * 1.16, Math.max(2, .06 * view.scale)); }
   if (o.decor && o.decor !== 'none') { ctx.fillStyle = '#2f6b3f'; ctx.beginPath(); ctx.arc(x + w / 2, y + h * .2, Math.max(3, w * .14), 0, 7); ctx.fill(); }
   ctx.restore();
@@ -96,7 +120,8 @@ export function drawFacade(ctx, plan, block, face, view, { wallAlpha = 1 } = {})
   const gable = block.roof.axis === 'x' ? face === 'left' || face === 'right' : face === 'front' || face === 'back';
   ctx.save();
   ctx.fillStyle = swatch(ROOF_FINISHES, block.roof.finish, block.roof.color);
-  if (!gable && block.roof.type !== 'flat' && block.roof.type !== 'shed') {
+  drawRoofShape(ctx, plan, block, face, view, ctx.fillStyle);
+  if (!gable && ['gable', 'hip', 'gambrel', 'stepped'].includes(block.roof.type)) {
     const inset = block.roof.type === 'hip' ? Math.min(half, (block.roof.axis === 'x' ? block.depth : block.width) / 2) : 0;
     path(ctx, view, [[-half - o, block.height - .08], [half + o, block.height - .08], [half + o - inset, block.height + rise], [-half - o + inset, block.height + rise]]);
     ctx.fill();
@@ -120,17 +145,31 @@ export function drawFacade(ctx, plan, block, face, view, { wallAlpha = 1 } = {})
   // Rives.
   ctx.strokeStyle = swatch(ROOF_FINISHES, block.roof.finish, block.roof.color); ctx.lineWidth = Math.max(4, .14 * view.scale); ctx.lineCap = 'round';
   const top = facadeTop(block, face);
-  path(ctx, view, [[top[0][0] - o, top[0][1]], ...top.slice(1, -1), [top.at(-1)[0] + o, top.at(-1)[1]]], false); ctx.stroke();
-  if (plan.snow > .05) { ctx.strokeStyle = '#eef4fc'; ctx.lineWidth = Math.max(2, .08 * view.scale * plan.snow * 2); ctx.translate(0, -Math.max(3, .1 * view.scale)); ctx.stroke(); }
+  const plain = !['crenel', 'spire', 'dome', 'onion', 'mansard', 'pagoda'].includes(block.roof.type), reach = block.roof.type === 'stepped' ? 0 : o;
+  path(ctx, view, [[top[0][0] - reach, top[0][1]], ...top.slice(1, -1), [top.at(-1)[0] + reach, top.at(-1)[1]]], false);
+  if (plain) ctx.stroke();
+  if (plain && plan.snow > .05) { ctx.strokeStyle = '#eef4fc'; ctx.lineWidth = Math.max(2, .08 * view.scale * plan.snow * 2); ctx.translate(0, -Math.max(3, .1 * view.scale)); ctx.stroke(); }
   ctx.restore();
 
   for (const opening of plan.openings) if (opening.block === block.id && opening.face === face) drawOpening(ctx, view, fitOpening(opening, block));
   for (const f of plan.features) {
-    if (f.block !== block.id || f.face !== face || f.kind === 'chimney') continue;
+    if (f.block !== block.id || f.face !== face || ROOF_MOUNTED.includes(f.kind)) continue;
+    if (EXTRA_FEATURES[f.kind]) { drawExtra(ctx, view, plan, block, f); continue; }
     ctx.save(); ctx.fillStyle = plan.trim; ctx.strokeStyle = plan.trim;
     if (f.kind === 'porch') {
       ctx.fillRect(view.x(f.x - f.width / 2), view.y(f.y + .08), f.width * view.scale, .14 * view.scale);
       for (const s of [-1, 1]) ctx.fillRect(view.x(f.x + s * (f.width / 2 - .1)) - .05 * view.scale, view.y(f.y), .1 * view.scale, f.y * view.scale);
+    } else if (f.kind === 'bow') {
+      const x = view.x(f.x - f.width / 2), y = view.y(f.y + f.height), w = f.width * view.scale, h = f.height * view.scale, cut = Math.min(f.depth * .8, f.width / 2 - .2) * view.scale;
+      ctx.fillStyle = '#f4b860'; ctx.fillRect(x, y, w, h);
+      ctx.lineWidth = Math.max(1.5, .05 * view.scale);
+      ctx.strokeRect(x, y, w, h);
+      ctx.beginPath(); for (const at of [cut, w - cut, w / 2]) { ctx.moveTo(x + at, y); ctx.lineTo(x + at, y + h); } ctx.stroke();
+      ctx.fillStyle = plan.trim; ctx.fillRect(x - 3, y - .12 * view.scale, w + 6, .12 * view.scale);
+    } else if (f.kind === 'terrace') {
+      ctx.fillRect(view.x(f.x - f.width / 2), view.y(f.height), f.width * view.scale, f.height * view.scale);
+      ctx.fillRect(view.x(f.x - f.width / 2), view.y(f.height + .9), f.width * view.scale, .06 * view.scale);
+      for (let x = -f.width / 2; x <= f.width / 2 + .01; x += .5) ctx.fillRect(view.x(f.x + x) - 1, view.y(f.height + .9), 2, .9 * view.scale);
     } else if (f.kind === 'balcony') {
       ctx.fillRect(view.x(f.x - f.width / 2), view.y(f.y + .08), f.width * view.scale, .14 * view.scale);
       ctx.fillRect(view.x(f.x - f.width / 2), view.y(f.y + .72), f.width * view.scale, .08 * view.scale);

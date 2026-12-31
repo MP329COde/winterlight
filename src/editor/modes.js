@@ -8,7 +8,7 @@ export const EDITOR_MODE_KEY = 'winterlight.editor.mode';
 export const EDITOR_MODE_LABELS = { simple: 'Simple', advanced: 'Avancé', expert: 'Expert' };
 export const EDITOR_MODE_HELP = {
   simple: 'Placer, déplacer et supprimer les éléments, avec les réglages de base.',
-  advanced: 'Ajoute la rotation et l’échelle précises, l’ambiance, la caméra du précalcul et l’atelier des modèles.',
+  advanced: 'Ajoute la rotation et l’échelle précises, l’ambiance et la caméra du précalcul.',
   expert: 'Ajoute les paramètres bruts, l’export JSON et les identifiants.'
 };
 

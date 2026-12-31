@@ -145,6 +145,8 @@ export function createRenderController(getOptions, onStats, onDisplay) {
     viewport.showBoxes = prefs.boxes;
     viewport.boxes.forEach(box => { box.visible = prefs.boxes; });
     viewport.cameraGizmo.visible = prefs.cameraHelper;
+    viewport.setLook(prefs);
+    viewport.orbit.enableDamping = prefs.damping && !getOptions().paused;
     viewport.snapPrefs = { move: prefs.snapMove, rotate: prefs.snapRotate, scale: prefs.snapScale };
     viewport.updateSnap();
     applyFov();
@@ -177,7 +179,7 @@ export function createRenderController(getOptions, onStats, onDisplay) {
     applyPaused(sceneTab = true) {
       if (!viewport) return;
       const paused = getOptions().paused;
-      viewport.orbit.enableDamping = !paused;
+      viewport.orbit.enableDamping = !paused && (prefs?.damping ?? true);
       engine().setRunning(sceneTab && !paused);
       if (paused) redraw();
     },

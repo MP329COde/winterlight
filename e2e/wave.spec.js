@@ -106,22 +106,17 @@ test.describe('éditeur : mode et atelier des modèles', () => {
     if (dir) await rm(dir, { recursive: true, force: true });
   });
 
-  test('le sélecteur à trois modes change le niveau et l’atelier des modèles passe en Avancé', async ({ page }) => {
+  test('le sélecteur à trois modes change le niveau', async ({ page }) => {
     test.setTimeout(240000);
     const errors = pageErrors(page);
     await page.addInitScript(() => localStorage.removeItem('winterlight.editor.mode'));
     await page.goto(`${origin}/editor.html?scene=fireplace`);
+    await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
     const modes = page.locator('.ed-level-modes [data-editor-mode]');
     await expect(modes).toHaveCount(3);
     await expect(page.locator('.ed-level-modes [data-editor-mode="simple"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('[data-rail=workshops]').click();
-    await page.locator('.lp-card', { hasText: 'Sapins et décor' }).click();
-    await expect(page.locator('.ed-level-modes [data-editor-mode="advanced"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('winterlight.editor.mode'))).toBe('advanced');
     await page.locator('.ed-level-modes [data-editor-mode="expert"]').click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('winterlight.editor.mode'))).toBe('expert');
-    // L'export n'existe que sur la scène : retour depuis l'atelier.
-    await page.locator('.ed-tab[data-tab=scene]').click();
     const exportItem = page.getByRole('menuitem', { name: 'Exporter le JSON' });
     await page.locator('#ed-more').click();
     await expect(exportItem).toBeVisible();

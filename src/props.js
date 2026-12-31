@@ -67,13 +67,16 @@ propBuilders.snowdrift = (spec, { textures }) => {
   const position = geometry.attributes.position;
   for (let i = 0; i < position.count; i++) {
     const u = position.getX(i) * 2, v = position.getZ(i) * 2;  // [-1, 1]
-    const wobble = .18 * (n(u * 1.7 + 3, v * 1.7, 0) - .5);
-    const r = Math.hypot(u, v * (v > 0 ? 1.35 : .85)) + wobble;  // plus raide côté +Z (sous le vent)
-    const dome = r >= 1 ? 0 : (1 - r * r) ** 2;
+    // Le vent souffle vers +X : nez court et ramassé, longue traîne qui s'amincit, contour déchiqueté.
+    const wobble = .34 * (n(u * 1.7 + 3, v * 1.7, 0) - .5) + .16 * (n(u * 4.1, v * 4.1 + 7, 3) - .5);
+    const across = (v - .18 * u * u) * (v > 0 ? 1.3 : .95) * (1 + .55 * Math.max(0, u));
+    const r = Math.hypot(u * (u < 0 ? 1.22 : .9), across) + wobble * Math.min(1, Math.hypot(u, v) * 1.6);
+    const tail = 1 - .55 * THREE.MathUtils.smoothstep(u, -.25, .9);
+    const dome = r >= 1 ? 0 : (1 - r * r) ** 2 * tail;
     const ripples = .06 * Math.sin(u * 7 + v * 2 + n(u, v, 1) * 3) * dome;
     const crest = .12 * Math.exp(-(((v - .25) / .25) ** 2)) * dome;
     const h = dome * (.85 + .3 * n(u * 2.3, v * 2.3, 2)) + ripples + crest;
-    position.setXYZ(i, u / 2 * p.width, h * p.height - (r >= 1 ? .03 : 0) - .02, v / 2 * p.depth);
+    position.setXYZ(i, u / 2 * p.width * (1 + .6 * Math.max(0, u)), h * p.height * .82 - (r >= 1 ? .03 : 0) - .02, v / 2 * p.depth);
   }
   geometry.computeVertexNormals();
   // Hauteurs de repos (relatives au pied) : place() les recale sur le relief sous chaque sommet.
@@ -83,7 +86,7 @@ propBuilders.snowdrift = (spec, { textures }) => {
   const colors = new Float32Array(position.count * 4).fill(1), uv = geometry.attributes.uv;
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), z = position.getZ(i);
-    colors[i * 4 + 3] = THREE.MathUtils.smoothstep(rest[i], -.015, Math.min(.08, p.height * .22));
+    colors[i * 4 + 3] = THREE.MathUtils.smoothstep(rest[i], -.015, Math.min(.16, p.height * .42));
     uv.setXY(i, x * .5, -z * .5);
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));

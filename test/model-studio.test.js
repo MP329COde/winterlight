@@ -10,7 +10,7 @@ import { buildPartGeometry, partMatrices, recipeStats, validateRecipe, SHAPES, S
 import { recipeToGlb } from '../src/model-glb.js';
 import { PALETTES, TEMPLATES, recipeFromTemplate, recolorRecipe } from '../src/model-templates.js';
 import { deleteModel, listRecipes, readRecipe, saveModel, saveRecipe } from '../tools/scene-files.mjs';
-import { availableItems, exportPack, importPack, inspectPack, installPack, listLibraries, publishPack, remotePacks, saveLibrary } from '../tools/model-packs.mjs';
+import { availableItems, exportPack, importPack, inspectPack, listLibraries, saveLibrary } from '../tools/model-packs.mjs';
 import { runTool } from '../tools/ai/executor.mjs';
 
 const box = (id = 'caisse', extra = {}) => ({ id, name: { fr: 'Caisse' }, parts: [{ shape: 'box', size: [1, 1, 1], position: [0, .5, 0], ...extra }] });
@@ -140,35 +140,3 @@ test('outils IA : créer, relire, retoucher un objet et en faire une bibliothèq
 });
 
 // Faux `gh` : les releases sont des dossiers locaux, rien ne sort de la machine.
-const FAKE_GH = `
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
-const [state, ...args] = process.argv.slice(2);
-const opt = name => args[args.indexOf(name) + 1];
-const [a, b, tag] = args;
-if (a === 'repo') console.log('{}');
-else if (b === 'create') {
-  mkdirSync(join(state, tag)); copyFileSync(args[3], join(state, tag, basename(args[3])));
-  writeFileSync(join(state, tag, 'release.json'), JSON.stringify({ tagName: tag, body: opt('--notes') }));
-  console.log('https://exemple.test/' + tag);
-} else if (b === 'list') console.log(JSON.stringify(readdirSync(state).filter(n => n !== 'gh.mjs').map(tagName => ({ tagName, isDraft: false }))));
-else if (b === 'view') console.log(readFileSync(join(state, tag, 'release.json'), 'utf8'));
-else for (const n of readdirSync(join(state, tag)).filter(n => n.endsWith('.wlpack'))) copyFileSync(join(state, tag, n), join(opt('--dir'), n));
-`;
-
-test('bibliothèque : publiée, listée puis installée ailleurs (faux gh)', async t => {
-  const source = await temporary(t), target = await temporary(t);
-  const state = await mkdtemp(join(tmpdir(), 'winterlight-gh-'));
-  t.after(() => rm(state, { recursive: true, force: true }));
-  await writeFile(join(state, 'gh.mjs'), FAKE_GH);
-  const options = { repo: 'moi/bibliotheque', gh: [process.execPath, join(state, 'gh.mjs'), state] };
-  await saveRecipe(source, box());
-  await saveLibrary(source, { id: 'noel', name: 'Noël', items: [{ type: 'recipe', id: 'caisse' }] });
-  const published = await publishPack(source, 'noel', options);
-  assert.match(published.tag, /^pack-noel-\d{8}-\d{4}$/);
-  const remote = await remotePacks(options);
-  assert.deepEqual(remote.items.map(item => [item.name, item.items]), [['Noël', 1]]);
-  assert.equal((await installPack(target, published.tag, options)).written.length, 2);
-  assert.equal((await readRecipe(target, 'caisse')).parts.length, 1);
-  await assert.rejects(installPack(target, '--repo=x', options), /invalide/);
-});

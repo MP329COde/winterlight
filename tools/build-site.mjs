@@ -104,7 +104,7 @@ const footer = prefix => `<footer>
       </div>
       <div><h3>Découvrir</h3><ul><li><a href="${prefix}scenes.html">Scènes</a></li><li><a href="${prefix}personnaliser.html">Personnaliser</a></li><li><a href="${prefix}demo/">Essayer en ligne</a></li></ul></div>
       <div><h3>Obtenir</h3><ul><li><a href="${prefix}installer.html">Installer</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/releases">Toutes les versions</a></li><li><a href="${prefix}installer.html#questions">Questions</a></li></ul></div>
-      <div><h3>Créer</h3><ul><li><a href="${prefix}developpeurs.html">Développeurs</a></li><li><a href="https://github.com/MP329COde/winterlight">Code source</a></li><li><a href="${prefix}regles.html">Règles de la bibliothèque</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/issues">Signaler un problème</a></li></ul></div>
+      <div><h3>Créer</h3><ul><li><a href="${prefix}developpeurs.html">Développeurs</a></li><li><a href="https://github.com/MP329COde/winterlight">Code source</a></li><li><a href="https://github.com/MP329COde/winterlight-releases/issues">Signaler un problème</a></li></ul></div>
     </div>
     <div class="small"><span>Winterlight ${version} · rendu par le moteur de l’application, captures non retouchées.</span><span>Aucune donnée collectée sur ce site · <a href="https://github.com/MP329COde/winterlight/blob/main/LICENSE">Licence</a> : utilisation libre, republication et revente interdites.</span></div>
   </div>

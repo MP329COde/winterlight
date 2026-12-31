@@ -18,7 +18,8 @@ import { createHotChocolate, onSceneRender } from './life-common.js';
 import { createGlassReflections } from './life-glass.js';
 import { createSleepingCat } from './life-cat.js';
 import { createDog, createRabbit, createOwl, createRobin } from './life-pets.js';
-import { createDustMotes } from './motion-fx.js';
+import { createAirDust } from './air-dust.js';
+import { subsurface } from './subsurface.js';
 
 // Flamme de bougie : goutte en révolution, rendue en émission additive (bords doux, sans voile).
 // Vue de face, l'enveloppe jaune-blanc est plus lumineuse sur le pourtour que la zone sombre du
@@ -164,7 +165,7 @@ function createWaxMaterial() {
         }`);
   };
   material.customProgramCacheKey = () => 'wl-wax-sss';
-  return material;
+  return subsurface(material, 'wax');
 }
 
 // Bruit de valeur périodique simple (textures calculées sans canevas).
@@ -460,7 +461,7 @@ export function createFireplaceScene(scene, { textures, cabin = false, settings,
   // Vie : horloge des éléments animés (recopie du temps du feu, avancé à chaque image par le
   // moteur) et reflets de la pièce dans les vitres (life-glass.js).
   const lifeTime = { value: 0 };
-  if (quality !== 'low') scene.add(createDustMotes(lifeTime, [-3.5, .3, -3.2], [3.5, 3.4, 1]));
+  if (quality !== 'low') scene.add(createAirDust(lifeTime, [-5, .15, -3.4], [5, 3.8, 4]));
   const reflections = createGlassReflections(scene, cabin
     ? { box: { min: [-7.5, 0, -4.1], max: [7.5, 7, 9] }, probe: [0, 1.8, 2.5], enabled: quality !== 'low',
       closure: [{ size: [15, 7], position: [0, 3.5, 9], rotation: [0, Math.PI, 0], color: 0x7a5236 },

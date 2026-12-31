@@ -5,6 +5,10 @@ import { SCENES } from './scene-registry.js';
 import { sanitizeLightRig } from './light-rig.js';
 import { sanitizeSceneCustom } from './scene-custom.js';
 import { GARLAND_CHOICES, GARLAND_DEFAULTS, GARLAND_RANGES } from './garland-style.js';
+import { TREE_PRESET_IDS, cleanDesign } from './tree-design.js';
+import { cleanProgram } from './blink-program.js';
+import { BASE_WINDOW_CHOICES, BASE_WINDOW_DEFAULTS } from './window-catalog.js';
+import { EFFECT_DEFAULTS, EFFECT_RANGES } from './render-effects.js';
 import { WEATHER_CHOICES, WEATHER_DEFAULTS, WEATHER_FLAGS, WEATHER_RANGES, sanitizeProgram } from './weather.js';
 
 export const LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ja'];
@@ -47,11 +51,11 @@ export function refreshModelChoices() {
 
 // Ambiances d'étalonnage prêtes à l'emploi ; toute retouche manuelle bascule en « custom ».
 export const looks = {
-  natural: { toneMapping: 'agx', exposure: 1.34, saturation: 1, contrast: 1.07, colorTemperature: 0, vignette: .24, grain: .07, chromaticAberration: .06, bloomStrength: .42 },
-  cinematic: { toneMapping: 'aces', exposure: 1.05, saturation: .92, contrast: 1.12, colorTemperature: .08, vignette: .45, grain: .18, chromaticAberration: .25, bloomStrength: .7 },
-  cozy: { toneMapping: 'agx', exposure: 1.15, saturation: 1.08, contrast: 1.04, colorTemperature: .35, vignette: .35, grain: .1, chromaticAberration: 0, bloomStrength: .8 },
-  frost: { toneMapping: 'neutral', exposure: .95, saturation: .85, contrast: 1.06, colorTemperature: -.35, vignette: .3, grain: .06, chromaticAberration: 0, bloomStrength: .5 },
-  vintage: { toneMapping: 'filmic', exposure: 1.05, saturation: .78, contrast: .92, colorTemperature: .25, vignette: .6, grain: .4, chromaticAberration: .35, bloomStrength: .6 }
+  natural: { toneMapping: 'agx', exposure: 1.34, saturation: 1, contrast: 1.07, colorTemperature: 0, vignette: .24, grain: .07, chromaticAberration: .06, bloomStrength: .42, vibrance: 0, gradeShadows: 0, gradeHighlights: 0 },
+  cinematic: { toneMapping: 'aces', exposure: 1.05, saturation: .92, contrast: 1.12, colorTemperature: .08, vignette: .45, grain: .18, chromaticAberration: .25, bloomStrength: .7, vibrance: .1, gradeShadows: -.35, gradeHighlights: .3 },
+  cozy: { toneMapping: 'agx', exposure: 1.15, saturation: 1.08, contrast: 1.04, colorTemperature: .35, vignette: .35, grain: .1, chromaticAberration: 0, bloomStrength: .8, vibrance: .1, gradeShadows: .1, gradeHighlights: .2 },
+  frost: { toneMapping: 'neutral', exposure: .95, saturation: .85, contrast: 1.06, colorTemperature: -.35, vignette: .3, grain: .06, chromaticAberration: 0, bloomStrength: .5, vibrance: 0, gradeShadows: -.25, gradeHighlights: -.1 },
+  vintage: { toneMapping: 'filmic', exposure: 1.05, saturation: .78, contrast: .92, colorTemperature: .25, vignette: .6, grain: .4, chromaticAberration: .35, bloomStrength: .6, vibrance: -.15, gradeShadows: .2, gradeHighlights: .25 }
 };
 
 const bool = { type: 'bool' };
@@ -63,6 +67,8 @@ const schema = {
   ...Object.fromEntries(Object.entries(WEATHER_RANGES).map(([key, rule]) => [key, range(rule.min, rule.max)])),
   ...Object.fromEntries(Object.keys(WEATHER_FLAGS).map(key => [key, bool])),
   ...Object.fromEntries(Object.entries(WEATHER_CHOICES).map(([key, values]) => [key, choice(...values)])),
+  // Effets de rendu approfondis (src/render-effects.js).
+  ...Object.fromEntries(Object.entries(EFFECT_RANGES).map(([key, [min, max]]) => [key, range(min, max)])),
   // Guirlandes personnalisées depuis l'application (src/garland-style.js).
   ...Object.fromEntries(Object.entries(GARLAND_CHOICES).map(([key, values]) => [key, choice(...values)])),
   ...Object.fromEntries(Object.entries(GARLAND_RANGES).map(([key, [min, max]]) => [key, range(min, max)])),
@@ -84,9 +90,9 @@ const schema = {
   fogDensity: range(0, .08),
   treeModel: choice('none', ...interiorModels.map(model => model.id)), landscapeTrees: bool, footprints: bool,
   treeMotion: bool, treeOrnaments: bool, treeSnow: bool, treeGifts: bool, treeLights: bool,
-  fireStrength: range(0, 2), wind: range(-1, 1), snowSpeed: range(0, 2),
+  fireStrength: range(0, 2), smokeStrength: range(0, 2), wind: range(-1, 1), snowSpeed: range(0, 2),
   cameraAngle: range(-20, 20), cabinLight: range(0, 2),
-  audioMaster: range(0, 1), audioFire: range(0, 1), audioWind: range(0, 1), audioForest: range(0, 1),
+  audioMaster: range(0, 1), audioFire: range(0, 1), audioWind: range(0, 1), audioForest: range(0, 1), audioWater: range(0, 1),
   fireQuality: choice('low', 'medium', 'high'), treeQuality: choice('low', 'medium', 'high'),
   automatic: bool, wallpaperPaused: bool,
   // Adaptation à la machine (src/machine-plan.js) : ce qui est privilégié, et ce que l'adaptation peut réduire.
@@ -124,6 +130,8 @@ const schema = {
   exposure: range(.3, 2.5),
   bloom: bool, bloomStrength: range(0, 2),
   ao: bool,
+  windowsOpen: bool,
+  ...Object.fromEntries(Object.entries(BASE_WINDOW_CHOICES).map(([key, values]) => [key, choice(...values)])),
   dof: bool, dofAperture: range(0, 1), giftTagStyle: choice('classic', 'kraft', 'white', 'red', 'slate'),
   antialias: choice('off', 'fxaa', 'smaa', 'msaa'),
   shadowQuality: choice('low', 'medium', 'high'),
@@ -134,7 +142,8 @@ const schema = {
   vignette: range(0, 1), grain: range(0, 1), chromaticAberration: range(0, 1),
   // Ambiance des scènes
   lightColor: choice('warm', 'gold', 'cold', 'multicolor', 'candy', 'forest', 'ice', 'sunset', 'heritage', 'custom'),
-  lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase'),
+  lightAnimation: choice('steady', 'twinkle', 'breathe', 'chase', 'program'),
+  treeDecor: choice('model', 'origin', ...TREE_PRESET_IDS),
   ornamentPalette: choice('classic', 'nordic', 'royal', 'emerald', 'rose'),
   skyMood: choice('night', 'dawn', 'day', 'blueHour', 'dusk'),
   // Confort et effets facultatifs : tous désactivés par défaut, sauf l'aperçu épinglé.
@@ -166,8 +175,8 @@ const schema = {
 export const defaults = {
   ...Object.fromEntries(Object.entries(decorModels).map(([key, spec]) => [key, Object.keys(spec.choices)[0]])),
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
-  snow: true, fire: true, smoke: true, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, treeLights: true, fireStrength: 1, wind: 0,
-  snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5,
+  snow: true, fire: true, smoke: true, smokeStrength: 1, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, treeLights: true, fireStrength: 1, wind: 0,
+  snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5, audioWater: .5,
   automatic: false, priority: 'balanced', adaptAo: true, adaptScale: true, adaptSnow: true, adaptFps: true, adaptMinScale: .35, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
@@ -182,9 +191,11 @@ export const defaults = {
   soundSource: 'synthetic', musicTrack: 'silentNight', audioMusic: .4, audioClock: .4,
   momentSleigh: false, momentDeer: false, momentStar: false, momentFrequency: 'rare',
   globalShortcuts: false, shortcutPause: 'CommandOrControl+Alt+P', shortcutNext: 'CommandOrControl+Alt+N', shortcutMute: 'CommandOrControl+Alt+M',
-  decorOverrides: {}, lightRig: {}, sceneCustom: {},
+  decorOverrides: {}, lightRig: {}, sceneCustom: {}, treeDecor: 'model', treeDesign: null, lightProgram: null,
   ...WEATHER_DEFAULTS,
-  ...GARLAND_DEFAULTS
+  ...GARLAND_DEFAULTS,
+  ...EFFECT_DEFAULTS,
+  ...BASE_WINDOW_DEFAULTS
 };
 
 // Raccourci au format « Modificateur+…+Touche » (au moins un modificateur, hors Maj seule).
@@ -194,7 +205,7 @@ export const validShortcut = value => typeof value === 'string' &&
 
 // Réglages fins du décor : { famille: { paramètre: valeur } }, valeurs de COMPONENT_FAMILIES
 // (bornes, entiers, #rrggbb, bool, enum). Tout ce qui est inconnu ou hors schéma est ignoré.
-export const DECOR_OVERRIDE_LIMIT = 40;
+export const DECOR_OVERRIDE_LIMIT = 80;
 export function sanitizeDecorOverrides(input) {
   const result = {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) return result;
@@ -237,6 +248,10 @@ export function validateSettings(value) {
   // Studio de lumière (src/light-rig.js).
   result.lightRig = sanitizeLightRig(input.lightRig);
   result.sceneCustom = sanitizeSceneCustom(input.sceneCustom);
+  // Programme de clignotement dessiné dans l'éditeur (src/blink-program.js).
+  result.lightProgram = cleanProgram(input.lightProgram) ?? null;
+  // Décoration dessinée pour le sapin de la scène : elle passe devant la disposition choisie (treeDecor).
+  result.treeDesign = cleanDesign(input.treeDesign) ?? null;
   result.weatherProgram = sanitizeProgram(input.weatherProgram);
   for (const key of SHORTCUT_KEYS) result[key] = validShortcut(input[key]) ? input[key] : defaults[key];
   result.favorites = Array.isArray(input.favorites) ? [...new Set(input.favorites.filter(scene => SCENES.includes(scene)))] : [];

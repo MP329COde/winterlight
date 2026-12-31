@@ -1,0 +1,36 @@
+/* Rubrique « Terrain » : pinceaux, zones, tâches et barre du pinceau posée sur la vue. */
+.tr-panel { display: flex; flex-direction: column; gap: var(--space-2, 8px); }
+.tr-panel h3 { margin: var(--space-2, 8px) 0 0; }
+.tr-panel .ed-hint { margin: 0; }
+.tr-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.tr-tabs .ed-button { padding-inline: 2px; }
+.tr-guide { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-selected); font-size: 12.5px; line-height: 1.45; }
+.tr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.tr-grid .ed-button { padding-inline: 2px; font-size: 11.5px; }
+.tr-grid .tr-brush { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; }
+.tr-panel [aria-pressed=true] { border-color: var(--accent-primary); background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--accent-primary); }
+.tr-slider { display: grid; grid-template-columns: auto minmax(90px, 1fr) 2.4rem; align-items: center; gap: 8px; font-size: 12px; }
+.tr-slider input { min-width: 0; width: 100%; }
+.tr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-fill { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 10px; }
+.tr-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tr-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.tr-row input[type=text], .tr-row select { flex: 1; min-width: 0; width: 100%; }
+.tr-panel .tr-row .ed-button { flex: none; width: auto; padding-inline: 8px; }
+.tr-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.tr-task { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 10px; }
+.tr-steps { padding-left: 18px; }
+.tr-task.done > .tr-row input[type=text], .tr-row.done input[type=text] { text-decoration: line-through; opacity: .6; }
+.tr-progress { display: flex; align-items: center; gap: 8px; }
+.tr-progress progress { flex: 1; }
+.trn-bar { width: max-content; row-gap: .35rem; font-size: 13px; color: #f4efe2; }
+.trn-title { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-basis: 100%; flex-wrap: wrap; }
+.trn-bar .tr-slider input { width: 9rem; }
+.tr-limit { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-basis: 100%; }
+.tr-keys { flex-basis: 100%; text-align: center; opacity: .75; }
+.ed-view:has(.trn-bar) .ed-help { display: none; }
+.tr-swatch { display: inline-block; flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -6px 8px rgb(0 0 0 / .25); }
+.tr-pick { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tr-pick select { flex: 1; min-width: 0; }
+.tr-grow { flex: 1; }
+.tr-actions[role=group] .ed-button { flex: 1; width: auto; }

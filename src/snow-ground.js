@@ -1,3 +1,4 @@
+import { HOUSE_CUT_FRAGMENT, HOUSE_CUT_PARS, houseCutUniforms } from './house-cuts.js';
 import * as THREE from 'three';
 import { windUniforms } from './wind.js';
 import { snowDepthUniforms, snowCoverUniforms, snowWetUniforms } from './snow-accumulation.js';
@@ -68,10 +69,12 @@ const COMMON = /* glsl */`
       // Pointe légèrement ouverte vers l'extérieur.
       float a = s * (.12 + (h2 - .5) * .3) + (h1 - .5) * .16;
       vec2 f2 = fwd * cos(a) + side * sin(a), s2 = vec2(-f2.y, f2.x);
-      vec2 d = p - c, q = vec2(dot(d, s2), dot(d, f2));
+      // Chaque pas diffère : taille, allongement (le pied glisse) et enfoncement.
+      float h3 = sgHash(vec2(kk + 5.1, seed * 2.9));
+      vec2 d = p - c, q = vec2(dot(d, s2), dot(d, f2)) / vec2(.86 + .3 * h3, .84 + .4 * fract(h3 * 7.3));
       if (abs(q.y) > .36 || abs(q.x) > .2) continue;
       // Comblement : âge le long de la piste, congères qui en effacent par plaques, bout final.
-      float fill = clamp(fill0 + (sgNoise(c * .7 + seed) - .45) * .55 + (h1 - .5) * .1, 0., .96);
+      float fill = clamp(fill0 + (sgNoise(c * .7 + seed) - .45) * .85 + (h1 - .5) * .24, 0., .96);
       fill = max(fill, smoothstep(.2, .3, kk * stride - span * 1.04));
       float soft = .006 + fill * .03 + blur;      // la neige fraîche arrondit les arêtes
       float sd = sgBoot(q * (1. + fill * .12));
@@ -87,7 +90,9 @@ const COMMON = /* glsl */`
         + (sgNoise(p * 70.) - .5) * .16;
       float rim = exp(-pow((sd - .016 - soft * .5) / (.012 + soft), 2.)) * (.5 + .5 * smoothstep(-.05, .14, q.y));
       float live = 1. - fill;
-      acc = max(acc, vec3(cav * live, rim * live, cav * floorShape * live));
+      // Neige retombée d'un côté du creux, de travers : le contour n'est plus un ovale fermé.
+      float slump = 1. - .7 * smoothstep(.0, .06, dot(q, normalize(vec2(h2 - .5, h1 - .5)))) * h3;
+      acc = max(acc, vec3(cav * live * slump, rim * live * (.4 + h3), cav * floorShape * live * slump * (.5 + .9 * fract(h3 * 3.7))));
     }
     // Au loin, les empreintes plus petites que le pixel deviennent une bande moyenne.
     float far = smoothstep(.015, .06, blur);
@@ -157,7 +162,13 @@ const COMMON = /* glsl */`
   float sgHeight(vec2 p, float detail, float blur, vec2 mask, out vec3 marks) {
     float h = (sgNoise(p * .55 + 9.) - .5) * .16 * (1. + (snowThickness - 1.) * .8); // congères douces, plus grosses à mesure que la neige s'accumule
     // Grandes ondulations couchées par le vent : pentes éclairées et versants bleus alternent.
-    h += (sgNoise(vec2(p.x * .2 + p.y * .1, p.y * .34 - p.x * .08) + 3.) - .5) * .42;
+    h += (sgNoise(vec2(p.x * .2 + p.y * .1, p.y * .34 - p.x * .08) + 3.) - .5) * .34;
+    // Langues de neige soufflée : longue montée au vent, chute courte sous le vent, par endroits seulement.
+    float drift = sgNoise(p * .23 + 17.);
+    if (drift > .42) {
+      float lee = fract(dot(p, vec2(.86, .51)) * .34 + sgNoise(p * .22 + 5.) * .5 + sgNoise(p * 1.1) * .12);
+      h += (smoothstep(0., .62, lee) * (1. - smoothstep(.62, 1., lee)) - .4) * .065 * smoothstep(.42, .72, drift);
+    }
     if (mask.x > .001) {
       vec2 wind = vec2(.86, .51);
       float along = dot(p, wind), across = dot(p, vec2(-wind.y, wind.x));
@@ -170,7 +181,7 @@ const COMMON = /* glsl */`
     }
     if (detail > 0.) h += ((sgNoise(p * 9.0) - .5) * .006 + (sgNoise(p * 3.1) - .5) * .018) * detail; // grain de la croûte
     // Grumeaux : petits paquets tombés des branches et grains agglomérés, visibles de près.
-    if (mask.y > .001) h += smoothstep(.62, .9, sgNoise(p * 17. + sgNoise(p * 5.) * 3.)) * .004 * mask.y * detail;
+    if (mask.y > .001) h += smoothstep(.34, .62, sgNoise(p * 19.) * sgNoise(p * 31. + 5.)) * .0045 * mask.y * detail;
     marks = sgMarks(p, blur);
     h += -marks.z * .085 + marks.y * .02;                  // creux, bourrelet
     return h;
@@ -212,7 +223,7 @@ export function addSnowSurfaceDetail(material, { tracks = false, rise = true, tr
   }
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { ...windUniforms, sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, ...snowCoverUniforms, ...snowWetUniforms, snowThickness: snowDepthUniforms.snowThickness, snowEdges: snowDepthUniforms.snowEdges });
+    Object.assign(shader.uniforms, { ...windUniforms, sgTracks, sgTrail, sgOldTrail, ...snowDepthUniforms, ...snowCoverUniforms, ...snowWetUniforms, snowThickness: snowDepthUniforms.snowThickness, snowEdges: snowDepthUniforms.snowEdges }, houseCutUniforms);
     // Sommet : la neige monte ou s'enfonce autour de l'épaisseur de référence (le sol commence bas,
     // rochers et troncs à demi enfouis, puis le manteau atteint son niveau). Surfaces horizontales seules.
     shader.vertexShader = shader.vertexShader
@@ -225,7 +236,8 @@ export function addSnowSurfaceDetail(material, { tracks = false, rise = true, tr
           transformed += objectNormal * (snowThickness - 1. + sgSide) * .4 * smoothstep(.55, .9, sgN.y);
         }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float snowWet, windGust, windTravel;\n${COMMON}`)
+      .replace('#include <common>', `#include <common>\nuniform float snowWet, windGust, windTravel;\n${HOUSE_CUT_PARS}\n${COMMON}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${HOUSE_CUT_FRAGMENT}`)
       .replace('#include <emissivemap_fragment>', `{
         vec2 sgP = vWorldPos.xz;
         // Taille du pixel au sol : le relief plus fin que l'écran s'éteint au lieu de crénelé.
@@ -263,7 +275,8 @@ export function addSnowSurfaceDetail(material, { tracks = false, rise = true, tr
         float crust = smoothstep(.45, .75, sgNoise(sgP * .23 + 2.)) * sgUp;
         float hollow = clamp(-h0 * 9., 0., 1.) * sgUp;
         float sgCav = mk.x * sgUp, sgDeep = mk.z * sgUp;
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .89, 1.04), hollow * .5);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.78, .87, 1.04), hollow * .7);
+        diffuseColor.rgb *= 1. + clamp(h0 * 2.2, 0., .09) * sgUp; // crêtes balayées, plus claires
         diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .74, .97), clamp(sgCav * .45 + sgDeep * .4, 0., 1.));
         diffuseColor.rgb *= 1. + mk.y * .1 * sgUp + sgGrit * .16 * sgNear;
         // Couche plus couvrante : plus blanche et plus lumineuse à mesure que la neige s'accumule ;

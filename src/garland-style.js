@@ -7,7 +7,8 @@ export const GARLAND_CHOICES = {
   garlandPreset: ['scene', ...GARLAND_PRESETS.map(preset => preset.id)],
   garlandColors: ['scene', ...SEGMENT_COLORS],
   garlandBulb: ['scene', ...BULB_SHAPES],
-  garlandBlink: BLINKS
+  // « program » se dessine dans l'éditeur : il n'est pas proposé comme remplacement global.
+  garlandBlink: BLINKS.filter(blink => blink !== 'program')
 };
 export const GARLAND_RANGES = { garlandGlow: [0, 3], garlandSpeed: [.2, 4], garlandDensity: [.4, 2] };
 export const GARLAND_DEFAULTS = Object.freeze({

@@ -23,15 +23,22 @@ test.afterAll(async () => {
 const recipe = async id => JSON.parse(await readFile(join(dir, 'recipes', `${id}.json`), 'utf8'));
 
 test('atelier 3D : créer depuis un modèle de départ, modifier, enregistrer, regrouper et placer', async ({ page }, info) => {
-  test.setTimeout(240000);
+  test.setTimeout(480000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => localStorage.setItem('winterlight.editor.mode', 'advanced'));
-  await page.goto(`${origin}/editor.html?scene=fireplace&tab=trees`);
-  await page.locator('.ws-item[data-id=objects]').click({ timeout: 120000 });
+  await page.goto(`${origin}/editor.html?scene=fireplace`);
+  await expect(page.locator('#ed-status')).toContainText(/prête|ready/, { timeout: 120000 });
+  // La visite guidée et la fin du démarrage peuvent rouvrir une autre rubrique : on insiste.
+  const card = page.locator('.lp-card[data-card="Objet à assembler"]');
+  await expect(async () => {
+    if (!await card.isVisible()) await page.locator('.ed-rail [data-rail=workshops]').click();
+    await expect(card).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 120000 });
+  // La carte ouvre la fenêtre et demande aussitôt le nom du nouvel objet.
+  await card.click();
   const studio = page.locator('.te.me');
 
-  await studio.locator('[data-action=create]').click();
   await studio.locator('dialog input[name=label]').fill('Lanterne test');
   await studio.locator('dialog select[name=template]').selectOption('lantern');
   await studio.locator('dialog button[type=submit]').click();
@@ -54,7 +61,8 @@ test('atelier 3D : créer depuis un modèle de départ, modifier, enregistrer, r
   await expect(studio.locator('[data-field=position-1]')).toHaveValue('0.8');
   await page.screenshot({ path: info.outputPath('atelier.png') });
 
-  await page.locator('.ws-item[data-id=libraries]').click();
+  await page.locator('.ed-studio-objects > header button').click();
+  await page.locator('.lp-card[data-card="Bibliothèques"]').click();
   const libraries = page.locator('.te.ml');
   await libraries.locator('[data-action=create]').click();
   await libraries.locator('dialog input[name=name]').fill('Mon Noël');

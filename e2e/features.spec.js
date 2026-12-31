@@ -70,5 +70,4 @@ test('la bibliothèque indique qu’elle est réservée à l’application de bu
   await page.goto('/');
   await page.locator('a[href="#bibliotheque"]').click();
   await expect(page.locator('#library-status')).toContainText('application de bureau');
-  await expect(page.locator('#library-refresh')).toBeHidden();
 });

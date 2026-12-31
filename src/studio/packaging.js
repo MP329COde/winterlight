@@ -1,10 +1,7 @@
-// Contenu d'une création partageable (scène, modèle de sapin ou décor) et copie d'une création installée
+// Contenu d'une création exportable (scène, modèle de sapin ou décor) et copie d'une création installée
 // dans l'atelier pour la retravailler. Module pur : les accès fichiers sont fournis par l'appelant.
 import { ID_PATTERN, validModelPath } from '../scene-data.js';
-import { RULES_VERSION } from '../../tools/library-rules.mjs';
 
-/** Limite des pièces jointes d'un ticket GitHub (proposition). */
-export const ATTACHMENT_LIMIT = 25 * 1024 * 1024;
 export const KINDS = { scene: 'Scène', tree: 'Modèle de sapin', component: 'Décor' };
 const decoder = new TextDecoder(), encoder = new TextEncoder();
 const FAMILY = /^[a-z][A-Za-z]{0,30}Model$/;
@@ -63,7 +60,7 @@ export function packageMeta({ kind = 'scene', id, family, data, author = '', lic
   const name = data.label?.fr ?? data.name?.fr ?? data.label ?? data.name ?? id;
   return {
     id, kind, ...(family ? { family } : {}), name: String(name).slice(0, 80), author: author.trim().slice(0, 60),
-    license, notes: notes.trim().slice(0, 2000), rulesVersion: RULES_VERSION, date: now.toISOString(),
+    license, notes: notes.trim().slice(0, 2000), date: now.toISOString(),
     ...(credits ? { derivedFrom: credits } : {}),
     ...(kind === 'scene' ? { variant: { id, scene: id, label: String(name).slice(0, 80), settings: {} } } : {})
   };
@@ -123,38 +120,12 @@ export async function remix(fs, item, { suffix = 'remix' } = {}) {
 
 const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
 
-const line = (label, value) => value ? `**${label}** : ${value}` : null;
-
-/** Ticket de proposition : la personne y glisse l'archive, puis le valide elle-même. */
-export function proposalIssue(meta) {
-  return {
-    title: `[Proposition] ${meta.name} (${meta.id})`,
-    body: ['**Glissez ici le fichier** `' + `${meta.id}.winterlight.tar.gz` + '` (dossier Téléchargements), puis envoyez.', '',
-      line('Type', KINDS[meta.kind]), line('Auteur', meta.author), line('Licence', meta.license),
-      line('Inspirée de', meta.derivedFrom && `${meta.derivedFrom.name}${meta.derivedFrom.author ? ` (${meta.derivedFrom.author})` : ''}`),
-      line('Notes', meta.notes), '',
-      `J’ai lu et j’accepte les règles de la bibliothèque (version ${meta.rulesVersion}).`].filter(part => part !== null).join('\n')
-  };
-}
-
-export const REPORT_REASONS = ['Contenu inapproprié', 'Droit d’auteur ou marque', 'Donnée personnelle', 'Ne fonctionne pas', 'Autre'];
-
-export function reportIssue(item, reason, details = '') {
-  return {
-    title: `[Signalement] ${item.name ?? item.id} (${item.id})`,
-    body: [line('Publication', item.tag), line('Motif', reason), '', String(details).slice(0, 2000)].filter(part => part !== null).join('\n')
-  };
-}
-
-/** Recherche (sans accents ni casse) et filtres du catalogue. */
-export function filterItems(items, { query = '', kind = 'all', origin = 'all', installedIds = new Set() } = {}) {
+/** Recherche (sans accents ni casse) et filtre par type. */
+export function filterItems(items, { query = '', kind = 'all' } = {}) {
   const plain = text => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const words = plain(query).split(/\s+/).filter(Boolean);
   return items.filter(item => {
     if (kind !== 'all' && (item.kind ?? 'scene') !== kind) return false;
-    if (origin === 'official' && !item.official) return false;
-    if (origin === 'community' && item.official) return false;
-    if (origin === 'installed' && !installedIds.has(item.id)) return false;
     const haystack = plain([item.name, item.author, item.id, item.notes, item.description, KINDS[item.kind ?? 'scene']].join(' '));
     return words.every(word => haystack.includes(word));
   });

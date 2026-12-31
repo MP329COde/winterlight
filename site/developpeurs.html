@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Développeurs — Winterlight</title>
-  <meta name="description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, bibliothèque partagée, ligne de commande et architecture.">
+  <meta name="description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, partage par fichier, ligne de commande et architecture.">
   <meta property="og:image" content="{{site}}media/app/editor-scene.webp">
   <meta name="theme-color" content="#071713">
   <link rel="canonical" href="{{site}}developpeurs.html">
   <meta property="og:url" content="{{site}}developpeurs.html">
   <meta property="og:title" content="Développeurs — Winterlight">
-  <meta property="og:description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, bibliothèque partagée, ligne de commande et architecture.">
+  <meta property="og:description" content="Tester, utiliser et développer sur Winterlight : démo en ligne, format de scène JSON, éditeur visuel, partage par fichier, ligne de commande et architecture.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Winterlight">
   <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Espace développeurs</p>
       <h1 class="reveal" style="--d:.1s">Testez‑le. Utilisez‑le. Construisez dessus.</h1>
-      <p class="lede reveal" style="--d:.2s">Winterlight est une application de bureau construite sur des technologies du web. Ses scènes sont des données ouvertes et documentées, son éditeur les écrit pour vous, et sa bibliothèque les partage.</p>
+      <p class="lede reveal" style="--d:.2s">Winterlight est une application de bureau construite sur des technologies du web. Ses scènes sont des données ouvertes et documentées, son éditeur les écrit pour vous, et un simple fichier suffit à les transmettre.</p>
     </div>
   </section>
 
@@ -136,7 +136,9 @@
             <tr><td><code>lightarch</code> <code>candycane</code> <code>lightstar</code> <code>frontdoor</code></td><td>Arche lumineuse, sucre d’orge, étoile, porte d’entrée</td><td class="muted">dimensions, couleurs, ampoules, couronne, guirlande</td></tr>
             <tr><td><code>mailbox</code> <code>bench</code> <code>brazier</code> <code>icicles</code> <code>marketstall</code></td><td>Boîte aux lettres, banc, braséro, stalactites, étal de marché</td><td class="muted">dimensions, couleurs, neige, feu, lumières</td></tr>
             <tr><td><code>santasleigh</code> <code>carousel</code> <code>bandstand</code> <code>woodbridge</code> <code>icepond</code></td><td>Traîneau du Père Noël, manège, kiosque, pont de bois, étang gelé</td><td class="muted">dimensions, couleurs, lumières, neige, chevaux, traces de patins</td></tr>
+            <tr><td><code>river</code> <code>icelake</code></td><td>Rivière (courant, rochers, cascade), lac gelé ou d’eau calme</td><td class="muted">tracé, largeur, courant, rochers, chute, glace de rive, neige à la dérive, reflet</td></tr>
             <tr><td><code>cobblepath</code> <code>drystonewall</code> <code>icesculpture</code> <code>frozenfountain</code> <code>campfire</code></td><td>Allée pavée, muret, sculpture de glace, fontaine gelée, feu de camp</td><td class="muted">dimensions, courbure, forme sculptée, éclairage, neige</td></tr>
+            <tr><td><code>bridge</code> <code>wirefence</code> <code>gate</code></td><td>Pont (sept styles), clôture à fils ou grillage, portail</td><td class="muted">style, dimensions, garde-corps, tracé, couleurs, ouverture, lumières, neige</td></tr>
           </tbody>
         </table>
       </div>
@@ -174,9 +176,9 @@
       <div>
         <p class="eyebrow">Ligne de commande</p>
         <h2 class="reveal">Tout est scriptable.</h2>
-        <p class="lede reveal">Créer un fond, l’éditer, le précalculer, le publier : chaque étape a sa commande, utilisable en intégration continue. La bibliothèque passe par GitHub CLI ; aucun mot de passe n’est stocké.</p>
+        <p class="lede reveal">Créer un fond, l’éditer, le précalculer : chaque étape a sa commande, utilisable en intégration continue.</p>
         <ul class="lede reveal" style="padding-left:20px;margin-top:18px;display:grid;gap:8px">
-          <li>Intégrité : chaque fichier publié porte une empreinte sha256, vérifiée à l’installation.</li>
+          <li>Intégrité : chaque fichier exporté porte une empreinte sha256, vérifiée à l’importation.</li>
           <li>Licences : CC-BY-4.0 ou CC0-1.0, au choix de l’auteur.</li>
         </ul>
       </div>
@@ -187,8 +189,6 @@ $ cd winterlight && npm install
 $ npm run new-scene -- mon-salon --base tree --label "Mon salon"
 $ npm run editor                 # éditeur sur http://127.0.0.1:5174
 $ npm run bake -- --scenes mon-salon
-$ node tools/library.mjs propose mon-salon --license CC-BY-4.0 --accept-rules
-$ node tools/library.mjs list    # créations publiées
 $ npm test && npm run test:e2e   # tests unitaires et Playwright</pre>
       </div>
     </div>
@@ -201,21 +201,9 @@ $ npm test && npm run test:e2e   # tests unitaires et Playwright</pre>
         <h2 class="reveal">Trois portes d’entrée.</h2>
       </div>
       <div class="features" data-stagger>
-        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Proposer une création</h3><p>Une scène, un sapin, un décor : proposez-la depuis l’éditeur, intégré à l’application. Elle est contrôlée automatiquement, examinée, puis publiée si elle respecte <a href="regles.html">les règles</a>.</p></article>
+        <article class="feature"><div class="ico"><svg><use href="#i-share"/></svg></div><h3>Partager une création</h3><p>Une scène, un sapin, un décor : exportez-le dans un fichier et transmettez-le comme vous voulez. La personne qui le reçoit l’importe en un clic.</p></article>
         <article class="feature"><div class="ico"><svg><use href="#i-flask"/></svg></div><h3>Tester et signaler</h3><p>Essayez la démo et les versions publiées sur votre matériel. Un ticket avec le journal exporté depuis « Assistance » aide beaucoup.</p><p><a href="https://github.com/MP329COde/winterlight-releases/issues/new">Ouvrir un ticket</a></p></article>
         <article class="feature"><div class="ico"><svg><use href="#i-github"/></svg></div><h3>Modifier le code</h3><p>Le dépôt est public. Clonez-le, installez les dépendances (<code>npm install</code>), lancez <code>npm run dev</code> ou <code>npm run desktop</code>, puis proposez une demande de fusion.</p><p class="muted" style="font-size:14px">Licence PolyForm Noncommercial 1.0.0 : réutilisation et modification libres, y compris comme base de développement, à but non lucratif ; vente et usage commercial interdits (<a href="https://github.com/MP329COde/winterlight/blob/main/LICENSE">LICENSE</a>).</p><p><a href="https://github.com/MP329COde/winterlight">Dépôt du code sur GitHub</a></p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section tight">
-    <div class="wrap">
-      <div class="cta reveal-scale">
-        <video src="media/scenes/photo-06.mp4" poster="media/scenes/photo-06.webp" autoplay muted loop playsinline aria-hidden="true"></video>
-        <p class="eyebrow">Bibliothèque partagée</p>
-        <h2>Votre scène sur d’autres bureaux.</h2>
-        <p class="lede">Les créations acceptées apparaissent dans la section « Bibliothèque » de l’application et s’installent en un clic.</p>
-        <div class="actions"><a class="button primary large" href="regles.html">Lire les règles</a><a class="button ghost large" href="https://github.com/MP329COde/winterlight-library/releases">Créations publiées</a></div>
       </div>
     </div>
   </section>

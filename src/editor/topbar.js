@@ -1,5 +1,5 @@
 // Barre du haut : nom de la scène, annuler, rétablir, essayer, enregistrer et « ⋯ » (tout le reste, par groupes).
-// Les outils Déplacer / Tourner / Taille flottent sur la vue ; sous 1100 px, les colonnes deviennent des tiroirs.
+// Les fonctions Déplacer / Tourner / Taille sont posées en bas de la vue ; sous 1100 px, les colonnes deviennent des tiroirs.
 import './topbar.css';
 import { openMenu } from './menu.js';
 import { setIcon } from './icons.js';

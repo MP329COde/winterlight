@@ -1,0 +1,70 @@
+Général|General|General|Allgemein|Generali|Geral|常规|全般
+Scène ouverte au démarrage|Scene opened at startup|Escena abierta al iniciar|Szene beim Start|Scena aperta all’avvio|Cena aberta ao iniciar|启动时打开的场景|起動時に開くシーン
+Rubrique ouverte au démarrage|Section opened at startup|Sección abierta al iniciar|Bereich beim Start|Sezione aperta all’avvio|Seção aberta ao iniciar|启动时打开的栏目|起動時に開く項目
+Poignée au démarrage|Handle at startup|Manipulador al iniciar|Griff beim Start|Maniglia all’avvio|Alça ao iniciar|启动时的操纵器|起動時のハンドル
+Aimantation activée au démarrage|Snapping on at startup|Imán activado al iniciar|Einrasten beim Start aktiv|Aggancio attivo all’avvio|Encaixe ativo ao iniciar|启动时开启吸附|起動時にスナップを有効化
+Assistant ouvert au démarrage|Assistant open at startup|Asistente abierto al iniciar|Assistent beim Start geöffnet|Assistente aperto all’avvio|Assistente aberto ao iniciar|启动时打开助手|起動時にアシスタントを開く
+Comportement|Behaviour|Comportamiento|Verhalten|Comportamento|Comportamento|行为|動作
+Demander avant de supprimer|Ask before deleting|Preguntar antes de eliminar|Vor dem Löschen fragen|Chiedi prima di eliminare|Perguntar antes de excluir|删除前询问|削除前に確認
+Animer la pose d’un objet|Animate object placement|Animar la colocación de objetos|Platzieren animieren|Anima il posizionamento|Animar a colocação|放置物体时播放动画|配置をアニメーション表示
+Couleurs et style|Colours and style|Colores y estilo|Farben und Stil|Colori e stile|Cores e estilo|颜色与风格|色とスタイル
+Angles|Corners|Esquinas|Ecken|Angoli|Cantos|圆角|角
+Police|Font|Fuente|Schrift|Carattere|Fonte|字体|フォント
+Lisibilité|Readability|Legibilidad|Lesbarkeit|Leggibilità|Legibilidade|可读性|読みやすさ
+Menus|Menus|Menús|Menüs|Menu|Menus|菜单|メニュー
+Noms sous les icônes de la bande|Names under the side bar icons|Nombres bajo los iconos de la barra|Namen unter den Leistensymbolen|Nomi sotto le icone della barra|Nomes sob os ícones da barra|侧栏图标下显示名称|バーのアイコン下に名前を表示
+Cartes|Cards|Tarjetas|Karten|Schede|Cartões|卡片|カード
+Taille des images|Picture size|Tamaño de las imágenes|Bildgröße|Dimensione delle immagini|Tamanho das imagens|图片大小|画像の大きさ
+Pastilles de couleur|Colour dots|Muestras de color|Farbpunkte|Pallini colore|Amostras de cor|颜色圆点|カラードット
+Grand aperçu au survol|Large preview on hover|Vista grande al pasar el cursor|Große Vorschau beim Überfahren|Anteprima grande al passaggio|Prévia grande ao passar o cursor|悬停时显示大预览|ホバーで大きく表示
+Délai du grand aperçu|Large preview delay|Retardo de la vista grande|Verzögerung der großen Vorschau|Ritardo dell’anteprima grande|Atraso da prévia grande|大预览延迟|拡大表示の遅延
+Navigation|Navigation|Navegación|Navigation|Navigazione|Navegação|导航|ナビゲーション
+Vitesse de rotation|Rotation speed|Velocidad de rotación|Drehgeschwindigkeit|Velocità di rotazione|Velocidade de rotação|旋转速度|回転速度
+Vitesse du zoom|Zoom speed|Velocidad del zoom|Zoomgeschwindigkeit|Velocità dello zoom|Velocidade do zoom|缩放速度|ズーム速度
+Vitesse de déplacement|Panning speed|Velocidad de desplazamiento|Verschiebegeschwindigkeit|Velocità di spostamento|Velocidade de deslocamento|平移速度|移動速度
+Mouvement amorti|Smooth motion|Movimiento suavizado|Gedämpfte Bewegung|Movimento ammortizzato|Movimento suavizado|平滑运动|なめらかな動き
+Zoomer vers le pointeur|Zoom towards the pointer|Zoom hacia el cursor|Zum Zeiger zoomen|Zoom verso il puntatore|Zoom em direção ao cursor|朝指针缩放|ポインターに向かってズーム
+Repères|Guides|Referencias|Hilfslinien|Riferimenti|Referências|参考线|ガイド
+Couleur de la grille|Grid colour|Color de la cuadrícula|Rasterfarbe|Colore della griglia|Cor da grade|网格颜色|グリッドの色
+Couleur du contour|Outline colour|Color del contorno|Konturfarbe|Colore del contorno|Cor do contorno|轮廓颜色|輪郭の色
+Chercher un réglage…|Search settings…|Buscar un ajuste…|Einstellung suchen…|Cerca un’impostazione…|Procurar um ajuste…|搜索设置…|設定を検索…
+Chercher un réglage|Search settings|Buscar un ajuste|Einstellung suchen|Cerca un’impostazione|Procurar um ajuste|搜索设置|設定を検索
+Rubriques de la bande de gauche|Left bar sections|Secciones de la barra izquierda|Bereiche der linken Leiste|Sezioni della barra sinistra|Seções da barra esquerda|左侧栏栏目|左のバーの項目
+Descendre|Move down|Bajar|Nach unten|Sposta giù|Descer|下移|下へ
+Touche ?|Key?|¿Tecla?|Taste?|Tasto?|Tecla?|按键？|キー？
+Cette touche ne peut pas servir de raccourci.|This key cannot be used as a shortcut.|Esta tecla no puede usarse como atajo.|Diese Taste kann nicht als Kürzel dienen.|Questo tasto non può essere una scorciatoia.|Essa tecla não pode ser um atalho.|此按键不能用作快捷键。|このキーはショートカットに使えません。
+Raccourcis à une touche|Single-key shortcuts|Atajos de una tecla|Ein-Tasten-Kürzel|Scorciatoie a un tasto|Atalhos de uma tecla|单键快捷键|1キーのショートカット
+Cliquez une touche puis tapez la nouvelle (Échap annule). Une touche déjà prise est échangée.|Click a key, then press the new one (Esc cancels). A key already in use is swapped.|Haga clic en una tecla y pulse la nueva (Esc cancela). Una tecla ya usada se intercambia.|Taste anklicken, dann die neue drücken (Esc bricht ab). Eine belegte Taste wird getauscht.|Clicca un tasto e premi quello nuovo (Esc annulla). Un tasto già usato viene scambiato.|Clique numa tecla e prima a nova (Esc cancela). Uma tecla já usada é trocada.|点击按键后按下新键（Esc 取消）。已占用的键会互换。|キーをクリックして新しいキーを押します（Escで中止）。使用中のキーは入れ替わります。
+Touches d’origine|Default keys|Teclas originales|Standardtasten|Tasti originali|Teclas originais|默认按键|初期のキー
+Colonnes|Columns|Columnas|Spalten|Colonne|Colunas|分栏|列
+Rétablir la largeur des colonnes|Restore column widths|Restablecer el ancho de las columnas|Spaltenbreiten zurücksetzen|Ripristina la larghezza delle colonne|Restaurar a largura das colunas|恢复分栏宽度|列の幅を元に戻す
+Largeurs rétablies.|Widths restored.|Anchos restablecidos.|Breiten zurückgesetzt.|Larghezze ripristinate.|Larguras restauradas.|宽度已恢复。|幅を元に戻しました。
+Images et favoris|Pictures and favourites|Imágenes y favoritos|Bilder und Favoriten|Immagini e preferiti|Imagens e favoritos|图片与收藏|画像とお気に入り
+{count} modèles en favori : cliquez l’étoile d’une carte pour en ajouter.|{count} favourite models: click a card’s star to add more.|{count} modelos favoritos: haga clic en la estrella de una tarjeta para añadir.|{count} Favoriten: auf den Stern einer Karte klicken, um mehr hinzuzufügen.|{count} modelli preferiti: clicca la stella di una scheda per aggiungerne.|{count} modelos favoritos: clique na estrela de um cartão para adicionar.|已收藏 {count} 个模型：点击卡片上的星标即可添加。|お気に入りのモデル {count} 件：カードの星をクリックして追加します。
+Vider les favoris|Clear favourites|Vaciar favoritos|Favoriten leeren|Svuota i preferiti|Limpar favoritos|清空收藏|お気に入りを空にする
+Réglages d’origine rétablis.|Default settings restored.|Ajustes originales restablecidos.|Standardeinstellungen wiederhergestellt.|Impostazioni originali ripristinate.|Ajustes originais restaurados.|已恢复默认设置。|初期設定に戻しました。
+Réglages importés.|Settings imported.|Ajustes importados.|Einstellungen importiert.|Impostazioni importate.|Ajustes importados.|设置已导入。|設定を読み込みました。
+Ce fichier n’est pas un export de réglages Winterlight.|This file is not a Winterlight settings export.|Este archivo no es una exportación de ajustes de Winterlight.|Diese Datei ist kein Winterlight-Einstellungsexport.|Questo file non è un’esportazione di impostazioni Winterlight.|Este arquivo não é uma exportação de ajustes do Winterlight.|该文件不是 Winterlight 设置导出文件。|このファイルは Winterlight の設定書き出しではありません。
+Givre (bleu nuit)|Frost (night blue)|Escarcha (azul noche)|Frost (Nachtblau)|Brina (blu notte)|Geada (azul noite)|霜蓝（夜蓝）|霜（ナイトブルー）
+Braise (bois chaud)|Ember (warm wood)|Brasa (madera cálida)|Glut (warmes Holz)|Brace (legno caldo)|Brasa (madeira quente)|余烬（暖木）|残り火（温かい木）
+Contraste élevé|High contrast|Alto contraste|Hoher Kontrast|Contrasto elevato|Alto contraste|高对比度|高コントラスト
+Celle de l’ordinateur|The computer’s own|La del ordenador|Die des Computers|Quello del computer|A do computador|系统字体|コンピュータのフォント
+Arrondie|Rounded|Redondeada|Abgerundet|Arrotondato|Arredondada|圆体|丸ゴシック
+Avec empattements|Serif|Con serifas|Mit Serifen|Con grazie|Com serifas|衬线体|セリフ体
+Doux|Soft|Suaves|Sanft|Morbidi|Suaves|柔和|ゆるやか
+Très arrondis|Very rounded|Muy redondeadas|Stark abgerundet|Molto arrotondati|Muito arredondados|大圆角|とても丸い
+Objets|Objects|Objetos|Objekte|Oggetti|Objetos|物体|オブジェクト
+Ateliers|Workshops|Talleres|Werkstätten|Laboratori|Oficinas|工坊|工房
+Aucune (colonne repliée)|None (column folded)|Ninguna (columna plegada)|Keiner (Spalte eingeklappt)|Nessuna (colonna chiusa)|Nenhuma (coluna recolhida)|无（折叠侧栏）|なし（列を閉じる）
+La cheminée|The fireplace|La chimenea|Der Kamin|Il camino|A lareira|壁炉|暖炉
+La dernière ouverte|The last one opened|La última abierta|Die zuletzt geöffnete|L’ultima aperta|A última aberta|上次打开的场景|最後に開いたもの
+Petites|Small|Pequeñas|Klein|Piccole|Pequenas|小|小
+Grandes|Large|Grandes|Groß|Grandi|Grandes|大|大
+Cadrer la sélection|Frame the selection|Encuadrar la selección|Auswahl einrahmen|Inquadra la selezione|Enquadrar a seleção|聚焦所选|選択を画面に収める
+Avant / après (maintenir)|Before / after (hold)|Antes / después (mantener)|Vorher / nachher (halten)|Prima / dopo (tenere premuto)|Antes / depois (segurar)|前后对比（按住）|前後比較（長押し）
+Masquer ou afficher la bibliothèque|Show or hide the library|Mostrar u ocultar la biblioteca|Bibliothek ein- oder ausblenden|Mostra o nascondi la libreria|Mostrar ou ocultar a biblioteca|显示或隐藏素材库|ライブラリの表示切り替え
+Masquer ou afficher l’inspecteur|Show or hide the inspector|Mostrar u ocultar el inspector|Inspektor ein- oder ausblenden|Mostra o nascondi l’ispettore|Mostrar ou ocultar o inspetor|显示或隐藏检查器|インスペクターの表示切り替え
+Afficher ou masquer la bibliothèque|Show or hide the library|Mostrar u ocultar la biblioteca|Bibliothek ein- oder ausblenden|Mostra o nascondi la libreria|Mostrar ou ocultar a biblioteca|显示或隐藏素材库|ライブラリの表示切り替え
+Afficher ou masquer l’inspecteur|Show or hide the inspector|Mostrar u ocultar el inspector|Inspektor ein- oder ausblenden|Mostra o nascondi l’ispettore|Mostrar ou ocultar o inspetor|显示或隐藏检查器|インスペクターの表示切り替え
+Supprimer la sélection ?|Delete the selection?|¿Eliminar la selección?|Auswahl löschen?|Eliminare la selezione?|Excluir a seleção?|删除所选？|選択を削除しますか？
+{count} objet(s) sélectionné(s).|{count} object(s) selected.|{count} objeto(s) seleccionado(s).|{count} Objekt(e) ausgewählt.|{count} oggetto/i selezionato/i.|{count} objeto(s) selecionado(s).|已选择 {count} 个物体。|{count} 個のオブジェクトを選択中。

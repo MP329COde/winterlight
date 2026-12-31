@@ -192,7 +192,7 @@ export const MODEL_EFFECTS = {
     gnome: 'color size',
     pinwheel: 'wood color accent size',
     windchime: 'wood color size',
-    pump: 'wood color snow size',
+    pump: 'wood color snow size', fireworks: 'color accent wood size',
     wagonwheel: 'wood color bulbs snow size',
     telescope: 'wood size',
     skirack: 'wood color snow size'

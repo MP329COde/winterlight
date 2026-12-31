@@ -12,10 +12,13 @@ import { buildCarousel } from '../src/props-winter-carousel.js';
 import { buildIceSculpture } from '../src/props-winter-ice.js';
 import { buildFrozenFountain } from '../src/props-winter-fountain.js';
 import { buildCampfire } from '../src/props-winter-campfire.js';
+import { buildBridge } from '../src/props-bridges.js';
+import { buildWireFence } from '../src/props-fences.js';
+import { buildGate } from '../src/props-gates.js';
 
 const builders = { santasleigh: buildSantaSleigh, bandstand: buildBandstand, woodbridge: buildWoodBridge, icepond: buildIcePond,
   cobblepath: buildCobblePath, drystonewall: buildDryStoneWall, carousel: buildCarousel, icesculpture: buildIceSculpture,
-  frozenfountain: buildFrozenFountain, campfire: buildCampfire };
+  frozenfountain: buildFrozenFountain, campfire: buildCampfire, bridge: buildBridge, wirefence: buildWireFence, gate: buildGate };
 const finite = array => array.every(Number.isFinite);
 
 for (const [type, build] of Object.entries(builders)) {
@@ -48,3 +51,37 @@ for (const [type, build] of Object.entries(builders)) {
     }
   });
 }
+
+test('ponts, clôtures et portails : toutes les combinaisons de style se construisent', () => {
+  const cases = [['bridge', buildBridge, 'style', 'railing'], ['bridge', buildBridge, 'style', 'arches'], ['wirefence', buildWireFence, 'style', 'layout'],
+    ['wirefence', buildWireFence, 'layout', 'post'], ['gate', buildGate, 'style', 'pillar'], ['gate', buildGate, 'style', 'leaves']];
+  const values = rule => rule.type === 'enum' ? rule.values : [rule.min, rule.max];
+  for (const [type, build, one, two] of cases) {
+    const { params, defaults } = ELEMENT_TYPES[type];
+    for (const a of values(params[one])) for (const b of values(params[two])) {
+      const item = build({ params: { ...defaults, opening: 1.2, [one]: a, [two]: b } }, {});
+      const box = new THREE.Box3().setFromObject(item.object);
+      assert.ok(finite(box.min.toArray()) && finite(box.max.toArray()), `${type} ${a} ${b}`);
+      item.dispose();
+    }
+  }
+});
+
+test('clôture : suit le relief sans cumuler d’un calage à l’autre', () => {
+  const { defaults } = ELEMENT_TYPES.wirefence, item = buildWireFence({ params: { ...defaults, length: 6 } }, {});
+  const holder = new THREE.Group(); holder.add(item.object); holder.updateMatrixWorld(true);
+  const height = () => new THREE.Box3().setFromObject(item.object).max.y, flat = height();
+  item.place(holder, () => .5); const raised = height();
+  item.place(holder, () => .5);
+  assert.ok(Math.abs(raised - flat - .5) < .02, `${flat} → ${raised}`);
+  assert.ok(Math.abs(height() - raised) < 1e-4);
+  item.dispose();
+});
+
+test('clôture tracée : les poteaux suivent les points posés', () => {
+  const { defaults } = ELEMENT_TYPES.wirefence;
+  const item = buildWireFence({ params: { ...defaults, snow: false, points: [[0, 0, 0], [4, 0, 0], [4, 0, 3], [4, 0, 3], [0, 0, 0]] } }, {});
+  const box = new THREE.Box3().setFromObject(item.object), size = box.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(size.x - 4) < .3 && Math.abs(size.z - 3) < .3 && box.min.x > -.3 && box.min.z > -.3, JSON.stringify(box));
+  item.dispose();
+});

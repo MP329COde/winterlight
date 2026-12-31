@@ -41,7 +41,7 @@ test('le catalogue se cherche, pose un modèle fini et change la finition d’un
 
   // Un autre modèle donné au même élément : même place, même identifiant.
   await page.locator('.ed-catalog').click();
-  await dialog.locator('input[type=search]').fill('capitonné cognac');
+  await dialog.locator('input[type=search]').fill('canapé capitonné cognac');
   await expect(dialog.locator('.mc-card')).toHaveCount(1);
   await dialog.locator('.mc-apply').click();
   await expect(dialog).toBeHidden();

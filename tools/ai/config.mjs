@@ -15,7 +15,7 @@ const DEFAULTS = { provider: 'ollama', models: {}, baseUrls: {}, keys: {}, conte
   // Contexte et conversation.
   compactAt: 80, keepRecent: 8, keepImages: 2, toolResultChars: 300, maxOutputTokens: 8192,
   // Comportement.
-  instructions: '', onlineAssets: true, watchBlender: true, pythonAuto: false, assetLibraries: [], style: 'realistic', replyStyle: 'brief', confirm: 'never', verify: true, autoSave: false, sceneContext: true };
+  instructions: '', onlineAssets: true, watchBlender: true, pythonAuto: false, style: 'realistic', replyStyle: 'brief', confirm: 'never', verify: true, autoSave: false, sceneContext: true };
 export const REPLY_STYLES = ['brief', 'normal', 'detailed'];
 export const STYLES_3D = ['realistic', 'free'];
 export const CONFIRM_MODES = ['never', 'remove', 'always'];
@@ -57,9 +57,6 @@ export async function writeConfig(patch) {
   if (REPLY_STYLES.includes(patch.replyStyle)) config.replyStyle = patch.replyStyle;
   if (CONFIRM_MODES.includes(patch.confirm)) config.confirm = patch.confirm;
   if (STYLES_3D.includes(patch.style)) config.style = patch.style;
-  if (patch.assetLibraries !== undefined) {
-    config.assetLibraries = [patch.assetLibraries].flat().flatMap(item => String(item).split(/\s+/)).filter(url => /^https:\/\/\S+$/.test(url)).slice(0, 10);
-  }
   for (const key of ['verify', 'autoSave', 'sceneContext', 'onlineAssets', 'watchBlender', 'pythonAuto']) if (patch[key] !== undefined) config[key] = !!patch[key];
   await mkdir(dirname(configPath()), { recursive: true, mode: 0o700 });
   await writeFile(configPath(), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });

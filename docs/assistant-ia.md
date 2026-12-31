@@ -28,8 +28,8 @@ Style des réponses, confirmation avant modification (jamais, avant de supprimer
 
 ## Travail autonome
 
-- **Chercher avant de créer.** `find_asset` fouille le projet, la bibliothèque partagée, Poly Haven, Open Source 3D Assets (CC0) et vos catalogues ; `use_asset` télécharge, adapte (couleur, teinte, dimensions) et place. `build_model` montre d'abord les modèles existants ; le même appel répété construit.
-- **Photoréalisme par défaut** (réglage « Style 3D ») : matières texturées (`finish` : bois, tissu, bouclette, cuir, pierre, métal, céramique, plâtre), arêtes adoucies, modèles photoréalistes classés avant les stylisés.
+- **Chercher avant de créer.** `find_asset` fouille le projet ; `use_asset` adapte (couleur, teinte, dimensions) et place. `build_model` montre d'abord les modèles existants ; le même appel répété construit.
+- **Photoréalisme par défaut** (réglage « Style 3D ») : matières texturées (`finish` : bois, tissu, bouclette, cuir, pierre, métal, céramique, plâtre), arêtes adoucies, modèles texturés classés avant les aplats.
 - **Placement** : `place_element` (sur, à côté, tourné vers), `arrange_copies` (ligne, grille, cercle, pile), `check_scene` (flotte, chevauche, hors champ), `screenshot` avec plan de dessus et identifiants.
 - **Vérification** : après des modifications, le rendu (comparé à la photo jointe) est montré d'office avant la conclusion.
 - **Scène ouverte** : l'assistant y travaille ; il n'en crée une nouvelle que sur demande.
@@ -53,10 +53,6 @@ Style des réponses, confirmation avant modification (jamais, avant de supprimer
 L’outil `survey` pose au modèle de petites questions (corps, vitres, toits, terrasses, arbres…), puis
 le code construit la scène. Le même chemin sert à l’onglet « Tracé photo », où l’on corrige les
 éléments à la souris. Détails : `docs/reconstruction.md`.
-
-## Modèles en ligne
-
-Bouton **Modèles en ligne** de la barre : recherche, vignettes, licence, « Ajouter à la scène ». Catalogues personnels : adresse https d'un fichier `{"name", "assets": [{"name", "url", "tags", "license", "thumbnail"}]}`, modèles `.glb` sur le même hôte. L'origine et la licence des fichiers récupérés sont notées dans `content/asset-index.json`.
 
 ## Fournisseurs et modèles (<img src="icons/gear.svg" alt="engrenage" width="16" height="16">)
 

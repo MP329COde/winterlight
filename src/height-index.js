@@ -26,7 +26,7 @@ function build(mesh) {
     const z0 = cell(Math.min(world[a + 2], world[b + 2], world[c + 2]) - 1e-5, minZ, sz), z1 = cell(Math.max(world[a + 2], world[b + 2], world[c + 2]) + 1e-5, minZ, sz);
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) cells[z * side + x].push(a, b, c);
   }
-  return { world, cells, side, sx, sz, minX, maxX, minZ, maxZ, matrix: mesh.matrixWorld.clone(), version: position.version, flipped: mesh.matrixWorld.determinant() < 0 };
+  return { world, cells, side, sx, sz, minX, maxX, minZ, maxZ, matrix: mesh.matrixWorld.clone(), geometry: mesh.geometry, version: position.version, flipped: mesh.matrixWorld.determinant() < 0 };
 }
 
 export const indexable = mesh => mesh.isMesh && !mesh.isInstancedMesh && !mesh.isSkinnedMesh && !mesh.morphTargetInfluences?.length &&
@@ -36,7 +36,7 @@ export const indexable = mesh => mesh.isMesh && !mesh.isInstancedMesh && !mesh.i
 // Plus haute face praticable (|normale.y| > slope) sous fromY ; mêmes faces vues que le lancer de rayon. null si rien.
 export function heightBelow(mesh, x, z, fromY = 50, slope = .45, far = 200) {
   let known = indexes.get(mesh);
-  if (!known || known.version !== mesh.geometry.attributes.position.version || !known.matrix.equals(mesh.matrixWorld)) indexes.set(mesh, known = build(mesh));
+  if (!known || known.geometry !== mesh.geometry || known.version !== mesh.geometry.attributes.position.version || !known.matrix.equals(mesh.matrixWorld)) indexes.set(mesh, known = build(mesh));
   const { world: w, cells, side, sx, sz, minX, maxX, minZ, maxZ, flipped } = known;
   if (x < minX || x > maxX || z < minZ || z > maxZ) return null;
   const list = cells[Math.min(side - 1, Math.floor((z - minZ) * sz)) * side + Math.min(side - 1, Math.floor((x - minX) * sx))];

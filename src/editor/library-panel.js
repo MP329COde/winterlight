@@ -2,7 +2,7 @@
 import './library-panel.css';
 import { ELEMENT_TYPES } from '../scene-data.js';
 import { GARLAND_PRESETS, applyPreset } from '../garland-presets.js';
-import { placementControls } from './garland-tool.js';
+import { placementControls, programButton } from './garland-tool.js';
 import { shelf, shelfResults, DRAG_TYPE } from './shelf.js';
 import { picture } from './thumbs.js';
 import { el } from './fields.js';
@@ -13,11 +13,11 @@ import { weatherSection } from './weather-presets.js';
 import { lightSources } from './light-sources.js';
 import { t } from '../i18n.js';
 
-export const LIBRARY_TABS = { add: ['Ajouter', 'plus'], garlands: ['Guirlandes', 'stringlights'], weather: ['Météo', 'snowdrift'], light: ['Lumière', 'light'], objects: ['Objets de la scène', 'eye'], workshops: ['Ateliers', 'cube'] };
+export const LIBRARY_TABS = { add: ['Ajouter', 'plus'], garlands: ['Guirlandes', 'stringlights'], weather: ['Météo', 'snowdrift'], light: ['Lumière', 'light'], objects: ['Objets de la scène', 'eye'], terrain: ['Terrain', 'terrain'], tasks: ['Tâches', 'tasks'], workshops: ['Ateliers', 'cube'] };
 export const TAB_SETTINGS = {
   garlands: ['lights', 'lightColor', 'lightAnimation'],
-  weather: ['skyMood', 'snow', 'snowStyle', 'snowAmount', 'snowSize', 'snowSpeed', 'snowSway', 'snowColor', 'snowPermanent', 'wind', 'rainAmount', 'lightning', 'clouds', 'cloudCover', 'cloudDrift', 'fog', 'fogDensity'],
-  light: ['look', 'exposure', 'roomLight', 'roomLightTint', 'moonLight', 'fireStrength', 'fireColor', 'ornamentPalette']
+  weather: ['skyMood', 'snow', 'snowStyle', 'snowAmount', 'snowSize', 'snowSpeed', 'snowSway', 'snowColor', 'snowPermanent', 'wind', 'rainAmount', 'lightning', 'clouds', 'cloudModel', 'cloudCover', 'cloudDrift', 'fog', 'fogDensity'],
+  light: ['look', 'exposure', 'roomLight', 'roomLightTint', 'moonLight', 'fireStrength', 'fireColor', 'ornamentPalette', 'treeDecor']
 };
 const button = (text, run, { kind = 'secondary', title = '', className = '', name = '' } = {}) => {
   const node = el('button', { type: 'button', className: `ed-button ${kind} ${className}`.trim(), title }, name ? icon(name, 15) : null, el('span', { textContent: text }));
@@ -44,10 +44,12 @@ function files(ed) {
 function actions(ed) {
   return [
     { label: t('Bibliothèque de modèles…'), name: 'cube', run: () => ed.catalog.open() },
-    { label: t('Canapés et fauteuils…'), name: 'furniture', run: () => ed.furniture.open() },
+    { label: t('Montagnes…'), name: 'mountain', run: () => ed.mountains.open() },
     { label: t('Créer un objet…'), name: 'primitive', run: () => ed.newObject() },
     { label: t('Créer une maison…'), name: 'house', run: () => ed.openHouse() },
     { label: t('Dessiner une guirlande…'), name: 'stringlights', run: () => ed.garland.start() },
+    { label: t('Dessiner une clôture…'), name: 'wirefence', run: () => ed.fence.start() },
+    { label: t('Dessiner une rivière…'), name: 'river', run: () => ed.river.start() },
     { label: t('Disperser…'), name: 'dice', run: () => ed.scatter(), title: t('Placer d’un coup de nombreux éléments tous différents') },
     { label: t('Aligner des copies…'), name: 'split', run: () => ed.align(), title: t('Répéter l’élément choisi en rangée, en allée ou en cercle') }
   ];
@@ -57,15 +59,21 @@ function actions(ed) {
 function workshops(ed) {
   const cards = [
     ['Maison', 'house', 'Façades, toits, intérieur', () => ed.openHouse()],
-    ['Canapé ou fauteuil', 'furniture', 'Forme, tissu, bois', () => ed.furniture.open()],
+    ['Meubles et objets', 'furniture', 'Modèles, formes, matières', () => ed.catalog.open('', '', 'create')],
+    ['Montagnes', 'mountain', 'Sommets, pics, neige', () => ed.mountains.open()],
     ['Objet à assembler', 'cube', 'À partir de formes simples', () => ed.newObject()],
-    ['Sapins et décor', 'tree', 'Sapins, cheminée, sol, ciel…', () => ed.openWorkshop()],
+    ['Décorer un sapin', 'ornament', 'Boules, guirlandes, cime', () => ed.decorateTree()],
+    ['Dessiner un sapin', 'tree', 'Silhouette, port, décoration', () => ed.drawTree()],
+    ['Bibliothèques', 'cube', 'Partager ou installer des modèles', () => ed.openLibraries()],
     ['Guirlande à la main', 'stringlights', 'Point par point dans la vue', () => ed.garland.start()],
+    ['Clôture à la main', 'wirefence', 'Point par point sur le sol', () => ed.fence.start()],
+    ['Rivière à la main', 'river', 'De l’amont vers l’aval', () => ed.river.start()],
     ['Disperser', 'dice', 'Beaucoup d’éléments d’un coup', () => ed.scatter()],
     ['Aligner des copies', 'split', 'En rangée, en allée ou en cercle', () => ed.align()]
   ];
   return [el('div', { className: 'lp-cards' }, ...cards.map(([title, name, hint, run]) => {
     const node = el('button', { type: 'button', className: 'lp-card' }, icon(name, 22), el('strong', { textContent: t(title) }), el('small', { textContent: t(hint) }));
+    node.dataset.card = title; // clé stable, quelle que soit la langue affichée
     node.addEventListener('click', run);
     return node;
   }))];
@@ -95,6 +103,8 @@ function tabContent(ed, tab, redraw) {
     button(t('Tout le catalogue, favoris…'), () => ed.catalog.open(), { className: 'ed-catalog lp-wide', name: 'cube' })];
   if (tab === 'workshops') return workshops(ed);
   if (tab === 'objects') return [];
+  if (tab === 'terrain') return [ed.terrain?.render()];
+  if (tab === 'tasks') return [ed.tasks?.render()];
   if (tab === 'garlands') {
     const [, , , , garland] = actions(ed);
     return [
@@ -104,7 +114,9 @@ function tabContent(ed, tab, redraw) {
       button(t('Dessiner à la main…'), garland.run, { className: 'ed-garland', kind: 'primary', name: garland.name }),
       placementControls(ed),
       el('h3', { textContent: t('Guirlandes de la scène') }),
-      ...settingFields(ed, TAB_SETTINGS.garlands)
+      ...settingFields(ed, TAB_SETTINGS.garlands),
+      programButton(ed.doc.settings.lightProgram, (ed.doc.settings.lightAnimation ?? ed.baseSettings.lightAnimation) === 'program',
+        program => ed.mutate(d => { d.settings.lightProgram = program; d.settings.lightAnimation = 'program'; }, 'settings'))
     ];
   }
   return [el('p', { className: 'ed-hint', textContent: t('Les réglages modifiés sont propres à cette scène. La flèche les remet par défaut.') }),
@@ -117,7 +129,7 @@ function results(ed, query) {
   const has = text => fold(text).includes(query);
   const commands = actions(ed).filter(item => has(item.label));
   const models = ed.models.filter(model => has(model.name)).slice(0, 12);
-  const settings = Object.entries(TAB_SETTINGS).flatMap(([tab, keys]) => keys.filter(key => has(`${t(SCENE_SETTINGS[key].label)} ${t(LIBRARY_TABS[tab][0])}`)).map(key => ({ tab, key })));
+  const settings = Object.entries(TAB_SETTINGS).flatMap(([tab, keys]) => keys.filter(key => SCENE_SETTINGS[key] && has(`${t(SCENE_SETTINGS[key].label)} ${t(LIBRARY_TABS[tab][0])}`)).map(key => ({ tab, key })));
   const found = [
     ...shelfResults(ed, ed.libraryQuery.trim(), has),
     ...commands.map(item => button(item.label, item.run, { className: 'lp-wide', name: item.name })),
@@ -130,6 +142,7 @@ function results(ed, query) {
 export function renderLibrary(ed, root) {
   ed.libraryTab ??= 'add';
   ed.libraryQuery ??= '';
+  if (ed.libraryTab !== 'terrain') ed.terrain?.leave();
   root.closest('.ed')?.setAttribute('data-rail', ed.libraryTab);
   const title = root.parentElement?.querySelector(':scope > .ed-eyebrow');
   if (title) title.textContent = t(LIBRARY_TABS[ed.libraryTab][0]).toUpperCase();

@@ -7,6 +7,7 @@ import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { VolumetricPass } from './volumetric-light.js';
 
 export const toneMappings = {
   agx: THREE.AgXToneMapping,
@@ -16,19 +17,20 @@ export const toneMappings = {
 };
 
 // Étalonnage appliqué après le mappage tonal, dans l'espace d'affichage :
-// balance des blancs, contraste, saturation, aberration chromatique, vignettage et grain.
+// balance des blancs, contraste, saturation, teinte des ombres et des lumières, aberration chromatique, vignettage et grain.
 // Fusionné avec la sortie (mappage tonal + encodage sRGB, comme OutputPass) : une seule passe
 // plein écran au lieu de deux, sans écrire puis relire toute l'image HDR dans un tampon.
 export const GradingShader = {
   uniforms: {
     tDiffuse: { value: null }, toneMappingExposure: { value: 1 }, time: { value: 0 }, resolution: { value: new THREE.Vector2(1, 1) },
     saturation: { value: 1 }, contrast: { value: 1 }, temperature: { value: 0 },
-    vignette: { value: .25 }, grain: { value: .08 }, aberration: { value: 0 }
+    vignette: { value: .25 }, grain: { value: .08 }, aberration: { value: 0 },
+    vibrance: { value: 0 }, shadowTint: { value: 0 }, highlightTint: { value: 0 }
   },
   fragmentShader: `
     precision highp float;
     uniform sampler2D tDiffuse;
-    uniform float time, saturation, contrast, temperature, vignette, grain, aberration;
+    uniform float time, saturation, contrast, temperature, vignette, grain, aberration, vibrance, shadowTint, highlightTint;
     uniform vec2 resolution;
     #include <tonemapping_pars_fragment>
     #include <colorspace_pars_fragment>
@@ -71,6 +73,18 @@ export const GradingShader = {
       float luma = dot(color, vec3(.2126, .7152, .0722));
       color = mix(vec3(luma), color, saturation);
       color = (color - .5) * contrast + .5;
+      // Vibrance : ravive les couleurs ternes et laisse les plus vives (rubans, flammes) sans les saturer.
+      if (vibrance != 0.0) {
+        float top = max(color.r, max(color.g, color.b)), low = min(color.r, min(color.g, color.b));
+        color = mix(vec3(dot(color, vec3(.2126, .7152, .0722))), color, 1.0 + vibrance * (1.0 - smoothstep(0.0, .7, top - low)));
+      }
+      // Étalonnage par tons : ombres et hautes lumières chacune vers le chaud ou le froid, à luminance égale.
+      if (shadowTint != 0.0 || highlightTint != 0.0) {
+        float tone = clamp(dot(color, vec3(.2126, .7152, .0722)), 0.0, 1.0);
+        float dark = (1.0 - smoothstep(0.0, .5, tone)) * smoothstep(0.0, .06, tone), bright = smoothstep(.4, .95, tone);
+        vec3 warm = vec3(.085, .0, -.115); warm -= dot(warm, vec3(.2126, .7152, .0722));
+        color += warm * (shadowTint * dark * .8 + highlightTint * bright);
+      }
       float aspect = resolution.x / max(resolution.y, 1.0);
       float v = 1.0 - smoothstep(.2, .95, length(centered * vec2(aspect, 1.0) * .82));
       color *= mix(1.0, v, vignette);
@@ -201,6 +215,30 @@ function splitAoRendering(renderPass, aoPass) {
   };
 }
 
+// Occlusion calculée → occlusion appliquée, à la même mi-définition :
+//  - rebonds dans les creux (Jimenez, 2016) : un recoin de bois ou de brique ne vire pas au gris, la lumière qui
+//    s'y perd ressort teintée par la matière. Teinte et clarté sont lues dans l'image elle-même ;
+//  - une surface en pleine lumière garde sa clarté : l'occlusion ne vaut que pour la lumière ambiante ;
+//  - elle s'efface au loin, où le brouillard remplit déjà les creux.
+const AoResolveShader = {
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `
+    #include <packing>
+    varying vec2 vUv;
+    uniform sampler2D tAo, tDepth, tScene;
+    uniform float strength, near, far;
+    void main() {
+      float ao = pow(clamp(texture2D(tAo, vUv).r, 0.0, 1.0), max(strength, 1e-3));
+      vec3 lit = max(texture2D(tScene, vUv).rgb, vec3(0.0));
+      float peak = max(lit.r, max(lit.g, lit.b)), luma = dot(lit, vec3(.2126, .7152, .0722));
+      vec3 albedo = lit / max(peak, 1e-4) * .55;
+      vec3 bounced = max(vec3(ao), ((ao * (2.0404 * albedo - .3324) + (-4.7951 * albedo + .6417)) * ao + (2.7552 * albedo + .6903)) * ao);
+      bounced = mix(bounced, vec3(1.0), .55 * smoothstep(.35, 2.2, luma));
+      float distance = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).r, near, far);
+      gl_FragColor = vec4(mix(bounced, vec3(1.0), smoothstep(22.0, 60.0, distance)), 1.0);
+    }`
+};
+
 function patchAoVisibility(pass) {
   // Les cartes de feuillage, flammes, vitres et particules ne doivent pas occulter :
   // sans test alpha dans le rendu des normales, elles produiraient des rectangles sombres.
@@ -224,8 +262,13 @@ function patchAoVisibility(pass) {
   // (multiplication par mélange) au lieu de recopier toute l'image HDR dans un autre tampon.
   const setSize = pass.setSize;
   pass.setSize = function (width, height) {
-    setSize.call(this, Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)));
+    const w = Math.max(1, Math.round(width / 2)), h = Math.max(1, Math.round(height / 2));
+    setSize.call(this, w, h); this.resolveTarget.setSize(w, h);
   };
+  pass.strength = 1;
+  pass.resolveTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  pass.resolveMaterial = new THREE.ShaderMaterial({ ...AoResolveShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    uniforms: { tAo: { value: null }, tDepth: { value: null }, tScene: { value: null }, strength: { value: 1 }, near: { value: .1 }, far: { value: 100 } } });
   pass.output = GTAOPass.OUTPUT.Off;
   pass.needsSwap = false;
   const render = pass.render;
@@ -239,7 +282,12 @@ function patchAoVisibility(pass) {
       suspendReflectionUpdates(this.scene, reflections);
       render.call(this, renderer, writeBuffer, readBuffer, ...args);
       this.blendMaterial.uniforms.intensity.value = this.blendIntensity;
-      this.blendMaterial.uniforms.tDiffuse.value = this.pdRenderTarget.texture;
+      const resolve = this.resolveMaterial.uniforms;
+      resolve.tAo.value = this.pdRenderTarget.texture; resolve.tDepth.value = this.depthTexture; resolve.tScene.value = readBuffer.texture;
+      resolve.strength.value = this.strength; resolve.near.value = this.camera.near; resolve.far.value = this.camera.far;
+      this._renderPass(renderer, this.resolveMaterial, this.resolveTarget);
+      resolve.tScene.value = null;
+      this.blendMaterial.uniforms.tDiffuse.value = this.resolveTarget.texture;
       this._renderPass(renderer, this.blendMaterial, this.renderToScreen ? null : readBuffer);
       this.renderDeferred?.(renderer, this.renderToScreen ? null : readBuffer);
     } finally {
@@ -257,6 +305,7 @@ function patchAoVisibility(pass) {
     dispose.call(this);
     this.gtaoMaterial.dispose();
     this.blendMaterial.dispose();
+    this.resolveMaterial.dispose(); this.resolveTarget.dispose();
   };
 }
 
@@ -373,7 +422,7 @@ export class PostPipeline {
   }
 
   structureKey(settings) {
-    return [settings.bloom, settings.ao, settings.dof, settings.antialias].join('|');
+    return [settings.bloom, settings.ao, settings.dof, settings.antialias, settings.volumetric > 0].join('|');
   }
 
   build(scene, camera, settings) {
@@ -384,6 +433,8 @@ export class PostPipeline {
       Math.max(1, Math.floor(this.height * this.pixelRatio)), {
       type: THREE.HalfFloatType, samples
     });
+    // Profondeur lisible : la lumière volumétrique s'arrête sur les objets (le composer en fait autant pour sa seconde cible).
+    if (settings.volumetric > 0) target.depthTexture = new THREE.DepthTexture(target.width, target.height, THREE.UnsignedIntType);
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.setPixelRatio(this.pixelRatio);
     this.composer.setSize(this.width, this.height);
@@ -397,6 +448,7 @@ export class PostPipeline {
       this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       this.composer.addPass(this.ao);
     }
+    if (settings.volumetric > 0) { this.volumetric = new VolumetricPass(scene, camera); this.composer.addPass(this.volumetric); }
     if (settings.dof) {
       this.bokeh = new AlphaDepthBokehPass(scene, camera, { focus: this.focus, aperture: .002, maxblur: .008 });
       this.composer.addPass(this.bokeh);
@@ -423,6 +475,8 @@ export class PostPipeline {
     else if (this.scene !== scene) this.setScene(scene, camera);
     this.renderer.toneMapping = toneMappings[settings.toneMapping];
     this.renderer.toneMappingExposure = settings.exposure;
+    if (this.ao) this.ao.strength = settings.aoStrength ?? 1;
+    if (this.volumetric) { this.volumetric.strength = settings.volumetric; this.volumetric.interior = !!settings.interior; this.volumetric.live = !!settings.live; this.volumetric.invalidate(); }
     if (this.bloom) this.bloom.strength = settings.bloomStrength;
     if (this.bokeh) this.bokeh.uniforms.aperture.value = (.0004 + settings.dofAperture * .004) * (settings.lens ?? 1);
     const u = this.grading.uniforms;
@@ -432,12 +486,16 @@ export class PostPipeline {
     u.vignette.value = settings.vignette;
     u.grain.value = settings.grain;
     u.aberration.value = settings.chromaticAberration;
+    u.vibrance.value = settings.vibrance ?? 0;
+    u.shadowTint.value = settings.gradeShadows ?? 0;
+    u.highlightTint.value = settings.gradeHighlights ?? 0;
   }
 
   setScene(scene, camera) {
     this.scene = scene;
     this.renderPass.scene = scene; this.renderPass.camera = camera;
     if (this.ao) { this.ao.scene = scene; this.ao.camera = camera; }
+    this.volumetric?.setScene(scene, camera);
     if (this.bokeh) {
       this.bokeh.clearDepthMaterials();
       this.bokeh.scene = scene; this.bokeh.camera = camera;
@@ -463,6 +521,7 @@ export class PostPipeline {
 
   render(time) {
     this.grading.uniforms.time.value = time;
+    if (this.volumetric) this.volumetric.time = time;
     this.composer.render();
   }
 
@@ -472,7 +531,7 @@ export class PostPipeline {
     if (!this.composer) return;
     this.composer.passes.forEach(pass => pass.dispose?.());
     this.composer.dispose();
-    this.composer = null; this.ao = null; this.bloom = null; this.bokeh = null; this.grading = null; this.renderPass = null;
+    this.composer = null; this.ao = null; this.volumetric = null; this.bloom = null; this.bokeh = null; this.grading = null; this.renderPass = null;
   }
 
   dispose() { this.disposePasses(); }

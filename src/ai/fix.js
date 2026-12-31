@@ -8,7 +8,7 @@ const round = value => Math.round(value * 100) / 100 || 0;
 const HANGING = new Set(['light', 'stringlights', 'icicles', 'wreath', 'window', 'lightdecor', 'stocking', 'candle', 'gift']);
 const FLAT = new Set(['tracks', 'snowdrift', 'light', 'stringlights', 'icicles']);
 // Ne se déplacent pas pour faire de la place : on écarte l'autre.
-const FIXED = new Set(['house', 'fence', 'lightarch', 'window', 'frontdoor', 'wreath', 'primitive']);
+const FIXED = new Set(['house', 'fence', 'wirefence', 'gate', 'lightarch', 'window', 'frontdoor', 'wreath', 'primitive']);
 // Ce qui doit rester dans l'image ; la lisière d'une forêt peut déborder.
 const SUBJECTS = new Set(['house', 'tree', 'snowman', 'reindeer', 'marketstall', 'lightarch', 'model']);
 const ARCHITECTURE = /^(sol|parquet|mur|plafond|poutre|faîtière|faitiere|pignon|baie|mezzanine|garde|escalier|lac|ponton)/i;

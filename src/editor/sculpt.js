@@ -19,8 +19,8 @@ export function startSculpting(ed, { say }) {
   const viewport = ed.viewport;
   if (!viewport || viewport.clickTool || ed.frozen()) return;
   let id = ed.selection?.kind === 'element' && ed.doc.elements.find(item => item.id === ed.selection.id && item.type === 'terrain' && item.params.item === 'sculpt')?.id;
-  const brush = el('input', { type: 'range', min: '.5', max: '8', step: '.5', value: '2', ariaLabel: t('Largeur du pinceau') });
-  const force = el('input', { type: 'range', min: '.05', max: '1', step: '.05', value: '.25', ariaLabel: t('Force') });
+  const brush = el('input', { type: 'number', min: '.5', max: '8', step: '.5', value: '2', ariaLabel: t('Largeur du pinceau') });
+  const force = el('input', { type: 'number', min: '.05', max: '1', step: '.05', value: '.25', ariaLabel: t('Force') });
   const stop = () => { bar.remove(); window.removeEventListener('keydown', onKey, true); viewport.clickTool = null; viewport.canvas.style.cursor = ''; };
   const bar = el('div', { className: 'ed-hang', role: 'toolbar', ariaLabel: t('Sculpter le sol') },
     el('strong', { textContent: t('Cliquez pour monter, Maj+clic pour creuser') }), el('label', {}, t('Largeur du pinceau'), brush), el('label', {}, t('Force'), force),

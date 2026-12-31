@@ -19,7 +19,7 @@ const button = (label, action, className = 'ed-button secondary') => {
 };
 
 export function createLibraryManager(container, { api, onChange } = {}) {
-  const state = { libraries: [], items: [], work: null, saved: null, remote: null };
+  const state = { libraries: [], items: [], work: null, saved: null };
   const snapshot = () => JSON.stringify(state.work);
   const dirty = () => !!state.work && snapshot() !== state.saved;
 
@@ -34,18 +34,17 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   const actions = {
     undo: button('↶', 'undo'), redo: button('↷', 'redo'),
     create: button(t('Nouvelle bibliothèque'), 'create', 'ed-button primary'), importFile: button(t('Importer (.wlpack)'), 'import'),
-    remote: button(t('Partagées sur GitHub'), 'remote'),
     save: button(t('Enregistrer'), 'save', 'ed-button primary'), exportFile: button(t('Exporter'), 'export'),
-    publish: button(t('Publier sur GitHub'), 'publish'), remove: button(t('Supprimer'), 'remove', 'ed-button danger')
+    remove: button(t('Supprimer'), 'remove', 'ed-button danger')
   };
   const element = el('div', { className: 'te ml' },
     el('aside', { className: 'te-side' },
       el('div', { className: 'te-side-head' }, el('p', { className: 'ed-eyebrow', textContent: t('BIBLIOTHÈQUES') })),
-      list, el('div', { className: 'te-side-actions' }, actions.create, actions.importFile, actions.remote), file),
+      list, el('div', { className: 'te-side-actions' }, actions.create, actions.importFile), file),
     el('section', { className: 'te-main' },
       el('header', { className: 'te-head' },
         el('div', { className: 'te-head-text' }, el('div', { className: 'te-title-row' }, title), el('div', { className: 'te-sub' }, sub)),
-        el('div', { className: 'te-head-actions' }, actions.undo, actions.redo, actions.remove, actions.publish, actions.exportFile, actions.save)),
+        el('div', { className: 'te-head-actions' }, actions.undo, actions.redo, actions.remove, actions.exportFile, actions.save)),
       body, message),
     dialog);
   container.append(element);
@@ -82,13 +81,13 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     const work = state.work;
     actions.undo.disabled = !history.canUndo; actions.redo.disabled = !history.canRedo;
     actions.undo.hidden = actions.redo.hidden = !work || isNative();
-    title.textContent = state.remote ? t('Partagées sur GitHub') : work?.name || t('Bibliothèques');
-    sub.textContent = state.remote ? state.remote.repo : work ? `content/libraries/${work.id}.json · ${work.items.length} ${t('éléments')}` : '';
+    title.textContent = work?.name || t('Bibliothèques');
+    sub.textContent = work ? `content/libraries/${work.id}.json · ${work.items.length} ${t('éléments')}` : '';
     actions.save.disabled = !dirty() || !work.items.length || !work.name.trim();
-    actions.exportFile.disabled = actions.publish.disabled = !work || state.saved === null;
+    actions.exportFile.disabled = !work || state.saved === null;
     actions.remove.disabled = !work;
-    for (const key of ['save', 'exportFile', 'publish', 'remove']) actions[key].hidden = isNative() || !!state.remote;
-    actions.importFile.hidden = actions.remote.hidden = actions.create.hidden = isNative();
+    for (const key of ['save', 'exportFile', 'remove']) actions[key].hidden = isNative();
+    actions.importFile.hidden = actions.create.hidden = isNative();
   }
 
   function renderList() {
@@ -96,7 +95,7 @@ export function createLibraryManager(container, { api, onChange } = {}) {
       const row = el('li', { className: 'te-row', role: 'option', tabIndex: 0 }, el('span', { className: 'te-swatch me-kind-recipe' }),
         el('span', { className: 'te-row-text' }, el('span', { className: 'te-row-name', textContent: library.name ?? library.id }),
           el('code', { textContent: library.error ?? `${library.items.length} ${t('éléments')}` })));
-      row.setAttribute('aria-selected', String(!state.remote && library.id === state.work?.id));
+      row.setAttribute('aria-selected', String(library.id === state.work?.id));
       const choose = async () => { if (!library.error && await confirmDiscard()) open(library.id); };
       row.addEventListener('click', choose);
       row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); } });
@@ -106,22 +105,9 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   }
 
   function renderBody() {
-    if (state.remote) {
-      body.replaceChildren(...state.remote.items.map(item => {
-        const install = button(t('Installer'), 'install');
-        install.addEventListener('click', () => run(t('Installation…'), async () => {
-          const result = await api.installLibrary(item.tag);
-          await changed(result.id);
-          status(t('« {name} » installée : {count} fichier(s).', { name: result.name, count: result.written.length }), 'success');
-        }));
-        return el('div', { className: 'ml-remote' }, el('span', { textContent: `${item.name}${item.author ? ` — ${item.author}` : ''} · ${item.items} ${t('éléments')}` }), install);
-      }));
-      if (!state.remote.items.length) body.append(el('p', { className: 'te-help', textContent: t('Aucune bibliothèque publiée dans ce dépôt.') }));
-      return;
-    }
     const work = state.work;
     if (!work) {
-      body.replaceChildren(el('p', { className: 'te-help', textContent: t('Regroupez vos objets, modèles, sapins et décors pour les retrouver, les exporter ou les partager.') }));
+      body.replaceChildren(el('p', { className: 'te-help', textContent: t('Regroupez vos objets, modèles, sapins et décors pour les retrouver, les exporter.') }));
       return;
     }
     const input = (label, key, tag = 'input') => {
@@ -157,7 +143,6 @@ export function createLibraryManager(container, { api, onChange } = {}) {
   function open(id) {
     if (id !== shown) keep();
     const library = state.libraries.find(item => item.id === id);
-    state.remote = null;
     state.work = library ? structuredClone(library) : null;
     state.saved = library ? snapshot() : null;
     if (shown !== (library?.id ?? null)) { shown = library?.id ?? null; history = shown ? historyFor(`bibliotheque.${shown}`, snapshot()) : new History(); }
@@ -191,7 +176,6 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     const answer = await ask({ title: t('Nouvelle bibliothèque'), confirm: t('Créer'), fields: [{ name: 'name', label: t('Nom'), value: t('Ma bibliothèque') }] });
     if (!answer) return;
     const name = answer.name.trim() || t('Ma bibliothèque');
-    state.remote = null;
     state.work = { id: uniqueId(name, state.libraries.map(item => item.id)), name, description: '', author: '', items: [] };
     state.saved = null;
     render();
@@ -213,12 +197,6 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     status(t('{count} fichier(s) exportés.', { count: pack.files.length }), 'success');
   }));
-  actions.publish.addEventListener('click', async () => {
-    if (!(await save())) return;
-    const ok = await ask({ title: t('Publier sur GitHub ?'), confirm: t('Publier'),
-      text: t('La bibliothèque « {name} » et ses fichiers seront publiés sur votre dépôt winterlight-library. Ne partagez que des créations originales ou libres.', { name: state.work.name }) });
-    if (ok) await run(t('Publication…'), async () => { const result = await api.publishLibrary(state.work.id); status(t('Publiée : {url}', { url: result.url }), 'success'); });
-  });
   actions.importFile.addEventListener('click', () => file.click());
   file.addEventListener('change', () => run(t('Vérification du fichier…'), async () => {
     const [picked] = file.files;
@@ -233,17 +211,9 @@ export function createLibraryManager(container, { api, onChange } = {}) {
     await changed(result.id);
     status(t('« {name} » installée : {count} fichier(s).', { name: result.name, count: result.written.length }), 'success');
   }));
-  actions.remote.addEventListener('click', async () => {
-    if (!(await confirmDiscard())) return;
-    await run(t('Lecture de GitHub…'), async () => {
-      state.remote = await api.remoteLibraries();
-      state.work = null; state.saved = null;
-      render(); status('');
-    });
-  });
   window.addEventListener('winterlight:studio-changed', async () => {
     await refresh();
-    if (!dirty() && !state.remote) open(state.work?.id); else renderList();
+    if (!dirty()) open(state.work?.id); else renderList();
   });
   window.addEventListener('beforeunload', event => { if (dirty()) { event.preventDefault(); event.returnValue = ''; } });
 

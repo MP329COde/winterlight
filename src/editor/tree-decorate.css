@@ -1,0 +1,17 @@
+.ed-tree-decorator .ab-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ed-tree-decorator .ab-head h2 { margin-right: auto; }
+.ed-tree-decorator .fb-studio { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); }
+.ed-tree-decorator .fb-side { overflow: hidden; }
+.tx-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tx-tabs button { flex: 1; min-height: 36px; }
+.tx-tabs button[aria-selected=true] { background: var(--surface-selected); border-color: var(--accent-primary); }
+.tx-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+.tx-body [hidden] { display: none; }
+.tx-saved { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+.tx-saved span { margin-right: auto; }
+.ed-tree-decorator .td-shapes button { font-size: 12px; }
+@media (max-width: 900px) {
+  .ed-tree-decorator .fb-studio { grid-template-columns: minmax(0, 1fr); }
+  .ed-tree-decorator .fb-side { overflow: visible; }
+  .tx-body { overflow: visible; }
+}

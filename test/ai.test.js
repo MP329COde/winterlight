@@ -8,7 +8,7 @@ import { compactMessages, contextBreakdown, splitForSummary } from '../src/ai/co
 import { createSceneData } from '../src/scene-data.js';
 import { runTool } from '../tools/ai/executor.mjs';
 import { activeProvider, publicConfig, writeConfig } from '../tools/ai/config.mjs';
-import { callsFromText } from '../tools/ai/providers.mjs';
+import { callsFromText, chat } from '../tools/ai/providers.mjs';
 import { createAgent, systemPrompt } from '../tools/ai/agent.mjs';
 import { createBridge } from '../tools/ai/routes.mjs';
 
@@ -50,6 +50,21 @@ test('appel d’outil écrit dans le texte par un petit modèle : récupéré', 
   assert.equal(callsFromText('```json\n{"name":"rm_rf","arguments":{}}\n```').calls.length, 0);
 });
 
+test('LM Studio : la fin par limite de jetons est signalée au pilote', async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => new Response([
+    'data: {"choices":[{"delta":{"content":"Début"},"finish_reason":null}]}',
+    'data: {"choices":[{"delta":{},"finish_reason":"length"}]}',
+    'data: [DONE]'
+  ].join('\n\n'), { headers: { 'Content-Type': 'text/event-stream' } });
+  try {
+    const reply = await chat({ kind: 'openai', baseUrl: 'http://127.0.0.1:1234/v1', model: 'lfm3-omni-2b', local: true },
+      { system: 'test', messages: [], tools: [], temperature: 0, maxTokens: 100 });
+    assert.equal(reply.text, 'Début');
+    assert.equal(reply.truncated, true);
+  } finally { globalThis.fetch = previous; }
+});
+
 test('réglages : clé protégée, jamais renvoyée, effacée si l’adresse change', async () => {
   process.env.WINTERLIGHT_AI_CONFIG = join(await mkdtemp(join(tmpdir(), 'wl-ai-')), 'ai.json');
   let config = await writeConfig({ provider: 'custom', baseUrl: 'https://exemple.test/v1', apiKey: 'secret-123', model: 'm' });
@@ -89,6 +104,20 @@ test('agent : enchaîne les outils, rapporte les erreurs au modèle et s’arrê
   assert.deepEqual(events.filter(e => e.type === 'tool_result').map(e => e.ok), [true, false]);
   assert.match(agent.messages.find(m => m.id === '2').text, /^Erreur/);
   assert.equal(events.at(-1).type, 'done');
+});
+
+test('agent : ne prend pas une sortie tronquée pour une réponse terminée', async () => {
+  const sent = [];
+  const replies = [
+    { text: 'Je commence la réponse…', calls: [], truncated: true },
+    { text: 'Terminé.', calls: [], truncated: false }
+  ];
+  const agent = createAgent({ dir: tmpdir(), bridge: null, readConfig: async () => ({ provider: 'ollama', models: { ollama: 'faux' }, maxSteps: 5, contextTokens: 16000, verify: false }),
+    emit: () => {}, deps: { chat: async (provider, options) => { sent.push(options.messages.map(message => ({ ...message }))); return replies.shift(); }, contextWindow: async () => 16000, listModels: async () => [] } });
+  await agent.send('essai');
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].at(-1).text, /Réponse tronquée/);
+  assert.equal(sent[1].at(-2).text, 'Je commence la réponse…');
 });
 
 test('lien avec l’éditeur : une page fermée fait échouer la demande sans attendre', async () => {

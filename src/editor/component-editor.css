@@ -29,6 +29,20 @@
 @media (max-width: 1280px) {
   .te.ce { grid-template-columns: var(--te-side-w) minmax(0, 1fr) var(--te-insp-w); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side main insp"; }
 }
+@media (max-width: 760px) {
+  .te.ce { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 35dvh) minmax(116px, 20dvh) minmax(0, 1fr); grid-template-areas: "main" "side" "insp"; }
+  .te.ce .te-side { min-height: 0; flex-direction: row; flex-wrap: wrap; align-content: start; align-items: center; gap: 5px 6px; overflow: hidden; padding: 6px 8px; border-right: 0; border-top: 1px solid var(--border-subtle); }
+  .te.ce .te-side-head { display: none; }
+  .te.ce .ce-family { order: 0; flex: 0 0 min(145px, 35vw); }
+  .te.ce .ce-family-help { display: none; }
+  .te.ce .te-search { order: 1; flex: 1 1 125px; width: auto; }
+  .te.ce .te-list { order: 3; display: flex; flex: 1 1 100%; width: 100%; min-width: 0; height: 42px; gap: 5px; overflow-x: auto; overflow-y: hidden; }
+  .te.ce .te-row { flex: 0 0 170px; min-height: 42px; }
+  .te.ce .te-side-actions { order: 2; display: flex; flex: 1 1 100%; overflow-x: auto; padding: 0; border: 0; }
+  .te.ce .te-inspector { min-height: 0; border-left: 0; border-top: 1px solid var(--border-subtle); padding: 12px; }
+  .te.ce .te-main { min-height: 0; }
+  .te.ce > .ed-split { display: none; }
+}
 
 /* Onglet « Modèles » de l'éditeur : commutateur Sapins | Décors au-dessus des deux ateliers. */
 .ed-trees.ed-workshop { display: flex; flex-direction: column; align-self: stretch; height: 100%; overflow: hidden; }

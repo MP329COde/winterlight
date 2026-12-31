@@ -1656,546 +1656,6 @@
       "name": "Barreau droit 6"
     },
     {
-      "id": "forme-simple-83",
-      "type": "primitive",
-      "position": [0.6, 0.02, -0.55],
-      "rotation": [0, 0, 0],
-      "scale": [4.6, 0.42, 1.05],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Canapé fond assise"
-    },
-    {
-      "id": "forme-simple-84",
-      "type": "primitive",
-      "position": [0.6, 0.44, -0.98],
-      "rotation": [0, 0, 0],
-      "scale": [4.6, 0.52, 0.24],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Canapé fond dossier"
-    },
-    {
-      "id": "forme-simple-85",
-      "type": "primitive",
-      "position": [-1.2, 0.02, 1.25],
-      "rotation": [0, 0, 0],
-      "scale": [1.05, 0.42, 2.6],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Canapé gauche assise"
-    },
-    {
-      "id": "forme-simple-86",
-      "type": "primitive",
-      "position": [-1.62, 0.44, 0.9],
-      "rotation": [0, 0, 0],
-      "scale": [0.24, 0.52, 3.6],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Canapé gauche dossier"
-    },
-    {
-      "id": "forme-simple-87",
-      "type": "primitive",
-      "position": [-0.55, 0.02, 3],
-      "rotation": [0, 0, 0],
-      "scale": [2.3, 0.44, 1.15],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Méridienne"
-    },
-    {
-      "id": "forme-simple-88",
-      "type": "primitive",
-      "position": [2.95, 0.02, -0.55],
-      "rotation": [0, 0, 0],
-      "scale": [0.3, 0.66, 1.05],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Accoudoir droit"
-    },
-    {
-      "id": "forme-simple-89",
-      "type": "primitive",
-      "position": [4, 0.02, 3.15],
-      "rotation": [0, 0, 0],
-      "scale": [2.1, 0.46, 1.15],
-      "params": {
-        "shape": "box",
-        "color": "#e8dcc4",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Pouf droit"
-    },
-    {
-      "id": "forme-simple-90",
-      "type": "primitive",
-      "position": [-0.75, 0.45, 3],
-      "rotation": [0, 0, 0],
-      "scale": [0.7, 0.05, 1.19],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid rouge méridienne"
-    },
-    {
-      "id": "forme-simple-91",
-      "type": "primitive",
-      "position": [-0.75, 0.1, 3.59],
-      "rotation": [0, 0, 0],
-      "scale": [0.7, 0.36, 0.04],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid rouge retombée"
-    },
-    {
-      "id": "forme-simple-92",
-      "type": "primitive",
-      "position": [-1.25, 0.45, 3],
-      "rotation": [0, 0, 0],
-      "scale": [0.42, 0.06, 1.21],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid blanc méridienne"
-    },
-    {
-      "id": "forme-simple-93",
-      "type": "primitive",
-      "position": [4.25, 0.47, 3.15],
-      "rotation": [0, 0, 0],
-      "scale": [0.95, 0.05, 1.19],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid rouge pouf"
-    },
-    {
-      "id": "forme-simple-94",
-      "type": "primitive",
-      "position": [3.45, 0.47, 3.15],
-      "rotation": [0, 0, 0],
-      "scale": [0.5, 0.06, 1.21],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid blanc pouf"
-    },
-    {
-      "id": "forme-simple-95",
-      "type": "primitive",
-      "position": [-1.1, 0.45, 1.2],
-      "rotation": [0, 0, 0],
-      "scale": [1.08, 0.05, 0.6],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plaid canapé"
-    },
-    {
-      "id": "forme-simple-96",
-      "type": "primitive",
-      "position": [-1.2, 0.44, -0.76],
-      "rotation": [-12, -6, -7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 1"
-    },
-    {
-      "id": "forme-simple-97",
-      "type": "primitive",
-      "position": [-0.73, 0.44, -0.76],
-      "rotation": [-12, 6, 0],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 2"
-    },
-    {
-      "id": "forme-simple-98",
-      "type": "primitive",
-      "position": [-0.26, 0.44, -0.76],
-      "rotation": [-12, -6, 7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 3"
-    },
-    {
-      "id": "forme-simple-99",
-      "type": "primitive",
-      "position": [0.21, 0.44, -0.76],
-      "rotation": [-12, 6, -7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 4"
-    },
-    {
-      "id": "forme-simple-100",
-      "type": "primitive",
-      "position": [0.68, 0.44, -0.76],
-      "rotation": [-12, -6, 0],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 5"
-    },
-    {
-      "id": "forme-simple-101",
-      "type": "primitive",
-      "position": [1.15, 0.44, -0.76],
-      "rotation": [-12, 6, 7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 6"
-    },
-    {
-      "id": "forme-simple-102",
-      "type": "primitive",
-      "position": [1.62, 0.44, -0.76],
-      "rotation": [-12, -6, -7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 7"
-    },
-    {
-      "id": "forme-simple-103",
-      "type": "primitive",
-      "position": [2.09, 0.44, -0.76],
-      "rotation": [-12, 6, 0],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 8"
-    },
-    {
-      "id": "forme-simple-104",
-      "type": "primitive",
-      "position": [2.56, 0.44, -0.76],
-      "rotation": [-12, -6, 7],
-      "scale": [0.4, 0.4, 0.16],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin fond 9"
-    },
-    {
-      "id": "forme-simple-105",
-      "type": "primitive",
-      "position": [-1.4, 0.44, 0.05],
-      "rotation": [-8, 0, 12],
-      "scale": [0.16, 0.4, 0.4],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin gauche 1"
-    },
-    {
-      "id": "forme-simple-106",
-      "type": "primitive",
-      "position": [-1.4, 0.44, 0.51],
-      "rotation": [0, 0, 12],
-      "scale": [0.16, 0.4, 0.4],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin gauche 2"
-    },
-    {
-      "id": "forme-simple-107",
-      "type": "primitive",
-      "position": [-1.4, 0.44, 0.9700000000000001],
-      "rotation": [8, 0, 12],
-      "scale": [0.16, 0.4, 0.4],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin gauche 3"
-    },
-    {
-      "id": "forme-simple-108",
-      "type": "primitive",
-      "position": [-1.4, 0.44, 1.4300000000000002],
-      "rotation": [-8, 0, 12],
-      "scale": [0.16, 0.4, 0.4],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin gauche 4"
-    },
-    {
-      "id": "forme-simple-109",
-      "type": "primitive",
-      "position": [-1.4, 0.44, 1.8900000000000001],
-      "rotation": [0, 0, 12],
-      "scale": [0.16, 0.4, 0.4],
-      "params": {
-        "shape": "box",
-        "color": "#efe6d2",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Coussin gauche 5"
-    },
-    {
       "id": "forme-simple-110",
       "type": "primitive",
       "position": [1.75, 0.005, 1.35],
@@ -2594,926 +2054,6 @@
         "castShadow": true
       },
       "name": "Tapis motif 15"
-    },
-    {
-      "id": "forme-simple-130",
-      "type": "primitive",
-      "position": [1.9, 0.34, 1.35],
-      "rotation": [0, 0, 0],
-      "scale": [2.5, 0.14, 1.25],
-      "params": {
-        "shape": "box",
-        "color": "#a8713e",
-        "roughness": 0.75,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Table basse plateau"
-    },
-    {
-      "id": "forme-simple-131",
-      "type": "primitive",
-      "position": [0.85, 0.02, 0.9000000000000001],
-      "rotation": [0, 0, 0],
-      "scale": [0.2, 0.33, 0.2],
-      "params": {
-        "shape": "box",
-        "color": "#8f5d31",
-        "roughness": 0.75,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Table basse pied 1"
-    },
-    {
-      "id": "forme-simple-132",
-      "type": "primitive",
-      "position": [2.95, 0.02, 0.9000000000000001],
-      "rotation": [0, 0, 0],
-      "scale": [0.2, 0.33, 0.2],
-      "params": {
-        "shape": "box",
-        "color": "#8f5d31",
-        "roughness": 0.75,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Table basse pied 2"
-    },
-    {
-      "id": "forme-simple-133",
-      "type": "primitive",
-      "position": [0.85, 0.02, 1.8],
-      "rotation": [0, 0, 0],
-      "scale": [0.2, 0.33, 0.2],
-      "params": {
-        "shape": "box",
-        "color": "#8f5d31",
-        "roughness": 0.75,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Table basse pied 3"
-    },
-    {
-      "id": "forme-simple-134",
-      "type": "primitive",
-      "position": [2.95, 0.02, 1.8],
-      "rotation": [0, 0, 0],
-      "scale": [0.2, 0.33, 0.2],
-      "params": {
-        "shape": "box",
-        "color": "#8f5d31",
-        "roughness": 0.75,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Table basse pied 4"
-    },
-    {
-      "id": "forme-simple-135",
-      "type": "primitive",
-      "position": [1, 0.48, 1.45],
-      "rotation": [90, 0, 0],
-      "scale": [0.42, 0.42, 0.42],
-      "params": {
-        "shape": "torus",
-        "color": "#1f4d2b",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Couronne de table 1"
-    },
-    {
-      "id": "forme-simple-136",
-      "type": "primitive",
-      "position": [1.1, 0.5, 1.51],
-      "rotation": [0, 0, 0],
-      "scale": [0.09, 0.09, 0.09],
-      "params": {
-        "shape": "sphere",
-        "color": "#b0222a",
-        "roughness": 0.4,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Baies de table 1"
-    },
-    {
-      "id": "forme-simple-137",
-      "type": "primitive",
-      "position": [1.9, 0.48, 1.7],
-      "rotation": [90, 0, 0],
-      "scale": [0.42, 0.42, 0.42],
-      "params": {
-        "shape": "torus",
-        "color": "#1f4d2b",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Couronne de table 2"
-    },
-    {
-      "id": "forme-simple-138",
-      "type": "primitive",
-      "position": [2, 0.5, 1.76],
-      "rotation": [0, 0, 0],
-      "scale": [0.09, 0.09, 0.09],
-      "params": {
-        "shape": "sphere",
-        "color": "#b0222a",
-        "roughness": 0.4,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Baies de table 2"
-    },
-    {
-      "id": "forme-simple-139",
-      "type": "primitive",
-      "position": [2.9, 0.48, 1.35],
-      "rotation": [90, 0, 0],
-      "scale": [0.42, 0.42, 0.42],
-      "params": {
-        "shape": "torus",
-        "color": "#1f4d2b",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Couronne de table 3"
-    },
-    {
-      "id": "forme-simple-140",
-      "type": "primitive",
-      "position": [3, 0.5, 1.4100000000000001],
-      "rotation": [0, 0, 0],
-      "scale": [0.09, 0.09, 0.09],
-      "params": {
-        "shape": "sphere",
-        "color": "#b0222a",
-        "roughness": 0.4,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Baies de table 3"
-    },
-    {
-      "id": "forme-simple-141",
-      "type": "primitive",
-      "position": [2.35, 0.48, 1],
-      "rotation": [90, 0, 0],
-      "scale": [0.42, 0.42, 0.42],
-      "params": {
-        "shape": "torus",
-        "color": "#1f4d2b",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Couronne de table 4"
-    },
-    {
-      "id": "forme-simple-142",
-      "type": "primitive",
-      "position": [2.45, 0.5, 1.06],
-      "rotation": [0, 0, 0],
-      "scale": [0.09, 0.09, 0.09],
-      "params": {
-        "shape": "sphere",
-        "color": "#b0222a",
-        "roughness": 0.4,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Baies de table 4"
-    },
-    {
-      "id": "forme-simple-143",
-      "type": "primitive",
-      "position": [1.45, 0.48, 1.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.11, 0.36, 0.11],
-      "params": {
-        "shape": "cylinder",
-        "color": "#efe6d2",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Bougie table 1"
-    },
-    {
-      "id": "forme-simple-144",
-      "type": "primitive",
-      "position": [1.45, 0.84, 1.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.05, 0.11, 0.05],
-      "params": {
-        "shape": "cone",
-        "color": "#ffcf7a",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#ffb347",
-        "emissiveIntensity": 4,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Flamme table 1"
-    },
-    {
-      "id": "forme-simple-145",
-      "type": "primitive",
-      "position": [2.55, 0.48, 1.55],
-      "rotation": [0, 0, 0],
-      "scale": [0.11, 0.34, 0.11],
-      "params": {
-        "shape": "cylinder",
-        "color": "#efe6d2",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Bougie table 2"
-    },
-    {
-      "id": "forme-simple-146",
-      "type": "primitive",
-      "position": [2.55, 0.82, 1.55],
-      "rotation": [0, 0, 0],
-      "scale": [0.05, 0.11, 0.05],
-      "params": {
-        "shape": "cone",
-        "color": "#ffcf7a",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#ffb347",
-        "emissiveIntensity": 4,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Flamme table 2"
-    },
-    {
-      "id": "forme-simple-147",
-      "type": "primitive",
-      "position": [2.3, 0.48, 1.5],
-      "rotation": [0, 0, 0],
-      "scale": [0.11, 0.18, 0.11],
-      "params": {
-        "shape": "cylinder",
-        "color": "#efe6d2",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Bougie table 3"
-    },
-    {
-      "id": "forme-simple-148",
-      "type": "primitive",
-      "position": [2.3, 0.66, 1.5],
-      "rotation": [0, 0, 0],
-      "scale": [0.05, 0.11, 0.05],
-      "params": {
-        "shape": "cone",
-        "color": "#ffcf7a",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#ffb347",
-        "emissiveIntensity": 4,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Flamme table 3"
-    },
-    {
-      "id": "forme-simple-149",
-      "type": "primitive",
-      "position": [0.95, 0.48, 1],
-      "rotation": [0, 0, 0],
-      "scale": [0.3, 0.05, 0.3],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lanterne table base"
-    },
-    {
-      "id": "forme-simple-150",
-      "type": "primitive",
-      "position": [0.95, 0.53, 1],
-      "rotation": [0, 0, 0],
-      "scale": [0.2, 0.32, 0.2],
-      "params": {
-        "shape": "box",
-        "color": "#ffcf7a",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#ffad42",
-        "emissiveIntensity": 2.5,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lanterne table lumière"
-    },
-    {
-      "id": "forme-simple-151",
-      "type": "primitive",
-      "position": [0.95, 0.86, 1],
-      "rotation": [0, 0, 0],
-      "scale": [0.32, 0.16, 0.32],
-      "params": {
-        "shape": "cone",
-        "color": "#161311",
-        "roughness": 0.5,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lanterne table toit"
-    },
-    {
-      "id": "forme-simple-152",
-      "type": "primitive",
-      "position": [2.6, 0.48, 1.05],
-      "rotation": [0, 0, 0],
-      "scale": [0.55, 0.05, 0.55],
-      "params": {
-        "shape": "cylinder",
-        "color": "#3a2318",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Plateau gourmandises"
-    },
-    {
-      "id": "forme-simple-153",
-      "type": "primitive",
-      "position": [1.7, 0.48, 1.85],
-      "rotation": [0, 0, 0],
-      "scale": [0.12, 0.14, 0.12],
-      "params": {
-        "shape": "cylinder",
-        "color": "#7a1c22",
-        "roughness": 0.35,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Mug rouge"
-    },
-    {
-      "id": "forme-simple-154",
-      "type": "primitive",
-      "position": [6.55, 0.72, 0.3],
-      "rotation": [0, 0, 0],
-      "scale": [1.45, 0.34, 1.9],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.15,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano caisse"
-    },
-    {
-      "id": "forme-simple-155",
-      "type": "primitive",
-      "position": [5.72, 0.72, 0.55],
-      "rotation": [0, 0, 0],
-      "scale": [0.24, 0.1, 1.35],
-      "params": {
-        "shape": "box",
-        "color": "#f3efe6",
-        "roughness": 0.3,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano clavier"
-    },
-    {
-      "id": "forme-simple-156",
-      "type": "primitive",
-      "position": [6.8, 1.45, -0.05],
-      "rotation": [0, 0, 28],
-      "scale": [1.45, 0.06, 1.6],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.15,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano couvercle"
-    },
-    {
-      "id": "forme-simple-157",
-      "type": "primitive",
-      "position": [6.75, 1.06, 0.2],
-      "rotation": [0, 0, 0],
-      "scale": [0.04, 0.55, 0.04],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.3,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano béquille"
-    },
-    {
-      "id": "forme-simple-158",
-      "type": "primitive",
-      "position": [6, 0, 1.1],
-      "rotation": [0, 0, 0],
-      "scale": [0.14, 0.72, 0.14],
-      "params": {
-        "shape": "cylinder",
-        "color": "#161311",
-        "roughness": 0.2,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano pied 1"
-    },
-    {
-      "id": "forme-simple-159",
-      "type": "primitive",
-      "position": [6, 0, -0.5],
-      "rotation": [0, 0, 0],
-      "scale": [0.14, 0.72, 0.14],
-      "params": {
-        "shape": "cylinder",
-        "color": "#161311",
-        "roughness": 0.2,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano pied 2"
-    },
-    {
-      "id": "forme-simple-160",
-      "type": "primitive",
-      "position": [7.1, 0, 0.3],
-      "rotation": [0, 0, 0],
-      "scale": [0.14, 0.72, 0.14],
-      "params": {
-        "shape": "cylinder",
-        "color": "#161311",
-        "roughness": 0.2,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Piano pied 3"
-    },
-    {
-      "id": "forme-simple-161",
-      "type": "primitive",
-      "position": [5, 0.46, 0.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.45, 0.12, 1],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.35,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Banc piano assise"
-    },
-    {
-      "id": "forme-simple-162",
-      "type": "primitive",
-      "position": [5, 0, 0.18],
-      "rotation": [0, 0, 0],
-      "scale": [0.35, 0.46, 0.07],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.3,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Banc piano pied 1"
-    },
-    {
-      "id": "forme-simple-163",
-      "type": "primitive",
-      "position": [5, 0, 1.02],
-      "rotation": [0, 0, 0],
-      "scale": [0.35, 0.46, 0.07],
-      "params": {
-        "shape": "box",
-        "color": "#161311",
-        "roughness": 0.3,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Banc piano pied 2"
-    },
-    {
-      "id": "forme-simple-164",
-      "type": "primitive",
-      "position": [6.35, 1.06, 0.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.5, 0.34, 0.6],
-      "params": {
-        "shape": "sphere",
-        "color": "#1f4d2b",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Bouquet piano"
-    },
-    {
-      "id": "forme-simple-165",
-      "type": "primitive",
-      "position": [6.3, 1.25, 0.65],
-      "rotation": [0, 0, 0],
-      "scale": [0.28, 0.24, 0.28],
-      "params": {
-        "shape": "sphere",
-        "color": "#7a1c22",
-        "roughness": 0.8,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Bouquet piano rouge"
-    },
-    {
-      "id": "forme-simple-166",
-      "type": "primitive",
-      "position": [5.9, 0.2, -2],
-      "rotation": [0, 0, 0],
-      "scale": [0.95, 0.3, 0.9],
-      "params": {
-        "shape": "box",
-        "color": "#d9c6a3",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Fauteuil assise"
-    },
-    {
-      "id": "forme-simple-167",
-      "type": "primitive",
-      "position": [5.9, 0.5, -2.38],
-      "rotation": [0, 0, 0],
-      "scale": [0.95, 0.65, 0.22],
-      "params": {
-        "shape": "box",
-        "color": "#d9c6a3",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Fauteuil dossier"
-    },
-    {
-      "id": "forme-simple-168",
-      "type": "primitive",
-      "position": [5.4, 0.2, -2],
-      "rotation": [0, 0, 0],
-      "scale": [0.16, 0.55, 0.9],
-      "params": {
-        "shape": "box",
-        "color": "#d9c6a3",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Fauteuil bras gauche"
-    },
-    {
-      "id": "forme-simple-169",
-      "type": "primitive",
-      "position": [6.4, 0.2, -2],
-      "rotation": [0, 0, 0],
-      "scale": [0.16, 0.55, 0.9],
-      "params": {
-        "shape": "box",
-        "color": "#d9c6a3",
-        "roughness": 0.95,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Fauteuil bras droit"
-    },
-    {
-      "id": "forme-simple-170",
-      "type": "primitive",
-      "position": [5.9, 0.5, -2.15],
-      "rotation": [0, 0, 0],
-      "scale": [0.42, 0.4, 0.14],
-      "params": {
-        "shape": "box",
-        "color": "#7a1c22",
-        "roughness": 1,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "wool",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Fauteuil coussin"
-    },
-    {
-      "id": "forme-simple-171",
-      "type": "primitive",
-      "position": [7, 0, -2],
-      "rotation": [0, 0, 0],
-      "scale": [0.07, 2, 0.07],
-      "params": {
-        "shape": "cylinder",
-        "color": "#161311",
-        "roughness": 0.4,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lampadaire pied"
-    },
-    {
-      "id": "forme-simple-172",
-      "type": "primitive",
-      "position": [7, 1.9, -2],
-      "rotation": [0, 0, 0],
-      "scale": [0.75, 0.55, 0.75],
-      "params": {
-        "shape": "cone",
-        "color": "#ffe2b0",
-        "roughness": 0.9,
-        "metalness": 0,
-        "emissive": "#ffb95e",
-        "emissiveIntensity": 1.3,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lampadaire abat-jour"
-    },
-    {
-      "id": "forme-simple-173",
-      "type": "primitive",
-      "position": [-2.15, 0, 2.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.6, 0.6, 0.6],
-      "params": {
-        "shape": "box",
-        "color": "#4a2c18",
-        "roughness": 0.6,
-        "metalness": 0,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "planks",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Guéridon gauche"
-    },
-    {
-      "id": "forme-simple-174",
-      "type": "primitive",
-      "position": [-2.15, 0.6, 2.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.3, 0.34, 0.3],
-      "params": {
-        "shape": "sphere",
-        "color": "#b08a55",
-        "roughness": 0.3,
-        "metalness": 0.8,
-        "emissive": "#000000",
-        "emissiveIntensity": 0,
-        "texture": "none",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lampe gauche pied"
-    },
-    {
-      "id": "forme-simple-175",
-      "type": "primitive",
-      "position": [-2.15, 0.95, 2.6],
-      "rotation": [0, 0, 0],
-      "scale": [0.52, 0.4, 0.52],
-      "params": {
-        "shape": "cylinder",
-        "color": "#ffe2b0",
-        "roughness": 0.9,
-        "metalness": 0,
-        "emissive": "#ffb95e",
-        "emissiveIntensity": 1.4,
-        "texture": "fabric",
-        "textureRepeat": 1,
-        "opacity": 1,
-        "castShadow": true
-      },
-      "name": "Lampe gauche abat-jour"
     },
     {
       "id": "lumiere",
@@ -5972,6 +4512,169 @@
         "castShadow": true
       },
       "name": "Chaussette droite revers"
+    },
+    {
+      "id": "canape-fond",
+      "type": "furniture",
+      "position": [0.7, 0, -0.6],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sofa4",
+        "fabric": "linen",
+        "color": "#e8dcc4",
+        "wood": "walnut",
+        "size": 1.15
+      }
+    },
+    {
+      "id": "canape-gauche",
+      "type": "furniture",
+      "position": [-1.35, 0, 1.5],
+      "rotation": [0, 90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sofa3",
+        "fabric": "linen",
+        "color": "#e8dcc4",
+        "wood": "walnut",
+        "size": 1.1
+      }
+    },
+    {
+      "id": "banquette",
+      "type": "furniture",
+      "position": [0.2, 0, 3.1],
+      "rotation": [0, 180, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "banquette",
+        "fabric": "velvet",
+        "color": "#7a1c22",
+        "wood": "walnut",
+        "size": 1
+      }
+    },
+    {
+      "id": "pouf",
+      "type": "furniture",
+      "position": [3.9, 0, 2.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "pouf",
+        "fabric": "knit",
+        "color": "#efe6d2",
+        "wood": "walnut",
+        "size": 1
+      }
+    },
+    {
+      "id": "table-salon",
+      "type": "furniture",
+      "position": [1.6, 0, 1.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "logtable",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "honey",
+        "size": 1.3
+      }
+    },
+    {
+      "id": "centre",
+      "type": "tabletop",
+      "position": [1.6, 0.52, 1.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "centerpiece",
+        "size": 1.2
+      }
+    },
+    {
+      "id": "cacao",
+      "type": "tabletop",
+      "position": [0.9, 0.52, 1.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cocoa"
+      }
+    },
+    {
+      "id": "biscuits",
+      "type": "tabletop",
+      "position": [2.3, 0.52, 1.3],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "cookies"
+      }
+    },
+    {
+      "id": "fauteuil",
+      "type": "furniture",
+      "position": [5.6, 0, -1.9],
+      "rotation": [0, -25, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "wingchair",
+        "fabric": "velvet",
+        "color": "#7a1c22",
+        "wood": "walnut",
+        "size": 1
+      }
+    },
+    {
+      "id": "piano",
+      "type": "toy",
+      "position": [6.6, 0, 0.6],
+      "rotation": [0, -90, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "piano",
+        "color": "#161311",
+        "wood": "dark"
+      }
+    },
+    {
+      "id": "gueridon",
+      "type": "furniture",
+      "position": [-2.3, 0, 2.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "sidetable",
+        "fabric": "linen",
+        "color": "#e9e1d0",
+        "wood": "dark",
+        "size": 1
+      }
+    },
+    {
+      "id": "lampe-gueridon",
+      "type": "fixture",
+      "position": [-2.3, 0.62, 2.9],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "mushroom",
+        "lit": true
+      }
+    },
+    {
+      "id": "lampadaire",
+      "type": "fixture",
+      "position": [7, 0, -2.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "params": {
+        "item": "tripod",
+        "lit": true
+      }
     }
   ],
   "remove": [

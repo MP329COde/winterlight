@@ -175,10 +175,11 @@ pub async fn studio_import(app: AppHandle, window: tauri::WebviewWindow, request
     require_ui(&window)?;
     let bytes = raw_body(&request)?.to_vec();
     let folder = library::folder(&app)?;
-    let meta = tauri::async_runtime::spawn_blocking(move || library::install_archive(&folder, &bytes, None))
+    let studio = root(&app)?;
+    let meta = tauri::async_runtime::spawn_blocking(move || library::install_archive(&folder, &bytes, Some(&studio)))
         .await
         .map_err(|e| e.to_string())??;
-    Ok(json!({ "id": meta["id"], "name": meta["name"], "kind": library::kind_of(&meta) }))
+    Ok(json!({ "id": meta["id"], "name": meta["name"], "kind": library::kind_of(&meta), "renamed": meta["originalId"].is_string() }))
 }
 
 /// Ouvre (ou ramène devant) la fenêtre de l'éditeur complet.
@@ -213,22 +214,6 @@ pub async fn open_studio(app: AppHandle, window: tauri::WebviewWindow, query: Op
         // Sans demande explicite, GNOME (Wayland) ouvre la nouvelle fenêtre derrière la principale.
         .map(|studio| { let _ = studio.set_focus(); })
         .map_err(|e| e.to_string())
-}
-
-/// Ticket pré-rempli dans la bibliothèque partagée (proposition ou signalement). Rien n'est envoyé
-/// automatiquement : la personne relit, joint son archive et valide elle-même sur GitHub.
-#[tauri::command]
-pub fn open_library_issue(window: tauri::WebviewWindow, title: String, body: String) -> Result<(), String> {
-    require_ui(&window)?;
-    let title: String = title.chars().take(160).collect();
-    let body: String = body.chars().take(5000).collect();
-    let url = format!(
-        "https://github.com/{}/issues/new?title={}&body={}",
-        library::SHARED_REPO,
-        crate::updates::percent_encode(&title),
-        crate::updates::percent_encode(&body)
-    );
-    crate::updates::open_url(&url)
 }
 
 /// Ancien emplacement des créations faites dans l'application (library/<id>, « local ») : déplacées

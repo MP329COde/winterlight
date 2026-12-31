@@ -2,9 +2,11 @@ import './style.css';
 import './theme.css';
 import './startup.css';
 import { icon } from './icons.js';
-import { profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
+import { EFFECT_DEFAULTS, EFFECT_KEYS } from './render-effects.js';
+import { liteRendering, profiles, looks, loadSettings, saveSettings, validateSettings, exportSettings, importSettings, interiorModels, LANGUAGES } from './settings.js';
 import { capturePreset, applyPreset, loadPresets, savePresets, exportPreset, importPreset, PRESET_LIMIT } from './presets.js';
 import { t, translateTree, setLanguage, resolveLanguage, ensureLanguage, isLoaded, LANGUAGE_NAMES, number, language } from './i18n.js';
+import { BASE_WINDOW_CHOICES, FRAME_MATERIAL_LABELS, GLASS_LABELS, WINDOW_OPENING_LABELS, WINDOW_SHAPE_LABELS } from './window-catalog.js';
 import { pauseReasons, memoryBudget } from './host-rules.js';
 import { nextRotation, rotationPick } from './rotation.js';
 import { mountLibraryPanel } from './library-panel.js';
@@ -33,6 +35,7 @@ import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
 import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
 import { GARLAND_CHOICES, hasGarlands } from './garland-style.js';
+import { TREE_PRESETS } from './tree-design.js';
 import { GARLAND_PRESETS } from './garland-presets.js';
 import { customizedData } from './scene-custom.js';
 import { ELEMENT_TYPES, overlayKey } from './scene-data.js';
@@ -82,6 +85,7 @@ const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const sceneLanguage = resolveLanguage(settings.language);
 // Brouillons (fond vide sans aucun élément) : gardés dans l'éditeur, absents de la galerie.
 const shownScenes = customScenes().filter(data => data.base !== 'empty' || data.elements.length);
+const windowField = (id, label, labels) => `<label class="field" data-window-only>${label}<select id="${id}">${BASE_WINDOW_CHOICES[id].map(value => `<option value="${value}">${value === 'original' ? 'Celles du décor' : labels[value]}</option>`).join('')}</select></label>`;
 const customSceneCards = shownScenes.map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || t('Fond personnalisé'))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
 const customSceneOptions = shownScenes.length ? `<optgroup label="Fonds personnalisés">${shownScenes.map(data => `<option value="${data.id}" data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
 // Case d'atlas d'un choix du décor : celle de sa base intégrée (un modèle personnalisé n'a pas de case propre).
@@ -195,10 +199,10 @@ app.innerHTML = `
         <button id="previous-scene" type="button" class="button secondary" disabled>Revenir à la scène précédente</button>
       </section>
       <section id="bibliotheque" class="panel library-panel">
-        <p class="eyebrow">CRÉATIONS PARTAGÉES</p>
+        <p class="eyebrow">VOS CRÉATIONS</p>
         <h2>Bibliothèque</h2>
-        <p class="lede">Fonds créés avec l’éditeur et partagés par d’autres personnes, examinés avant publication. Installez-les en un clic : ils rejoignent vos scènes.</p>
-        <div class="hero-actions"><button id="library-refresh" type="button" class="button secondary">Actualiser</button></div>
+        <p class="lede">Enregistrez une création dans un fichier, envoyez-le à qui vous voulez, et importez ceux que vous recevez. Aucun compte, rien n’est mis en ligne.</p>
+        <div id="library-actions" class="hero-actions"></div>
         <p id="library-status" class="hint" role="status"></p>
         <ul id="library-list" class="library-list" aria-label="Créations"></ul>
         <h3 class="library-builtin-title">Éléments intégrés</h3>
@@ -274,6 +278,11 @@ app.innerHTML = `
           <div class="personal-fields">
             <label class="field">Prénoms sur les cadeaux<input id="giftName" type="text" maxlength="120" autocomplete="off" placeholder="Par exemple : Léa, Tom, Maman" /><span class="hint">Une étiquette par paquet : séparez les prénoms par une virgule (huit au plus).</span></label>
             <label class="field">Style des étiquettes<select id="giftTagStyle"><option value="classic">Papier crème</option><option value="kraft">Kraft</option><option value="white">Blanc</option><option value="red">Rouge</option><option value="slate">Ardoise et or</option></select></label>
+            <label class="setting-row" data-window-only><span><strong>Fenêtres ouvertes</strong><small>Visible aussi sur le fond d’écran. Un clic dans l’aperçu ouvre ou referme une seule fenêtre.</small></span><input id="windowsOpen" type="checkbox" role="switch" /></label>
+            ${windowField('baseWindowShape', 'Forme des fenêtres', WINDOW_SHAPE_LABELS)}
+            ${windowField('baseWindowOpening', 'Ouverture des fenêtres', WINDOW_OPENING_LABELS)}
+            ${windowField('baseWindowMaterial', 'Matériau des fenêtres', FRAME_MATERIAL_LABELS)}
+            ${windowField('baseWindowGlass', 'Vitrage', GLASS_LABELS)}
             <label class="field">Chocolat chaud<select id="cocoaSteam"><option value="realistic">Fume puis refroidit</option><option value="always">Toujours fumant</option><option value="off">Sans vapeur</option></select><span class="hint">Réaliste : une tasse fraîche toutes les 45 minutes, qui cesse de fumer en refroidissant.</span></label>
             <label class="field" data-fire-only>Animal près de la cheminée<select id="pet"><option value="cat">Chat endormi</option><option value="dog">Chien couché</option><option value="rabbit">Lapin assis</option><option value="none">Aucun</option></select></label>
             <label class="field" data-fire-only>Oiseau sur le rebord<select id="windowBird"><option value="none">Aucun</option><option value="owl">Hibou</option><option value="robin">Rouge-gorge</option></select></label>
@@ -297,6 +306,7 @@ app.innerHTML = `
           <label class="setting-row" data-camera-scenes><span><strong>Sapins du paysage</strong><small>Arbres en extérieur, y compris derrière les fenêtres.</small></span><input id="landscapeTrees" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Feu et éclairage</strong><small>Flammes procédurales et lumière animée.</small></span><input id="fire" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Fumée</strong><small>Brume procédurale au-dessus des flammes.</small></span><input id="smoke" type="checkbox" role="switch" /></label>
+          <label class="field" data-fire-only>Intensité de la fumée <output id="smokeStrength-value"></output><input id="smokeStrength" type="range" min="0" max="2" step="0.1" /></label>
           <label class="setting-row" data-fire-only><span><strong>Braises et étincelles</strong><small>Particules rares qui refroidissent en montant.</small></span><input id="embers" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-falling-snow-scenes><span><strong>Neige</strong><small>Flocons animés dans la scène.</small></span><input id="snow" type="checkbox" role="switch" /></label>
           <label class="setting-row" data-fire-only><span><strong>Bougies</strong><small>Flammes et éclairage sur le manteau.</small></span><input id="candles" type="checkbox" role="switch" /></label>
@@ -320,7 +330,7 @@ app.innerHTML = `
           <label class="field" data-fire-only>Couleur des flammes <output id="fireColor-value"></output><input id="fireColor" type="range" min="-1" max="1" step="0.1" /><span class="hint">Du rouge profond des braises au jaune vif d’un feu sec.</span></label>
           <label class="field" data-light-scenes>Couleur des guirlandes<select id="lightColor"><option value="warm">Blanc chaud</option><option value="gold">Doré</option><option value="cold">Blanc froid</option><option value="multicolor">Multicolore</option><option value="candy">Sucre d’orge</option><option value="forest">Forêt dorée</option><option value="ice">Glace</option><option value="sunset">Coucher de soleil</option><option value="heritage">Rétro</option><option value="custom">Personnalisées</option></select></label>
           <label class="field" data-light-custom>Couleurs personnalisées<input id="lightCustomColors" type="text" maxlength="120" autocomplete="off" placeholder="#ff3b30, #ffffff, #34c759" /><span class="hint">De 1 à 6 couleurs hexadécimales séparées par des virgules, réparties en cycle sur les ampoules.</span></label>
-          <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option></select></label>
+          <label class="field" data-light-scenes>Animation des guirlandes<select id="lightAnimation"><option value="steady">Fixe</option><option value="twinkle">Scintillement</option><option value="breathe">Respiration</option><option value="chase">Vague</option><option value="program">Mon programme</option></select></label>
           <label class="field" data-garlands hidden>Modèle de guirlande<select id="garlandPreset"></select><span class="hint">Change toute l’apparence des guirlandes tendues, sans toucher à leur tracé.</span></label>
           <label class="field" data-garlands hidden>Couleurs des guirlandes tendues<select id="garlandColors"></select></label>
           <label class="field" data-garlands hidden>Forme des ampoules<select id="garlandBulb"></select></label>
@@ -328,6 +338,7 @@ app.innerHTML = `
           <label class="field" data-garlands hidden>Intensité des ampoules <output id="garlandGlow-value"></output><input id="garlandGlow" type="range" min="0" max="3" step="0.1" /></label>
           <label class="field" data-garlands hidden>Vitesse du clignotement <output id="garlandSpeed-value"></output><input id="garlandSpeed" type="range" min="0.2" max="4" step="0.1" /></label>
           <label class="field" data-garlands hidden>Nombre d’ampoules <output id="garlandDensity-value"></output><input id="garlandDensity" type="range" min="0.4" max="2" step="0.1" /></label>
+          <label class="field" data-interior-tree>Disposition du sapin<select id="treeDecor"><option value="model">Comme le modèle</option><option value="origin">Habillage d’origine</option>${TREE_PRESETS.map(preset => `<option value="${preset.id}">${preset.label}</option>`).join('')}</select></label>
           <label class="field" data-interior-tree>Palette des décorations<select id="ornamentPalette"><option value="classic">Classique rouge et or</option><option value="nordic">Nordique blanc et argent</option><option value="royal">Bleu royal</option><option value="emerald">Émeraude et cuivre</option><option value="rose">Rose poudré</option></select></label>
           <label class="field" data-sky-scenes hidden>Heure du ciel<select id="skyMood"><option value="night">Nuit profonde</option><option value="dawn">Aube</option><option value="day">Plein jour</option><option value="blueHour">Heure bleue</option><option value="dusk">Crépuscule</option></select></label>
           <label class="field" data-sky-scenes hidden>Clair de lune <output id="moonLight-value"></output><input id="moonLight" type="range" min="0" max="2" step="0.1" /></label>
@@ -430,34 +441,47 @@ app.innerHTML = `
             <label class="setting-row"><span><strong>Halo lumineux</strong><small>Diffusion des sources intenses dans l’optique (bloom).</small></span><input id="bloom" type="checkbox" role="switch" /></label>
             <label class="field">Intensité du halo <output id="bloomStrength-value"></output><input id="bloomStrength" type="range" min="0" max="2" step="0.05" /></label>
             <label class="setting-row"><span><strong>Occlusion ambiante</strong><small>Ombres de contact dans les recoins (GTAO). Coûteux.</small></span><input id="ao" type="checkbox" role="switch" /></label>
+            <label class="field">Force de l’occlusion <output id="aoStrength-value"></output><input id="aoStrength" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="field">Douceur des ombres <output id="shadowSoftness-value"></output><input id="shadowSoftness" type="range" min="0" max="2" step="0.05" /></label>
             <label class="setting-row"><span><strong>Profondeur de champ</strong><small>Flou optique hors du plan de mise au point.</small></span><input id="dof" type="checkbox" role="switch" /></label>
             <label class="field">Ouverture <output id="dofAperture-value"></output><input id="dofAperture" type="range" min="0" max="1" step="0.05" /></label>
+          </div>
+          <div>
+            <h3>Matières et air</h3>
+            <label class="field">Relief des matières <output id="surfaceDetail-value"></output><input id="surfaceDetail" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="field">Matières translucides <output id="subsurface-value"></output><input id="subsurface" type="range" min="0" max="2" step="0.05" /><span class="hint">Cire, glace, papier et velours laissent passer un peu de lumière.</span></label>
+            <label class="field">Reflet du sol <output id="floorReflection-value"></output><input id="floorReflection" type="range" min="0" max="1" step="0.05" /><span class="hint">Intérieurs seulement. La pièce est dessinée une seconde fois.</span></label>
+            <label class="field">Lumière dans l’air <output id="volumetric-value"></output><input id="volumetric" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="field">Poussière dans la lumière <output id="airDust-value"></output><input id="airDust" type="range" min="0" max="2" step="0.05" /></label>
+            <p class="hint">Sans effet dans les profils Minimal, Économie et Télé. En mode photographique, visible après un nouveau calcul de la boucle.</p>
+            <h3>Qualité</h3>
+            <label class="field">Anticrénelage<select id="antialias"><option value="off">Désactivé</option><option value="fxaa">FXAA (léger)</option><option value="smaa">SMAA (net)</option><option value="msaa">MSAA ×4 (précis)</option></select></label>
+            <label class="field">Finesse des ombres<select id="shadowQuality"><option value="low">Économie</option><option value="medium">Équilibrée</option><option value="high">Élevée</option></select></label>
+            <label class="field">Résolution des textures<select id="textureQuality"><option value="low">256 px</option><option value="medium">512 px</option><option value="high">1024 px</option></select><span class="hint">Textures PBR générées sur l’appareil (couleur, relief, rugosité).</span></label>
           </div>
           <div>
             <h3>Étalonnage</h3>
             <label class="field">Température de couleur <output id="colorTemperature-value"></output><input id="colorTemperature" type="range" min="-1" max="1" step="0.05" /></label>
             <label class="field">Saturation <output id="saturation-value"></output><input id="saturation" type="range" min="0" max="2" step="0.05" /></label>
+            <label class="field">Vibrance <output id="vibrance-value"></output><input id="vibrance" type="range" min="-1" max="1" step="0.05" /><span class="hint">Ravive les couleurs ternes sans forcer les vives.</span></label>
+            <label class="field">Teinte des ombres <output id="gradeShadows-value"></output><input id="gradeShadows" type="range" min="-1" max="1" step="0.05" /></label>
+            <label class="field">Teinte des lumières <output id="gradeHighlights-value"></output><input id="gradeHighlights" type="range" min="-1" max="1" step="0.05" /></label>
             <label class="field">Contraste <output id="contrast-value"></output><input id="contrast" type="range" min="0.5" max="1.5" step="0.02" /></label>
             <label class="field">Vignettage <output id="vignette-value"></output><input id="vignette" type="range" min="0" max="1" step="0.05" /></label>
             <label class="field">Grain argentique <output id="grain-value"></output><input id="grain" type="range" min="0" max="1" step="0.02" /></label>
             <label class="field">Aberration chromatique <output id="chromaticAberration-value"></output><input id="chromaticAberration" type="range" min="0" max="1" step="0.05" /></label>
           </div>
-          <div>
-            <h3>Qualité</h3>
-            <label class="field">Anticrénelage<select id="antialias"><option value="off">Désactivé</option><option value="fxaa">FXAA (léger)</option><option value="smaa">SMAA (net)</option><option value="msaa">MSAA ×4 (précis)</option></select></label>
-            <label class="field">Finesse des ombres<select id="shadowQuality"><option value="low">Économie</option><option value="medium">Équilibrée</option><option value="high">Élevée</option></select></label>
-            <label class="field">Résolution des textures<select id="textureQuality"><option value="low">256 px</option><option value="medium">512 px</option><option value="high">1024 px</option></select><span class="hint">Textures PBR générées sur l’appareil (couleur, relief, rugosité).</span></label>
-            <button id="reset-render" type="button" class="button secondary">Rétablir l’ambiance naturelle</button>
-          </div>
         </div>
+        <button id="reset-render" type="button" class="button secondary">Rétablir l’ambiance naturelle</button>
         </details>
       </section>
       <section id="audio" class="panel audio-panel">
         <p class="eyebrow">AMBIANCE SONORE</p><h2>Une atmosphère à écouter</h2>
         <p class="intro">Ambiance facultative. Aucun son ne démarre sans votre action.</p>
-        <label class="field">Origine des sons<select id="soundSource"><option value="synthetic">Sons synthétiques</option><option value="recorded">Enregistrements (domaine public)</option></select><span class="hint">Le vent reste synthétique.</span></label>
+        <label class="field">Origine des sons<select id="soundSource"><option value="synthetic">Sons synthétiques</option><option value="recorded">Enregistrements (domaine public)</option></select><span class="hint">Le vent et l’eau restent synthétiques.</span></label>
         <label class="setting-row"><span><strong>Crépitement</strong><small>Feu qui crépite.</small></span><input id="audio-fire-enabled" type="checkbox" role="switch" /></label>
         <label class="setting-row"><span><strong>Vent</strong><small>Souffle d’hiver.</small></span><input id="audio-wind-enabled" type="checkbox" role="switch" /></label>
+        <label class="setting-row"><span><strong>Eau</strong><small>Ruisseau qui coule.</small></span><input id="audio-water-enabled" type="checkbox" role="switch" /></label>
         <label class="setting-row"><span><strong>Forêt</strong><small>Brise et oiseaux, en sourdine.</small></span><input id="audio-forest-enabled" type="checkbox" role="switch" /></label>
         <label class="setting-row"><span><strong>Horloge</strong><small>Tic-tac discret.</small></span><input id="audio-clock-enabled" type="checkbox" role="switch" /></label>
         <label class="setting-row" id="music-row"><span><strong>Musique</strong><small>Morceaux de Noël libres de droits.</small></span><input id="audio-music-enabled" type="checkbox" role="switch" /></label>
@@ -465,6 +489,7 @@ app.innerHTML = `
         <label class="field">Volume général <output id="audioMaster-value"></output><input id="audioMaster" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume du feu <output id="audioFire-value"></output><input id="audioFire" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume du vent <output id="audioWind-value"></output><input id="audioWind" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="field">Volume de l’eau <output id="audioWater-value"></output><input id="audioWater" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume de la forêt <output id="audioForest-value"></output><input id="audioForest" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume de l’horloge <output id="audioClock-value"></output><input id="audioClock" type="range" min="0" max="1" step="0.05" /></label>
         <label class="field">Volume de la musique <output id="audioMusic-value"></output><input id="audioMusic" type="range" min="0" max="1" step="0.05" /></label>
@@ -558,8 +583,8 @@ const renderProfileKeys = ['bloom', 'ao', 'antialias', 'shadowQuality', 'texture
 const desktopRanges = ['wallpaperFps', 'wallpaperScale', 'gpuTempLimit', 'cpuTempLimit', 'cpuLoadLimit', 'memoryLimit', 'maxPixels'];
 const desktopSelects = ['batteryMode', 'gpuPreference', 'language', 'screensaverMinutes', 'screensaverScene', 'wallpaperLayout'];
 const desktopChecks = ['screensaverDrift', 'screensaverClock', 'stillWallpaper', 'pauseOnFullscreen', 'pauseOnHeat', 'pauseOnLoad'];
-const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration', 'garlandGlow', 'garlandSpeed', 'garlandDensity'];
-const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'giftTagStyle', ...Object.keys(GARLAND_CHOICES)];
+const newRanges = ['framePhotoZoom', 'framePhotoX', 'framePhotoY', 'fireColor', 'roomLight', 'roomLightTint', 'moonLight','snowSize', 'snowDepthMax','exposure', 'envIntensity', 'bloomStrength', 'dofAperture', 'colorTemperature', 'saturation', 'contrast', 'vignette', 'grain', 'chromaticAberration', ...EFFECT_KEYS, 'garlandGlow', 'garlandSpeed', 'garlandDensity'];
+const newSelects = [...Object.keys(decorModels), 'snowAccumulation', 'snowStyle', 'cocoaSteam', 'pet', 'windowBird', 'treeModel', 'lightColor', 'lightAnimation', 'ornamentPalette', 'treeDecor', 'skyMood', 'look', 'toneMapping', 'antialias', 'shadowQuality', 'textureQuality', 'renderMode', 'giftTagStyle', ...Object.keys(BASE_WINDOW_CHOICES), ...Object.keys(GARLAND_CHOICES)];
 // Nouveautés pour vous : choix du décor jamais vus, proposés d’après les plus utilisés.
 const decorChoiceIds = () => Object.entries(BUILTIN_DECOR_MODELS).flatMap(([family, spec]) => Object.keys(spec.choices).filter(choice => choice !== 'none').map(choice => `${family}:${choice}`));
 let usageCounts = loadUsage(storage);
@@ -659,7 +684,9 @@ const formats = {
   fireColor: v => signed(v, 'vif', 'profond'), roomLight: percent, roomLightTint: v => signed(v, 'chaud', 'froid'), moonLight: percent, snowSize: percent, snowDepthMax: percent, garlandGlow: percent, garlandSpeed: v => `× ${number(v)}`, garlandDensity: percent,
   exposure: v => `× ${v.toFixed(2)}`, envIntensity: percent, bloomStrength: percent, dofAperture: percent,
   colorTemperature: v => signed(v, 'chaud', 'froid'), saturation: percent, contrast: percent,
-  vignette: percent, grain: percent, chromaticAberration: percent
+  vignette: percent, grain: percent, chromaticAberration: percent,
+  surfaceDetail: percent, aoStrength: percent, shadowSoftness: percent, floorReflection: percent, subsurface: percent, airDust: percent, volumetric: percent,
+  vibrance: v => `${v > 0 ? '+' : ''}${percent(v)}`, gradeShadows: v => signed(v, 'chaud', 'froid'), gradeHighlights: v => signed(v, 'chaud', 'froid')
 };
 const labels = { minimal: 'Minimal', economy: 'Économie', tv: 'Télé', balanced: 'Équilibré', high: 'Élevé', ultra: 'Ultra', custom: 'Personnalisé' };
 const scenes = {
@@ -843,7 +870,7 @@ function applyToEngine() {
   if (settings.sceneFade && sceneChanged(shownSettings, next)) fadeApply(engine, $('scene'), apply); else apply();
   shownSettings = next;
 }
-const volumes = () => ({ master: muted ? 0 : settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest,
+const volumes = () => ({ master: muted ? 0 : settings.audioMaster, fire: settings.audioFire, wind: settings.audioWind, forest: settings.audioForest, water: settings.audioWater,
   clock: settings.audioClock, music: settings.audioMusic });
 let audioSignature = '';
 function syncAudio() {
@@ -898,7 +925,7 @@ function update(save = true) {
   updateLanguage();
   const activeScene = sceneKind(settings);
   const recipe = referenceFor(settings);
-  for (const key of ['profile', 'fps', 'scale', 'particles', 'theme', 'fireQuality', 'treeQuality', 'photoIndex', 'fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', ...newRanges, ...newSelects]) $(key).value = settings[key];
+  for (const key of ['profile', 'fps', 'scale', 'particles', 'theme', 'fireQuality', 'treeQuality', 'photoIndex', 'fireStrength', 'smokeStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', 'audioWater', ...newRanges, ...newSelects]) $(key).value = settings[key];
   $('quick-scene').value = settings.scene === 'photo' ? `photo:${settings.photoIndex}` : settings.scene;
   $('quick-look').value = settings.look;
   $('quick-profile').value = settings.profile;
@@ -914,7 +941,10 @@ function update(save = true) {
   $('cpuLoadLimit').disabled = !settings.pauseOnLoad;
   $('bloomStrength').disabled = !settings.bloom;
   $('dofAperture').disabled = !settings.dof;
-  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'lamps', 'wildlife', ...adaptKeys]) $(key).checked = settings[key];
+  $('aoStrength').disabled = !settings.ao;
+  $('shadowSoftness').disabled = !settings.shadows;
+  for (const key of ['floorReflection', 'airDust', 'volumetric']) $(key).disabled = liteRendering(settings);
+  for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'bloom', 'ao', 'dof', 'candleBurn', 'windowsOpen', 'lamps', 'wildlife', ...adaptKeys]) $(key).checked = settings[key];
   $('priority').value = settings.priority;
   $('priority-detail').textContent = t(priorityChoices.find(([value]) => value === settings.priority)[2]);
   $('adaptMinScale').value = settings.adaptMinScale;
@@ -924,6 +954,7 @@ function update(save = true) {
   $('scale-value').textContent = percent(settings.scale);
   $('particles-value').textContent = settings.particles;
   $('fireStrength-value').textContent = percent(settings.fireStrength);
+  $('smokeStrength-value').textContent = percent(settings.smokeStrength);
   $('snowSpeed-value').textContent = percent(settings.snowSpeed);
   $('wind-value').textContent = percent(settings.wind);
   $('cameraAngle-value').textContent = `${settings.cameraAngle}°`;
@@ -933,7 +964,7 @@ function update(save = true) {
   $('automatic-description').textContent = t(activeScene === 'tree'
     ? 'Réduit puis rétablit progressivement la résolution selon la cadence.'
     : 'Réduit la résolution puis les flocons si la cadence reste faible, et les rétablit progressivement.');
-  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest', 'audioClock', 'audioMusic']) $(`${key}-value`).textContent = percent(settings[key]);
+  for (const key of ['audioMaster', 'audioFire', 'audioWind', 'audioForest', 'audioWater', 'audioClock', 'audioMusic']) $(`${key}-value`).textContent = percent(settings[key]);
   $('summary-profile').textContent = t(labels[settings.profile]);
   $('summary-scene').textContent = recipe ? `${t(scenes.photo.name)} · ${t(recipe.name)}` : t(scenes[settings.scene].name);
   const emptyRoom = settings.scene === 'tree' && settings.treeModel === 'none';
@@ -962,6 +993,8 @@ function update(save = true) {
   $('rotation-hint').hidden = settings.rotation === 'off' || rotationPick(settings.favorites, settings.rotation) !== null;
   const sceneHasHearth = recipe?.hearth !== false;
   document.querySelectorAll('[data-fire-only]').forEach(element => { element.hidden = !sceneHasHearth || (activeScene !== 'fireplace' && activeScene !== 'cabin'); });
+  // Fenêtres à choisir : seulement là où le décor en dessine (cheminée, sapin, chalet).
+  document.querySelectorAll('[data-window-only] select').forEach(element => { element.closest('label').hidden = !['fireplace', 'tree', 'cabin'].includes(sceneKind(settings)); });
   document.querySelectorAll('[data-forest-only]').forEach(element => { element.hidden = activeScene !== 'forest' && activeScene !== 'night'; });
   document.querySelectorAll('[data-night-only]').forEach(element => { element.hidden = activeScene !== 'night'; });
   const interior = ['fireplace', 'tree', 'cabin'].includes(activeScene);
@@ -973,7 +1006,7 @@ function update(save = true) {
     $(key).closest('label').hidden = !spec.scenes.includes(activeScene) || (hearthSpecific && !sceneHasHearth);
   }
   renderFineTune(Object.entries(COMPONENT_FAMILIES).filter(([family, spec]) => !$(family).closest('label').hidden && settings[family] !== 'none' && Object.keys(spec.params).length));
-  for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent;
+for (const key of ['fire', 'fireStrength', 'fireColor', 'smoke', 'smokeStrength', 'embers', 'candles', 'fireQuality', 'logModel', 'garlandModel']) $(key).disabled = hearthAbsent || (key === 'smokeStrength' && !settings.smoke);
   $('candleModel').disabled = hearthAbsent || !settings.candles;
   $('candleBurn').disabled = hearthAbsent || !settings.candles;
   $('flameModel').disabled = hearthAbsent || !settings.fire;
@@ -1403,10 +1436,10 @@ document.addEventListener('keydown', event => {
 for (const key of ['fps', 'scale', 'particles']) $(key).addEventListener('input', event => {
   settings = { ...settings, profile: 'custom', [key]: Number(event.target.value) }; update();
 });
-for (const key of ['fireStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest']) $(key).addEventListener('input', event => {
+for (const key of ['fireStrength', 'smokeStrength', 'wind', 'snowSpeed', 'cameraAngle', 'cabinLight', 'fogDensity', 'audioMaster', 'audioFire', 'audioWind', 'audioForest', 'audioWater']) $(key).addEventListener('input', event => {
   settings = { ...settings, [key]: Number(event.target.value) }; update();
 });
-for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'lamps', 'wildlife', ...adaptKeys]) $(key).addEventListener('change', event => {
+for (const key of ['snow', 'fire', 'smoke', 'embers', 'candles', 'lights', 'aurora', 'stars', 'clouds', 'fog', 'landscapeTrees', 'treeMotion', 'treeOrnaments', 'treeSnow', 'treeGifts', 'shadows', 'automatic', 'candleBurn', 'windowsOpen', 'lamps', 'wildlife', ...adaptKeys]) $(key).addEventListener('change', event => {
   settings = { ...settings, [key]: event.target.checked, ...(key === 'shadows' ? { profile: 'custom' } : {}) }; update();
 });
 $('adaptMinScale').addEventListener('input', event => { settings = { ...settings, adaptMinScale: Number(event.target.value) }; update(); });
@@ -1453,7 +1486,7 @@ function selectLook(event) {
 $('look').addEventListener('change', selectLook);
 $('quick-look').addEventListener('change', selectLook);
 $('reset-render').addEventListener('click', () => {
-  settings = { ...settings, look: 'natural', ...looks.natural, dof: false, envIntensity: 1 }; update();
+  settings = { ...settings, look: 'natural', ...EFFECT_DEFAULTS, ...looks.natural, dof: false, envIntensity: 1 }; update();
 });
 function downloadJson(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

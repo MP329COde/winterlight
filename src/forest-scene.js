@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { snowGroundHeight } from './snow.js';
+import { drift } from './outdoor-kit.js';
 import { createSky, skyMoods } from './sky.js';
 import { createAurora } from './aurora.js';
 import { createAlpineMaterial } from './alpine.js';
+import { createMountains, FOREST_RANGES } from './mountains.js';
 import { enhanceMaterial } from './materials.js';
 import { createConiferForest } from './conifer.js';
 import { fbm } from './textures.js';
@@ -62,7 +64,10 @@ export function forestGroundHeight(x, z) {
   const near = Math.min(1, Math.abs(z) * .1);
   const drifts = Math.max(0, fbm(x * .08 + 31, -z * .11 + 7, [80, 80], 3, 17) - .38) * 1.6;
   const rise = smoothRamp(Math.abs(x), 2.5, 13) * .55;
-  return snowGroundHeight(x, z) + ripples * near + (drifts + rise) * near + far * fbm(x*.05+10, -z*.05+10, [40, 40], 3, 9) * 6;
+  // Congères en langues, sur les côtés seulement : au centre, les objets posés y seraient enfouis.
+  const lee = ((x * .86 + z * .51) * .22 + fbm(x * .06 + 3, -z * .06 + 9, [60, 60], 2, 5) * 1.2) % 1, phase = lee < 0 ? lee + 1 : lee;
+  const tongue = smoothRamp(phase, 0, .62) * (1 - smoothRamp(phase, .62, 1)) * .18 * smoothRamp(Math.abs(x), 2.5, 7);
+  return snowGroundHeight(x, z) + ripples * near + (drifts + rise + tongue) * near + far * fbm(x*.05+10, -z*.05+10, [40, 40], 3, 9) * 6;
 }
 function smoothRamp(v, a, b) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
 
@@ -81,6 +86,30 @@ function treeWellDepth(x, z, trees) {
     depth = Math.max(depth, .07 * tree.scale * t * t * (3 - 2 * t));
   }
   return depth;
+}
+
+// Bourrelets au pied des sapins du premier plan : sans eux, les troncs semblaient plantés dans un sol lisse.
+function treeFeet(meshes, material) {
+  const holder = new THREE.Group(), matrix = new THREE.Matrix4(), feet = [];
+  drift(holder, material, 1, 1, 1);
+  const geometry = holder.children[0].geometry, uv = geometry.attributes.uv, position = geometry.attributes.position;
+  // Grain à l'échelle du sol (texture de neige répétée 30 fois sur 90 m), pour un pied moyen de 0,5 m.
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) * .5 / 90, position.getZ(i) * .5 / 90);
+  for (const mesh of meshes.filter(item => item.userData.stand === 0)) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const [x, z] = [matrix.elements[12], matrix.elements[14]], height = Math.hypot(matrix.elements[4], matrix.elements[5], matrix.elements[6]);
+    if (height) feet.push([x, z, height / 3.6]);
+  }
+  const mesh = new THREE.InstancedMesh(geometry, material, feet.length), object = new THREE.Object3D();
+  feet.forEach(([x, z, scale], i) => {
+    object.position.set(x, forestGroundHeight(x, z) - .085 * scale, z);
+    object.rotation.y = x * 7.3 + z * 3.1;
+    object.scale.set(scale * (.45 + .2 * scatter(i, 8)), scale * (.13 + .07 * scatter(i, 9)), scale * (.36 + .18 * scatter(i, 10)));
+    object.updateMatrix(); mesh.setMatrixAt(i, object.matrix);
+  });
+  mesh.name = 'tree-feet'; mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
+  return mesh;
 }
 
 // Perspective aérienne étagée : brume dense et claire au pied (lumière lunaire diffusée), plus
@@ -103,73 +132,6 @@ export function aerialPerspective(material, { lift = .6, from = 1, to = 15 } = {
   material.customProgramCacheKey = () => `${previousKey.call(material)}|aerial${lift}`;
   return material;
 }
-
-// Lissage 3 × 3 des hauteurs d'une grille : supprime les pics d'un seul sommet, qui formaient
-// sur la crête des triangles effilés et sombres (le bruit avait plus de détail que la grille).
-function smoothHeights(attribute, columns, rows, passes) {
-  const next = new Float32Array(attribute.count);
-  for (let pass = 0; pass < passes; pass++) {
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
-      let sum = 0, weight = 0;
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        const rr = r + dr, cc = c + dc;
-        if (rr < 0 || rr >= rows || cc < 0 || cc >= columns) continue;
-        const w = dr || dc ? 1 : 4;
-        sum += attribute.getY(rr * columns + cc) * w; weight += w;
-      }
-      next[r * columns + c] = sum / weight;
-    }
-    for (let i = 0; i < attribute.count; i++) attribute.setY(i, next[i]);
-  }
-}
-
-// roughness : découpage des crêtes (1 = inchangé) ; règle la décroissance des octaves en
-// conservant l'amplitude totale.
-// detail : finesse de la grille (1 = complète ; qualité basse : ≈ 0,55, soit trois fois moins de triangles).
-// summits : grands sommets [position 0..1, demi-largeur, surélévation] qui rythment la ligne de crête.
-export function mountainGeometry(width, depth, peak, seed, roughness = 1, detail = 1, summits = []) {
-  const gain = Math.min(.85, .5 * roughness);
-  const sum = g => 1 + g + g*g + g**3 + g**4;
-  const norm = sum(.5) / sum(gain);
-  const segmentsX = Math.round(220 * detail), segmentsZ = Math.round(90 * detail);
-  const geometry = new THREE.PlaneGeometry(width, depth, segmentsX, segmentsZ);
-  geometry.rotateX(-Math.PI/2);
-  const p = geometry.attributes.position;
-  const hills = p.clone(), spires = p.clone();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i);
-    const u = x / width + .5, v = z / depth + .5;
-    // Bruit « ridged » : arêtes vives, vallées érodées. Cinq octaves : la sixième
-    // (≈ 160 périodes sur la largeur) était plus fine que la grille de 220 segments.
-    let h = 0, amp = 1, freq = 1, weight = 1;
-    for (let o = 0; o < 5; o++) {
-      const n = 1 - Math.abs(fbm(u * 4 * freq + seed, v * 2 * freq + seed, [400, 400], 2, seed + o) * 2 - 1);
-      const r = n * n * weight;
-      weight = Math.min(1, r * 2);
-      h += r * amp; amp *= gain; freq *= 2.1;
-    }
-    h *= norm;
-    const mask = Math.sin(Math.PI * Math.min(1, Math.max(0, v))) * (1 - Math.pow(Math.abs(u - .5) * 2, 4));
-    const crest = summits.reduce((sum, [at, half, lift]) => sum + lift * Math.exp(-(((u - at) / half) ** 2)), 1);
-    p.setY(i, Math.max(0, h * peak * mask * crest - 1));
-    const roll = .68 + .23*Math.cos(u*14 + seed) + .09*Math.sin(u*29 + v*3);
-    // Collines : assez hautes pour dépasser la lisière de la forêt (à .72 elles restaient cachées).
-    hills.setY(i, (.16*h + roll) * peak * mask * 1.25 * (.6 + .4 * crest));
-    const fault = fbm(u*8 + seed, v*5, [20, 20], 3, seed);
-    const outcrops = Math.max(0, 1 - 2.6*Math.abs(Math.sin(u*19 + v*2 + seed + fault*2)));
-    spires.setY(i, (.69*h + outcrops*(.55+.28*h))*peak*mask*crest);
-  }
-  for (const attribute of [p, hills, spires]) smoothHeights(attribute, segmentsX + 1, segmentsZ + 1, 2);
-  geometry.computeVertexNormals();
-  geometry.morphAttributes.position = [hills, spires];
-  geometry.morphAttributes.normal = [hills, spires].map(position => {
-    const surface = new THREE.BufferGeometry();
-    surface.setIndex(geometry.index); surface.setAttribute('position', position); surface.computeVertexNormals();
-    return surface.attributes.normal;
-  });
-  return geometry;
-}
-
 
 export function createForestScene(scene, { night = false, textures, quality = 'medium', seed = 0, hiddenBase = [] } = {}) {
   const fog = new THREE.FogExp2(skyMoods.night.fog, .025);
@@ -296,6 +258,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     clearConifers(scene, { minX: x - half, maxX: x + half, minZ: z - .9, maxZ: z + .9 });
   }
   scene.add(hut);
+  // Après les percées (arbres retirés : pas de bourrelet). Enfant d'un lot de sapins : masqué avec la lisière.
+  forest.meshes[0].add(treeFeet(forest.meshes, capMaterial));
   const dumpSources = trees.filter(t => t.z < -5 && t.z > -15).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, 5)
     .map((t, i) => {
       const height = t.scale * 3.6;
@@ -466,14 +430,13 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   // Forêt seule : une chaîne lointaine à arêtes vives (la nuit d'hiver a ses propres massifs).
   // Roche sombre sur les flancs raides, neige des crêtes et replats éclairée par la lune, brume
   // étagée : un relief lisible au lieu de collines vertes indistinctes sous l'aurore.
-  let farRange = null;
+  let farRange = null, ridge = null;
   if (!night) {
     const farRock = createAlpineMaterial({ fog, haze: 1.25, treeLine: 3.6 });
-    farRange = new THREE.Mesh(mountainGeometry(210, 40, 15, 7, 1.4, quality === 'low' ? .55 : 1,
-      [[.33, .08, .3], [.45, .04, .15], [.66, .09, .4], [.8, .04, .25]]), farRock);
+    ridge = createMountains(FOREST_RANGES, farRock, quality === 'low' ? .55 : 1);
+    farRange = ridge.group.children[0];
     farRange.name = 'far-range';
-    farRange.position.set(0, -1, -84);
-    scene.add(farRange);
+    scene.add(ridge.group);
   }
 
   const auroraTint = new THREE.Color();
@@ -490,7 +453,11 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     const mood = sky.setMood(settings.skyMood, settings.moonLight);
     sky.material.uniforms.starsOn.value = settings.stars ? { night: 1, dawn: 0, day: 0, blueHour: .08, dusk: 0 }[settings.skyMood] : 0;
     fog.color.setHex(mood.fog);
-    farRange?.material.userData.setMood(settings.skyMood, settings.moonLight);
+    if (ridge) {
+      ridge.apply(decorParams(settings, 'ridgeModel'), settings.ridgeModel);
+      ridge.group.visible = settings.ridgeModel !== 'none';
+      farRange.material.userData.setMood(settings.skyMood, settings.moonLight);
+    }
     auroraMaterial.uniforms.intensity.value = ({ night: .55, dawn: 0, day: 0, blueHour: .08, dusk: .015 }[settings.skyMood] ?? .55) * auroraParams.intensity;
     stars.visible = settings.stars && settings.skyMood === 'night';
     moonlight.color.setHex(mood.moonLight);

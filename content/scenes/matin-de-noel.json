@@ -23,6 +23,15 @@
   },
   "elements": [
     {
+      "id": "pere-noel-1",
+      "type": "santa",
+      "position": [-3.53, 0, -0.55],
+      "rotation": [0, 55, 0],
+      "scale": [1, 1, 1],
+      "params": { "pose": "assis", "height": 1.8, "color": "#8c0f18", "glasses": true },
+      "name": "Père Noël"
+    },
+    {
       "id": "present-1",
       "type": "present",
       "position": [-1.7, 0, 1.1],

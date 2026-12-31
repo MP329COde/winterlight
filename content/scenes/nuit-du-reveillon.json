@@ -23,6 +23,15 @@
   },
   "elements": [
     {
+      "id": "pere-noel-1",
+      "type": "santa",
+      "position": [-2.3, 0, 0.1],
+      "rotation": [0, 24, 0],
+      "scale": [1, 1, 1],
+      "params": { "pose": "hotte", "height": 1.8, "color": "#8c0f18", "glasses": true },
+      "name": "Père Noël"
+    },
+    {
       "id": "stocking-1",
       "type": "stocking",
       "position": [-1.5, 3.28, -2.17],

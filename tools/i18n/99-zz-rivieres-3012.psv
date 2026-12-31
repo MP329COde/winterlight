@@ -1,0 +1,93 @@
+Glace de rive|Shore ice|Hielo de orilla|Ufereis|Ghiaccio di riva|Gelo de margem|岸冰|岸辺の氷
+Plaque mince le long des berges (eau).|Thin sheet along the banks (water).|Placa fina junto a las orillas (agua).|Dünne Eisschicht entlang der Ufer (Wasser).|Lastra sottile lungo le rive (acqua).|Placa fina ao longo das margens (água).|沿岸的薄冰（水面）。|岸沿いの薄い氷（水面）。
+Neige à la dérive|Drifting snow|Nieve a la deriva|Treibender Schnee|Neve alla deriva|Neve à deriva|漂浮的雪|流れる雪
+Paquets de neige et plaques de glace qui flottent (eau).|Floating clumps of snow and plates of ice (water).|Montones de nieve y placas de hielo que flotan (agua).|Treibende Schneeklumpen und Eisschollen (Wasser).|Cumuli di neve e lastre di ghiaccio galleggianti (acqua).|Montes de neve e placas de gelo a flutuar (água).|漂浮的雪团和冰块（水面）。|浮かぶ雪の塊と氷の板（水面）。
+Blocs coiffés de neige qui émergent de l’eau.|Snow-capped boulders rising from the water.|Bloques coronados de nieve que emergen del agua.|Schneebedeckte Felsblöcke, die aus dem Wasser ragen.|Massi innevati che emergono dall’acqua.|Blocos cobertos de neve que emergem da água.|露出水面、顶着积雪的巨石。|水面から出た雪をかぶった岩。
+Rivière|River|Río|Fluss|Fiume|Rio|河流|川
+Eau courante : elle contourne les rochers, passe sur les pierres et tombe en cascade, entre des berges de neige.|Running water: it flows around rocks, over stones and down a waterfall, between snowy banks.|Agua corriente: rodea las rocas, pasa sobre las piedras y cae en cascada, entre orillas nevadas.|Fließendes Wasser: Es umströmt Felsen, überspült Steine und stürzt als Wasserfall zwischen verschneiten Ufern.|Acqua corrente: aggira le rocce, scorre sopra le pietre e cade in cascata, tra rive innevate.|Água corrente: contorna as rochas, passa sobre as pedras e cai em cascata, entre margens nevadas.|流动的水：绕过岩石、漫过石头、形成瀑布，两岸积雪。|流れる水：岩を避け、石を越え、滝となって雪の岸の間を流れます。
+Cours tracé|Drawn course|Curso trazado|Gezeichneter Verlauf|Corso tracciato|Curso traçado|绘制的河道|描いた流路
+Points [x, 0, z] de l’amont vers l’aval, relatifs à la rivière ; vide : méandre selon la longueur.|Points [x, 0, z] from upstream to downstream, relative to the river; empty: meander based on length.|Puntos [x, 0, z] de aguas arriba a aguas abajo, relativos al río; vacío: meandro según la longitud.|Punkte [x, 0, z] flussabwärts, relativ zum Fluss; leer: Mäander nach Länge.|Punti [x, 0, z] da monte a valle, relativi al fiume; vuoto: meandro in base alla lunghezza.|Pontos [x, 0, z] de montante para jusante, relativos ao rio; vazio: meandro conforme o comprimento.|从上游到下游的点 [x, 0, z]，相对于河流；留空：按长度生成蜿蜒河道。|上流から下流への点 [x, 0, z]（川に対する相対座標）。空欄：長さに応じた蛇行。
+Longueur du cours, sans tracé.|Course length, when not drawn.|Longitud del curso, sin trazado.|Länge des Verlaufs ohne Zeichnung.|Lunghezza del corso, senza tracciato.|Comprimento do curso, sem traçado.|未绘制时的河道长度。|描かない場合の流路の長さ。
+Largeur moyenne du lit.|Average width of the bed.|Anchura media del cauce.|Mittlere Breite des Flussbetts.|Larghezza media dell’alveo.|Largura média do leito.|河床平均宽度。|川床の平均の幅。
+Méandres|Meanders|Meandros|Mäander|Meandri|Meandros|蜿蜒|蛇行
+Sinuosité du cours, sans tracé.|Winding of the course, when not drawn.|Sinuosidad del curso, sin trazado.|Windung des Verlaufs ohne Zeichnung.|Sinuosità del corso, senza tracciato.|Sinuosidade do curso, sem traçado.|未绘制时河道的弯曲程度。|描かない場合の流路の曲がり具合。
+Courant (m/s)|Current (m/s)|Corriente (m/s)|Strömung (m/s)|Corrente (m/s)|Corrente (m/s)|流速（米/秒）|流速（m/s）
+0 : eau dormante ; 2 : torrent.|0: still water; 2: torrent.|0: agua estancada; 2: torrente.|0: stehendes Wasser; 2: Wildbach.|0: acqua ferma; 2: torrente.|0: água parada; 2: torrente.|0：静水；2：急流。|0：静水、2：激流。
+Blocs émergés et pierres noyées.|Boulders above water and submerged stones.|Bloques emergidos y piedras sumergidas.|Herausragende Blöcke und überflutete Steine.|Massi emersi e pietre sommerse.|Blocos emersos e pedras submersas.|露出的巨石和水下的石头。|水面の岩と沈んだ石。
+Taille des rochers|Rock size|Tamaño de las rocas|Größe der Felsen|Dimensione delle rocce|Tamanho das rochas|岩石大小|岩の大きさ
+Grosseur relative des blocs.|Relative size of the boulders.|Grosor relativo de los bloques.|Relative Größe der Blöcke.|Grandezza relativa dei massi.|Tamanho relativo dos blocos.|巨石的相对大小。|岩の相対的な大きさ。
+Cascade (m)|Waterfall (m)|Cascada (m)|Wasserfall (m)|Cascata (m)|Cascata (m)|瀑布（米）|滝（m）
+Hauteur de la chute ; 0 : sans cascade.|Height of the fall; 0: no waterfall.|Altura de la caída; 0: sin cascada.|Fallhöhe; 0: ohne Wasserfall.|Altezza del salto; 0: senza cascata.|Altura da queda; 0: sem cascata.|落差；0：无瀑布。|落差。0：滝なし。
+Place de la cascade|Waterfall position|Posición de la cascada|Lage des Wasserfalls|Posizione della cascata|Posição da cascata|瀑布位置|滝の位置
+De l’amont (0) à l’aval (1).|From upstream (0) to downstream (1).|De aguas arriba (0) a aguas abajo (1).|Von oberhalb (0) bis unterhalb (1).|Da monte (0) a valle (1).|De montante (0) a jusante (1).|从上游（0）到下游（1）。|上流（0）から下流（1）まで。
+Plaque mince là où l’eau est lente.|Thin ice where the water is slow.|Placa fina donde el agua va lenta.|Dünnes Eis, wo das Wasser langsam fließt.|Lastra sottile dove l’acqua è lenta.|Placa fina onde a água é lenta.|水流缓慢处的薄冰。|流れの緩い所の薄い氷。
+Paquets de neige et plaques de glace emportés.|Clumps of snow and plates of ice carried along.|Montones de nieve y placas de hielo arrastrados.|Mitgerissene Schneeklumpen und Eisschollen.|Cumuli di neve e lastre di ghiaccio trascinati.|Montes de neve e placas de gelo arrastados.|被水带走的雪团和冰块。|流される雪の塊と氷の板。
+Berges|Banks|Orillas|Ufer|Rive|Margens|河岸|川岸
+Pierre mouillée et bourrelets de neige le long du cours.|Wet stone and snow ridges along the course.|Piedra mojada y lomos de nieve a lo largo del curso.|Nasser Stein und Schneewülste entlang des Verlaufs.|Pietra bagnata e cordoli di neve lungo il corso.|Pedra molhada e rebordos de neve ao longo do curso.|沿河的湿石和雪堆。|流れに沿った濡れた石と雪の縁。
+Neige sur les rochers|Snow on the rocks|Nieve en las rocas|Schnee auf den Felsen|Neve sulle rocce|Neve nas rochas|岩石上的积雪|岩の上の雪
+Calottes de neige.|Snow caps.|Casquetes de nieve.|Schneehauben.|Calotte di neve.|Calotas de neve.|雪帽。|雪の帽子。
+Couleur de l’eau profonde.|Colour of deep water.|Color del agua profunda.|Farbe des tiefen Wassers.|Colore dell’acqua profonda.|Cor da água profunda.|深水颜色。|深い水の色。
+0 : on voit le fond ; 1 : miroir.|0: the bed shows; 1: mirror.|0: se ve el fondo; 1: espejo.|0: man sieht den Grund; 1: Spiegel.|0: si vede il fondo; 1: specchio.|0: vê-se o fundo; 1: espelho.|0：可见河底；1：镜面。|0：底が見える、1：鏡。
+Change le tracé et la place des rochers.|Changes the course and the rock positions.|Cambia el trazado y la posición de las rocas.|Ändert Verlauf und Lage der Felsen.|Cambia il tracciato e la posizione delle rocce.|Altera o traçado e a posição das rochas.|改变河道和岩石位置。|流路と岩の位置を変えます。
+Cliquez le cours de la rivière sur le sol, de l’amont vers l’aval.|Click the river’s course on the ground, from upstream to downstream.|Haga clic en el suelo para marcar el curso del río, de aguas arriba a aguas abajo.|Klicken Sie den Flussverlauf flussabwärts auf den Boden.|Clicca sul terreno il corso del fiume, da monte a valle.|Clique no chão o curso do rio, de montante para jusante.|在地面上按从上游到下游的顺序点击河道。|上流から下流へ、地面をクリックして流路を描きます。
+Cette rivière a atteint son nombre maximal de points.|This river has reached its maximum number of points.|Este río ha alcanzado el número máximo de puntos.|Dieser Fluss hat die maximale Punktzahl erreicht.|Questo fiume ha raggiunto il numero massimo di punti.|Este rio atingiu o número máximo de pontos.|这条河的点数已达上限。|この川の点は上限に達しました。
+Rivière annulée.|River cancelled.|Río cancelado.|Fluss abgebrochen.|Fiume annullato.|Rio cancelado.|已取消河流。|川を取り消しました。
+Rivière posée : déplacez ses points à la souris.|River placed: drag its points with the mouse.|Río colocado: mueva sus puntos con el ratón.|Fluss platziert: Punkte mit der Maus verschieben.|Fiume posato: sposta i punti con il mouse.|Rio colocado: mova os pontos com o rato.|河流已放置：用鼠标移动其节点。|川を配置しました。点はマウスで動かせます。
+Tracer une rivière dans la vue…|Draw a river in the view…|Trazar un río en la vista…|Fluss in der Ansicht zeichnen …|Traccia un fiume nella vista…|Traçar um rio na vista…|在视图中绘制河流…|ビューに川を描く…
+Dessiner une rivière…|Draw a river…|Dibujar un río…|Fluss zeichnen …|Disegna un fiume…|Desenhar um rio…|绘制河流…|川を描く…
+Rivière à la main|Hand-drawn river|Río a mano|Fluss von Hand|Fiume a mano|Rio à mão|手绘河流|手描きの川
+De l’amont vers l’aval|From upstream to downstream|De aguas arriba a aguas abajo|Flussabwärts|Da monte a valle|De montante para jusante|从上游到下游|上流から下流へ
+Ruisseau tranquille|Quiet stream|Arroyo tranquilo|Stiller Bach|Ruscello tranquillo|Ribeiro tranquilo|静静的小溪|静かな小川
+Torrent|Torrent|Torrente|Wildbach|Torrente|Torrente|急流|渓流
+Cascade|Waterfall|Cascada|Wasserfall|Cascata|Cascata|瀑布|滝
+Rivière prise par les glaces|Icebound river|Río atrapado por el hielo|Vereister Fluss|Fiume stretto dai ghiacci|Rio preso pelo gelo|冰封的河流|凍てつく川
+Lac aux rochers|Rocky lake|Lago de las rocas|Felsensee|Lago delle rocce|Lago das rochas|岩湖|岩の湖
+Eau calme|Calm water|Agua en calma|Ruhiges Wasser|Acqua calma|Água calma|平静水面|穏やかな水
+Ruisseau qui coule.|A flowing stream.|Un arroyo que corre.|Ein fließender Bach.|Un ruscello che scorre.|Um ribeiro a correr.|潺潺的溪流。|流れる小川。
+Volume de l’eau|Water volume|Volumen del agua|Lautstärke des Wassers|Volume dell’acqua|Volume da água|水声音量|水の音量
+Le vent et l’eau restent synthétiques.|Wind and water remain synthetic.|El viento y el agua siguen siendo sintéticos.|Wind und Wasser bleiben synthetisch.|Vento e acqua restano sintetici.|O vento e a água continuam sintéticos.|风声和水声仍为合成音。|風と水の音は合成のままです。
+Allure de l’eau|Water look|Aspecto del agua|Wasserbild|Aspetto dell’acqua|Aspeto da água|水面风格|水面の雰囲気
+Mouvement de l’eau|Water movement|Movimiento del agua|Wasserbewegung|Movimento dell’acqua|Movimento da água|水的流动|水の動き
+Lumière de l’eau|Water light|Luz del agua|Licht im Wasser|Luce dell’acqua|Luz da água|水的光影|水の光
+Reflets|Reflections|Reflejos|Spiegelungen|Riflessi|Reflexos|倒影|映り込み
+Miroir|Mirror|Espejo|Spiegel|Specchio|Espelho|镜面|鏡面
+Brise|Breeze|Brisa|Brise|Brezza|Brisa|微风|そよ風
+Grand vent|Strong wind|Viento fuerte|Starker Wind|Vento forte|Vento forte|大风|強風
+Eau claire|Clear water|Agua clara|Klares Wasser|Acqua limpida|Água límpida|清澈的水|澄んだ水
+Lueurs sous l’eau|Underwater glow|Resplandor submarino|Leuchten unter Wasser|Bagliori sott’acqua|Brilho subaquático|水下微光|水中の光
+Force des rides et du clapotis.|Strength of ripples and lapping.|Fuerza de las ondas y del chapoteo.|Stärke der Kräuselwellen und des Plätscherns.|Forza delle increspature e dello sciabordio.|Força das ondulações e do marulhar.|涟漪和拍岸的强度。|さざ波と打ち寄せの強さ。
+Taille des vagues|Wave size|Tamaño de las olas|Wellengröße|Dimensione delle onde|Tamanho das ondas|波浪大小|波の大きさ
+Petites rides serrées ou longues ondulations.|Small tight ripples or long undulations.|Ondas pequeñas y juntas u ondulaciones largas.|Kleine dichte Wellen oder lange Dünung.|Piccole increspature fitte o lunghe ondulazioni.|Ondulações pequenas e densas ou longas.|细密的涟漪或悠长的起伏。|細かい波か、ゆったりしたうねり。
+Vitesse des vagues|Wave speed|Velocidad de las olas|Wellengeschwindigkeit|Velocità delle onde|Velocidade das ondas|波浪速度|波の速さ
+0 : eau figée.|0: frozen still.|0: agua inmóvil.|0: Wasser steht still.|0: acqua immobile.|0: água imóvel.|0：水面静止。|0：水は止まる。
+Direction du vent (°)|Wind direction (°)|Dirección del viento (°)|Windrichtung (°)|Direzione del vento (°)|Direção do vento (°)|风向（°）|風向き（°）
+Sens dans lequel avancent les vagues.|Direction the waves travel.|Sentido en que avanzan las olas.|Richtung, in die die Wellen laufen.|Direzione in cui avanzano le onde.|Sentido em que as ondas avançam.|波浪前进的方向。|波が進む向き。
+Houle|Swell|Oleaje|Dünung|Moto ondoso|Ondulação longa|长浪|うねり
+Ondulations longues et régulières.|Long, regular undulations.|Ondulaciones largas y regulares.|Lange, gleichmäßige Wellen.|Ondulazioni lunghe e regolari.|Ondulações longas e regulares.|悠长规则的起伏。|長く規則的な波。
+Ronds dans l’eau|Rings on the water|Círculos en el agua|Ringe im Wasser|Cerchi nell’acqua|Círculos na água|水面圆圈|水の輪
+Flocons et gouttes qui touchent la surface.|Flakes and drops touching the surface.|Copos y gotas que tocan la superficie.|Flocken und Tropfen, die die Oberfläche berühren.|Fiocchi e gocce che toccano la superficie.|Flocos e gotas que tocam a superfície.|落到水面的雪花和水滴。|水面に触れる雪や雫。
+Éclats sur la crête des rides.|Glints on the ripple crests.|Brillos en la cresta de las ondas.|Glanzpunkte auf den Wellenkämmen.|Bagliori sulla cresta delle increspature.|Brilhos na crista das ondulações.|波峰上的闪光。|波頭の光。
+Traînée de lune|Moon trail|Estela de luna|Mondstraße|Scia di luna|Rasto de luar|月光带|月の光の道
+Longue traînée brisée de lumière sur l’eau.|Long broken trail of light on the water.|Larga estela de luz quebrada sobre el agua.|Lange, gebrochene Lichtbahn auf dem Wasser.|Lunga scia di luce spezzata sull’acqua.|Longo rasto de luz quebrada sobre a água.|水面上长而破碎的光带。|水面に伸びる砕けた光の帯。
+Direction de la traînée (°)|Trail direction (°)|Dirección de la estela (°)|Richtung der Lichtbahn (°)|Direzione della scia (°)|Direção do rasto (°)|光带方向（°）|光の道の向き（°）
+0 : vers le fond de la scène.|0: towards the back of the scene.|0: hacia el fondo de la escena.|0: zum Hintergrund der Szene.|0: verso il fondo della scena.|0: para o fundo da cena.|0：指向场景远处。|0：シーンの奥へ。
+Couleur de la traînée|Trail colour|Color de la estela|Farbe der Lichtbahn|Colore della scia|Cor do rasto|光带颜色|光の道の色
+Blanc bleuté de lune, ou chaud d’un soleil bas.|Bluish moon white, or the warmth of a low sun.|Blanco azulado de luna o cálido de sol bajo.|Bläuliches Mondweiß oder warme tiefe Sonne.|Bianco azzurrino di luna o caldo di sole basso.|Branco azulado de lua ou quente de sol baixo.|月的青白色，或低垂太阳的暖色。|月の青白さや、低い太陽の暖かさ。
+Lumière sur le fond|Light on the bed|Luz en el fondo|Licht am Grund|Luce sul fondale|Luz no fundo|水底光纹|水底の光
+Réseaux mouvants dans les hauts-fonds.|Moving nets of light in the shallows.|Redes de luz móviles en los bajíos.|Bewegte Lichtnetze im Flachwasser.|Reti di luce mobili nei bassi fondali.|Redes de luz móveis nas zonas rasas.|浅水处流动的光网。|浅瀬で揺れる光の網目。
+Limpidité|Clarity|Claridad|Klarheit|Limpidezza|Limpidez|清澈度|透明度
+De l’eau trouble à l’eau claire.|From murky to clear water.|De agua turbia a agua clara.|Von trübem zu klarem Wasser.|Da acqua torbida ad acqua limpida.|De água turva a água límpida.|从浑浊到清澈。|濁った水から澄んだ水まで。
+Lueur sous l’eau|Glow under water|Resplandor bajo el agua|Leuchten unter Wasser|Bagliore sott’acqua|Brilho sob a água|水下光晕|水中の輝き
+Nappes de lumière qui montent du fond.|Pools of light rising from the bed.|Manchas de luz que suben del fondo.|Lichtflecken, die vom Grund aufsteigen.|Chiazze di luce che salgono dal fondo.|Manchas de luz que sobem do fundo.|从水底升起的光斑。|底から立ちのぼる光。
+Couleur de la lueur|Glow colour|Color del resplandor|Farbe des Leuchtens|Colore del bagliore|Cor do brilho|光晕颜色|輝きの色
+Teinte de la lumière sous l’eau.|Tint of the underwater light.|Tono de la luz bajo el agua.|Farbton des Unterwasserlichts.|Tinta della luce sott’acqua.|Tom da luz sob a água.|水下光线的色调。|水中の光の色合い。
+Étirement des reflets|Reflection stretch|Alargamiento de los reflejos|Streckung der Spiegelungen|Allungamento dei riflessi|Alongamento dos reflexos|倒影拉伸|映り込みの伸び
+Colonnes de lumière verticales.|Vertical columns of light.|Columnas de luz verticales.|Senkrechte Lichtsäulen.|Colonne di luce verticali.|Colunas de luz verticais.|竖直的光柱。|縦に伸びる光の柱。
+Déformation des reflets|Reflection distortion|Deformación de los reflejos|Verzerrung der Spiegelungen|Deformazione dei riflessi|Distorção dos reflexos|倒影扭曲|映り込みの揺らぎ
+Tremblement des images reflétées.|Wobble of the mirrored images.|Temblor de las imágenes reflejadas.|Zittern der Spiegelbilder.|Tremolio delle immagini riflesse.|Tremor das imagens refletidas.|倒影的晃动。|映った像の揺れ。
+Flou des reflets|Reflection blur|Desenfoque de los reflejos|Unschärfe der Spiegelungen|Sfocatura dei riflessi|Desfoque dos reflexos|倒影模糊|映り込みのぼかし
+Reflet net ou adouci.|Sharp or softened reflection.|Reflejo nítido o suavizado.|Scharfes oder weiches Spiegelbild.|Riflesso nitido o ammorbidito.|Reflexo nítido ou suavizado.|清晰或柔和的倒影。|くっきりか、やわらかな映り込み。
+Éclat des lumières reflétées|Brightness of reflected lights|Brillo de las luces reflejadas|Glanz gespiegelter Lichter|Intensità delle luci riflesse|Brilho das luzes refletidas|倒影灯光亮度|映る明かりの強さ
+Met en valeur lampes, fenêtres et guirlandes.|Makes lamps, windows and string lights stand out.|Realza lámparas, ventanas y guirnaldas.|Hebt Lampen, Fenster und Lichterketten hervor.|Valorizza lampade, finestre e ghirlande.|Realça candeeiros, janelas e grinaldas.|突出灯具、窗户和彩灯。|ランプや窓、電飾を引き立てます。
+Teinte du reflet|Reflection tint|Tono del reflejo|Farbton der Spiegelung|Tinta del riflesso|Tom do reflexo|倒影色调|映り込みの色合い
+Couleur ajoutée aux images reflétées.|Colour added to mirrored images.|Color añadido a las imágenes reflejadas.|Farbe, die den Spiegelbildern zugegeben wird.|Colore aggiunto alle immagini riflesse.|Cor acrescentada às imagens refletidas.|叠加在倒影上的颜色。|映った像に加える色。

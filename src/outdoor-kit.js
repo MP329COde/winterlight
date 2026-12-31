@@ -128,7 +128,8 @@ export function ribbon(parent, mat, points, width, across = V(0, 0, 1), taper = 
     if (k) faces.push(a, a + n, b, b, a + n, b + n); else faces.push(a, b, a + n, b, b + n, a + n);
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(both, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(faces); geometry.computeVertexNormals();
+  // Deux fois plus de sommets : les anciennes normales, trop courtes, seraient reprises telles quelles.
+  geometry.deleteAttribute('normal'); geometry.setIndex(faces); geometry.computeVertexNormals();
   return mesh(parent, geometry, mat);
 }
 // Nœud bouffant face à +Z ; size : demi-envergure des boucles. Renvoie un groupe à placer.
@@ -157,6 +158,8 @@ const GLYPHS = {
   R: [[0, 0, 0, 6], [0, 6, 3, 6], [3, 6, 4, 4.6], [4, 4.6, 3, 3.1], [3, 3.1, 0, 3.1], [2, 3.1, 4, 0]], S: [[4, 5.2, 2.6, 6], [2.6, 6, 1, 5.8], [1, 5.8, .1, 4.6], [.1, 4.6, 1, 3.4], [1, 3.4, 3, 2.7], [3, 2.7, 4, 1.5], [4, 1.5, 3, .2], [3, .2, 1.3, 0], [1.3, 0, 0, 1]],
   T: [[0, 6, 4, 6], [2, 6, 2, 0]], U: [[0, 6, 0, 1.8], [0, 1.8, 1.2, 0], [1.2, 0, 2.8, 0], [2.8, 0, 4, 1.8], [4, 1.8, 4, 6]], V: [[0, 6, 2, 0], [2, 0, 4, 6]], X: [[0, 0, 4, 6], [0, 6, 4, 0]], Y: [[0, 6, 2, 3], [4, 6, 2, 3], [2, 3, 2, 0]],
   2: [[0, 4.8, 1.2, 6], [1.2, 6, 3, 6], [3, 6, 4, 4.6], [4, 4.6, 0, 0], [0, 0, 4, 0]], 4: [[3, 0, 3, 6], [3, 6, 0, 2], [0, 2, 4, 2]], 5: [[3.8, 6, .4, 6], [.4, 6, .2, 3.4], [.2, 3.4, 2.6, 3.8], [2.6, 3.8, 4, 2.2], [4, 2.2, 2.8, 0], [2.8, 0, 0, .6]],
+  Q: [[1.2, 0, 0, 2], [0, 2, 0, 4], [0, 4, 1.2, 6], [1.2, 6, 2.8, 6], [2.8, 6, 4, 4], [4, 4, 4, 2], [4, 2, 2.8, 0], [2.8, 0, 1.2, 0], [2.4, 1.8, 4, 0]],
+  W: [[0, 6, 1, 0], [1, 0, 2, 3.6], [2, 3.6, 3, 0], [3, 0, 4, 6]], Z: [[0, 6, 4, 6], [4, 6, 0, 0], [0, 0, 4, 0]],
   '*': [[2, 1, 2, 5], [.3, 2, 3.7, 4], [.3, 4, 3.7, 2]], '-': [[.6, 3, 3.4, 3]], ' ': [], Ë: [[0, 0, 0, 6], [0, 6, 3.6, 6], [0, 3.2, 3, 3.2], [0, 0, 3.6, 0], [1, 7.4, 1.05, 7.4], [2.8, 7.4, 2.85, 7.4]]
 };
 const segment = (x, y, [ax, ay, bx, by]) => {

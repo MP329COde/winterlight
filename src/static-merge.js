@@ -22,8 +22,8 @@ function visibleChain(object, root) {
 
 // Un maillage est écarté s'il est lui-même, ou un de ses ancêtres jusqu'à la racine, dans skip.
 function skipped(object, root, skip) {
-  if (!skip?.size) return false;
-  for (let node = object; node && node !== root.parent; node = node.parent) if (skip.has(node)) return true;
+  // userData.moving : pièce qui s'ouvre après la construction (vantail, volet).
+  for (let node = object; node && node !== root.parent; node = node.parent) if (skip?.has(node) || node.userData.moving) return true;
   return false;
 }
 

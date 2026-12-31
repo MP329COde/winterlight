@@ -3,7 +3,7 @@ import './weather-presets.css';
 import { el } from './fields.js';
 import { icon } from './icons.js';
 import { t } from '../i18n.js';
-import { HOURS, round, WEATHER_PRESETS, weatherMix } from './weather-mix.js';
+import { HOURS, WEATHER_PRESETS, weatherMix } from './weather-mix.js';
 
 export function weatherSection(ed) {
   const settings = () => ({ ...ed.baseSettings, ...ed.doc.settings });
@@ -18,24 +18,20 @@ export function weatherSection(ed) {
     return node;
   }));
 
-  const range = (label, attributes, text, commit) => {
-    const input = el('input', { type: 'range', ...attributes, ariaLabel: t(label) }), output = el('small', { textContent: text(Number(input.value)) });
-    input.addEventListener('input', () => { output.textContent = text(Number(input.value)); });
-    input.addEventListener('change', () => commit(Number(input.value)));
-    return el('label', { className: 'wp-range' }, el('span', { textContent: t(label) }), output, input);
+  const choice = (label, options, value, commit) => {
+    const input = el('select', { ariaLabel: t(label) }, ...options.map(([key, text]) => el('option', { value: String(key), textContent: t(text), selected: String(key) === String(value) })));
+    input.addEventListener('change', () => commit(input.value));
+    return el('label', { className: 'wp-choice' }, el('span', { textContent: t(label) }), input);
   };
   const hour = Math.max(0, HOURS.findIndex(([id]) => id === current.skyMood));
   const stormy = current.rainAmount > 0 ? -Math.min(1, current.rainAmount / .6) : Math.max(0, Math.min(1, (current.snowAmount - 1) / 1.6));
-  const side = el('div', { className: 'wp-wind', role: 'group', ariaLabel: t('Vent') }, ...[[-.5, '← Vent'], [0, 'Sans vent'], [.5, 'Vent →']].map(([value, label]) => {
-    const node = el('button', { type: 'button', className: 'ed-mini', textContent: t(label), ariaPressed: String(Math.sign(current.wind) === Math.sign(value)) });
-    node.addEventListener('click', () => apply({ wind: value }));
-    return node;
-  }));
+  const weatherLevels = [[-1, 'Redoux'], [-.5, 'Pluie légère'], [0, 'Calme'], [.35, 'Neige soutenue'], [.7, 'Tempête'], [1, 'Blizzard']];
   return el('div', { className: 'wp' }, cards,
-    range('Heure', { min: 0, max: HOURS.length - 1, step: 1, value: hour }, i => t(HOURS[i][1]), i => apply({ skyMood: HOURS[i][0] })),
-    range('Redoux ↔ tempête', { min: -1, max: 1, step: .1, value: round(stormy) }, v => t(v < -.3 ? 'Redoux' : v > .6 ? 'Tempête' : v > .2 ? 'Neige soutenue' : 'Calme'),
-      v => apply(weatherMix(v, current.wind))),
-    side,
+    choice('Heure', HOURS.map(([id, label], index) => [index, label]), hour, index => apply({ skyMood: HOURS[Number(index)][0] })),
+    choice('Météo', weatherLevels, weatherLevels.reduce((best, item) => Math.abs(item[0] - stormy) < Math.abs(best[0] - stormy) ? item : best, weatherLevels[2])[0],
+      value => apply(weatherMix(Number(value), current.wind))),
+    choice('Vent', [[-.5, 'Vent vers la gauche'], [0, 'Sans vent'], [.5, 'Vent vers la droite']], current.wind < -.2 ? -.5 : current.wind > .2 ? .5 : 0,
+      value => apply({ wind: Number(value) })),
     groundRow(ed, current, apply));
 }
 

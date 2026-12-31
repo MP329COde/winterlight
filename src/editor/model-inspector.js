@@ -58,9 +58,26 @@ export function renderPartFields(host, part, actions) {
       input.title = names[i]; input.setAttribute('aria-label', `${label} : ${names[i]}`); input.dataset.field = `${key}-${i}`;
       return input;
     })));
-  const color = key => live(el('input', { type: 'color', value: part[key] ?? PART_DEFAULTS[key] }), (p, input) => { p[key] = input.value; });
+  const color = key => {
+    const palette = ['#e2d5b9', '#b87950', '#586f64', '#71858e', '#96574c', '#d7aa62'];
+    const input = live(el('input', { type: 'color', value: part[key] ?? PART_DEFAULTS[key], ariaLabel: t('Couleur') }), (p, node) => { p[key] = node.value; });
+    const swatches = el('div', { className: 'me-swatches', role: 'group', ariaLabel: t('Couleurs rapides') }, ...palette.map(color => {
+      const node = el('button', { type: 'button', className: 'me-swatch', ariaLabel: t('Choisir {color}', { color }), title: color });
+      node.style.setProperty('--swatch', color);
+      node.setAttribute('aria-pressed', String(color === input.value.toLowerCase()));
+      node.addEventListener('click', () => {
+        input.value = color;
+        for (const swatch of swatches.children) swatch.setAttribute('aria-pressed', String(swatch.dataset.color === color));
+        actions.change(p => { p[key] = color; }, { live: true }); actions.commit();
+      });
+      node.dataset.color = color;
+      return node;
+    }));
+    input.addEventListener('change', () => { for (const swatch of swatches.children) swatch.setAttribute('aria-pressed', String(swatch.dataset.color === input.value.toLowerCase())); });
+    return el('div', { className: 'me-color' }, input, swatches);
+  };
   const slider = (label, key, min, max, step, fallback = PART_DEFAULTS[key]) =>
-    field(label, live(el('input', { type: 'range', min, max, step, value: String(part[key] ?? fallback) }), (p, input) => { p[key] = Number(input.value); }));
+    field(label, live(el('input', { type: 'number', min, max, step, value: String(part[key] ?? fallback), ariaLabel: label }), (p, input) => { p[key] = Number(input.value); }));
   const points = (label, key, help) => {
     const area = el('textarea', { rows: 6, spellcheck: false, value: (part[key] ?? []).map(point => point.join(' ')).join('\n') });
     area.addEventListener('change', () => {

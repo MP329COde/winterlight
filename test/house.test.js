@@ -16,7 +16,7 @@ import { handleHouse } from '../tools/house-routes.mjs';
 
 test('un plan quelconque est ramené à un plan valable et borné', () => {
   const plan = cleanPlan({ blocks: [{ width: 1e9, depth: -3 }], openings: Array.from({ length: 500 }, () => ({ kind: 'window' })), trim: 'rouge' });
-  assert.ok(plan.blocks[0].width <= 20 && plan.blocks[0].depth >= 1.5);
+  assert.ok(plan.blocks[0].width <= LIMITS.width && plan.blocks[0].depth >= 1.5);
   assert.ok(plan.openings.length <= LIMITS.openings);
   assert.match(plan.trim, /^#[0-9a-f]{6}$/i);
   assert.equal(new Set(plan.openings.map(o => o.id)).size, plan.openings.length);

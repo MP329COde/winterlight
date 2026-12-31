@@ -9,21 +9,9 @@
     {
       "id": "bougie-1",
       "type": "candle",
-      "position": [
-        -1.4,
-        0,
-        0.9
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.4, 0, 0.05],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 2.2, 2.2],
       "params": {
         "height": 0.14,
         "radius": 0.03,
@@ -36,21 +24,9 @@
     {
       "id": "bougie-2",
       "type": "candle",
-      "position": [
-        -1.1,
-        0,
-        1.05
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.1, 0, 0.2],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 2.2, 2.2],
       "params": {
         "height": 0.2,
         "radius": 0.03,
@@ -63,21 +39,9 @@
     {
       "id": "bougie-3",
       "type": "candle",
-      "position": [
-        -0.8,
-        0,
-        0.9
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-0.8, 0, 0.05],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 2.2, 2.2],
       "params": {
         "height": 0.1,
         "radius": 0.03,
@@ -90,21 +54,9 @@
     {
       "id": "bougie-4",
       "type": "candle",
-      "position": [
-        1.1,
-        0,
-        1.05
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [1.1, 0, 0.2],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 2.2, 2.2],
       "params": {
         "height": 0.18,
         "radius": 0.03,
@@ -117,21 +69,9 @@
     {
       "id": "bougie-5",
       "type": "candle",
-      "position": [
-        1.4,
-        0,
-        0.9
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [1.4, 0, 0.05],
+      "rotation": [0, 0, 0],
+      "scale": [2.2, 2.2, 2.2],
       "params": {
         "height": 0.12,
         "radius": 0.03,
@@ -144,21 +84,9 @@
     {
       "id": "cadeau-1",
       "type": "gift",
-      "position": [
-        -2,
-        0,
-        1.4
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-2, 0, 0.55],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "style": "parcel",
         "width": 0.4,
@@ -171,21 +99,9 @@
     {
       "id": "cadeau-2",
       "type": "gift",
-      "position": [
-        -1.5,
-        0,
-        1.8
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.5, 0, 0.95],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "style": "hatbox",
         "width": 0.35,
@@ -198,21 +114,9 @@
     {
       "id": "cadeau-3",
       "type": "gift",
-      "position": [
-        2,
-        0,
-        1.5
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [2, 0, 0.65],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "style": "pouch",
         "width": 0.3,
@@ -225,21 +129,9 @@
     {
       "id": "lanterne",
       "type": "lantern",
-      "position": [
-        1.8,
-        0,
-        0.4
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [1.8, 0, 0.4],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "height": 0.3,
         "lit": true,
@@ -250,21 +142,9 @@
     {
       "id": "lumiere-piece",
       "type": "light",
-      "position": [
-        -1.277,
-        5.164,
-        7.695
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
+      "position": [-1.277, 5.164, 7.695],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
       "params": {
         "kind": "point",
         "color": "#ffc27b",

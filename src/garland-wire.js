@@ -1,6 +1,8 @@
+import { cleanProgram, programLevel } from './blink-program.js';
+
 // Fil d'une guirlande passant point par point, et rythmes de clignotement. Sans rendu : testable seul.
 export const MAX_POINTS = 64;
-export const BLINKS = ['scene', 'steady', 'blink', 'alternate', 'chase', 'wave', 'jump', 'sparkle', 'breathe', 'flicker', 'comet', 'ripple'];
+export const BLINKS = ['scene', 'steady', 'blink', 'alternate', 'chase', 'wave', 'jump', 'sparkle', 'breathe', 'flicker', 'comet', 'ripple', 'program'];
 export const SEGMENT_SHAPES = ['swag', 'straight', 'arc', 'wave', 'zigzag', 'spiral', 'scallop', 'icicles', 'curtain'];
 export const SEGMENT_COLORS = ['warm', 'multicolor', 'cold', 'candy', 'custom'];
 export const BULB_SHAPES = ['mini', 'globe', 'star', 'icicle', 'retro', 'candle', 'pearl', 'snowflake', 'heart', 'lantern', 'bell', 'pinecone'];
@@ -55,7 +57,8 @@ export function tautPoints(lifts, limit = 6) {
 }
 
 // Éclat (0..1,4) de l'ampoule n° index à l'instant donné.
-export function blinkLevel(mode, time, index, speed = 1) {
+export function blinkLevel(mode, time, index, speed = 1, program = null) {
+  if (mode === 'program') return programLevel(program, time, index, speed);
   const t = time * speed;
   if (mode === 'blink') return t % 1.2 < .7 ? 1.25 : .08;
   if (mode === 'alternate') return (index + Math.floor(t * 1.4)) % 2 ? .08 : 1.25;
@@ -81,6 +84,7 @@ const RULES = {
   shape: v => SEGMENT_SHAPES.includes(v) ? v : undefined,
   colors: v => SEGMENT_COLORS.includes(v) ? v : undefined,
   blink: v => BLINKS.includes(v) ? v : undefined,
+  program: cleanProgram,
   bulbColor: v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined,
   size: v => number(v, 0, 1.5), speed: v => number(v, .2, 4), density: v => number(v, 2, 20),
   greenery: v => typeof v === 'boolean' ? v : undefined,
@@ -114,7 +118,7 @@ export function cleanSegments(list) {
 
 const SEGMENT_INHERITED = ['bulb', 'bulbSize', 'glow', 'halo', 'lit', 'palette', 'foliage', 'fullness', 'foliageSize', 'foliageTint', 'frost', 'decor', 'decorDensity', 'decorSize', 'decorColors'];
 export const segmentStyle = (params, index) => ({ shape: 'swag', size: params.sag, colors: params.colors, bulbColor: params.bulbColor,
-  blink: params.blink, speed: params.speed, density: params.density, greenery: params.greenery,
+  blink: params.blink, speed: params.speed, program: params.program, density: params.density, greenery: params.greenery,
   ...Object.fromEntries(SEGMENT_INHERITED.map(key => [key, params[key]])), ...(params.segments?.[index] ?? {}) });
 
 // Un point ajouté ou retiré décale les réglages suivants : ils restent attachés à leur segment.

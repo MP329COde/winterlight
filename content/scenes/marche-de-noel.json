@@ -7,17 +7,37 @@
     "en": "Forest: the Christmas market"
   },
   "camera": {
-    "position": [0.7, 2.1, 10.2],
-    "target": [0, 1.95, -2],
+    "position": [
+      0.7,
+      2.1,
+      10.2
+    ],
+    "target": [
+      0,
+      1.95,
+      -2
+    ],
     "fov": 43
   },
   "elements": [
     {
       "id": "house-1",
       "type": "house",
-      "position": [-7, 0, -8.2],
-      "rotation": [0, 24, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -7,
+        0,
+        -8.2
+      ],
+      "rotation": [
+        0,
+        24,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "architecture": "chalet",
         "tint": "#ffffff",
@@ -35,9 +55,21 @@
     {
       "id": "house-2",
       "type": "house",
-      "position": [7, 0, -8.2],
-      "rotation": [0, -24, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        7,
+        0,
+        -8.2
+      ],
+      "rotation": [
+        0,
+        -24,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "architecture": "colombage",
         "tint": "#ffffff",
@@ -55,9 +87,21 @@
     {
       "id": "tree-1",
       "type": "tree",
-      "position": [0, 0, -5.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        0,
+        0,
+        -5.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "model": "sapin-de-place",
         "height": 5.6,
@@ -73,9 +117,21 @@
     {
       "id": "marketstall-1",
       "type": "marketstall",
-      "position": [-4.3, 0, 2],
-      "rotation": [0, 62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.3,
+        0,
+        2
+      ],
+      "rotation": [
+        0,
+        62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#a3131d",
@@ -87,9 +143,21 @@
     {
       "id": "marketstall-2",
       "type": "marketstall",
-      "position": [-4.1, 0, -1.1],
-      "rotation": [0, 62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -4.1,
+        0,
+        -1.1
+      ],
+      "rotation": [
+        0,
+        62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#1f4a34",
@@ -101,9 +169,21 @@
     {
       "id": "marketstall-3",
       "type": "marketstall",
-      "position": [-3.9, 0, -4],
-      "rotation": [0, 62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -3.9,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#1c2f55",
@@ -115,9 +195,21 @@
     {
       "id": "marketstall-4",
       "type": "marketstall",
-      "position": [4.3, 0, 2],
-      "rotation": [0, -62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        4.3,
+        0,
+        2
+      ],
+      "rotation": [
+        0,
+        -62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#1f4a34",
@@ -129,9 +221,21 @@
     {
       "id": "marketstall-5",
       "type": "marketstall",
-      "position": [4.1, 0, -1.1],
-      "rotation": [0, -62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        4.1,
+        0,
+        -1.1
+      ],
+      "rotation": [
+        0,
+        -62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#a3131d",
@@ -143,9 +247,21 @@
     {
       "id": "marketstall-6",
       "type": "marketstall",
-      "position": [3.9, 0, -4],
-      "rotation": [0, -62, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        3.9,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        -62,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "width": 2.3,
         "awning": "#8a5a24",
@@ -157,9 +273,21 @@
     {
       "id": "streetlamp-1",
       "type": "streetlamp",
-      "position": [-2.95, 0, 3.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        0,
+        3.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -172,9 +300,21 @@
     {
       "id": "streetlamp-2",
       "type": "streetlamp",
-      "position": [2.95, 0, 3.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.95,
+        0,
+        3.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -187,9 +327,21 @@
     {
       "id": "stringlights-1",
       "type": "stringlights",
-      "position": [-2.95, 3.05, 3.1],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        3.05,
+        3.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "length": 3,
         "sag": 1.032,
@@ -200,8 +352,16 @@
         "blink": "scene",
         "speed": 1,
         "points": [
-          [0, 0, 0],
-          [5.9, 0, 0]
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            5.9,
+            0,
+            0
+          ]
         ],
         "segments": [
           {}
@@ -214,9 +374,21 @@
     {
       "id": "streetlamp-3",
       "type": "streetlamp",
-      "position": [-2.95, 0, 0.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -229,9 +401,21 @@
     {
       "id": "streetlamp-4",
       "type": "streetlamp",
-      "position": [2.95, 0, 0.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.95,
+        0,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -244,9 +428,21 @@
     {
       "id": "stringlights-2",
       "type": "stringlights",
-      "position": [-2.95, 3.05, 0.4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        3.05,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "length": 3,
         "sag": 0.708,
@@ -257,8 +453,16 @@
         "blink": "scene",
         "speed": 1,
         "points": [
-          [0, 0, 0],
-          [5.9, 0, 0]
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            5.9,
+            0,
+            0
+          ]
         ],
         "segments": [
           {}
@@ -271,9 +475,21 @@
     {
       "id": "streetlamp-5",
       "type": "streetlamp",
-      "position": [-2.95, 0, -2.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -286,9 +502,21 @@
     {
       "id": "streetlamp-6",
       "type": "streetlamp",
-      "position": [2.95, 0, -2.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.95,
+        0,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 3.3,
         "metal": "#20252a",
@@ -301,9 +529,21 @@
     {
       "id": "stringlights-3",
       "type": "stringlights",
-      "position": [-2.95, 3.05, -2.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.95,
+        3.05,
+        -2.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "length": 3,
         "sag": 0.348,
@@ -314,8 +554,16 @@
         "blink": "scene",
         "speed": 1,
         "points": [
-          [0, 0, 0],
-          [5.9, 0, 0]
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            5.9,
+            0,
+            0
+          ]
         ],
         "segments": [
           {}
@@ -328,9 +576,21 @@
     {
       "id": "cocoacart-1",
       "type": "garden",
-      "position": [1.55, 0, -2.7],
-      "rotation": [0, -28, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        1.55,
+        0,
+        -2.7
+      ],
+      "rotation": [
+        0,
+        -28,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "cocoacart",
         "wood": "oak",
@@ -346,9 +606,21 @@
     {
       "id": "barreltable-1",
       "type": "garden",
-      "position": [-1.35, 0, 0.9],
-      "rotation": [0, 15, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.35,
+        0,
+        0.9
+      ],
+      "rotation": [
+        0,
+        15,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "barreltable",
         "wood": "aged",
@@ -364,9 +636,21 @@
     {
       "id": "barreltable-2",
       "type": "garden",
-      "position": [1.5, 0, 1.6],
-      "rotation": [0, -40, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        1.5,
+        0,
+        1.6
+      ],
+      "rotation": [
+        0,
+        -40,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "barreltable",
         "wood": "dark",
@@ -382,9 +666,21 @@
     {
       "id": "signpost-1",
       "type": "yarddecor",
-      "position": [-1.75, 0, 3.9],
-      "rotation": [0, 12, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.75,
+        0,
+        3.9
+      ],
+      "rotation": [
+        0,
+        12,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "signpost",
         "color": "#a5141f",
@@ -397,9 +693,21 @@
     {
       "id": "giftpile-1",
       "type": "yarddecor",
-      "position": [-1.1, 0, -4],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -1.1,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "giftpile",
         "color": "#a5141f",
@@ -412,9 +720,21 @@
     {
       "id": "baubles-1",
       "type": "yarddecor",
-      "position": [1.2, 0, -4.6],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        1.2,
+        0,
+        -4.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "item": "baubles",
         "color": "#c9932e",
@@ -427,9 +747,21 @@
     {
       "id": "snowman-1",
       "type": "snowman",
-      "position": [2.15, 0, 3.9],
-      "rotation": [0, -25, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        2.15,
+        0,
+        3.9
+      ],
+      "rotation": [
+        0,
+        -25,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.35,
         "scarf": "green",
@@ -447,15 +779,52 @@
     {
       "id": "nutcracker-1",
       "type": "nutcracker",
-      "position": [-2.35, 0, -4],
-      "rotation": [0, 15, 0],
-      "scale": [1, 1, 1],
+      "position": [
+        -2.35,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        15,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
       "params": {
         "height": 1.5,
         "coatColor": "#a5141f",
         "hatColor": "#1b2a55"
       },
       "name": "Casse-noisette"
+    },
+    {
+      "id": "pere-noel-1",
+      "type": "santa",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "params": {
+        "pose": "salue",
+        "height": 1.8,
+        "color": "#8c0f18"
+      },
+      "name": "Père Noël"
     }
   ]
 }

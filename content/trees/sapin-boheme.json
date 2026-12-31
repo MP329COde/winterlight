@@ -1,0 +1,39 @@
+{
+  "id": "sapin-boheme",
+  "name": {
+    "fr": "Sapin sauvage clairsemé",
+    "en": "Sparse wild fir"
+  },
+  "species": "fir",
+  "base": "basket",
+  "tiers": 11,
+  "droop": 0.2,
+  "shoot": 0.46,
+  "irregularity": 0.42,
+  "outdoor": true,
+  "tint": [
+    0.3,
+    0.38,
+    0.22
+  ],
+  "needleLength": 1.15,
+  "profile": [
+    0.06,
+    0.2849,
+    0.2696,
+    0.2541,
+    0.2383,
+    0.2223,
+    0.206,
+    0.1893,
+    0.1723,
+    0.1548,
+    0.1369,
+    0.1183,
+    0.099,
+    0.0786,
+    0.0568,
+    0.0326,
+    0.004
+  ]
+}

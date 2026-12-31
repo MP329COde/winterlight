@@ -90,5 +90,50 @@ export const GARDEN_LAST = {
       const m = mesh(k.group, ski, material(hex, { roughness: .35 }), (i - 1.5) * .34 + s * .05, 0, s * .012); m.scale.z = .3; mesh(k.group, new THREE.BoxGeometry(.06, .16, .03), c.iron, (i - 1.5) * .34 + s * .05, .72, .02);
     } });
     if (c.snow) drift(k.group, c.snow, .95, .4, .13, 0, 0, 4);
+  },
+  fireworks(k, c) {
+    // Three compact launch tubes and staggered, repeating bursts above the display.
+    const tube = material(c.hex, { metalness: .55, roughness: .28 }), rim = material('#25262a', { metalness: .8, roughness: .3 });
+    k.box(c.wood, 1.25, .12, .58, 0, .06, 0, { bevel: .025 });
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * .38, a = i * .12 - .12;
+      const body = mesh(k.group, new THREE.CylinderGeometry(.13, .15, .55, 24), tube, x, .38, 0); body.rotation.z = a;
+      const mouth = mesh(k.group, new THREE.TorusGeometry(.125, .018, 8, 24), rim, x, .65, 0); mouth.rotation.x = Math.PI / 2; mouth.rotation.z = a;
+      k.box(c.wood, .28, .04, .3, x, .14, 0, { bevel: .012 });
+    }
+    const bursts = [
+      { center: [-.72, 2.8, 0], color: c.hex, seed: 1 },
+      { center: [0, 3.45, -.1], color: c.accent.color ?? '#d7aa4b', seed: 7 },
+      { center: [.72, 2.95, .02], color: '#f5e8ce', seed: 13 }
+    ].map(({ center: [x, y, z], color, seed }) => {
+      const root = new THREE.Group(); root.position.set(x, y, z); k.group.add(root);
+      const glow = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+      const particles = [];
+      for (let i = 0; i < 24; i++) {
+        const a = i / 24 * Math.PI * 2 + seed * .11, lift = .72 + .28 * ((i * 7 + seed) % 9) / 8;
+        const end = new THREE.Vector3(Math.cos(a) * lift, Math.sin(a) * lift, Math.sin(a * 2 + seed) * .15);
+        const ray = mesh(root, new THREE.CylinderGeometry(.008, .015, 1, 6), glow);
+        ray.position.copy(end).multiplyScalar(.5); ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().normalize()); ray.scale.y = end.length();
+        const spark = mesh(root, new THREE.SphereGeometry(.027, 8, 6), glow); spark.position.copy(end);
+        particles.push([ray, spark]);
+      }
+      return { root, glow, particles };
+    });
+    const trails = [0, 1, 2].map(i => {
+      const glow = new THREE.MeshBasicMaterial({ color: [c.hex, '#d7aa4b', '#f5e8ce'][i], transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
+      return mesh(k.group, new THREE.CylinderGeometry(.012, .025, 1, 7), glow, (i - 1) * .38, 1.2, 0);
+    });
+    k.motions.push(time => {
+      bursts.forEach(({ root, glow, particles }, i) => {
+        const phase = ((time * .62 + i / 3) % 1 + 1) % 1;
+        const active = phase > .32 && phase < .88, spread = Math.max(.02, (phase - .32) / .56);
+        root.visible = active; root.scale.setScalar(spread); glow.opacity = Math.max(0, 1 - spread * .72);
+        particles.forEach(([ray, spark]) => { ray.visible = phase < .72; spark.visible = phase > .52; });
+      });
+      trails.forEach((trail, i) => {
+        const phase = ((time * .62 + i / 3) % 1 + 1) % 1;
+        trail.visible = phase < .34; trail.scale.y = Math.max(.01, phase / .34 * 2.4); trail.position.y = .7 + trail.scale.y * .5;
+      });
+    });
   }
 };
