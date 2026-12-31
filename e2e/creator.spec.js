@@ -33,6 +33,7 @@ test('les réglages d’un élément sont générés, bornés et réinitialisabl
   await inspector.locator('[data-param=arms]').uncheck();
   await expect(page.locator('[data-act=reset]')).toBeEnabled();
   await shot(page, 'elements');
+  await page.locator('[data-fk=reset-more]').click();
   await page.locator('[data-act=reset]').click();
   await expect(inspector.locator('[data-param=scarf]')).toHaveValue('red');
   await expect(inspector.locator('[data-param=arms]')).toBeChecked();
@@ -42,6 +43,7 @@ test('dupliquer, renommer, choisir dans la liste, annuler et rétablir', async (
   await page.locator('[data-act=add][data-type=gift]').click();
   await page.locator('#el-name').fill('Cadeau de Léa');
   await expect(list(page).first().locator('.creator-pick-name')).toHaveText('Cadeau de Léa');
+  await page.locator('.creator-item-actions > summary').first().click();
   await page.locator('[data-act=duplicate]').first().click();
   await expect(list(page)).toHaveCount(2);
   await expect(list(page).nth(1).locator('.creator-pick-name')).toHaveText('Cadeau de Léa (copie)');

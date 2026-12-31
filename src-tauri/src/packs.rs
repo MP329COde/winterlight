@@ -69,6 +69,19 @@ fn adopt(source: &Path, store: &Path) {
     }
 }
 
+fn shipped(app: &AppHandle, id: &str) -> bool {
+    resources(app).is_some_and(|dir| dir.join(id).join("manifest.json").is_file())
+}
+
+/// Libère la place d'un fond téléchargé ; il reste proposé au téléchargement.
+#[tauri::command]
+pub fn packs_remove(app: AppHandle, id: String) -> Result<(), String> {
+    if !safe_id(&id) || shipped(&app, &id) {
+        return Err("Fond non supprimable.".into());
+    }
+    fs::remove_dir_all(store(&app)?.join(&id)).map_err(|e| e.to_string())
+}
+
 /// Catalogue des paquets, avec leur état. Vide si l'application n'en publie pas.
 #[tauri::command]
 pub fn packs_list(app: AppHandle) -> Result<Value, String> {
@@ -79,7 +92,9 @@ pub fn packs_list(app: AppHandle) -> Result<Value, String> {
         // Installé seulement si c'est la boucle de cette version : après une mise à jour qui l'a
         // refaite, l'ancienne est reproposée au téléchargement.
         let installed = read_json(&store.join(id).join("manifest.json")).is_some_and(|manifest| manifest["key"] == pack["key"]);
-        Some(json!({ "id": id, "label": pack["label"], "scene": pack["scene"], "bytes": pack["bytes"], "installed": installed }))
+        // Un fond livré avec l'application y revient au lancement suivant : il ne se supprime pas.
+        let removable = installed && !shipped(&app, id);
+        Some(json!({ "id": id, "label": pack["label"], "scene": pack["scene"], "bytes": pack["bytes"], "installed": installed, "removable": removable }))
     }).collect();
     Ok(json!(packs))
 }

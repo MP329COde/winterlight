@@ -18,7 +18,7 @@
     {
       "id": "tree",
       "scene": "tree",
-      "label": "Au pied du sapin",
+      "label": "Salon au sapin",
       "settings": {}
     },
     {
@@ -235,7 +235,7 @@
       "id": "christmas-chalet",
       "scene": "christmas-chalet",
       "settings": {},
-      "label": "Christmas-chalet"
+      "label": "Chalet de Noël en rondins"
     },
     {
       "id": "chalet",
@@ -295,7 +295,7 @@
       "id": "salon-panoramique-noel",
       "scene": "salon-panoramique-noel",
       "settings": {},
-      "label": "salon-panoramique-noel"
+      "label": "Salon panoramique de Noël"
     },
     {
       "id": "lac-gele-chalet-en-exterieur",
@@ -361,13 +361,13 @@
       "id": "salon-de-musique",
       "scene": "salon-de-musique",
       "settings": {},
-      "label": "Salon : la table du réveillon"
+      "label": "Salon : la soirée musicale"
     },
     {
       "id": "atelier-des-jouets",
       "scene": "atelier-des-jouets",
       "settings": {},
-      "label": "Salon : la table du réveillon"
+      "label": "Cheminée : l’atelier des jouets"
     },
     {
       "id": "terrasse-du-chalet",

@@ -19,12 +19,23 @@ test('adaptation progressive seulement après deux mesures lentes et dans les bo
   assert.equal(adaptPerformance(slow, 30, 30, limits).slowSamples, 0);
   const reduced = adaptPerformance(slow, 10, 30, limits);
   assert.equal(reduced.scale, .5);
-  let minimum = reduced;
-  while (minimum.scale > .35) minimum = adaptPerformance(adaptPerformance(minimum, 10, 30, limits), 10, 30, limits);
-  const fewer = adaptPerformance(adaptPerformance(minimum, 10, 30, limits), 10, 30, limits);
-  assert.equal(fewer.particles, 40);
+  // La définition garde sa netteté : les particules cèdent avant qu'elle ne descende davantage.
+  const slowAgain = state => adaptPerformance(adaptPerformance(state, 10, 30, limits), 10, 30, limits);
+  const fewer = slowAgain(reduced);
+  assert.deepEqual([fewer.scale, fewer.particles], [.5, 40]);
+  let minimum = fewer;
+  for (let i = 0; i < 6; i++) minimum = slowAgain(minimum);
+  assert.deepEqual([minimum.scale, minimum.particles], [.35, 0]);
   assert.equal(adaptPerformance({ scale: .35, particles: 0, slowSamples: 1 }, 10, 30, limits).particles, 0);
   assert.equal(adaptPerformance({ scale: .35, particles: 80, slowSamples: 1 }, 10, 30, { ...limits, snow: false }).particles, 80);
+});
+
+test('une machine à la peine passe à 30 images nettes avant de flouter davantage', () => {
+  const limits = { scale: 1, fps: 60, snow: false, adaptMinScale: .5 };
+  let state = { scale: 1, particles: 0, fps: 60 };
+  const steps = [];
+  for (let i = 0; i < 16; i++) { state = adaptPerformance(state, 10, 60, limits); if (i % 2) steps.push([state.scale, state.fps]); }
+  assert.deepEqual(steps.slice(0, 6), [[.9, 60], [.8, 60], [.75, 60], [.75, 30], [.65, 30], [.55, 30]]);
 });
 
 test('la qualité remonte lentement et ne dépasse jamais les préférences', () => {

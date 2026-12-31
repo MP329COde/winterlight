@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCompareState, setHeld, isShowingBefore, compareLabel, snapshotScene, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from '../src/editor/compare.js';
+import { createCompareState, setHeld, isShowingBefore, compareLabel, snapshotScene, sceneToShow, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from '../src/editor/compare.js';
 
 test('état initial : après, rien de maintenu', () => {
   const state = createCompareState();
@@ -45,12 +45,6 @@ test('sceneToShow : avant = copie de l’enregistré, après = document courant'
 test('après relâchement, aucun état résiduel', () => {
   const state = setHeld(setHeld(createCompareState(), true), false);
   assert.deepEqual({ ...state }, { held: false });
-});
-
-test('needsRebuild : seul un changement de sapins retirés reconstruit la scène', () => {
-  assert.equal(needsRebuild({}, { hiddenBase: [] }), false);
-  assert.equal(needsRebuild({ hiddenBase: ['a'] }, { hiddenBase: [] }), true);
-  assert.equal(needsRebuild({ elements: [1] }, { elements: [] }), false);
 });
 
 test('mode curseur : désactivé au départ, curseur au milieu à l’activation', () => {

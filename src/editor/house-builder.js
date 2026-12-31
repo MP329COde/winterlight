@@ -278,7 +278,7 @@ export function openHouseBuilder({ plan: initial, editing = false, contents = []
         node.setAttribute('role', 'tab'); node.setAttribute('aria-selected', String(app.tab === key));
         return node;
       })) : null;
-    tabs.replaceChildren(taskNav, subtabs);
+    tabs.replaceChildren(...[taskNav, subtabs].filter(Boolean));
     const scroll = panel.scrollTop;
     panel.replaceChildren(...TABS.find(([key]) => key === app.tab)[2](app).flat().filter(Boolean));
     panel.scrollTop = scroll;

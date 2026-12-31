@@ -1,5 +1,6 @@
 // Vue 3D de l'éditeur : le moteur de l'application rend la scène (même rendu que l'app),
 // l'éditeur y ajoute une caméra libre, la sélection et les poignées de transformation.
+import { baseTreeKey } from '../base-trees.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -214,6 +215,7 @@ export class Viewport {
     } else this.engine.createOverlay(this.engine.settings ?? settings, data);
     if (reframe) { this.restoreView(); shared.freeCamera = false; }
     this.engine.apply(settings);
+    if (!rebuild) this.syncBaseTrees(data?.hiddenBase);
     if (reframe) {
       shared.freeCamera = true;
       this.orbit.target.copy(this.engine.cameraTarget);
@@ -386,15 +388,38 @@ export class Viewport {
   setBaseTreeHidden(item, hidden) {
     const mesh = this.baseTreeMesh(item.species, item.stand);
     if (!mesh || item.index >= mesh.count) return;
-    const lean = mesh.userData.lean;
+    const lean = mesh.userData.lean, removed = mesh.userData.removed ??= new Map();
     if (hidden) {
+      if (!removed.has(item.index)) {
+        const current = new THREE.Matrix4();
+        mesh.getMatrixAt(item.index, current);
+        removed.set(item.index, item.matrix ?? current.toArray());
+      }
       mesh.setMatrixAt(item.index, new THREE.Matrix4().makeScale(0, 0, 0));
       if (lean) { lean[item.index * 2] = 0; lean[item.index * 2 + 1] = 0; }
     } else {
-      mesh.setMatrixAt(item.index, new THREE.Matrix4().fromArray(item.matrix));
-      if (lean) { lean[item.index * 2] = item.matrix[4]; lean[item.index * 2 + 1] = item.matrix[6]; }
+      const matrix = removed.get(item.index) ?? item.matrix;
+      if (!matrix) return;
+      removed.delete(item.index);
+      mesh.setMatrixAt(item.index, new THREE.Matrix4().fromArray(matrix));
+      if (lean) { lean[item.index * 2] = matrix[4]; lean[item.index * 2 + 1] = matrix[6]; }
     }
     mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // Sapins de base retirés ou rétablis (annuler, avant / après) : seules les instances concernées changent.
+  syncBaseTrees(list = []) {
+    const back = [];
+    this.engine.scene?.traverse(object => {
+      if (!object.isInstancedMesh || !object.userData.removed || insideOverlay(object)) return;
+      const stand = object.userData.stand ?? 0;
+      for (const index of object.userData.removed.keys()) {
+        const item = { species: object.name, stand, index };
+        if (!list.some(entry => baseTreeKey(entry) === baseTreeKey(item))) back.push(item);
+      }
+    });
+    for (const item of back) this.setBaseTreeHidden(item, false);
+    for (const item of list) this.setBaseTreeHidden(item, true);
   }
 
   baseObject(target) { return resolveTarget(this.engine.scene, target)[0] ?? null; }

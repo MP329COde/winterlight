@@ -177,7 +177,7 @@ export const defaults = {
   version: 1, profile: 'balanced', scene: 'fireplace', photoIndex: 0, favorites: [], ...profiles.balanced,
   snow: true, fire: true, smoke: true, smokeStrength: 1, embers: true, candles: true, lights: true, lamps: true, aurora: true, stars: true, clouds: true, fog: true, fogDensity: .025, treeMotion: true, treeOrnaments: true, treeSnow: true, treeGifts: true, treeLights: true, fireStrength: 1, wind: 0,
   snowSpeed: 1, cameraAngle: 0, cabinLight: 1, audioMaster: .5, audioFire: .5, audioWind: .5, audioForest: .5, audioWater: .5,
-  automatic: false, priority: 'balanced', adaptAo: true, adaptScale: true, adaptSnow: true, adaptFps: true, adaptMinScale: .35, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
+  automatic: true, priority: 'balanced', adaptAo: true, adaptScale: true, adaptSnow: true, adaptFps: true, adaptMinScale: .5, wallpaperPaused: false, autoUpdate: true, rotation: 'off', ambientDrift: true, ambientClock: true, giftName: '', framePhoto: '', theme: 'midnight', language: 'auto', onboarded: false,
   wallpaperEnabled: false, stillWallpaper: true, wallpaperMonitors: [], wallpaperScenes: {}, wallpaperLayout: 'duplicate', wallpaperFps: 30, wallpaperScale: 1, gpuPreference: 'default',
   batteryMode: 'economy', pauseOnFullscreen: true, pauseOnHeat: true, gpuTempLimit: 85, cpuTempLimit: 90,
   pauseOnLoad: false, cpuLoadLimit: 90, memoryLimit: 1024, screensaverMinutes: 0,

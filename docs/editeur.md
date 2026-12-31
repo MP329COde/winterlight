@@ -1,6 +1,6 @@
 # Éditeur visuel des scènes
 
-L'éditeur permet de composer les fonds d'écran sans toucher au code : déplacer et régler les sapins, cadeaux, bougies et lumières ; masquer ou repositionner les objets des scènes existantes ; importer des modèles 3D ; créer de nouveaux fonds ; définir la caméra du précalcul. Il fonctionne uniquement en développement, depuis un clone du dépôt, et n'est jamais inclus dans l'application livrée.
+L'éditeur permet de composer les fonds d'écran sans toucher au code : déplacer et régler les sapins, cadeaux, bougies et lumières ; masquer ou repositionner les objets des scènes existantes ; importer des modèles 3D ; créer de nouveaux fonds ; définir la caméra du précalcul. Il est intégré à l'application de bureau (depuis la 0.9) et s'ouvre aussi en développement, depuis un clone du dépôt (`npm run editor`).
 
 ## Lancer l'éditeur
 

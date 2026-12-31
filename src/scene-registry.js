@@ -23,8 +23,11 @@ function load() {
     .map(name => [name.slice(0, -5), JSON.parse(node.readFileSync(path.join(dir, name), 'utf8'))]);
 }
 
+// Fonds livrés avec l'application, à distinguer des créations ajoutées ensuite.
+const shipped = new Set();
+export const isShippedScene = id => shipped.has(id);
 for (const [id, raw] of load()) {
-  try { registerScene(raw, { expectedId: id, silent: true }); }
+  try { shipped.add(registerScene(raw, { expectedId: id, silent: true }).id); }
   catch (error) { console.error(`content/scenes/${id}.json ignoré : ${error.message}`); }
 }
 

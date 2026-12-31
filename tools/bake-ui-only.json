@@ -1,7 +1,7 @@
 {
  "_note": "Fichiers de src/ qui ne changent aucune image précalculée : exclus de l'empreinte de rendu. Ce fichier n'est PAS lui-même dans l'empreinte : y ajouter un fichier d'interface ne périme aucune boucle.",
  "files": [
-  "ambient-view.js",
+  "ambient-view.js", "scene-thumbs.js", "scene-textures.js", "scene-textures.json",
   "app.js",
   "audio.js",
   "benchmark.js",

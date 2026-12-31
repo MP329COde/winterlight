@@ -35,11 +35,6 @@ export function sceneToShow(state, { saved, current }) {
   return isShowingBefore(state) ? snapshotScene(saved) : current;
 }
 
-/** Vrai si la bascule impose une reconstruction complète (forêt de base, arbres retirés). */
-export function needsRebuild(before, after) {
-  return JSON.stringify(before?.hiddenBase ?? []) !== JSON.stringify(after?.hiddenBase ?? []);
-}
-
 // Mode curseur : l'avant à gauche d'une ligne verticale, l'après à droite. Lecture seule comme la bascule.
 export function createSplitState() {
   return Object.freeze({ on: false, cursor: .5 });

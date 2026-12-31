@@ -14,6 +14,7 @@ import { mountCreatorPanel } from './creator-panel.js';
 import { importPhoto, removePhoto } from './personal.js';
 import { createAmbientView } from './ambient-view.js';
 import { posterUrls } from './photo-store.js';
+import { sceneThumbs } from './scene-thumbs.js';
 import { createStartup, askStartup } from './startup.js';
 import { initWeatherPanel } from './weather-panel.js';
 import { createVideoMode, hasVideoLoops } from './video-mode.js';
@@ -33,7 +34,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioEngine, CHANNELS } from './audio.js';
 import { Diagnostics } from './diagnostics.js';
 import { referenceScenes, referenceFor, sceneKind } from './reference-scenes.js';
-import { SCENES, customScenes, sceneLabel, sceneData } from './scene-registry.js';
+import { SCENES, customScenes, isShippedScene, sceneLabel, sceneData } from './scene-registry.js';
 import { GARLAND_CHOICES, hasGarlands } from './garland-style.js';
 import { TREE_PRESETS } from './tree-design.js';
 import { GARLAND_PRESETS } from './garland-presets.js';
@@ -86,7 +87,7 @@ const sceneLanguage = resolveLanguage(settings.language);
 // Brouillons (fond vide sans aucun élément) : gardés dans l'éditeur, absents de la galerie.
 const shownScenes = customScenes().filter(data => data.base !== 'empty' || data.elements.length);
 const windowField = (id, label, labels) => `<label class="field" data-window-only>${label}<select id="${id}">${BASE_WINDOW_CHOICES[id].map(value => `<option value="${value}">${value === 'original' ? 'Celles du décor' : labels[value]}</option>`).join('')}</select></label>`;
-const customSceneCards = shownScenes.map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || t('Fond personnalisé'))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
+const customSceneCards = shownScenes.map(data => `<div class="scene-card" data-scene-card="${data.id}"><button type="button" class="scene-choice" data-scene="${data.id}" aria-pressed="false"><strong data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</strong><small data-i18n-skip data-custom-description="${data.id}">${escapeHtml(data.description?.[sceneLanguage] || data.description?.fr || (isShippedScene(data.id) ? '' : t('Fond personnalisé')))}</small></button><button type="button" class="favorite" data-favorite="${data.id}" aria-pressed="false">Ajouter aux favoris</button></div>`).join('');
 const customSceneOptions = shownScenes.length ? `<optgroup label="Fonds personnalisés">${shownScenes.map(data => `<option value="${data.id}" data-i18n-skip data-custom-name="${data.id}">${escapeHtml(sceneLabel(data, sceneLanguage))}</option>`).join('')}</optgroup>` : '';
 // Case d'atlas d'un choix du décor : celle de sa base intégrée (un modèle personnalisé n'a pas de case propre).
 const atlasIndex = (family, id) => builtinBases(family).indexOf(decorBase(family, id));
@@ -273,7 +274,7 @@ app.innerHTML = `
       </section>
       <div class="columns">
         <section id="personnalisation" class="panel">
-          <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène de référence.</p>
+          <p class="eyebrow">VOTRE SCÈNE</p><h2>Personnalisation</h2><p class="intro">Activez les éléments de cette scène.</p>
           <div class="recommend-band" data-recommend hidden></div>
           <div class="personal-fields">
             <label class="field">Prénoms sur les cadeaux<input id="giftName" type="text" maxlength="120" autocomplete="off" placeholder="Par exemple : Léa, Tom, Maman" /><span class="hint">Une étiquette par paquet : séparez les prénoms par une virgule (huit au plus).</span></label>
@@ -702,7 +703,7 @@ const scenes = {
 function localizeCustomScenes(language) {
   for (const data of customScenes()) {
     const name = sceneLabel(data, language);
-    const description = data.description?.[language] || data.description?.fr || 'Fond personnalisé';
+    const description = data.description?.[language] || data.description?.fr || (isShippedScene(data.id) ? '' : 'Fond personnalisé');
     scenes[data.id] = { name, title: name, description };
     document.querySelectorAll(`[data-custom-name="${data.id}"]`).forEach(element => { element.textContent = name; });
     document.querySelectorAll(`[data-custom-description="${data.id}"]`).forEach(element => { element.textContent = t(description); });
@@ -1340,9 +1341,11 @@ $('rotation').addEventListener('change', event => {
 });
 applyRotation(true);
 // Vignettes des cartes de scènes : affiches des boucles précalculées, chargées en différé.
-posterUrls().then(posters => {
+// Fond sans boucle sur cet appareil : sa vignette livrée.
+posterUrls().catch(() => ({})).then(posters => {
   document.querySelectorAll('[data-scene-card]').forEach(card => {
-    const url = posters[card.dataset.sceneCard];
+    const id = card.dataset.sceneCard;
+    const url = posters[id] ?? sceneThumbs[id === 'photo' ? 'photo-0' : id];
     if (!url) return;
     const image = new Image();
     image.onload = () => { card.style.setProperty('--poster', `url("${url}")`); card.classList.add('has-poster'); };

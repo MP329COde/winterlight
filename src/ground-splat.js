@@ -98,7 +98,11 @@ const APPLY = /* glsl */`
       float wlWide = textureGrad(wlColorMap, vec3(vWlGround.yx / 9.3, 0.), wlDx.yx / 9.3, wlDy.yx / 9.3).a
         + .5 * sin(vWlGround.x * .71 + sin(vWlGround.y * .53) * 2.) * sin(vWlGround.y * .87);
       wlColor *= .9 + .2 * clamp(wlWide, 0., 1.);
-      diffuseColor.rgb = mix(diffuseColor.rgb, wlColor * vColor.rgb, wlShow);
+      // Le shader reste après le retrait du terrain : vColor n'existe plus quand les couleurs par sommet sont coupées.
+      #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+        wlColor *= vColor.rgb;
+      #endif
+      diffuseColor.rgb = mix(diffuseColor.rgb, wlColor, wlShow);
       roughnessFactor = mix(roughnessFactor, wlRough, wlShow);
       normal = normalize(mix(normal, nonPerturbedNormal, wlShow) + (viewMatrix * vec4(wlSlope.x, 0., wlSlope.y, 0.)).xyz * wlShow);
       //WL_GLINTS

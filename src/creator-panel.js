@@ -142,7 +142,10 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
 
   // --- Rendu ------------------------------------------------------------------------------------------------------
   // Le focus survit aux reconstructions : on le retrouve par son attribut data-fk (ou celui demandé par l'action).
+  // Après « Réinitialiser », la rubrique qui le contient reste ouverte pour que le bouton garde le focus.
+  let askedFocus = null;
   function render(focusKey) {
+    askedFocus = focusKey ?? null;
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const key = focusKey ?? active?.dataset?.fk ?? null;
     const caret = active && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
@@ -283,7 +286,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <div class="creator-actions">
         <button type="button" class="button secondary" data-act="shuffle" data-fk="shuffle">${t('Surprenez-moi')}</button>
         <button type="button" class="button secondary" data-act="to-preset" data-fk="to-preset">${t('Enregistrer comme modèle')}</button>
-        <details class="creator-more-actions" ${focusKey === 'reset' ? 'open' : ''}><summary data-fk="reset-more">${t('Autres réglages')}</summary>
+        <details class="creator-more-actions" ${askedFocus === 'reset' ? 'open' : ''}><summary data-fk="reset-more">${t('Autres réglages')}</summary>
           <button type="button" class="button secondary" data-act="reset" data-fk="reset" ${isDefaultParams(el.type, el.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button></details></div>
       <details class="creator-scatter"><summary data-fk="scatter-summary">${t('Disperser des copies')}</summary>
         <p class="hint">${t('Ajoute des copies de cet élément, réparties au hasard dans un rectangle centré sur lui. Même nombre de graine, même résultat.')}</p>
@@ -305,7 +308,7 @@ export function mountCreatorPanel({ $, native, escapeHtml, onPreview, onSaved })
       <div class="creator-actions">
         <button type="button" class="button primary" data-act="ws-save" data-fk="ws-save">${workshop.editing ? t('Mettre à jour le modèle') : t('Enregistrer le modèle')}</button>
         <button type="button" class="button secondary" data-act="ws-add" data-fk="ws-add">${t('Ajouter à la scène')}</button>
-        <details class="creator-more-actions" ${focusKey === 'ws-reset' ? 'open' : ''}><summary data-fk="ws-reset-more">${t('Autres réglages')}</summary>
+        <details class="creator-more-actions" ${askedFocus === 'ws-reset' ? 'open' : ''}><summary data-fk="ws-reset-more">${t('Autres réglages')}</summary>
           <button type="button" class="button secondary" data-act="ws-reset" data-fk="ws-reset" ${isDefaultParams(workshop.type, workshop.params) ? 'disabled' : ''}>${t('Réinitialiser')}</button></details></div>
       <h3>${t('Mes modèles')} <span class="creator-count">(${list.length})</span></h3>
       <ul class="creator-list" aria-label="${esc(t('Mes modèles'))}">${list.map(item => `<li class="creator-item creator-preset-item">${renamingPreset === item.id

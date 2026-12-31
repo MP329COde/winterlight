@@ -70,7 +70,8 @@ test('la réduction des animations démarre le rendu en pause', async ({ page })
   await expect(page.locator('#error')).toBeHidden();
   const withFire = await page.locator('#scene').screenshot();
   await page.locator('#fire').uncheck();
-  expect(withFire.equals(await page.locator('#scene').screenshot())).toBe(false);
+  // L'image fixe est redessinée après la compilation des shaders, faite en tâche de fond.
+  await expect.poll(async () => withFire.equals(await page.locator('#scene').screenshot())).toBe(false);
   const beforeCamera = await page.locator('#scene').screenshot();
   await page.locator('#cameraAngle').fill('15');
   expect(beforeCamera.equals(await page.locator('#scene').screenshot())).toBe(false);

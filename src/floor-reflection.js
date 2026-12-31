@@ -5,7 +5,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 // petite définition, et cette image remplace l'environnement générique dans le reflet du sol. Le shader physique
 // garde la main : à la verticale un parquet n'en renvoie que 4 %, davantage en rasant, et la carte de rugosité
 // floute le reflet lame par lame. Un parquet ciré, donc, pas une flaque.
-// Aucun reflet dans le reflet, aucune ombre recalculée ; caméra immobile, une image sur deux suffit.
+// Aucun reflet dans le reflet, aucune ombre recalculée ; caméra immobile, une image sur quatre suffit.
 const SIZES = { low: 512, medium: 768, high: 1024 };
 const HIDDEN = /^(falling-snow|air-dust)$/;
 
@@ -41,7 +41,7 @@ function reflective(material, uniforms) {
 export class FloorReflection {
   constructor() {
     this.uniforms = { frImage: { value: null }, frMatrix: { value: new THREE.Matrix4() }, frAmount: { value: 0 }, frLevels: { value: 9 } };
-    this.floor = null; this.mirror = null; this.amount = 0; this.size = 0; this.odd = false;
+    this.floor = null; this.mirror = null; this.amount = 0; this.size = 0; this.skipped = 0;
     this.seen = { view: new THREE.Matrix4(), projection: new THREE.Matrix4() };
   }
 
@@ -71,7 +71,7 @@ export class FloorReflection {
       }
     }
     this.uniforms.frAmount.value = 0; // jusqu'au premier reflet calculé
-    this.odd = false;
+    this.skipped = 0;
   }
 
   render(renderer, scene, camera, always = false) {
@@ -79,7 +79,8 @@ export class FloorReflection {
     if (!mirror || !floor.visible || !floor.parent) { this.uniforms.frAmount.value = 0; return; }
     camera.updateMatrixWorld();
     const still = seen.view.equals(camera.matrixWorld) && seen.projection.equals(camera.projectionMatrix) && this.uniforms.frAmount.value > 0;
-    if (!always && still && (this.odd = !this.odd)) return;
+    // Caméra immobile : seul le feu bouge dans un reflet flouté, un rafraîchissement sur quatre ne se voit pas.
+    if (!always && still && (this.skipped = (this.skipped + 1) % 4)) return;
     seen.view.copy(camera.matrixWorld); seen.projection.copy(camera.projectionMatrix);
     floor.updateWorldMatrix(true, false);
     mirror.matrixWorld.copy(floor.matrixWorld);

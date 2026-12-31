@@ -30,6 +30,8 @@
 /* Aperçu sur petit écran : la scène reste visible, les boutons tiennent sur une ligne en bas. */
 @media (max-width: 600px) and (orientation: portrait) {
   :root #preview:not(.tv-mode):not(:fullscreen) { height: clamp(300px, 62svh, 560px); }
+  /* Épinglé au-dessus des réglages : réduit, sinon il les cache presque tous. */
+  :root[data-pinned] #preview:not(.tv-mode):not(:fullscreen) { height: clamp(220px, 36svh, 420px); min-height: 0; }
   :root #preview:not(.tv-mode) .hero-bottom { display: block; padding: 40px 12px 12px; }
   :root #preview:not(.tv-mode) .hero-bottom > div:first-child > p,
   :root #preview:not(.tv-mode) .hero-bottom > div:first-child > span { display: none; }

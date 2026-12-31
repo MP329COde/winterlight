@@ -342,7 +342,7 @@ export function mountTracePanel(ed, ui) {
   box_.addEventListener('change', () => { applyNoAi(); say(box_.checked ? 'IA masquée : la baguette, le tracé, les repères et la construction n’utilisent aucun modèle.' : 'Boutons IA affichés : un modèle n’est appelé que si tu cliques dessus.'); });
   applyNoAi();
   // Toujours affiché : ce tracé photo sort en version expérimentale.
-  const warning = el('p', { className: 'tr-experimental', textContent: t('Expérimental, non stable : résultats incomplets, avec d’importants défauts connus. Une nouvelle version en développement le remplacera dans la V1.') });
+  const warning = el('p', { className: 'tr-experimental', textContent: t('Expérimental, non stable : résultats incomplets, avec d’importants défauts connus.') });
   const place = select('Lieu', [['exterior', 'Extérieur'], ['interior', 'Intérieur']], 'exterior', v => { settings.place = v; store(); });
   const root = el('section', { className: 'tr', hidden: true },
     el('div', { className: 'tr-bar' }, input, button('Photo…', () => input.click()),

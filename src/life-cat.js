@@ -395,7 +395,8 @@ const hidden = (p, n) => (near(p.x + n.x * .006, p.y + n.y * .006, p.z + n.z * .
 export function createSleepingCat(time, { scale = 1, shells = 9 } = {}) {
   const group = new THREE.Group(); group.name = 'sleeping-cat';
   const model = new THREE.Group(); group.add(model);
-  const density = .2 + .8 * Math.min(1, Math.max(0, (shells - 3) / 6)), fine = shells >= 6 ? 1 : 1.4;
+  // Au plus 55 % des brins d'origine : au-delà, 900 000 triangles pour un chat qui tient dans la main à l'écran.
+  const density = .2 + .35 * Math.min(1, Math.max(0, (shells - 3) / 6)), fine = shells >= 6 ? 1 : 1.4;
   // Moins de brins : chacun s'épaissit pour couvrir encore la peau.
   const bold = Math.pow(density, -.45), fur = count => ({ count: Math.round(count * density), bold });
   const add = (parent, spec, coatOf, options) => {

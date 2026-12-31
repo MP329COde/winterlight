@@ -25,7 +25,7 @@ import { isNative } from '../studio/native.js';
 import { loadInstalledLibrary } from '../library-runtime.js';
 import { adaptEditor } from '../studio/editor-native.js';
 import { History } from './state.js';
-import { createCompareState, setHeld, isShowingBefore, sceneToShow, needsRebuild, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from './compare.js';
+import { createCompareState, setHeld, isShowingBefore, sceneToShow, createSplitState, isSplitOn, setSplitOn, setCursor, cursorFromPointer, splitClip, isReadOnly } from './compare.js';
 import { Viewport } from './viewport.js';
 import { warmTextures, rememberTextures } from './texture-warm.js';
 import { liftFor } from '../resting.js';
@@ -116,8 +116,10 @@ const numbered = (label, elements) => {
 const OUTDOOR_BASES = new Set(['forest', 'night', 'empty']);
 
 // Accord du message d'ajout : « Bougie ajoutée », « Traces dans la neige ajoutées ».
-const FEMININE = new Set(['candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled', 'ornament', 'hearthcustom']);
-const PLURAL = new Set(['tracks']);
+const FEMININE = new Set(['decorcopy', 'candle', 'light', 'primitive', 'snowdrift', 'lantern', 'sled', 'ornament', 'hearthcustom',
+  'window', 'glazing', 'wreath', 'stocking', 'stringlights', 'yarddecor', 'river', 'house', 'fence', 'lightarch', 'lightstar', 'frontdoor',
+  'mailbox', 'timber', 'door', 'customhouse', 'slab', 'cobblepath', 'icesculpture', 'frozenfountain', 'wirefence']);
+const PLURAL = new Set(['tracks', 'icicles']);
 const added = type => PLURAL.has(type) ? t('ajoutées') : FEMININE.has(type) ? t('ajoutée') : t('ajouté');
 export const SCATTER_TYPES = ['tree', 'gift', 'candle', 'light', 'primitive', 'model', 'snowdrift', 'snowman', 'lantern', 'logpile', 'sled', 'tracks', 'ornament', 'keepsake'];
 
@@ -633,7 +635,7 @@ const ed = {
             for (const item of doc.elements) if (rest.includes(item.id)) dress(item, design);
             if (base && element) dressBase(doc, design);
           }, 'scene');
-          this.rebuildScene();
+          // Sans reconstruire la scène : seuls les sapins habillés sont refaits (mutate).
           setStatus(ui, t('Tous les sapins portent la même décoration.'), 'success');
         }
       }
@@ -689,16 +691,17 @@ const ed = {
       if (old.kind === 'element') { this.viewport.overlay.removeElement(old.id); this.viewport.engine.renderer.shadowMap.needsUpdate = true; }
       renderLibrary(this, ui.library);
     }
-    const holder = this.viewport.overlay.setElement(this.doc.elements.at(-1));
+    let holder = this.viewport.overlay.setElement(this.doc.elements.at(-1));
     this.viewport.overlay.apply(this.viewport.engine.settings);
-    this.viewport.arrive(holder);
     // Suspensions, couronnes… : remontées pour ne pas apparaître sous le sol (dans la même action d'annulation).
     const lift = type === 'light' || extra.model ? 0 : liftFor(holder, element.position[1]);
     if (lift) {
       const added_ = this.doc.elements.find(item => item.id === id);
       added_.position = [added_.position[0], Math.round((added_.position[1] + lift) * 100) / 100, added_.position[2]];
-      this.viewport.overlay.setElement(added_);
+      holder = this.viewport.overlay.setElement(added_);
     }
+    // Après la remontée : l'animation d'arrivée mémorise la hauteur et la réécrit à chaque image.
+    this.viewport.arrive(holder);
     this.select({ kind: 'element', id });
     this.guide?.note('add');
     // Accord : « Bougie ajoutée », « Sapin décoré ajouté ».
@@ -1078,6 +1081,8 @@ const ed = {
     const object = this.viewport?.selection?.object;
     if (this.selection?.kind !== 'base' || !object) return null;
     const box = new THREE.Box3().setFromObject(object), center = box.getCenter(new THREE.Vector3());
+    // Lumière du décor : rien à copier (boîte vide, place indéfinie).
+    if (box.isEmpty()) return null;
     const round = v => Math.round(v * 1000) / 1000;
     return { id: 'copie', type: 'decorcopy', name: `${objectLabel(object)} (${t('copie')})`.slice(0, 60),
       position: [center.x, box.min.y, center.z].map(round), rotation: [0, 0, 0], scale: [1, 1, 1], params: { source: this.selection.name } };
@@ -1104,7 +1109,7 @@ const ed = {
       copy.position = [source.position[0] + .4, source.position[1], source.position[2] + .4];
       return copy;
     });
-    this.mutate(doc => { doc.elements.push(...copies); }, 'element');
+    if (!this.mutate(doc => { doc.elements.push(...copies); }, 'element')) return;
     for (const copy of copies) this.viewport.overlay.setElement(this.doc.elements.find(item => item.id === copy.id));
     this.viewport.overlay.apply(this.viewport.engine.settings);
     const items = copies.map(copy => ({ kind: 'element', id: copy.id }));
@@ -1168,10 +1173,8 @@ const ed = {
   restore(snapshot) {
     if (snapshot === null) return;
     const before = new Set(this.doc.elements.map(item => item.id));
-    const hiddenBefore = json(this.doc.hiddenBase ?? []);
     this.doc = JSON.parse(snapshot);
-    // Sapins de base retirés ou rétablis : la forêt se reconstruit (ses instances dépendent des données).
-    if (json(this.doc.hiddenBase ?? []) !== hiddenBefore) this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: true });
+    this.viewport.syncBaseTrees(this.doc.hiddenBase);
     const exists = item => item.kind !== 'element' || this.doc.elements.some(element => element.id === item.id);
     this.extras = this.extras.filter(exists);
     if (this.selection && !exists(this.selection)) { this.selection = this.extras.pop() ?? null; }
@@ -1455,7 +1458,7 @@ const ed = {
     if (showing) this.keptSelection = this.selection ? { ...this.selection } : null;
     if (this.viewport && this.doc) {
       const shown = sceneToShow(after, { saved: JSON.parse(this.reference), current: this.doc });
-      this.viewport.apply(this.settingsFor(shown), shown, { rebuild: needsRebuild(this.doc, shown) });
+      this.viewport.apply(this.settingsFor(shown), shown);
       if (!showing) this.restoreSelection(shown);
     }
     ui.compare.setAttribute('aria-pressed', String(showing));
@@ -1479,11 +1482,11 @@ const ed = {
     this.keptSelection = this.selection ? { ...this.selection } : null;
     try {
       const saved = JSON.parse(this.reference);
-      this.viewport.apply(this.settingsFor(saved), saved, { rebuild: needsRebuild(this.doc, saved) });
+      this.viewport.apply(this.settingsFor(saved), saved);
       image = await this.viewport.engine.captureStill(.92);
     } catch { image = null; }
     // La vue courante revient dans tous les cas (la capture ne doit pas rester à l'écran).
-    this.viewport.apply(this.settingsFor(this.doc), this.doc, { rebuild: needsRebuild(this.doc, JSON.parse(this.reference)) });
+    this.viewport.apply(this.settingsFor(this.doc), this.doc);
     this.restoreSelection(this.doc);
     this.splitBusy = false;
     if (!image) { setStatus(ui, t('Aperçu de l’avant indisponible : la scène n’est pas encore prête.'), 'error'); return; }
@@ -1668,10 +1671,11 @@ await ed.loadScene(requested && /^[a-z0-9-]+$/.test(requested) ? requested : sta
 // Assistant IA : monté une fois la scène chargée (tools/ai/, docs/assistant-ia.md).
 ed.catalog = mountModelCatalog(ed, ui);
 ed.mountains = mountMountainEditor(ed, ui);
+// Écran de chargement pendant les compilations : dans le navigateur comme dans l'application.
+mountBusy(ui.canvas.parentElement, () => ed.viewport?.engine);
 if (!isNative()) {
   if (featureReleased('assistant')) mountAiPanel(ed, ui);
-mountBusy(ui.canvas.parentElement, () => ed.viewport?.engine);
-watchScene(ed, { read: id => api.readScene(id), say: (text, level) => setStatus(ui, text, level) });
+  watchScene(ed, { read: id => api.readScene(id), say: (text, level) => setStatus(ui, text, level) });
   mountSide(ui);
   if (featureReleased('trace')) ed.trace = mountTracePanel(ed, ui);
 }

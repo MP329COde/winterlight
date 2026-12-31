@@ -23,6 +23,7 @@ import { createChristmasTreeScene } from './christmas-tree-scene.js';
 import { createWinterNightScene } from './winter-night-scene.js';
 import { createFireplaceScene, candleBurnFraction } from './fireplace-scene.js';
 import { TextureLibrary, canPrefetchTextures, planTextures, prefetchTextures, releasePrefetched } from './textures.js';
+import { sceneTexturePlan } from './scene-textures.js';
 import { PostPipeline } from './post-processing.js';
 import { exteriorEnvironment, interiorEnvironment, releasePmrem } from './sky.js';
 import { referenceFor, referenceIndex, sceneKind, createReferenceElements } from './reference-scenes.js';
@@ -70,16 +71,11 @@ function flakeLook(settings) {
 }
 
 const shadowSizes = { low: 512, medium: 1024, high: 2048 };
-// Textures de la première scène (cheminée, scène par défaut) : générées dans les workers pendant que
-// l'interface s'affiche, au lieu de bloquer le fil principal pendant la construction de la scène (plus
-// d'une seconde au lancement, davantage sur un portable). Le manifeste (src/startup-textures.json) relève
-// les demandes de texture de cette scène en qualité basse ; pour une autre qualité elles sont transposées
-// (planTextures). Ce qui ne correspond pas au réglage est simplement généré à la construction, comme avant.
+// Textures de la première scène : générées dans les workers pendant que l'interface s'affiche, au lieu de
+// bloquer le fil principal pendant la construction (plus de dix secondes pour les fonds les plus riches).
 export function prefetchStartupTextures(settings) {
-  if (settings.scene !== 'fireplace') return Promise.resolve();
-  const plan = settings.textureQuality === startupManifest.textureQuality ? startupManifest.requests
-    : planTextures(startupManifest.requests, startupManifest.size, settings.textureQuality);
-  return prefetchTextures(plan).catch(() => {});
+  const plan = sceneTexturePlan(settings.scene, settings.textureQuality);
+  return plan ? prefetchTextures(plan).catch(() => {}) : Promise.resolve();
 }
 // Réglages de modèle : leur changement peut créer des matériaux (donc des programmes) nouveaux.
 const MODEL_KEYS = [...Object.keys(decorModels), 'treeModel', 'treeStandModel'];
@@ -448,6 +444,7 @@ export class Engine {
     // scènes et builders reçoivent les réglages résolus (bases intégrées + decorParams).
     let settings = resolveDecorSettings(requested);
     this.requested = requested;
+    if (this.deferScene(settings)) return;
     const interim = this.deferRebuild(settings);
     if (interim) settings = resolveDecorSettings({ ...requested, ...interim });
     const previous = this.settings;
@@ -593,6 +590,24 @@ export class Engine {
     this.reportStats();
     this.schedule();
   }
+  // Changement de fond pendant l'animation : l'ancienne scène reste affichée et animée pendant que les textures
+  // de la nouvelle sont calculées dans les workers ; elle est construite ensuite, sur un cache chaud.
+  deferScene(settings) {
+    if (!this.builtKey || settings.scene === this.sceneId || this.editing || this.baking || this.disposed ||
+        !this.running || !this.visible || !canPrefetchTextures()) return false;
+    const key = `${settings.scene}|${settings.textureQuality}`;
+    if (this.prefetch?.key === key) return !this.prefetch.ready;
+    const plan = sceneTexturePlan(settings.scene, settings.textureQuality);
+    if (!plan) return false;
+    if (this.prefetch) releasePrefetched();
+    const prefetch = this.prefetch = { key, ready: false };
+    prefetchTextures(plan).catch(() => {}).then(() => {
+      if (this.prefetch !== prefetch || this.disposed) return;
+      prefetch.ready = true;
+      try { this.apply(this.requested); } catch (error) { this.onError?.(String(error?.message || error)); }
+    });
+    return true;
+  }
   // Changement de qualité seule (résolution des textures, détail des arbres) : la reconstruction
   // coûtait jusqu'à plusieurs secondes de fil principal bloqué, presque toutes passées à générer
   // les textures procédurales. L'ancienne scène reste affichée et animée, les autres réglages du
@@ -669,7 +684,9 @@ export class Engine {
         if (renderer.properties.get(texture).__version !== texture.version) renderer.initTexture(texture);
       }
       // Onglet masqué : les minuteries sont bridées (jusqu'à une par minute), on n'attend pas.
-      if (document.hidden || (!pending.length && programs.every(program => program.isReady())) || performance.now() - started > 8000) {
+      // Un programme libéré entre-temps (programme absent) n'est plus à attendre : l'interroger renvoyait une
+      // erreur WebGL et « jamais prêt », donc une image figée jusqu'au délai de 8 s.
+      if (document.hidden || (!pending.length && programs.every(program => !program.program || program.isReady())) || performance.now() - started > 8000) {
         this.warming = false;
         if (!this.running) this.renderStill();
         return;
@@ -894,7 +911,9 @@ export class Engine {
     this.snow.material.uniforms.viewportHeight.value = this.canvas.height;
     this.snow.material.uniforms.pixelRatio.value = ratio;
     // Redessiner dans la foulée : sinon l'image effacée reste noire jusqu'au tour suivant.
-    if (!this.running) this.renderStill(); else if (changed && !this.needsWarmup) this.render();
+    // Jamais pendant un préchauffage : ce rendu compilait tous les programmes sur le fil principal (plusieurs
+    // secondes de gel à l'ouverture d'une scène), alors que la compilation était déjà lancée en tâche de fond.
+    if (!this.running) this.renderStill(); else if (changed && !this.needsWarmup && !this.warming) this.render();
   }
   render() {
     if (this.photo.state === 'ready' && this.renderer.getRenderTarget() === null) {

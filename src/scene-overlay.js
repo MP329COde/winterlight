@@ -66,10 +66,18 @@ import { buildBench, buildBrazier, buildCandyCane, buildFrontDoor, buildIcicles,
 export const HELPER_LAYER = 7;
 const OVERLAY = 'scene-overlay';
 
-// Modèles livrés : inclus dans le build par Vite. En développement (éditeur), un modèle
-// tout juste importé est servi directement depuis le dossier du projet.
+// Modèles livrés : inclus dans le build par Vite. Seuls ceux que les fonds livrés citent sont
+// listés ici (les essais de content/models alourdiraient l'application) ; test/release-gate.test.js
+// vérifie cette liste. En développement (éditeur), tout modèle est servi depuis le dossier du projet.
 const shippedModels = import.meta.env
-  ? import.meta.glob('/content/models/*.{glb,gltf}', { eager: true, query: '?url&no-inline', import: 'default' }) : {};
+  ? import.meta.glob([
+    '/content/models/meuble-*.glb',
+    '/content/models/piece-*-mxz3vzjh.glb',
+    '!/content/models/piece-faitiere-mxz3vzjh.glb',
+    '!/content/models/piece-mur-gauche-mxz3vzjh.glb',
+    '/content/models/poele-suspendue-noel.glb',
+    '/content/models/verriere-*.glb'
+  ], { eager: true, query: '?url&no-inline', import: 'default' }) : {};
 // Modèles des créations installées depuis la bibliothèque : chemin content/models/… → URL.
 const libraryModels = new Map();
 export function registerLibraryModel(path, url) { libraryModels.set(path, url); }

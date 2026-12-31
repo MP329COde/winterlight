@@ -1,14 +1,17 @@
 // Textures d'une scène déjà ouverte : préparées dans des workers avant sa construction, au lieu de
-// figer l'éditeur. Chaque ouverture relève ce que la scène a demandé ; la première reste directe.
+// figer l'éditeur. Chaque ouverture relève ce que la scène a demandé.
 import { planTextures, prefetchTextures, releasePrefetched } from '../textures.js';
+import { sceneTexturePlan } from '../scene-textures.js';
 
 const keyOf = id => `winterlight.editor.textures.${id}`;
 
 export async function warmTextures(id, settings) {
   try {
     const seen = JSON.parse(localStorage.getItem(keyOf(id)));
-    if (!seen) return;
-    await prefetchTextures(planTextures(seen.requests, seen.size, settings.textureQuality, seen.quality === settings.textureQuality));
+    // Jamais ouverte ici : le relevé livré avec l'application.
+    const plan = seen ? planTextures(seen.requests, seen.size, settings.textureQuality, seen.quality === settings.textureQuality)
+      : sceneTexturePlan(id, settings.textureQuality);
+    if (plan) await prefetchTextures(plan);
   } catch { /* relevé illisible ou workers indisponibles : générées à la construction */ }
 }
 

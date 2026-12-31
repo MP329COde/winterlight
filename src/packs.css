@@ -2,7 +2,9 @@
 .packs-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .packs-dialog h2 { margin: 0 0 8px; font: 500 28px Cormorant, serif; }
 .packs-list { display: grid; gap: 2px; max-height: 38vh; overflow: auto; margin: 12px 0; }
-.packs-list label { display: flex; gap: 10px; align-items: center; padding: 6px 4px; }
+.packs-list label, .packs-list > div { display: flex; gap: 10px; align-items: center; padding: 6px 4px; }
+.packs-list img { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; }
 .packs-list small { margin-left: auto; opacity: .7; white-space: nowrap; }
+.packs-open[hidden] { display: none; }
 .packs-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .packs-open { margin-top: 16px; }

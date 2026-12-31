@@ -650,7 +650,11 @@ export function createConiferForest({ textures, stands, throughWindow = false, v
         matrix.elements[4] = lean[i * 2]; matrix.elements[6] = lean[i * 2 + 1];
         // Sapin de base retiré (converti ou supprimé dans l'éditeur) : instance réduite à zéro.
         // Sans inclinaison : le vent ne peut pas la faire réapparaître en tranche.
-        if (hidden?.has(`${mesh.name}/${standIndex}/${i}`)) { matrix.makeScale(0, 0, 0); lean[i * 2] = 0; lean[i * 2 + 1] = 0; }
+        if (hidden?.has(`${mesh.name}/${standIndex}/${i}`)) {
+          // Place d'origine gardée : l'éditeur rétablit l'arbre sans reconstruire la forêt.
+          (mesh.userData.removed ??= new Map()).set(i, matrix.toArray());
+          matrix.makeScale(0, 0, 0); lean[i * 2] = 0; lean[i * 2 + 1] = 0;
+        }
         mesh.setMatrixAt(i, matrix);
         // Teinte propre à chaque arbre, entre vert-noir bleuté (ombre, épicéa) et vert olive (pousses jaunies).
         const [r, g, b] = model.tint;

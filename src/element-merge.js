@@ -34,7 +34,7 @@ function snapshot(node) {
 
 function changed(node, before) {
   return node.visible !== before.visible || !node.position.equals(before.position) || !node.quaternion.equals(before.quaternion)
-    || !node.scale.equals(before.scale) || node.geometry !== before.geometry
+    || !node.scale.equals(before.scale) || (node.geometry ?? null) !== before.geometry
     || node.geometry?.attributes.position?.version !== before.version;
 }
 
@@ -55,15 +55,15 @@ export function mergeElement(built, { settings = {} } = {}) {
   });
   // État d'origine remis avant la fusion.
   built.animate(0, settings);
-  // Un nœud mobile reste à part, ainsi que ses ancêtres (sinon la fusion retirerait le nœud avec son parent).
-  // La racine n'est jamais écartée : un mouvement de la racine est pris en compte par la fusion elle-même.
-  const skip = new Set();
+  // Un nœud mobile reste à part avec ses descendants. Ses ancêtres ne sont écartés que pour eux-mêmes (retirer un
+  // maillage fusionné emporterait la pièce mobile qu'il porte) : leurs autres pièces immobiles sont fusionnées.
+  const skip = new Set(), keep = new Set();
   for (const node of moving) {
     if (node !== root) skip.add(node);
-    for (let parent = node.parent; parent && parent !== root; parent = parent.parent) skip.add(parent);
+    for (let parent = node.parent; parent && parent !== root; parent = parent.parent) keep.add(parent);
   }
   const before = new Set(root.children);
-  const saved = mergeStaticMeshes(root, { skip });
+  const saved = mergeStaticMeshes(root, { skip, keep });
   if (saved) {
     // Les géométries fusionnées sont libérées avec l'élément, même si son dispose() ne parcourt pas le groupe.
     const created = root.children.filter(child => !before.has(child));

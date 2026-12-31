@@ -45,7 +45,8 @@ function slice(geometry, start, count) {
   return part;
 }
 
-export function mergeStaticMeshes(root, { skip } = {}) {
+// skip : nœuds écartés avec leurs descendants ; keep : nœuds écartés seuls (un maillage qui porte une pièce mobile).
+export function mergeStaticMeshes(root, { skip, keep } = {}) {
   if (!root) return 0;
   root.updateWorldMatrix(true, true);
   const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -53,7 +54,8 @@ export function mergeStaticMeshes(root, { skip } = {}) {
   root.traverse(object => {
     if (!object.isMesh || object.isInstancedMesh || object.isSkinnedMesh || object.name || !object.material) return;
     if (object.geometry.morphAttributes?.position || !object.geometry.attributes.normal || !visibleChain(object, root)) return;
-    if (skipped(object, root, skip)) return;
+    // Un maillage qui en porte un autre reste à part : le retirer emporterait ce qu'il porte.
+    if (object.children.length || keep?.has(object) || skipped(object, root, skip)) return;
     if (object.onBeforeRender !== noRender || object.onAfterRender !== noAfterRender) return;
     const parts = slices(object);
     // Transparents exclus : leur tri en profondeur se fait objet par objet.

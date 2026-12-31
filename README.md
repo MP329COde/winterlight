@@ -43,11 +43,11 @@ Le feu crépite, la neige tombe, le sapin scintille : derrière vos icônes, en 
 | | |
 | --- | --- |
 | **Ce que c’est** | Une application de bureau qui affiche des scènes d’hiver animées en fond d’écran, en économiseur ou en plein écran. |
-| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet) 16 décors reconstruits en 3D et 11 scènes composées, soit 32 boucles précalculées. |
+| **Scènes** | 5 ambiances (cheminée, forêt, sapin, nuit, chalet), 16 décors reconstruits en 3D et 64 fonds composés, soit 85 fonds au catalogue. |
 | **Rendu** | Boucles photographiques précalculées en 2560 × 1440, ou rendu temps réel Three.js dès qu’on personnalise. |
 | **Systèmes** | macOS 11+ (universel), Windows 10 / 11, Linux (X11, Wayland avec `wlr-layer-shell`). |
 | **Technologies** | [Tauri 2](https://tauri.app) (Rust) pour l’intégration au bureau, [three.js](https://threejs.org) et [Vite](https://vite.dev) pour le moteur et l’interface. |
-| **Confidentialité** | Ni compte, ni publicité, ni mesure d’audience. Seules la recherche de mise à jour et la bibliothèque contactent GitHub. |
+| **Confidentialité** | Ni compte, ni publicité, ni mesure d’audience. Seuls la recherche de mise à jour et le téléchargement des fonds contactent GitHub. |
 | **Licence** | PolyForm Noncommercial 1.0.0 : utilisable, modifiable et réutilisable sans but lucratif ; vente et usage commercial interdits ([LICENSE](LICENSE)). |
 
 ## Aperçu
@@ -130,7 +130,7 @@ Les seize décors sont des **interprétations procédurales en 3D** de seize ima
 
 ### Fonds de Noël composés en données
 
-31 fonds de Noël supplémentaires (`content/scenes/`), rendus en temps réel tant qu’aucune boucle n’est précalculée pour eux : La chapelle de minuit · Le marché aux chocolats chauds · Le départ du Père Noël · L’allée des sucres d’orge · Le village des igloos · La clairière des rennes lumineux · Le manoir illuminé · Le concert au kiosque · Le pont aux lanternes · Le chalet sous les aurores · La rue des boutiques de Noël · La crèche de la ferme · Le parc des bonshommes de neige · La fête foraine d’hiver · Le campement des lutins · Le jardin de cristal · Le matin de Noël · L’atelier d’emballage · La nuit des jouets · Le récital de Noël · Le goûter au pain d’épices · La veillée blanche · Les lettres au Père Noël · La nuit du réveillon · La verrière, matin de Noël · La verrière, nuit du réveillon · La verrière, au coin du poêle · La verrière face au lac gelé · La verrière, la grande tablée · La verrière, le grand sapin · Le chalet du lac gelé, réveillon.
+64 fonds supplémentaires (`content/scenes/`), rendus en temps réel tant qu’aucune boucle n’est précalculée pour eux : L’allée des sculptures de glace · L’allée des sucres d’orge · Cheminée : l’atelier des jouets · Le départ du Père Noël · Forêt : l’attelage de rennes · Veillée à la cabane · Forêt : le camp des lutins · Chalet : bûcher et traîneau · Chalet Noël - salon panoramique · Chalet à la verrière sur le lac · Chalet · La chapelle de minuit · Chalet de Noël en rondins · Clairière et bonhomme de neige · Forêt : colline et luge · Le concert au kiosque · Cottage enduit · L’atelier d’emballage · L’étang des patineurs · Nuit : la façade aux fenêtres · La crèche de la ferme · Forêt : la ferme sous la neige · La fête foraine d’hiver · La clairière des rennes lumineux · Forêt : traces dans la neige · Grand chalet de Noël · Le jardin de cristal · Forêt : le jardin illuminé · Lac gelé — chalet en extérieur · Le chalet du lac gelé, réveillon · Le chalet sous les aurores · Les lettres au Père Noël · Manoir de brique · Le manoir illuminé · Le marché aux chocolats chauds · Forêt : le marché de Noël · Le matin de Noël · Le récital de Noël · La nuit du réveillon · Nuit : sentier aux lanternes · Le parc des bonshommes de neige · La place du manège · Le pont aux lanternes · Le campement des lutins · Le goûter au pain d’épices · La rivière aux lanternes · La rue des boutiques de Noël · Forêt : la rue aux neuf maisons · Salon : veillée aux bougies · Salon : chaussettes et casse-noisettes · Cheminée : le salon de lecture · Salon : la soirée musicale · La nuit des jouets · Salon panoramique de Noël · Sapin et cadeaux · Sapin : tous les cadeaux · Salon : la table du réveillon · Forêt : la terrasse du chalet · La veillée blanche · La verrière, le grand sapin · La verrière, la grande tablée · Villa moderne · Forêt : le village de Noël · Le village des igloos.
 
 ## Installer l’application
 
@@ -317,11 +317,11 @@ Le validateur refuse les champs inconnus, borne chaque valeur et explique chaque
 
 ### Éditeur visuel
 
-`npm run editor` ouvre l’éditeur (développement uniquement, jamais inclus dans l’application) : bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+Z, Ctrl+Maj+Z, Ctrl+S ; « Disperser… » pour placer de nombreux éléments. L’onglet **Modèles** contient l’atelier des sapins (silhouette dessinée point par point) et celui des décors. Guide complet : [docs/editeur.md](docs/editeur.md).
+L’éditeur s’ouvre depuis l’application de bureau, ou en développement avec `npm run editor` : bibliothèque d’éléments à gauche, vue 3D au centre, inspecteur à droite. G, R, S pour déplacer, tourner, mettre à l’échelle ; P pour voir depuis la caméra du précalcul ; Ctrl+Z, Ctrl+Maj+Z, Ctrl+S ; « Disperser… » pour placer de nombreux éléments. L’onglet **Modèles** contient l’atelier des sapins (silhouette dessinée point par point) et celui des décors. Guide complet : [docs/editeur.md](docs/editeur.md).
 
 ### Assistant IA, MCP et Blender
 
-Dans l’éditeur, le bouton **<img src="docs/icons/sparkle.svg" alt="étincelle" width="16" height="16"> Assistant** ouvre une discussion avec un modèle local (Ollama, LM Studio) ou une API : joignez une photo, l’IA compose le fond sous vos yeux, modélise au besoin avec Blender, et compare son rendu à la photo. Les mêmes outils sont offerts à Claude, Cursor et aux autres clients MCP (`npm run mcp`). Détails : [docs/assistant-ia.md](docs/assistant-ia.md).
+Dans la version développeur de l’éditeur (`npm run editor`), le bouton **<img src="docs/icons/sparkle.svg" alt="étincelle" width="16" height="16"> Assistant** ouvre une discussion avec un modèle local (Ollama, LM Studio) ou une API : joignez une photo, l’IA compose le fond sous vos yeux, modélise au besoin avec Blender, et compare son rendu à la photo. Les mêmes outils sont offerts à Claude, Cursor et aux autres clients MCP (`npm run mcp`). Détails : [docs/assistant-ia.md](docs/assistant-ia.md).
 
 ## Partage par fichier
 
@@ -440,7 +440,7 @@ Pour signaler un problème : dans l’application, **À propos › Assistance et
 ## Limites connues
 
 - Le moteur est un rendu temps réel suréchantillonné, pas un lancer de rayons : réflexions et éclairage indirect restent ceux de la chaîne PBR.
-- Le feu et la fumée sont une simulation simplifiée, pas une combustion physique complète ; la neige ne s’accumule pas et ses collisions sont approximatives.
+- Le feu et la fumée sont une simulation simplifiée, pas une combustion physique complète ; l’accumulation de neige et ses collisions sont approximatives.
 - Arbres et paysages sont procéduraux, pas des scans photogrammétriques.
 - La mémoire totale du processus et du GPU n’est pas mesurée sur macOS (processus WebKit non rattachés) ; les températures n’apparaissent que si le système les expose.
 - Le fond animé sous Windows et Linux doit encore être validé sur davantage de machines réelles.
@@ -460,4 +460,4 @@ Copyright © 2026 MP329COde. Winterlight est publié sous la licence **[PolyForm
 
 Il s’agit d’une licence « source disponible » et non d’une licence open source au sens de l’OSI, puisqu’elle exclut l’usage commercial. Pour toute autorisation commerciale : [ouvrir un ticket](https://github.com/MP329COde/winterlight-releases/issues).
 
-Les composants tiers gardent leur licence : three.js (MIT), Tauri (MIT / Apache-2.0), polices Inter, Cormorant Garamond et JetBrains Mono (SIL Open Font License ; Cormorant Garamond légèrement modifiée, voir `tools/fonts/`). Les créations de la bibliothèque partagée sont sous CC-BY-4.0 ou CC0-1.0, au choix de leur auteur.
+Les composants tiers gardent leur licence : three.js, ez-tree et three-fenestra (MIT), Tauri (MIT / Apache-2.0), textures photo de [Poly Haven](https://polyhaven.com) (CC0), polices Inter, Cormorant Garamond et JetBrains Mono (SIL Open Font License ; Cormorant Garamond légèrement modifiée, voir `tools/fonts/`). Les créations de la bibliothèque partagée sont sous CC-BY-4.0 ou CC0-1.0, au choix de leur auteur.

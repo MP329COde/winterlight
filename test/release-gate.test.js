@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
+import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ELEMENT_TYPES, cleanElementParams, createSceneData, validateSceneData } from '../src/scene-data.js';
 import { ELEMENT_RELEASES, FEATURE_RELEASES, ITEM_RELEASES, RELEASE, applyReleaseGate, elementLocked, elementRelease, featureReleased, released } from '../src/release-gate.js';
 
@@ -52,8 +54,15 @@ test('les fonds livrés n’utilisent que des éléments sortis, et des modèles
       used.add(element.model.split('/').pop());
     }
   }
-  // Tout fichier de content/models est embarqué dans l'application : aucun ne doit être inutile.
-  if (RELEASE !== null) assert.deepEqual(list('content/models/').filter(name => /\.(glb|gltf)$/.test(name) && !used.has(name)), []);
+  // Les modèles embarqués (liste de src/scene-overlay.js) sont exactement ceux que les fonds citent.
+  const overlay = readFileSync(new URL('src/scene-overlay.js', root), 'utf8');
+  const patterns = overlay.match(/import\.meta\.glob\(\[([\s\S]*?)\]/)[1].match(/!?\/content\/models\/[^']+/g);
+  const shipped = new Set();
+  for (const pattern of patterns) {
+    const names = globSync(pattern.replace(/^!?\//, ''), { cwd: fileURLToPath(root) }).map(path => basename(path));
+    for (const name of names) pattern.startsWith('!') ? shipped.delete(name) : shipped.add(name);
+  }
+  assert.deepEqual([...shipped].sort(), [...used].sort());
 });
 
 test('chaque réglage d’un élément sorti a un libellé, une aide et une valeur par défaut valide', () => {
