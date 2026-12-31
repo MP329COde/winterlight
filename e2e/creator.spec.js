@@ -101,6 +101,7 @@ test('l’atelier enregistre un modèle local réutilisable dans une autre créa
   expect(stored).toHaveLength(1);
   expect(stored[0]).toMatchObject({ name: 'Sapin nordique', type: 'tree', params: { palette: 'nordic', lightColor: 'ice' } });
   // Renommer puis insérer.
+  await page.locator('details:has([data-act=preset-rename]) > summary').first().click();
   await page.getByRole('button', { name: 'Renommer Sapin nordique' }).click();
   await page.locator('[data-preset-rename]').fill('Sapin glacé');
   await page.keyboard.press('Enter');
@@ -114,6 +115,7 @@ test('l’atelier enregistre un modèle local réutilisable dans une autre créa
   await expect(page.locator('.creator-inspector [data-param=palette]')).toHaveValue('nordic');
   // Suppression d'un modèle.
   await page.getByRole('tab', { name: 'Modèles' }).click();
+  await page.locator('details:has([data-act=preset-delete]) > summary').first().click();
   await page.getByRole('button', { name: 'Supprimer Sapin glacé' }).click();
   await expect(page.locator('.creator-list').last().locator('.hint')).toContainText('Aucun modèle');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('winterlight.creator.presets.v1')))).toEqual([]);

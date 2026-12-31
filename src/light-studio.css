@@ -40,3 +40,5 @@ div.light-color label { flex: 1; display: grid; gap: 6px; }
 .light-actions { display: flex; gap: 8px; margin-top: 6px; }
 #preview[data-placing], #preview[data-placing] canvas { cursor: crosshair; }
 #preview[data-placing] { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+/* Pendant la pose, les boutons posés sur l'aperçu ne doivent pas intercepter les clics. */
+#preview[data-placing] .hero-bottom { visibility: hidden; }
