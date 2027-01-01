@@ -259,7 +259,8 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
   }
   scene.add(hut);
   // Après les percées (arbres retirés : pas de bourrelet). Enfant d'un lot de sapins : masqué avec la lisière.
-  forest.meshes[0].add(treeFeet(forest.meshes, capMaterial));
+  const feet = treeFeet(forest.meshes, capMaterial);
+  forest.meshes[0].add(feet);
   const dumpSources = trees.filter(t => t.z < -5 && t.z > -15).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, 5)
     .map((t, i) => {
       const height = t.scale * 3.6;
@@ -490,6 +491,7 @@ export function createForestScene(scene, { night = false, textures, quality = 'm
     snowObstacles: forest.snowObstacles, animateTrees: forest.animateTrees,
     setFootprints(on) { if (snowMaterial.userData.snowSurface) snowMaterial.userData.snowSurface.tracks.value = on ? 1 : 0; },
     setTreesVisible(value) { forest.setTreesVisible(value); branchSnow.material.visible = value; }, hut,
-    dispose: forest.dispose
+    // Les pieds, enfants d'un maillage de sapin, ne sont pas libérés par la forêt.
+    dispose() { feet.geometry.dispose(); feet.dispose(); forest.dispose(); }
   };
 }
