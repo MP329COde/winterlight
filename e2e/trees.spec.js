@@ -81,7 +81,7 @@ test('sapins : rendu des 72 modèles, gros plans, matériaux et libération GPU'
     await testInfo.attach(name, { path, contentType: 'image/png' });
   }
   expect(errors).toEqual([]);
-  expect(result.distinct).toBe(72);
+  expect(result.distinct).toBe(88);
   // Les quatre pieds sont téléversés à leur première apparition, pas à la construction.
   // Deux géométries de plus que prévu depuis les pieds de sapin ; la libération complète est vérifiée juste après.
   expect(Math.max(...result.counts)).toBeLessThanOrEqual(result.capacity + 2);
@@ -100,9 +100,9 @@ test('sapins : galerie complète, sélection hivernale et réglages conservés',
     }));
   });
   await page.goto('/');
-  await expect(page.locator('#treeModel option')).toHaveCount(73);
+  await expect(page.locator('#treeModel option')).toHaveCount(89);
   await page.locator('[data-interior-scenes] .tree-gallery summary').click();
-  await expect(page.locator('[data-model]')).toHaveCount(72);
+  await expect(page.locator('[data-model]')).toHaveCount(88);
   await page.locator('[data-model="coussins-de-neige"]').click();
   await expect(page.locator('#treeModel')).toHaveValue('coussins-de-neige');
   await expect(page.locator('[data-model="coussins-de-neige"]')).toHaveAttribute('aria-pressed', 'true');

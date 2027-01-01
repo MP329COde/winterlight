@@ -41,7 +41,7 @@ test('les guirlandes et les éléments se personnalisent dans l’application, s
 
   // Objet du décor : choisi dans l'aperçu, il se recolore.
   await page.locator('[data-pick]').click();
-  await page.mouse.click(box.x + box.width * .08, box.y + box.height * .4);
+  await page.mouse.click(box.x + box.width * .3, box.y + box.height * .6);
   await expect.poll(async () => Object.keys((await custom()).objects ?? {}).length).toBe(1);
 
   // La guirlande de cheminée est remplacée par une guirlande réglable.
