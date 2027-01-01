@@ -324,7 +324,15 @@ jobs:
         run: |
           set -e
           asset=$(gh api --paginate "repos/$TARGET/releases/$ID/assets?per_page=100" --jq '.[] | select(.name=="latest.json") | .id')
-          [ -n "$asset" ] || { echo "::error::latest.json absent du brouillon."; exit 1; }
+          if [ -z "$asset" ]; then
+            # Au-delà d'une centaine de fichiers, tauri-action ne l'écrit plus : on le reconstitue des signatures.
+            mkdir -p sigs
+            gh api --paginate "repos/$TARGET/releases/$ID/assets?per_page=100" --jq '.[] | select(.name|endswith(".sig")) | "\(.id) \(.name)"' |
+              while read -r id name; do gh api -H "Accept: application/octet-stream" "repos/$TARGET/releases/assets/$id" > "sigs/$name"; done
+            node tools/latest-json.mjs --version "$VERSION" --repo "$TARGET" --sigs sigs --out latest.json
+            asset=$(curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+              --data-binary @latest.json "https://uploads.github.com/repos/$TARGET/releases/$ID/assets?name=latest.json" | jq .id)
+          fi
           gh api -H "Accept: application/octet-stream" "repos/$TARGET/releases/assets/$asset" > latest.json
           gh api --paginate "repos/$TARGET/releases/$ID/assets?per_page=100" --jq '.[].name' > fichiers.txt
           node tools/check-draft.mjs --version "$VERSION" --repo "$TARGET" --latest latest.json --files fichiers.txt
